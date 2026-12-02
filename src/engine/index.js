@@ -58,6 +58,8 @@ import { majOpex, injecterOpex } from './opex.js';
 import { majTerrorisme, injecterMenaces, deciderSecurite, lancerOperationAntiterroriste } from './terrorisme.js';
 import { majGuerreEconomique, injecterCrisesCommerciales, deciderGuerreEconomique } from './guerreEconomique.js';
 import { initialiserRelocalisation, demanderProduction, majRelocalisation, injecterPenuries } from './relocalisation.js';
+import { choisirRythme } from './plans.js';
+import { majSouverainete } from './souverainete.js';
 import { initialiserInstitutions, majInstitutions, gouvernementCohabitation, neutraliserDecisions, reactionAuxReformes, propositionGouvernement, accordPresident, injecterEvenementsInstitutions } from './institutions.js';
 import { etatCommunicationInitial, communiquer, majCommunication } from './communication.js';
 import { conseils } from './conseiller.js';
@@ -76,6 +78,8 @@ export { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, paramet
 export { voterTexte, texteFinancier, PROFILS_PREMIER_MINISTRE } from './politique.js';
 export { classementsTries, rangs as rangsClassements, ID_PAYS } from './classements.js';
 export { bilanReformes, effetOpinionReforme } from './reformes.js';
+export { tableauSouverainete, indicateursSouverainete } from './souverainete.js';
+export { RYTHMES } from './plans.js';
 export { suggestionsReformes } from './suggestions.js';
 export { resumeDeploiements, accesBase } from './deploiements.js';
 export { resumeOpex, previsionOpex, declencherOpex } from './opex.js';
@@ -425,6 +429,8 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   }
   if (decisions.partCourtTerme !== undefined) e.finances.partCourtTerme = borner(decisions.partCourtTerme, 0.05, 0.5);
   if (decisions.trajectoire) e.finances.trajectoireAnnoncee = { ...e.finances.trajectoireAnnoncee, ...decisions.trajectoire };
+  // Plans pluriannuels : rythme demandé dans le prochain projet de loi de finances
+  for (const [id, rythme] of Object.entries(decisions.plans ?? {})) choisirRythme(e, id, rythme);
 
   // --- 2. Monde -------------------------------------------------------------------
   // Le monde a son propre générateur aléatoire : deux parties aux décisions différentes
@@ -501,6 +507,8 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   majRelocalisation(e);
   majCapitalisation(e);
   const bilan = bilanAnnuel(e);
+  // Bilan de l'année gardé pour l'année suivante (régulation des plans, excédents réinvestis)
+  if (bilan) e.finances.dernierBilan = { annee: bilan.annee, deficit: bilan.deficit, dette: bilan.dette, pib: bilan.pib, regles: bilan.regles.map((r) => ({ ...r })) };
   // Agences de notation : revues prévues ce trimestre
   if (!options.sansPolitique) {
     if (e.notation) e.notation.degradationRecente = null;
@@ -514,6 +522,7 @@ export function jouerTour(etat, decisions = {}, options = {}) {
 
   // --- 9. Stocks, climat, ménages, opinion -------------------------------------
   majStocks(e);
+  majSouverainete(e);
   majClimat(e);
   majMenages(e, effR);
   const mobilisation = majSocial(e, alea);

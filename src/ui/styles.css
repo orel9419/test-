@@ -844,3 +844,20 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 @keyframes flash-entree { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes clignote { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .evenement-flash, .evenement-flash.grave .bandeau-flash { animation: none; } }
+
+/* Souveraineté et puissance économique : plans pluriannuels (annoncé, voté, dépensé), fiche d'impact */
+.souverainete .grille-tuiles { margin-top: 0.2rem; }
+.barres-plan { display: grid; gap: 0.25rem; }
+.barre-plan { display: grid; grid-template-columns: 7.5rem 1fr 4.8rem; align-items: center; gap: 0.4rem; }
+.barre-plan .chiffres { text-align: right; }
+.barre-fond { display: block; height: 0.6rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); overflow: hidden; }
+.barre-fond > span { display: block; height: 100%; border-radius: 999px; transition: width 0.4s; }
+.fiche-impact { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+.fiche-impact caption { text-align: left; font-weight: 600; padding-bottom: 0.2rem; }
+.fiche-impact th { text-align: left; vertical-align: top; white-space: nowrap; padding: 0.25rem 0.6rem 0.25rem 0; font-weight: 600; }
+.fiche-impact td { padding: 0.25rem 0; }
+.fiche-impact tr + tr { border-top: 1px solid var(--bordure); }
+@media (max-width: 560px) {
+  .barre-plan { grid-template-columns: 5.5rem 1fr 4.2rem; }
+  .fiche-impact th { white-space: normal; width: 34%; }
+}

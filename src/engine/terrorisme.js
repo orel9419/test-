@@ -36,7 +36,9 @@ export function etatSecurite(e) {
 /** Protection contre un passage à l'acte (0 à 0,6). */
 function protection(e, s) {
   const reforme = (e.reformes?.actives ?? []).some((a) => a.id === 'cyber_renseignement' && a.appliquee);
-  return Math.min(0.6, VIGIPIRATE[s.vigipirate].protection + SENTINELLE[s.sentinelle].protection + (s.etatUrgence > 0 ? 0.08 : 0) + 0.05 * Math.min(3, s.renseignement) + (reforme ? 0.05 : 0));
+  // Chiffrement et capteurs quantiques, IA de défense (programme de souveraineté) : petit apport au renseignement
+  const technologies = e.souverainete?.bonusRenseignement ?? 0;
+  return Math.min(0.6, VIGIPIRATE[s.vigipirate].protection + SENTINELLE[s.sentinelle].protection + (s.etatUrgence > 0 ? 0.08 : 0) + 0.05 * Math.min(3, s.renseignement) + (reforme ? 0.05 : 0) + technologies);
 }
 
 /** Probabilité d'un attentat au prochain trimestre. */

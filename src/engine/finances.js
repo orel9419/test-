@@ -109,7 +109,8 @@ export function bilanAnnuel(e) {
   const c = f.cumulAnnee;
   const annee = e.trimestre.annee;
   const deficit = (c.depenses - c.recettes) / c.pib * 100;
-  const bilan = { annee, deficit, dette: f.detteRatio, regles: [] };
+  // PIB de l'année (Md€) : sert à convertir un solde en montant (excédents réaffectés)
+  const bilan = { annee, deficit, dette: f.detteRatio, pib: c.pib * 4 / Math.max(1, c.trimestres), regles: [] };
 
   // Règles européennes : trajectoire de la procédure pour déficit excessif
   const ue = e.statique.regles.ue;

@@ -21,7 +21,7 @@ export function reformesDisponibles(e) {
       options: r.options, chiffrage: r.chiffrage, compensation: !!r.compensation, majoriteRenforcee: !!r.majoriteRenforcee,
       vehicule: r.vote === false ? (r.vehicule ?? 'décret') : (r.vehicule ?? 'loi'), vote: r.vote !== false,
       pour: r.pour ?? [], contre: r.contre ?? [], exemples: r.exemples ?? [], orientation: r.orientation ?? null,
-      remplace: r.remplace ?? [], inspirations: r.inspirations ?? [], notesInspiration: r.notesInspiration ?? {},
+      remplace: r.remplace ?? [], inspirations: r.inspirations ?? [], notesInspiration: r.notesInspiration ?? {}, fiche: r.fiche ?? null,
       active: active ? active.option : null, disponible: !dejaUnique,
     };
   });
@@ -93,6 +93,8 @@ export function bilanReformes(e) {
     if (a.id === 'retraites_age') ligne.note = `âge légal ${e.retraites.ageLegal.toFixed(2).replace('.', ',')} ans, cible ${String(e.retraites.ageCible).replace('.', ',')}`;
     if (a.pilotage?.cible !== undefined) ligne.note = `dépense publique ${a.pilotage.ratio.toFixed(1).replace('.', ',')} % du PIB, trajectoire ${a.pilotage.cible.toFixed(1).replace('.', ',')} %`;
     if (a.pilotage?.capital !== undefined) ligne.note = `fonds souverain : ${Math.round(a.pilotage.capital)} Md€ investis (${Math.round(a.pilotage.flux)} Md€ par an)`;
+    // Note propre à la réforme (plans pluriannuels : annoncé, voté, dépensé)
+    if (def?.note) { try { ligne.note = def.note(e, a) ?? ligne.note; } catch { /* note indisponible */ } }
     ligne.solde = ligne.recettes - ligne.depenses;
     return ligne;
   });

@@ -4,6 +4,7 @@ import { GROUPES } from '../../model/ministeres.js';
 import Apercu from './Apercu.jsx';
 import Capitalisation from './Capitalisation.jsx';
 import Programmes from './Programmes.jsx';
+import PlansSouverainete from '../composants/PlansSouverainete.jsx';
 import Info from '../composants/Info.jsx';
 import { THINK_TANKS } from '../../data/reformesThinkTanks.js';
 import { SOURCE_LFI } from '../../data/reformesLFI.js';
@@ -14,7 +15,7 @@ const SOURCES = { ...THINK_TANKS, ...SOURCE_LFI };
 
 /** Thèmes, dans l'ordre d'affichage. */
 const THEMES = {
-  retraites: 'Retraites', capitalisation: 'Retraites : capitalisation', travail: 'Travail et emploi', croissance: 'Croissance et investissement', depenses: 'Baisse des dépenses',
+  retraites: 'Retraites', capitalisation: 'Retraites : capitalisation', travail: 'Travail et emploi', croissance: 'Croissance et investissement', souverainete: 'Souveraineté et puissance économique', depenses: 'Baisse des dépenses',
   fiscalite: 'Fiscalité et entreprises', sante: 'Santé', protection_sociale: 'Protection sociale', fonction_publique: 'Fonction publique',
   energie: 'Énergie et climat', education: 'Éducation', securite: 'Sécurité et justice', immigration: 'Immigration', logement: 'Logement',
   agriculture: 'Agriculture', outre_mer: 'Outre-mer', institutions: 'Institutions', dette: 'Dette et patrimoine public', regles: 'Règles budgétaires', defense: 'Défense', infrastructures: 'Infrastructures et transports',
@@ -276,6 +277,8 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
 
       {fr && (theme === 'tous' || theme === 'capitalisation' || theme === 'retraites') && !filtre && <Capitalisation partie={partie} decisions={decisions} majDecisions={majDecisions} />}
 
+      {fr && (theme === 'tous' || theme === 'souverainete') && !filtre && <PlansSouverainete partie={partie} liste={liste} decisions={decisions} majDecisions={majDecisions} />}
+
       {visibles.length === 0 && <div className="carte petit muet">Aucune réforme ne correspond à ces filtres.</div>}
       {replier && (
         <div className="ligne espace">
@@ -325,7 +328,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
                 {r.remplace.map((id) => liste.find((x) => x.id === id && x.active)).filter(Boolean).map((x) => (
                   <p key={x.id} className="petit alerte">Adopter cette réforme remplace « {x.nom} », en vigueur.</p>
                 ))}
-                {(r.pedagogie || r.pour.length > 0) && (
+                {(r.pedagogie || r.pour.length > 0 || r.fiche) && (
                   <details><summary>Comprendre les enjeux</summary>
                     {r.pedagogie && <p className="petit" style={{ marginTop: '0.4rem' }}>{r.pedagogie}</p>}
                     {(r.pour.length > 0 || r.contre.length > 0) && (
@@ -335,6 +338,12 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
                       </div>
                     )}
                     {r.exemples.length > 0 && <p className="petit"><strong>Ailleurs :</strong> {r.exemples.join(' ; ')}.</p>}
+                    {r.fiche && (
+                      <table className="petit fiche-impact">
+                        <caption className="tres-petit">Fiche d'impact</caption>
+                        <tbody>{r.fiche.map(([titre, texte]) => <tr key={titre}><th scope="row">{titre}</th><td>{texte}</td></tr>)}</tbody>
+                      </table>
+                    )}
                     {(() => {
                       const rc = risqueConstitutionnel(partie.pays, r.id, option);
                       return rc ? <p className="petit"><strong>⚖️ Contrôle de constitutionnalité ({rc.juridiction}) :</strong> risque de censure {rc.type === 'totale' ? 'totale' : 'partielle'} estimé à {Math.round(rc.risque * 100)} % dans le jeu. {rc.motif} <em>Précédent :</em> {rc.precedent}{partie.pays === 'france' ? ' Une loi adoptée par référendum (article 11) échappe à ce contrôle.' : ''}</p> : null;

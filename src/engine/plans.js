@@ -70,7 +70,8 @@ export function initialiserPlan(e, id, config) {
     rythme: ancien?.rythme ?? 'programme',
     facteurCapacite: ancien?.facteurCapacite ?? 1, // aléas : raccordements, talents, percées
     finAlea: ancien?.finAlea ?? null,
-    efficacite: ancien?.efficacite ?? 1,
+    efficacite: ancien?.efficacite ?? 1,          // aléas : talents débauchés, bulle financière
+    bonusPercee: ancien?.bonusPercee ?? 0,        // croissance potentielle gagnée par une percée scientifique
     stocks: axes,
     executeTrimestre: 0, priveTrimestre: 0,
     historique: ancien?.historique ?? [],
@@ -125,12 +126,17 @@ export function derapage(e) {
  * Capacité d'exécution annuelle (Md€) : montée en charge (appels à projets,
  * recrutements, chantiers), puis rythme de croisière. La rampe est exprimée
  * en part de la tranche annuelle prévue ; au-delà de 1, le plan rattrape son
- * retard. Une capacité fixe (Md€ par an) peut la remplacer.
+ * retard. Une capacité en Md€ par an (année par année, ou fixe) peut la remplacer.
  */
 export function capaciteAnnuelle(p, config) {
+  const k = Math.max(0, p.anneesCredits - 1);
+  // Capacité en Md€ par an, année après année (filière à construire : elle ne dépend pas de l'enveloppe)
+  if (config.capaciteParAnnee) {
+    const c = config.capaciteParAnnee;
+    return c[Math.min(k, c.length - 1)] * p.facteurCapacite;
+  }
   if (config.capaciteFixe) return config.capaciteFixe * p.facteurCapacite;
   const rampe = config.rampe ?? [0.5, 0.8, 1];
-  const k = Math.max(0, p.anneesCredits - 1);
   return p.trancheNominale * rampe[Math.min(k, rampe.length - 1)] * p.facteurCapacite;
 }
 
@@ -195,9 +201,11 @@ export function piloterPlan(e, id, config, contexte = {}) {
   // Aléas temporaires (raccordements en retard, percée...) : fin de l'effet
   if (p.finAlea !== null && e.tour >= p.finAlea) { p.facteurCapacite = 1; p.finAlea = null; }
 
-  // Exécution : au rythme des projets, jamais au-delà des crédits disponibles
+  // Exécution : au rythme des projets, jamais au-delà des crédits disponibles ; la dépense
+  // s'étale sur les trimestres qui restent dans l'année (pas tout en janvier)
   const capaciteTrim = capaciteAnnuelle(p, config) / 4;
-  const ex = p.anneesCredits > 0 ? Math.min(p.disponible, capaciteTrim) : 0;
+  const restants = 5 - e.trimestre.t;
+  const ex = p.anneesCredits > 0 ? Math.min(p.disponible / restants, capaciteTrim) : 0;
   p.disponible -= ex;
   p.execute += ex;
   p.executeTrimestre = ex;
@@ -262,7 +270,7 @@ export function ajouterCredits(e, id, montant) {
   p.publique += montant;
   p.enveloppe += montant;
   p.disponible += montant;
-  p.anneesCredits = Math.max(1, p.anneesCredits);
+  p.anneesCredits += 1; // chaque dotation fait monter la filière en charge
   const h = p.historique.at(-1);
   if (h && h.annee === e.trimestre.annee) h.vote += montant;
   else p.historique.push({ annee: e.trimestre.annee, vote: montant, execute: 0, prive: 0, rythme: p.rythme });
