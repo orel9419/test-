@@ -861,3 +861,16 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
   .barre-plan { grid-template-columns: 5.5rem 1fr 4.2rem; }
   .fiche-impact th { white-space: normal; width: 34%; }
 }
+
+/* Salle des trophées (succès conservés d'une partie à l'autre) */
+.bilan-barre { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin: 0.2rem 0; }
+.bilan-barre span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-fond), #5a9bef); }
+.trophees-progression { display: grid; gap: 0.3rem; }
+.grille-trophees { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 0.6rem; }
+.trophee { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.65rem 0.7rem; border-radius: 12px; border: 1px solid var(--bordure); background: var(--surface); }
+.trophee p { margin: 0.1rem 0 0; }
+.trophee-icone { font-size: 1.6rem; line-height: 1; }
+.trophee.obtenu { border-color: color-mix(in srgb, #f2b705 55%, var(--bordure)); background: color-mix(in srgb, #f2b705 9%, var(--surface)); }
+.trophee.verrouille { opacity: 0.78; }
+.trophee.verrouille .trophee-icone { filter: grayscale(1); }
+.trophee-date { color: var(--texte-bon); }

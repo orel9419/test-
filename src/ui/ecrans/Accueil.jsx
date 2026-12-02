@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { etatInstallation, suivreInstallation, installer } from '../installation.js';
 import { PAYS, PAYS_A_VENIR } from '../donnees.js';
 import { MODES } from '../../model/parametres.js';
+import { SUCCES } from '../../engine/succes.js';
 import { pct } from '../format.js';
+import SalleTrophees from '../composants/SalleTrophees.jsx';
+import { lireTrophees, progressionTrophees, stockageNavigateur } from '../trophees.js';
 
 /** Partie rapide : réglages conseillés pour découvrir le jeu. */
 const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement' };
@@ -10,6 +13,8 @@ const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', inte
 /** Écran d'accueil : démarrage rapide, ou partie personnalisée (pays, mode, calendrier, rôle, code). */
 export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message }) {
   const [perso, setPerso] = useState(false);
+  const [salle, setSalle] = useState(false);
+  const trophees = useMemo(() => progressionTrophees(lireTrophees(stockageNavigateur()), SUCCES.length), [salle]);
   const [code, setCode] = useState('');
   const [pays, setPays] = useState('france');
   const [mode, setMode] = useState('intermediaire');
@@ -46,9 +51,11 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
             </div>
           )}
           {onHangar && <button type="button" className="bouton" onClick={onHangar}>🛩️ Hangar 3D : armées et palais de la République</button>}
+          <button type="button" className="bouton" onClick={() => setSalle(true)}>🏆 Salle des trophées <span className="muet">({trophees.obtenus}/{trophees.total})</span></button>
           <button type="button" className="bouton" onClick={() => setPerso((x) => !x)} aria-expanded={perso}>⚙ {perso ? 'Masquer la personnalisation' : 'Personnaliser la partie'}</button>
         </div>
       </section>
+      {salle && <SalleTrophees onFermer={() => setSalle(false)} />}
 
       <Installation />
       {message && <div className="alerte" role="status">{message}</div>}

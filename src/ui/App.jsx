@@ -15,6 +15,8 @@ import ModaleSauvegarde from './composants/ModaleSauvegarde.jsx';
 import Modale from './composants/Modale.jsx';
 import Options from './composants/Options.jsx';
 import APropos from './composants/APropos.jsx';
+import SalleTrophees from './composants/SalleTrophees.jsx';
+import { enregistrerTrophees, stockageNavigateur } from './trophees.js';
 import { lireOptions, ecrireOptions, appliquerOptions, ONGLETS_AVANCES, codeDePartie, graineDepuisCode } from './options.js';
 import { partager } from './partage.js';
 import Accueil from './ecrans/Accueil.jsx';
@@ -217,6 +219,7 @@ export default function App() {
   }, [notifier]);
 
   const reprendre = useCallback((s) => {
+    enregistrerTrophees(stockageNavigateur(), s.partie?.succes ?? [], { mode: s.partie?.mode, role: s.partie?.role });
     setPartie(s.partie);
     setDecisions({ ...DECISIONS_VIDES, ...(s.decisions ?? decisionsInitiales(s.partie)) });
     setOnglet('tableau');
@@ -250,6 +253,8 @@ export default function App() {
     setDecisions(suivantes);
     setBilan({ avant, apres });
     sauvegarderLocal(apres, suivantes);
+    // Salle des trophées : les succès du tour restent acquis d'une partie à l'autre
+    enregistrerTrophees(stockageNavigateur(), apres.resultatsTour?.succes ?? [], { mode: apres.mode, role: apres.role });
     // Les notifications s'affichent à la fermeture du bilan, pour ne pas le masquer
     const { liste, fete: celebrer } = notificationsDuTour(avant, apres);
     attente.current = liste;
@@ -479,6 +484,7 @@ export default function App() {
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setSauvegarde('import'); }}>📂 Charger une partie</button>
             <button type="button" className="bouton" onClick={() => setFenetre('options')}>⚙️ Options <span className="tres-petit muet">(interface {essentielle ? 'essentielle' : 'complète'}, thème, texte…)</span></button>
             <button type="button" className="bouton" onClick={() => setOptions((o) => ({ ...o, interface: essentielle ? 'complete' : 'essentielle' }))}>{essentielle ? '➕ Afficher toutes les rubriques' : '➖ Revenir à l\'interface essentielle'}</button>
+            <button type="button" className="bouton" onClick={() => setFenetre('trophees')}>🏆 Salle des trophées</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setVisite(true); }}>❔ Visite guidée</button>
             <button type="button" className="bouton" onClick={async () => { const r = await partager({ titre: 'Chef de gouvernement', texte: 'Un jeu gratuit pour gouverner la France (ou l\'Allemagne, ou les États-Unis) avec des données réelles : budget, réformes, Parlement, opinion, marchés.' }); setMessage(r); setFenetre(null); }}>🔗 Partager le jeu</button>
             <button type="button" className="bouton" onClick={() => setFenetre('apropos')}>ℹ️ À propos, données et vie privée</button>
@@ -489,6 +495,7 @@ export default function App() {
       )}
       {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
       {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graine)} />}
+      {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
       {fenetre === 'confirmer' && (
         <Modale titre="Valider le trimestre ?" onFermer={() => setFenetre(null)} largeur={460}>
           <p className="petit" style={{ margin: 0 }}>{evenementsSansReponse} événement{evenementsSansReponse > 1 ? 's attendent' : ' attend'} encore votre décision. Sans réponse, le premier choix proposé s'appliquera.</p>
