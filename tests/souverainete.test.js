@@ -8,17 +8,17 @@ import { creerPartie, jouerTour, reformesDisponibles, tableauSouverainete, bilan
 import { EVENEMENTS } from '../src/engine/evenements.js';
 import { EVENEMENTS_SOUVERAINETE } from '../src/engine/souverainete.js';
 import { etatPlan, budgetAdopte } from '../src/engine/plans.js';
-import { REFORMES_SOUVERAINETE, montantExcedents, gainIndustrie, DEPART_SOUVERAINETE, PROGRAMME_SOUVERAINETE } from '../src/data/reformesSouverainete.js';
+import { REFORMES_SOUVERAINETE, montantExcedents, gainIndustrie, DEPART_SOUVERAINETE, PROGRAMME_SOUVERAINETE, INGENIEURS_DEPART, TIMSS_DEPART, multiplicateurTalents } from '../src/data/reformesSouverainete.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const contexte = lire('_contexte-mondial');
 const nouvelle = (pays = 'france') => creerPartie({ pays, donnees: lire(pays === 'etatsUnis' ? 'etats-unis' : pays), contexte, graine: 7, mode: 'facile', calendrier: 'horizon2050' });
 const SANS = { evenementsActifs: false, sansPolitique: true, forcerReformes: true };
 const jouer = (e, n, premier = {}, options = SANS) => { let x = jouerTour(e, premier, options); for (let k = 1; k < n; k++) x = jouerTour(x, {}, options); return x; };
-const IDS = ['rd_excedents', 'plan_ia', 'plan_quantique', 'tva_agriculture_francaise', 'autosuffisance_alimentaire', 'industrie_22'];
+const IDS = ['rd_excedents', 'plan_ia', 'plan_quantique', 'tva_agriculture_francaise', 'autosuffisance_alimentaire', 'industrie_22', 'education_metiers_demain', 'fonds_souverain_citoyen'];
 
 describe('Catalogue du programme', () => {
-  it('six réformes françaises, thème souveraineté, sources et fiche d\'impact en neuf points', () => {
+  it('huit réformes françaises, thème souveraineté, sources et fiche d\'impact en neuf points', () => {
     const liste = reformesDisponibles(nouvelle());
     for (const id of IDS) {
       const r = liste.find((x) => x.id === id);
@@ -186,6 +186,84 @@ describe('Excédents réinvestis dans la recherche', () => {
     expect(derniere.alloue).toBeLessThanOrEqual(6 + 1e-9);
     expect(derniere.auDela).toBeGreaterThan(40);
     expect(etatPlan(e, 'rd_excedents').execute).toBeGreaterThan(0);
+  });
+});
+
+
+describe('Formation aux métiers de demain', () => {
+  it('plus d\'ingénieurs et de meilleurs scores en mathématiques, au fil des années', () => {
+    const e = jouer(nouvelle(), 40, { reformes: [{ id: 'education_metiers_demain', option: 'complet' }] });
+    const i = tableauSouverainete(e).indicateurs;
+    expect(i.ingenieurs).toBeGreaterThan(1.3 * INGENIEURS_DEPART);
+    expect(i.ingenieurs).toBeLessThan(2 * INGENIEURS_DEPART);
+    expect(i.maths).toBeGreaterThan(TIMSS_DEPART + 8);
+    expect(e.macro.chomageStructurel).toBeLessThan(jouer(nouvelle(), 40).macro.chomageStructurel);
+  });
+
+  it('les talents formés font dépenser plus vite le plan IA', () => {
+    const seul = jouer(nouvelle(), 17, { reformes: [{ id: 'plan_ia', option: 'emprunt' }] });
+    const avec = jouer(nouvelle(), 17, { reformes: [{ id: 'plan_ia', option: 'emprunt' }, { id: 'education_metiers_demain', option: 'complet' }] });
+    expect(multiplicateurTalents(avec)).toBeGreaterThan(1.05);
+    expect(etatPlan(avec, 'plan_ia').execute).toBeGreaterThan(etatPlan(seul, 'plan_ia').execute);
+  });
+
+  it('le recentrage des aides à l\'apprentissage finance une partie du plan', () => {
+    const complet = bilanReformes(jouer(nouvelle(), 12, { reformes: [{ id: 'education_metiers_demain', option: 'complet' }] })).find((l) => l.id === 'education_metiers_demain');
+    const recentrage = bilanReformes(jouer(nouvelle(), 12, { reformes: [{ id: 'education_metiers_demain', option: 'recentrage' }] })).find((l) => l.id === 'education_metiers_demain');
+    expect(recentrage.solde).toBeGreaterThan(complet.solde + 2.5);
+  });
+});
+
+describe('Fonds souverain citoyen', () => {
+  const fonds = (e) => e.reformes.actives.find((a) => a.id === 'fonds_souverain_citoyen')?.pilotage;
+
+  it('livret : l\'épargne afflue, l\'État ne paie que si les placements ne suffisent pas', () => {
+    const e = jouer(nouvelle(), 20, { reformes: [{ id: 'fonds_souverain_citoyen', option: 'livret' }] });
+    const f = fonds(e);
+    expect(f.encours).toBeGreaterThan(50);
+    expect(f.poches.pme).toBeGreaterThan(f.poches.recherche);
+    // Krach : la poche start-up s'effondre ; l'État comble l'écart au trimestre suivant
+    const x = structuredClone(e);
+    fonds(x).poches.startup *= 0.1;
+    fonds(x).poches.strategiques *= 0.5;
+    const y = jouer(x, 1);
+    expect(fonds(y).garantie).toBeGreaterThan(0);
+    expect(bilanReformes(y).find((l) => l.id === 'fonds_souverain_citoyen').depenses).toBeGreaterThan(0);
+  });
+
+  it('parts : les épargnants portent le risque ; la réduction d\'impôt coûte environ 1 Md€ par an', () => {
+    const e = jouer(nouvelle(), 16, { reformes: [{ id: 'fonds_souverain_citoyen', option: 'parts' }] });
+    const ligne = bilanReformes(e).find((l) => l.id === 'fonds_souverain_citoyen');
+    expect(ligne.recettes).toBeLessThan(-0.8);
+    expect(ligne.recettes).toBeGreaterThan(-1.5);
+    const x = structuredClone(e);
+    const valeur = fonds(x).valeur;
+    fonds(x).poches.startup *= 0.1;
+    const y = jouer(x, 1);
+    expect(fonds(y).valeur).toBeLessThan(valeur);
+    expect(fonds(y).garantie).toBe(0);
+  });
+
+  it('assurance-vie : environ 43 Md€ en cinq ans, sans coût budgétaire', () => {
+    const e = jouer(nouvelle(), 23, { reformes: [{ id: 'fonds_souverain_citoyen', option: 'assurance_vie' }] });
+    expect(fonds(e).collecte).toBeGreaterThan(38);
+    expect(fonds(e).collecte).toBeLessThan(50);
+    const ligne = bilanReformes(e).find((l) => l.id === 'fonds_souverain_citoyen');
+    expect(ligne.depenses).toBe(0);
+    expect(ligne.recettes).toBe(0);
+  });
+
+  it('pression politique : sauver une usine condamnée coûte à l\'épargne des Français', () => {
+    const e = jouer(nouvelle(), 12, { reformes: [{ id: 'fonds_souverain_citoyen', option: 'livret' }] });
+    const ev = EVENEMENTS.find((x) => x.id === 'fonds_pression');
+    expect(ev.condition(e)).toBe(true);
+    const avecEvenement = () => { const x = structuredClone(e); x.evenements.enAttente = [{ id: ev.id, titre: ev.titre, choix: [] }]; return x; };
+    const sauve = jouerTour(avecEvenement(), { evenements: { [ev.id]: 'sauver' } }, SANS);
+    const refuse = jouerTour(avecEvenement(), { evenements: { [ev.id]: 'refuser' } }, SANS);
+    // Avec le livret, l'État comble l'écart s'il le faut : la perte finit dans les comptes publics ou dans la réserve du fonds
+    const ecartFonds = fonds(refuse).encours - fonds(sauve).encours + fonds(sauve).garantie - fonds(refuse).garantie;
+    expect(ecartFonds).toBeGreaterThan(0.7);
+    expect(sauve.finances.credibilite).toBeLessThan(refuse.finances.credibilite);
   });
 });
 

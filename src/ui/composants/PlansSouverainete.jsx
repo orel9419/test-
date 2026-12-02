@@ -60,7 +60,7 @@ export default function PlansSouverainete({ partie, liste, decisions, majDecisio
           ? <span className="etiquette populaire">programme proposé ce trimestre</span>
           : <button type="button" className="bouton petit principal" onClick={proposerTout}>Proposer tout le programme ({disponibles.length} réforme{disponibles.length > 1 ? 's' : ''})</button>)}
       </div>
-      <p className="petit muet" style={{ margin: 0 }}>Six réformes : recherche, intelligence artificielle, quantique, TVA sur les produits agricoles français, autosuffisance alimentaire, industrie. Les plans d'investissement distinguent <strong>l'annonce</strong> (loi de programmation), <strong>les crédits votés</strong> chaque année en loi de finances et <strong>la dépense réelle</strong>, qui seule creuse le déficit. Les options proposées par le bouton se changent ensuite dans chaque fiche.</p>
+      <p className="petit muet" style={{ margin: 0 }}>Huit réformes : recherche, intelligence artificielle, quantique, TVA sur les produits agricoles français, autosuffisance alimentaire, industrie, formation aux métiers de demain, fonds souverain citoyen. Les plans d'investissement distinguent <strong>l'annonce</strong> (loi de programmation), <strong>les crédits votés</strong> chaque année en loi de finances et <strong>la dépense réelle</strong>, qui seule creuse le déficit. Les options proposées par le bouton se changent ensuite dans chaque fiche.</p>
 
       <div className="grille-tuiles">
         <Tuile libelle="Recherche (% du PIB)" nombre={i.dird ?? 0} format={(v) => `${nombre(v, 2)} %`} favorableSiHausse serie={serie('dird')} info="Dépense intérieure de recherche et développement : 2,18 % du PIB en 2024 (SIES). Objectif européen : 3 %." />
@@ -69,6 +69,8 @@ export default function PlansSouverainete({ partie, liste, decisions, majDecisio
         <Tuile libelle="Auto-approvisionnement" nombre={i.alimentaire} format={(v) => `${nombre(v, 1)} %`} favorableSiHausse serie={serie('alimentaire')} info="Moyenne des filières en recul : fruits tempérés 83 %, légumes frais 86 % (FranceAgriMer, 2022-2024), volaille 75 % (2021-2023)." />
         <Tuile libelle="Solde agroalimentaire" nombre={i.balanceAgricole} format={(v) => md(v)} favorableSiHausse serie={serie('balanceAgricole')} info="Excédent agricole et agroalimentaire : 0,2 Md€ en 2025, plus bas historique (Douanes)." />
         <Tuile libelle="Industrie (% du PIB)" nombre={i.industrie} format={(v) => `${nombre(v, 1)} %`} favorableSiHausse serie={serie('industrie')} info="Industrie manufacturière : 10,8 % de la valeur ajoutée (Trésor, début 2025), 19,8 % en Allemagne. Objectif de la réforme : 22 %." />
+        <Tuile libelle="Ingénieurs diplômés par an" nombre={i.ingenieurs} format={(v) => nombre(v, 0)} favorableSiHausse serie={serie('ingenieurs')} info="48 200 diplômes d'ingénieur en 2023 (SIES). Le plan de formation vise à doubler les formations scientifiques : les diplômés arrivent au fil des promotions." />
+        <Tuile libelle="Mathématiques en 4e (TIMSS)" nombre={i.maths} format={(v) => nombre(v, 0)} favorableSiHausse serie={serie('maths')} info="Score des élèves de 4e : 479 en 2023, contre 507 en moyenne dans l'Union européenne et l'OCDE (DEPP). Les heures de sciences en plus n'agissent qu'au fil des années de scolarité." />
       </div>
       {emplois > 0 && <p className="tres-petit muet" style={{ margin: 0 }}>Emplois liés au programme (ordres de grandeur du jeu) : {i.emplois.ia > 0 && `IA ${nombre(i.emplois.ia, 0)} · `}{i.emplois.quantique > 0 && `quantique ${nombre(i.emplois.quantique, 0)} · `}{i.emplois.alimentation > 0 && `agriculture et agroalimentaire ${nombre(i.emplois.alimentation, 0)} · `}{i.emplois.industrie > 0 && `industrie ${nombre(i.emplois.industrie, 0)} (en partie venus d'autres secteurs)`}. L'effet net sur le chômage, plus faible, est calculé par le modèle.</p>}
 
@@ -104,6 +106,26 @@ export default function PlansSouverainete({ partie, liste, decisions, majDecisio
               </details>
             </div>
           ))}
+        </div>
+      )}
+
+
+      {t.fonds && (
+        <div className="carte compacte pile" style={{ background: 'var(--surface-2)' }}>
+          <div className="ligne espace">
+            <strong className="petit">Fonds souverain citoyen</strong>
+            <span className="etiquette">{t.fonds.formule?.garanti ? 'livret garanti par l\'État' : t.fonds.option === 'parts' ? 'parts avec réduction d\'impôt' : 'fléchage de l\'assurance-vie'}</span>
+          </div>
+          <div className="grille-tuiles">
+            <Tuile libelle="Encours" nombre={t.fonds.encours} format={(v) => md(v)} favorableSiHausse serie={serie('fondsCitoyen')} info="Épargne des particuliers investie par le fonds en France." />
+            <Tuile libelle={t.fonds.formule?.garanti ? 'Capital des épargnants' : 'Valeur de la part'} valeur={t.fonds.formule?.garanti ? 'garanti' : nombre(t.fonds.valeur, 1)} info={t.fonds.formule?.garanti ? 'Livret : l\'État garantit le capital et un taux de 2,2 % (0,5 point au-dessus du livret A) ; il paie si les placements rapportent moins.' : 'Base 100 à la création : l\'épargnant gagne ou perd avec les placements, frais de 1 % par an déduits.'} />
+            <Tuile libelle="Rendement sur un an" valeur={`${nombre(100 * t.fonds.rendementAnnuel, 1)} %`} info="Rendement des placements, frais déduits, sur les quatre derniers trimestres." />
+            <Tuile libelle="Coût pour l'État" valeur={t.fonds.formule?.garanti ? md(t.fonds.garantie) : t.fonds.formule?.reduction ? md(t.fonds.reductionImpot) : '0 Md€'} info={t.fonds.formule?.garanti ? 'Garanties payées depuis la création : seulement si les placements ne couvrent pas le capital et le taux promis.' : t.fonds.formule?.reduction ? 'Réductions d\'impôt de 25 % accordées depuis la création.' : 'Orienter l\'assurance-vie ne coûte rien au budget : ce sont les épargnants qui portent le risque.'} />
+          </div>
+          <p className="tres-petit" style={{ margin: 0 }}>
+            {t.fonds.poches.map((x) => `${x.nom} ${md(x.montant)}`).join(' · ')}.
+            {t.fonds.formule?.encoursMoyen > 0 && t.fonds.encours > 0 && ` Environ ${nombre((t.fonds.encours * 1e3) / t.fonds.formule.encoursMoyen, 1)} million(s) d'épargnants.`}
+          </p>
         </div>
       )}
 

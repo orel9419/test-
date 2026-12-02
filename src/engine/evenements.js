@@ -93,7 +93,7 @@ function appliquerEffets(e, eff, alea) {
   // Guerre économique (France) : tension commerciale, mesures, trêve
   if (eff.tensionCommerciale || eff.mesureGuerre || eff.treve) appliquerEffetsGuerre(e, eff);
   // Souveraineté et puissance économique : aléas des plans, TVA « origine France »
-  if (eff.plan || eff.tva) appliquerEffetsSouverainete(e, eff);
+  if (eff.plan || eff.tva || eff.fonds) appliquerEffetsSouverainete(e, eff);
   if (eff.reduireGrief) {
     for (const ref of e.reformes.actives) if (ref.grief?.[eff.reduireGrief.groupe]) ref.grief[eff.reduireGrief.groupe] *= 1 - eff.reduireGrief.part;
   }

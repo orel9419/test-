@@ -1,5 +1,5 @@
 /**
- * Programme « Souveraineté et puissance économique » (France) : six réformes.
+ * Programme « Souveraineté et puissance économique » (France) : huit réformes.
  *
  * 1. Réinvestir les excédents budgétaires dans la recherche (règle).
  * 2. Plan de 300 Md€ pour l'intelligence artificielle (enveloppe pluriannuelle).
@@ -7,6 +7,8 @@
  * 4. TVA réduite de moitié sur les produits de l'agriculture française.
  * 5. Plan national d'autosuffisance alimentaire (enveloppe pluriannuelle).
  * 6. Réindustrialisation : porter l'industrie de 11 % à 22 % du PIB.
+ * 7. Plan national de formation aux métiers de demain (enveloppe pluriannuelle).
+ * 8. Fonds souverain citoyen : l'épargne des Français au service de l'économie.
  *
  * Les plans d'investissement passent par le moteur des plans pluriannuels
  * (src/engine/plans.js) : l'annonce (loi de programmation), les crédits votés
@@ -367,7 +369,170 @@ function effetsIndustrie(e, o, age) {
 }
 
 // ======================================================================
-// LES SIX RÉFORMES
+// 7. FORMATION AUX MÉTIERS DE DEMAIN
+// ======================================================================
+export const AXES_EDUCATION = [
+  { id: 'superieur', nom: 'Doubler les formations scientifiques et technologiques (écoles d\'ingénieurs, universités, IUT)', part: 0.4, postes: { recherche: 1 }, depreciation: 0.03 },
+  { id: 'secondaire', nom: 'Mathématiques, sciences et informatique au collège et au lycée', part: 0.15, postes: { education: 1 }, depreciation: 0.03 },
+  { id: 'apprentissage', nom: 'Apprentissage industriel', part: 0.2, postes: { travailEmploi: 1 }, depreciation: 0.06 },
+  { id: 'ecoles', nom: 'Dix grandes écoles nationales des technologies stratégiques', part: 0.15, postes: { recherche: 1 }, depreciation: 0.03 },
+  { id: 'chercheurs', nom: 'Attirer les meilleurs chercheurs internationaux', part: 0.1, postes: { recherche: 1 }, depreciation: 0.08 },
+];
+const ENVELOPPES_EDUCATION = {
+  complet: { enveloppe: 50, publique: 50, privee: 0 },
+  cible: { enveloppe: 20, publique: 20, privee: 0 },
+  // Même plan, financé en partie en recentrant les aides à l'apprentissage sur les premiers niveaux et l'industrie
+  recentrage: { enveloppe: 50, publique: 50, privee: 0, economies: 3 },
+};
+export const configEducation = (o) => ({
+  nom: 'Formation aux métiers de demain', annees: 10, axes: AXES_EDUCATION,
+  // Écoles à construire, professeurs à recruter : la montée en charge prend trois ans (hypothèse de jeu)
+  rampe: [0.4, 0.7, 0.95, 1.1, 1.15],
+  ...(ENVELOPPES_EDUCATION[o] ?? ENVELOPPES_EDUCATION.complet),
+});
+/** Capital de compétences scientifiques et techniques (Md€ pondérés). */
+export const capitalCompetences = (s) => (s.superieur ?? 0) + 0.8 * (s.ecoles ?? 0) + (s.chercheurs ?? 0);
+/** Talents formés : jusqu'à +25 % de capacité de dépense pour les plans IA, quantique et industrie (hypothèse de jeu). */
+export function multiplicateurTalents(e) {
+  const p = etatPlan(e, 'education_metiers_demain');
+  return p ? 1 + 0.25 * sature(capitalCompetences(p.stocks), 20) : 1;
+}
+/** Diplômes d'ingénieur délivrés en 2023 (SIES). */
+export const INGENIEURS_DEPART = 48200;
+/** Ingénieurs diplômés par an : les places créées produisent des diplômés au fil des promotions. */
+export function ingenieursParAn(e) {
+  const p = etatPlan(e, 'education_metiers_demain');
+  return INGENIEURS_DEPART * (1 + (p ? sature((p.stocks.superieur ?? 0) + 0.8 * (p.stocks.ecoles ?? 0), 30) : 0));
+}
+/** Score des élèves de 4e en mathématiques (TIMSS 2023 : 479 ; moyenne de l'Union et de l'OCDE : 507). */
+export const TIMSS_DEPART = 479;
+export function scoreMaths(e) {
+  const p = etatPlan(e, 'education_metiers_demain');
+  return TIMSS_DEPART + (p ? 25 * sature(p.stocks.secondaire ?? 0, 6) : 0);
+}
+
+function effetsEducation(e, o, age) {
+  const cfg = configEducation(o);
+  const p = etatPlan(e, 'education_metiers_demain');
+  if (!p) return {};
+  const s = p.stocks;
+  const depenses = depensesPlan(e, 'education_metiers_demain', cfg);
+  // Recentrage : moins d'aides pour les contrats de niveau bac+3 et plus (où l'effet d'aubaine est le plus fort)
+  if (cfg.economies) depenses.travailEmploi = (depenses.travailEmploi ?? 0) - cfg.economies * rampe(age, 4) * prix(e);
+  const k = capitalCompetences(s) + 1.5 * (s.secondaire ?? 0);
+  return {
+    depenses,
+    potentielBonus: 0.05 * sature(k, 40),
+    offreTravail: 0.15 * sature((s.apprentissage ?? 0) + 0.5 * (s.superieur ?? 0) + (s.chercheurs ?? 0), 15),
+    chomageStructurel: -0.1 * sature(s.apprentissage ?? 0, 6) + (cfg.economies ? 0.02 * rampe(age, 4) : 0),
+    souverainete: 3 * sature(k, 40),
+  };
+}
+
+// ======================================================================
+// 8. FONDS SOUVERAIN CITOYEN : L'ÉPARGNE DES FRANÇAIS
+// ======================================================================
+/** Poches du fonds, avec leur rendement annuel attendu avant frais (hypothèses de jeu). */
+export const POCHES_FONDS = [
+  { id: 'pme', nom: 'PME industrielles', part: 0.3, rendement: 0.05 },
+  { id: 'startup', nom: 'Start-up technologiques', part: 0.2, rendement: 0.06 },
+  // Entreprises stratégiques : dividendes, plus l'évolution de la Bourse de la partie
+  { id: 'strategiques', nom: 'Entreprises stratégiques', part: 0.2, rendement: 0.025 },
+  { id: 'infrastructures', nom: 'Infrastructures', part: 0.2, rendement: 0.04 },
+  { id: 'recherche', nom: 'Projets de recherche à long terme', part: 0.1, rendement: 0.005 },
+];
+/**
+ * Formules : collecte annuelle attendue (Md€), garantie, taux servi, réduction
+ * d'impôt, encours moyen par épargnant (€). Hypothèses de jeu.
+ */
+export const FORMULES_FONDS = {
+  livret: { collecte: 15, garanti: true, tauxServi: 2.2, reduction: 0, encoursMoyen: 6000 },
+  parts: { collecte: 4, garanti: false, tauxServi: 0, reduction: 0.25, encoursMoyen: 5000 },
+  assurance_vie: { collecte: 8.6, garanti: false, tauxServi: 0, reduction: 0, encoursMoyen: 0, trimestres: 20 },
+};
+/** Frais de gestion annuels. */
+export const FRAIS_FONDS = 0.01;
+const sommePoches = (poches) => Object.values(poches).reduce((t, x) => t + x, 0);
+
+function etatFonds(entree) {
+  return (entree.pilotage ??= {
+    poches: Object.fromEntries(POCHES_FONDS.map((x) => [x.id, 0])),
+    encours: 0, collecte: 0, collecteTrimestre: 0, parts: 0, valeur: 100, droits: 0,
+    garantie: 0, garantieTrimestre: 0, reductionImpot: 0, rendements: [], rendementAnnuel: 0,
+    indicePrec: null, age: -1,
+  });
+}
+
+/** Trimestre : collecte, rendement de chaque poche, frais, valeur de la part ou garantie de l'État. */
+function piloterFonds(e, entree, age) {
+  const o = entree.option;
+  const F = FORMULES_FONDS[o] ?? FORMULES_FONDS.livret;
+  const f = etatFonds(entree);
+  if (f.age === age) return;
+  f.age = age;
+  // Collecte : montée en charge en un an ; pour l'assurance-vie, 2 % des encours en cinq ans, puis un filet
+  const fin = F.trimestres && age >= F.trimestres ? 0.1 : 1;
+  const c = (F.collecte / 4) * rampe(age, 4) * fin * prix(e);
+  // Rendements trimestriels : PME selon la conjoncture, entreprises stratégiques selon la Bourse de la partie
+  const indice = e.entreprises?.indice?.valeur ?? 100;
+  const varIndice = f.indicePrec ? indice / f.indicePrec - 1 : 0;
+  f.indicePrec = indice;
+  const R = Object.fromEntries(POCHES_FONDS.map((x) => [x.id, x.rendement]));
+  const r = {
+    pme: (R.pme + 0.01 * (e.macro.ecartProduction ?? 0)) / 4,
+    startup: R.startup / 4,
+    strategiques: varIndice + R.strategiques / 4,
+    infrastructures: (R.infrastructures + 0.003 * ((e.macro.inflation ?? 2) - 2)) / 4,
+    recherche: R.recherche / 4,
+  };
+  const avant = sommePoches(f.poches);
+  for (const x of POCHES_FONDS) f.poches[x.id] = Math.max(0, f.poches[x.id] * (1 + r[x.id] - FRAIS_FONDS / 4) + c * x.part);
+  let apres = sommePoches(f.poches);
+  const rendement = avant > 0 ? (apres - c) / avant - 1 : 0;
+  f.rendements.push(rendement);
+  if (f.rendements.length > 4) f.rendements.shift();
+  f.rendementAnnuel = f.rendements.reduce((t, x) => t * (1 + x), 1) - 1;
+  f.collecteTrimestre = c;
+  f.collecte += c;
+  if (F.garanti) {
+    // Livret : l'État garantit le capital et le taux servi ; il comble l'écart si les placements ne suffisent pas
+    f.droits = f.droits * (1 + F.tauxServi / 100 / 4) + c;
+    const manque = Math.max(0, f.droits - apres);
+    if (manque > 0) {
+      for (const x of POCHES_FONDS) f.poches[x.id] += manque * x.part;
+      apres += manque;
+    }
+    f.garantieTrimestre = manque;
+    f.garantie += manque;
+    f.valeur = 100;
+  } else {
+    // Parts : émises au prix du jour ; l'épargnant porte le risque
+    f.parts += c / (f.valeur / 100);
+    f.valeur = f.parts > 0 ? (100 * apres) / f.parts : 100;
+    f.garantieTrimestre = 0;
+  }
+  f.reductionImpot += F.reduction * c;
+  f.encours = apres;
+}
+
+function effetsFonds(e, o, age, entree) {
+  const f = entree?.pilotage;
+  if (!f) return {};
+  const F = FORMULES_FONDS[o] ?? FORMULES_FONDS.livret;
+  const pib = e.macro.pibNominal;
+  // Une partie de l'épargne aurait de toute façon financé des entreprises (hypothèse : la moitié)
+  const additionnel = 0.5;
+  return {
+    depenses: f.garantieTrimestre > 0 ? { economieFinances: 4 * f.garantieTrimestre } : {},
+    recettes: F.reduction ? { impotRevenu: -F.reduction * 4 * f.collecteTrimestre } : {},
+    chocDemande: 0.2 * 0.6 * additionnel * (4 * f.collecteTrimestre) / pib * 100,
+    potentielBonus: 0.05 * sature((additionnel * f.encours) / pib * 100, 3),
+    souverainete: 3 * sature(f.poches.strategiques + f.poches.startup, 20),
+  };
+}
+
+// ======================================================================
+// LES HUIT RÉFORMES
 // ======================================================================
 const fichePlan = (lignes) => lignes;
 
@@ -480,7 +645,7 @@ export const REFORMES_SOUVERAINETE = [
     },
     piloter(e, entree) {
       const p = etatPlan(e, 'plan_ia');
-      piloterPlan(e, 'plan_ia', configIA(entree.option), { realisationPrivee: realisationPrivee(e, p, 0.5) });
+      piloterPlan(e, 'plan_ia', configIA(entree.option), { realisationPrivee: realisationPrivee(e, p, 0.5), multiplicateurCapacite: multiplicateurTalents(e) });
     },
     effets: (e, o) => effetsIA(e, o),
     note: (e) => notePlan(e, 'plan_ia'),
@@ -545,7 +710,7 @@ export const REFORMES_SOUVERAINETE = [
       const realisation = entree.option === 'europeen'
         ? borne(0.25 + 0.006 * (r.ue ?? 0) + 0.004 * (r.allemagne ?? 0), 0.1, 0.85)
         : realisationPrivee(e, p, 0.35) * (0.7 + 0.3 * sature(capitalQuantique(p?.stocks ?? {}), 20));
-      piloterPlan(e, 'plan_quantique', configQuantique(entree.option), { realisationPrivee: realisation });
+      piloterPlan(e, 'plan_quantique', configQuantique(entree.option), { realisationPrivee: realisation, multiplicateurCapacite: multiplicateurTalents(e) });
     },
     effets: (e, o) => effetsQuantique(e, o),
     note: (e) => notePlan(e, 'plan_quantique'),
@@ -715,7 +880,7 @@ export const REFORMES_SOUVERAINETE = [
       if (o === 'preference') decalerRelations(e, RELATIONS_PREFERENCE, -1);
     },
     piloter(e, entree) {
-      if (leviersIndustrie(entree.option).publique > 0 && etatPlan(e, 'industrie_22')) piloterPlan(e, 'industrie_22', configIndustrie(entree.option));
+      if (leviersIndustrie(entree.option).publique > 0 && etatPlan(e, 'industrie_22')) piloterPlan(e, 'industrie_22', configIndustrie(entree.option), { multiplicateurCapacite: multiplicateurTalents(e) });
     },
     effets: (e, o, age) => effetsIndustrie(e, o, age),
     note(e, entree) {
@@ -748,6 +913,120 @@ export const REFORMES_SOUVERAINETE = [
       ['Risques', 'Effets d\'aubaine, usines subventionnées qui ferment, guerre des subventions avec les États-Unis, représailles chinoises, manque d\'électricité, de foncier et de main-d\'œuvre.'],
     ]),
   },
+
+  // ---------------------------------------------------------------------
+  {
+    id: 'education_metiers_demain',
+    nom: 'Plan national de formation aux métiers de demain',
+    categorie: 'souverainete', pays: FR, vehicule: 'loi',
+    resume: 'Faire du capital humain un avantage concurrentiel : doubler les formations scientifiques et technologiques, renforcer les mathématiques, les sciences et l\'informatique dès le collège, développer massivement l\'apprentissage industriel, créer dix grandes écoles nationales des technologies stratégiques, attirer les meilleurs chercheurs du monde.',
+    pedagogie: 'En 2023, les élèves français de 4e ont obtenu 479 points en mathématiques à l\'enquête internationale TIMSS, contre 507 en moyenne dans l\'Union européenne et l\'OCDE ; en CM1, 484 contre 524. La France délivre environ 48 000 diplômes d\'ingénieur par an (SIES, 2023) et ses industriels peinent à recruter. L\'apprentissage a explosé (879 000 contrats en 2024 contre 306 000 en 2017), pour un coût public de 24 Md€ en 2024 (OFCE) ; mais les contrats ont surtout augmenté dans le supérieur et les services, où l\'effet d\'aubaine est fort : la Cour des comptes recommande de recentrer les aides sur les premiers niveaux de qualification. En 2025, la plateforme « Choose France for Science » (100 M€) a commencé à accueillir des chercheurs, notamment venus des États-Unis. Former prend du temps : un collégien d\'aujourd\'hui sera ingénieur dans dix ans. C\'est la réforme dont les effets sont les plus lents, et parmi les plus durables.',
+    pour: ['Des compétences pour l\'IA, le quantique, l\'industrie et la défense', 'Égalité des chances : les sciences restent très inégalitaires selon l\'origine sociale', 'Apprentissage industriel : de l\'emploi pour les jeunes peu diplômés'],
+    contre: ['Effets très lents : dix ans et plus', 'Manque de professeurs de mathématiques et de sciences : difficile de recruter vite', 'Dix nouvelles écoles risquent de concurrencer les écoles existantes plutôt que d\'ajouter des places'],
+    exemples: ['Singapour et la Corée du Sud : mathématiques et sciences au cœur du système scolaire, en tête des classements', 'Allemagne et Suisse : apprentissage industriel de haut niveau', 'États-Unis : universités qui attirent les chercheurs du monde entier'],
+    sources: [
+      { texte: 'DEPP : TIMSS 2023, résultats en mathématiques et en sciences (CM1 et 4e)', url: 'https://www.education.gouv.fr/timss-2023-resultats-en-mathematiques-et-en-sciences-des-eleves-de-cm1-et-4eme-462435' },
+      { texte: 'SIES : les diplômes d\'ingénieur (48 200 en 2023)', url: 'https://www.enseignementsup-recherche.gouv.fr/sites/default/files/2024-12/nf-sies-2024-36-35650.pdf' },
+      { texte: 'Trésor : l\'apprentissage en France, quel bilan pour quels objectifs ? (2025)', url: 'https://www.tresor.economie.gouv.fr/Articles/2025/11/25/l-apprentissage-en-france-quel-bilan-pour-quels-objectifs' },
+      { texte: 'Centre Inffo : la Cour des comptes appelle à recentrer les aides à l\'apprentissage', url: 'https://www.centre-inffo.fr/site-centre-inffo/actualites-centre-inffo/le-quotidien-de-la-formation-actualite-formation-professionnelle-apprentissage/articles-2025/apprentissage-la-cour-des-comptes-estime-indispensable-dengager-la-baisse-du-soutien-de-letat' },
+      { texte: 'Gouvernement : « Choose France for Science », plateforme pour attirer les chercheurs (2025)', url: 'https://www.info.gouv.fr/actualite/choose-france-for-science-la-nouvelle-plateforme-pour-attirer-les-chercheurs-du-monde-entier' },
+    ],
+    options: [
+      { id: 'complet', nom: 'Plan complet : 50 Md€ sur dix ans', description: 'Les cinq volets : formations scientifiques doublées, sciences au collège et au lycée, apprentissage industriel, dix écoles, chercheurs internationaux.' },
+      { id: 'cible', nom: 'Plan ciblé : 20 Md€ sur dix ans', description: 'Les mêmes volets, en moins grand.' },
+      { id: 'recentrage', nom: 'Plan complet financé en partie par le recentrage des aides à l\'apprentissage', description: 'Moins d\'aides pour les contrats de niveau bac+3 et plus : environ 3 Md€ d\'économies par an, comme le recommande la Cour des comptes.' },
+    ],
+    delai: 1,
+    appliquer(e, o) { initialiserPlan(e, 'education_metiers_demain', configEducation(o)); },
+    annuler(e) { arreterPlan(e, 'education_metiers_demain'); },
+    piloter(e, entree) { piloterPlan(e, 'education_metiers_demain', configEducation(entree.option)); },
+    effets: (e, o, age) => effetsEducation(e, o, age),
+    note(e) {
+      const p = etatPlan(e, 'education_metiers_demain');
+      return p ? `${notePlan(e, 'education_metiers_demain')} · ${arrondi(ingenieursParAn(e) / 1000, 1)} millier(s) d'ingénieurs par an` : null;
+    },
+    reaction: (e, o) => ({
+      complet: { chocs: { jeunes: 4, fonctionnaires: 2, salaries: 1, entrepreneurs: 2 }, credibilite: -0.04 },
+      cible: { chocs: { jeunes: 2, fonctionnaires: 1, entrepreneurs: 1 }, credibilite: -0.01 },
+      recentrage: { chocs: { jeunes: 1, fonctionnaires: 2, entrepreneurs: -2 }, credibilite: 0.01 },
+    }[o] ?? {}),
+    axes: { social: 0.3, rigueur: -0.3, marche: 0.1 },
+    axesParOption: { cible: { social: 0.2, rigueur: -0.1, marche: 0.1 }, recentrage: { social: 0.2, rigueur: 0.1, marche: 0 } },
+    positionsGroupesParOption: {
+      complet: { EPR: 0.4, DEM: 0.5, HOR: 0.2, DR: 0.2, UDR: 0.1, RN: 0.3, LIOT: 0.4, SOC: 0.5, ECOS: 0.3, LFI: 0.2, GDR: 0.3 },
+      cible: { EPR: 0.4, DEM: 0.5, HOR: 0.4, DR: 0.4, UDR: 0.2, RN: 0.3, LIOT: 0.4, SOC: 0.4, ECOS: 0.2, LFI: 0.1, GDR: 0.2 },
+      recentrage: { EPR: 0.3, DEM: 0.4, HOR: 0.5, DR: 0.4, UDR: 0.3, RN: 0.2, LIOT: 0.3, SOC: 0.2, ECOS: 0.1, LFI: -0.1, GDR: 0 },
+    },
+    chiffrage: 'Hypothèses de jeu : 50 Md€ (ou 20 Md€) sur dix ans, montée en charge en trois ans ; répartition : 40 % formations scientifiques, 15 % collège et lycée, 20 % apprentissage industriel, 15 % dix grandes écoles, 10 % chercheurs internationaux. À terme : jusqu\'à +0,05 point de croissance potentielle par an (plus les effets des stocks de recherche et de capital humain), −0,1 point de chômage structurel, ingénieurs diplômés jusqu\'à près du double (environ 70 000 par an au bout de dix ans), score TIMSS jusqu\'à +25 points. Les talents formés font dépenser plus vite les plans IA, quantique et industrie (jusqu\'à +25 % de capacité).',
+    fiche: fichePlan([
+      ['Coût initial', 'Les premiers crédits arrivent avec la loi de finances suivante ; environ 2 Md€ la première année (construction des écoles, recrutements).'],
+      ['Coût annuel', 'Environ 5 Md€ par an à plein régime pour le plan complet (2 Md€ pour le plan ciblé), dont les salaires des professeurs et le fonctionnement des écoles, qui durent après le plan.'],
+      ['Financement', 'Emprunt ; ou, en partie, recentrage des aides à l\'apprentissage sur les premiers niveaux de qualification et l\'industrie (environ 3 Md€ par an).'],
+      ['Déficit et dette', 'De l\'ordre de 0,15 point de PIB par an pour le plan complet, moins avec le recentrage.'],
+      ['PIB et croissance', 'Presque rien à court terme ; à long terme, une main-d\'œuvre plus qualifiée relève la productivité et la croissance potentielle.'],
+      ['Emploi', 'Professeurs, formateurs, chercheurs ; surtout, des jeunes mieux formés et des apprentis de l\'industrie qui trouvent un emploi.'],
+      ['Court, moyen, long terme', 'Court terme : recrutements, chantiers des écoles. Moyen terme : premières promotions, apprentis en entreprise. Long terme : génération mieux formée en mathématiques et en sciences, deux fois plus d\'ingénieurs.'],
+      ['Réactions', 'Large accord ; enseignants favorables aux moyens mais attentifs aux programmes ; écoles de commerce et employeurs du tertiaire hostiles au recentrage des aides à l\'apprentissage.'],
+      ['Risques', 'Pénurie de professeurs, effets trop lents pour être vus avant l\'élection, écoles nouvelles sans réputation, chercheurs étrangers qui repartent faute de moyens durables.'],
+    ]),
+  },
+
+  // ---------------------------------------------------------------------
+  {
+    id: 'fonds_souverain_citoyen',
+    nom: 'Fonds souverain citoyen : l\'épargne des Français au service de l\'économie',
+    categorie: 'souverainete', pays: FR, vehicule: 'loi',
+    resume: 'Un fonds national ouvert aux particuliers, qui investit en France dans les PME industrielles, les start-up technologiques, les entreprises stratégiques, les infrastructures et la recherche de long terme : les citoyens deviennent actionnaires du développement du pays.',
+    pedagogie: 'Les ménages français détiennent environ 6 600 Md€ d\'actifs financiers, dont près de 2 150 Md€ d\'assurance-vie et d\'épargne retraite et environ 950 Md€ d\'épargne réglementée, dont 440 Md€ sur le livret A (Banque de France, 2025). Une grande partie finance la dette publique ou des entreprises étrangères ; les PME et les start-up manquent de fonds propres. Des précédents existent : le fonds Bpifrance Défense, ouvert aux particuliers en octobre 2025 dès 500 €, a collecté environ 150 M€ auprès de plus de 10 000 épargnants en un an. Tout dépend de la formule. Un livret garanti attire beaucoup d\'épargne, mais c\'est l\'État qui porte le risque. Des parts non garanties font porter le risque aux épargnants, et il faut un avantage fiscal pour les attirer. Orienter une partie de l\'assurance-vie ne coûte rien au budget, mais heurte les assureurs et les épargnants. Distinct du fonds souverain placé en Bourse (thème « Baisse des dépenses »), celui-ci investit en France, dans des entreprises non cotées : plus utile à l\'économie, moins liquide et plus risqué.',
+    pour: ['Des fonds propres pour les PME, les start-up et l\'industrie', 'Les citoyens profitent du rendement de l\'économie française', 'Moins de dépendance aux investisseurs étrangers pour les entreprises stratégiques'],
+    contre: ['Risque de pertes : start-up et PME échouent souvent', 'Argent peu disponible : on ne revend pas facilement des parts de PME', 'Risque de choix politiques plutôt qu\'économiques (sauver des entreprises condamnées)'],
+    exemples: ['France : livret A, dont l\'épargne centralisée à la Caisse des dépôts finance le logement social', 'France : fonds Bpifrance Défense ouvert aux particuliers (2025)', 'Norvège et Singapour : fonds souverains publics, mais alimentés par l\'État, pas par l\'épargne des particuliers'],
+    sources: [
+      { texte: 'Banque de France : rapport sur l\'épargne réglementée 2025 (patrimoine financier, assurance-vie, livret A)', url: 'https://www.banque-france.fr/system/files/2026-07/ER2025_Rapport-web.pdf' },
+      { texte: 'La finance pour tous : le patrimoine financier des ménages progresse en 2025', url: 'https://www.lafinancepourtous.com/2026/07/21/placements-le-patrimoine-financier-des-menages-progresse-en-2025/' },
+      { texte: 'Gouvernement : le renforcement du financement de l\'industrie de défense (fonds Bpifrance Défense)', url: 'https://www.info.gouv.fr/actualite/le-gouvernement-renforce-le-financement-de-lindustrie-de-defense' },
+      { texte: 'Option Finance : en un an, le fonds Bpifrance Défense a collecté 150 M€', url: 'https://www.optionfinance.fr/actualites/en-un-an-le-fonds-bpifrance-defense-a-collecte-150-millions-deuros.html' },
+    ],
+    options: [
+      { id: 'livret', nom: 'Un livret souverain garanti par l\'État, rémunéré 0,5 point au-dessus du livret A', description: 'Environ 15 Md€ collectés par an (hypothèse de jeu) ; l\'État garantit le capital et le taux, et paie si les placements ne suffisent pas.' },
+      { id: 'parts', nom: 'Des parts de fonds dès 100 €, avec une réduction d\'impôt de 25 %', description: 'Environ 4 Md€ par an ; les épargnants portent le risque ; la réduction d\'impôt coûte environ 1 Md€ par an.' },
+      { id: 'assurance_vie', nom: 'Orienter 2 % des encours d\'assurance-vie vers le fonds en cinq ans', description: 'Environ 43 Md€ sans coût budgétaire ; les assureurs et une partie des épargnants s\'y opposent.' },
+    ],
+    delai: 2,
+    piloter: (e, entree, age) => piloterFonds(e, entree, age),
+    effets: (e, o, age, entree) => effetsFonds(e, o, age, entree),
+    note(e, entree) {
+      const f = entree.pilotage;
+      if (!f) return null;
+      const F = FORMULES_FONDS[entree.option] ?? FORMULES_FONDS.livret;
+      const cout = F.garanti ? `garanties payées par l'État ${arrondi(f.garantie, 1)} Md€` : F.reduction ? `réduction d'impôt ${arrondi(f.reductionImpot, 1)} Md€` : 'sans coût budgétaire';
+      return `encours ${arrondi(f.encours, 1)} Md€ · ${F.garanti ? 'capital garanti' : `valeur de la part ${arrondi(f.valeur, 1)}`} · rendement sur un an ${arrondi(100 * f.rendementAnnuel, 1)} % · ${cout}`;
+    },
+    reaction: (e, o) => ({
+      livret: { chocs: { retraites: 2, salaries: 2, jeunes: 1, entrepreneurs: 2 }, credibilite: -0.02 },
+      parts: { chocs: { entrepreneurs: 3, salaries: 1 }, credibilite: -0.01 },
+      assurance_vie: { chocs: { retraites: -3, entrepreneurs: 3, salaries: -1 }, grief: { retraites: 2 } },
+    }[o] ?? {}),
+    axes: { marche: 0.2, europe: -0.1 },
+    axesParOption: { parts: { marche: 0.4, fiscal: -0.2 }, assurance_vie: { marche: -0.3 } },
+    positionsGroupesParOption: {
+      livret: { EPR: 0.4, DEM: 0.4, HOR: 0.2, DR: 0.3, UDR: 0.4, RN: 0.5, LIOT: 0.3, SOC: 0.3, ECOS: 0.2, LFI: 0.1, GDR: 0.1 },
+      parts: { EPR: 0.5, DEM: 0.4, HOR: 0.5, DR: 0.5, UDR: 0.5, RN: 0.2, LIOT: 0.2, SOC: -0.2, ECOS: -0.2, LFI: -0.5, GDR: -0.4 },
+      assurance_vie: { EPR: 0.1, DEM: 0.1, HOR: -0.2, DR: -0.3, UDR: -0.1, RN: 0, LIOT: 0, SOC: 0.2, ECOS: 0.2, LFI: 0.3, GDR: 0.3 },
+    },
+    chiffrage: 'Hypothèses de jeu. Collecte : 15 Md€ par an (livret), 4 Md€ (parts), 43 Md€ en cinq ans (assurance-vie). Placements : PME industrielles 30 %, start-up 20 %, entreprises stratégiques 20 %, infrastructures 20 %, recherche 10 % ; rendements attendus avant frais de 0,5 % (recherche) à 6 % (start-up, hors krach), frais de 1 % par an ; la poche des entreprises stratégiques suit la Bourse de la partie, en plus de ses dividendes. Livret servi à 2,2 % : l\'État paie l\'écart si les placements rapportent moins. Effets : la moitié de la collecte finance des investissements qui n\'auraient pas eu lieu ; jusqu\'à +0,05 point de croissance potentielle par an.',
+    fiche: fichePlan([
+      ['Coût initial', 'Création du fonds et agrément : faible. Le fonds démarre six mois après le vote.'],
+      ['Coût annuel', 'Livret : garanties payées seulement si les placements rapportent moins que le taux promis. Parts : environ 1 Md€ de réduction d\'impôt par an. Assurance-vie : aucun coût budgétaire.'],
+      ['Financement', 'L\'épargne des particuliers ; l\'État ne verse rien, sauf la garantie du livret ou l\'avantage fiscal des parts.'],
+      ['Déficit et dette', 'Pas d\'effet tant que tout va bien ; en cas de krach, la garantie du livret se paie et creuse le déficit.'],
+      ['PIB et croissance', 'Plus d\'investissement dans les PME, les start-up et les infrastructures : un peu plus d\'activité tout de suite, de croissance potentielle ensuite.'],
+      ['Emploi', 'Emplois dans les entreprises financées, surtout industrielles et technologiques.'],
+      ['Court, moyen, long terme', 'Court terme : collecte et premiers investissements. Moyen terme : rendement des PME et des infrastructures, échecs de start-up. Long terme : des entreprises françaises plus grandes, détenues par des Français.'],
+      ['Réactions', 'Populaire sous forme de livret ; les assureurs et les épargnants refusent qu\'on oriente leur assurance-vie ; la gauche refuse l\'avantage fiscal des parts.'],
+      ['Risques', 'Pertes en cas de krach, argent bloqué, pression politique pour sauver des entreprises condamnées, moins d\'épargne pour le logement social si le livret A se vide.'],
+    ]),
+  },
 ];
 
 /** Relations diplomatiques déplacées à l'application. */
@@ -770,6 +1049,7 @@ export const CONFIGS_PLANS = {
   plan_quantique: configQuantique,
   autosuffisance_alimentaire: configAlimentation,
   industrie_22: configIndustrie,
+  education_metiers_demain: configEducation,
 };
 
 /** Le programme complet, avec les options proposées par défaut. */
@@ -780,4 +1060,6 @@ export const PROGRAMME_SOUVERAINETE = [
   { id: 'tva_agriculture_francaise', option: 'origine_controle' },
   { id: 'autosuffisance_alimentaire', option: 'ambitieux' },
   { id: 'industrie_22', option: 'complet' },
+  { id: 'education_metiers_demain', option: 'complet' },
+  { id: 'fonds_souverain_citoyen', option: 'livret' },
 ];

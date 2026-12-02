@@ -14,6 +14,7 @@ import {
   REFORMES_SOUVERAINETE, CONFIGS_PLANS, DEPART_SOUVERAINETE, entreeReforme, sature,
   souveraineteIA, capitalQuantique, capitalIndustriel, probabilitePercee, gainAlimentaire, gainIndustrie,
   PART_ORIGINE_FRANCE, PART_FRANCE_ET_UE, coutTVA, GAIN_INDUSTRIE, EMPLOIS_PAR_POINT_INDUSTRIE,
+  capitalCompetences, ingenieursParAn, scoreMaths, INGENIEURS_DEPART, TIMSS_DEPART, FORMULES_FONDS, POCHES_FONDS,
 } from '../data/reformesSouverainete.js';
 import { etatPlan, resumePlan } from './plans.js';
 import { libelleTrimestre } from './calendrier.js';
@@ -22,6 +23,10 @@ import { borner } from '../model/outils.js';
 const FR = ['france'];
 const actif = (e, id) => { const p = etatPlan(e, id); return p && p.actif ? p : null; };
 const age = (entree, e) => (entree?.appliquee ? e.tour - (entree.tourEffet ?? e.tour) : -1);
+const fonds = (e) => {
+  const a = entreeReforme(e, 'fonds_souverain_citoyen');
+  return a?.appliquee && a.pilotage ? a : null;
+};
 const tva = (e) => {
   const a = entreeReforme(e, 'tva_agriculture_francaise');
   return a?.appliquee && a.pilotage ? a : null;
@@ -51,7 +56,10 @@ export function indicateursSouverainete(e) {
     dird: e.recherche?.effortPctPIB ?? null,
     cloud: D.cloudEuropeen + 10 * sature(0.8 * (sIA.calcul ?? 0) + 0.3 * (sIA.entreprises ?? 0) + 0.3 * (sQ.crypto ?? 0), 60),
     autonomie: D.autonomieTechnologique + 25 * sature(souveraineteIA(sIA), 60) + 15 * sature(capitalQuantique(sQ) + (sQ.crypto ?? 0), 40)
-      + 5 * sature(pRD?.stocks?.recherche ?? 0, 40) + 1.5 * gainInd,
+      + 5 * sature(pRD?.stocks?.recherche ?? 0, 40) + 1.5 * gainInd + 5 * sature(capitalCompetences(etatPlan(e, 'education_metiers_demain')?.stocks ?? {}), 30),
+    ingenieurs: ingenieursParAn(e),
+    maths: scoreMaths(e),
+    fondsCitoyen: fonds(e)?.pilotage?.encours ?? 0,
     alimentaire: D.alimentaire + gainAli,
     balanceAgricole: D.balanceAgricole + 0.25 * gainAli + balanceTVA,
     industrie: D.industrie + gainInd,
@@ -74,7 +82,7 @@ export function majSouverainete(e) {
   s.bonusRenseignement = 0.03 * sature((pQ?.stocks?.crypto ?? 0) + (pQ?.stocks?.defense ?? 0) + 0.3 * (pIA?.stocks?.deploiement ?? 0), 20);
   if (!e.plans && !REFORMES_SOUVERAINETE.some((r) => entreeReforme(e, r.id))) return; // rien à suivre
   const i = indicateursSouverainete(e);
-  s.historique.push({ tour: e.tour, dird: i.dird, cloud: i.cloud, autonomie: i.autonomie, alimentaire: i.alimentaire, balanceAgricole: i.balanceAgricole, industrie: i.industrie });
+  s.historique.push({ tour: e.tour, dird: i.dird, cloud: i.cloud, autonomie: i.autonomie, alimentaire: i.alimentaire, balanceAgricole: i.balanceAgricole, industrie: i.industrie, ingenieurs: i.ingenieurs, maths: i.maths, fondsCitoyen: i.fondsCitoyen });
   if (s.historique.length > 120) s.historique.shift();
 }
 
@@ -89,9 +97,11 @@ export function tableauSouverainete(e) {
   }).filter(Boolean);
   const t = entreeReforme(e, 'tva_agriculture_francaise');
   const rd = entreeReforme(e, 'rd_excedents');
+  const f = entreeReforme(e, 'fonds_souverain_citoyen');
   return {
     indicateurs: indicateursSouverainete(e),
-    depart: DEPART_SOUVERAINETE,
+    depart: { ...DEPART_SOUVERAINETE, ingenieurs: INGENIEURS_DEPART, maths: TIMSS_DEPART },
+    fonds: f?.pilotage ? { ...f.pilotage, option: f.option, formule: FORMULES_FONDS[f.option], poches: POCHES_FONDS.map((x) => ({ ...x, montant: f.pilotage.poches[x.id] ?? 0 })) } : null,
     historique: e.souverainete?.historique ?? [],
     plans,
     tva: t?.pilotage ? { ...t.pilotage, option: t.option, cout: coutTVA(t.pilotage) * e.macro.niveauPrix / 100 } : null,
@@ -116,6 +126,7 @@ function abroger(e, id) {
  * Effets propres au programme :
  * - plan : { id, capacite (facteur), duree (trimestres), efficacite (écart), bonusPercee (pt/an) }
  * - tva : { procedure, part, controle, rep (écart), abroger }
+ * - fonds : { chocStartup (variation de la poche start-up), perte (Md€ perdus sur la poche PME) }
  */
 export function appliquerEffetsSouverainete(e, eff) {
   if (eff.plan) {
@@ -124,6 +135,13 @@ export function appliquerEffetsSouverainete(e, eff) {
       if (eff.plan.capacite !== undefined) { p.facteurCapacite = eff.plan.capacite; p.finAlea = e.tour + (eff.plan.duree ?? 4); }
       if (eff.plan.efficacite) p.efficacite = borner(p.efficacite + eff.plan.efficacite, 0.5, 1.3);
       if (eff.plan.bonusPercee) p.bonusPercee = (p.bonusPercee ?? 0) + eff.plan.bonusPercee;
+    }
+  }
+  if (eff.fonds) {
+    const f = fonds(e)?.pilotage;
+    if (f) {
+      if (eff.fonds.chocStartup) f.poches.startup = Math.max(0, f.poches.startup * (1 + eff.fonds.chocStartup));
+      if (eff.fonds.perte) f.poches.pme = Math.max(0, f.poches.pme - eff.fonds.perte);
     }
   }
   if (eff.tva) {
@@ -242,6 +260,75 @@ export const EVENEMENTS_SOUVERAINETE = [
       { id: 'controle', texte: 'Instaurer le contrôle : observatoire des prix et des marges, contrôles de la répression des fraudes, affichage', effets: () => ({ tva: { controle: true, alerte: true }, chocs: { entrepreneurs: -2, salaries: 1 }, texte: 'Les enseignes devront justifier leurs prix.' }) },
       { id: 'moderation', texte: 'Négocier un accord de modération des prix avec la grande distribution', effets: () => ({ tva: { rep: 0.12, alerte: true }, chocs: { entrepreneurs: -1 }, texte: 'Les enseignes s\'engagent ; l\'effet risque de s\'éroder.' }) },
       { id: 'laisser', texte: 'Ne rien faire : la concurrence finira par jouer', effets: () => ({ tva: { alerte: true }, chocs: { salaries: -1, retraites: -1 }, texte: 'L\'opinion retient que la baisse a surtout profité aux marges.' }) },
+    ],
+  },
+
+
+  // --- Formation aux métiers de demain ----------------------------------
+  {
+    id: 'education_professeurs', titre: 'Les postes de professeurs de mathématiques ne sont pas pourvus', pays: FR, unique: true,
+    condition: (e) => { const p = actif(e, 'education_metiers_demain'); return !!p && (p.stocks.secondaire ?? 0) >= 0.5; },
+    probabilite: () => 0.15,
+    description: () => 'Le plan prévoit des heures de mathématiques, de sciences et d\'informatique en plus au collège et au lycée, mais les concours ne font pas le plein : il manque des centaines de professeurs de mathématiques.',
+    choix: [
+      { id: 'revaloriser', texte: 'Revaloriser les professeurs de sciences (0,8 Md€ par an pendant trois ans)', effets: () => ({ depensesTemporaires: [{ poste: 'education', valeur: 0.8, duree: 12 }], plan: { id: 'education_metiers_demain', efficacite: 0.05 }, chocs: { fonctionnaires: 2 }, texte: 'Les candidats reviennent ; les autres disciplines demandent la même chose.' }) },
+      { id: 'reconversion', texte: 'Recruter des ingénieurs en reconversion, formés en un an', effets: () => ({ depensesExceptionnelles: 0.2, plan: { id: 'education_metiers_demain', efficacite: 0.02 }, texte: 'Des ingénieurs rejoignent l\'enseignement ; les syndicats s\'inquiètent de leur formation.' }) },
+      { id: 'contractuels', texte: 'Recourir à des contractuels peu formés', effets: () => ({ plan: { id: 'education_metiers_demain', efficacite: -0.08 }, chocs: { fonctionnaires: -1, salaries: -1 }, texte: 'Les heures sont assurées, la qualité moins.' }) },
+    ],
+  },
+  {
+    id: 'education_chercheurs', titre: 'Des chercheurs américains frappent à la porte', pays: FR, unique: true,
+    condition: (e) => { const p = actif(e, 'education_metiers_demain'); return !!p && (p.stocks.chercheurs ?? 0) >= 0.5; },
+    probabilite: () => 0.12,
+    description: () => 'Coupes budgétaires et pressions politiques aux États-Unis : des centaines de chercheurs reconnus demandent à venir travailler en France. Le plan peut en accueillir une partie.',
+    choix: [
+      { id: 'accueillir', texte: 'En accueillir largement : chaires, laboratoires, visas rapides (0,4 Md€ par an pendant trois ans)', effets: () => ({ depensesTemporaires: [{ poste: 'recherche', valeur: 0.4, duree: 12 }], plan: { id: 'education_metiers_demain', efficacite: 0.06 }, influence: 1, texte: 'Plusieurs équipes de premier plan s\'installent en France.' }) },
+      { id: 'europe', texte: 'Les accueillir avec les partenaires européens (programme commun)', effets: () => ({ plan: { id: 'education_metiers_demain', efficacite: 0.03 }, relations: { ue: 2, allemagne: 1 }, texte: 'L\'effort est partagé ; la France en accueille moins.' }) },
+      { id: 'selectionner', texte: 'S\'en tenir aux places prévues', effets: () => ({ texte: 'Les autres partent au Canada, en Suisse ou en Allemagne.' }) },
+    ],
+  },
+  {
+    id: 'education_ecoles', titre: 'Où implanter les dix grandes écoles ?', pays: FR, unique: true,
+    condition: (e) => { const p = actif(e, 'education_metiers_demain'); return !!p && p.anneesCredits >= 1; },
+    probabilite: () => 0.25,
+    description: () => 'Les régions se disputent les dix écoles nationales des technologies stratégiques. Les métropoles promettent des laboratoires et des entreprises ; les villes moyennes, un nouvel élan.',
+    choix: [
+      { id: 'metropoles', texte: 'Dans les grandes métropoles scientifiques, près des laboratoires et des entreprises', effets: () => ({ plan: { id: 'education_metiers_demain', efficacite: 0.04 }, chocs: { agriculteurs: -1 }, texte: 'Les écoles bénéficient des laboratoires voisins ; les territoires ruraux se sentent oubliés.' }) },
+      { id: 'villes_moyennes', texte: 'Dans des villes moyennes, pour l\'aménagement du territoire', effets: () => ({ plan: { id: 'education_metiers_demain', efficacite: -0.03 }, chocs: { agriculteurs: 2, salaries: 1 }, texte: 'Les villes choisies se transforment ; recruter des professeurs y est plus difficile.' }) },
+    ],
+  },
+
+  // --- Fonds souverain citoyen -------------------------------------------
+  {
+    id: 'fonds_licorne', titre: 'Une start-up du fonds citoyen devient une « licorne »', pays: FR, unique: true,
+    condition: (e) => { const a = fonds(e); return !!a && age(a, e) >= 8 && a.pilotage.poches.startup >= 1; },
+    probabilite: () => 0.08,
+    description: () => 'Une start-up financée par le fonds souverain citoyen dépasse le milliard de dollars de valorisation. Un fonds américain propose de racheter la participation des épargnants français.',
+    choix: [
+      { id: 'garder', texte: 'Garder la participation : l\'entreprise reste française', effets: () => ({ fonds: { chocStartup: 0.25 }, souverainete: 1, fierte: 1, texte: 'La valeur de la poche start-up bondit ; l\'entreprise garde son siège en France.' }) },
+      { id: 'ceder', texte: 'Vendre au fonds américain avec une forte plus-value', effets: () => ({ fonds: { chocStartup: 0.35 }, souverainete: -2, relations: { etatsUnis: 1 }, texte: 'Les épargnants gagnent davantage ; la technologie part aux États-Unis.' }) },
+    ],
+  },
+  {
+    id: 'fonds_krach', titre: 'Krach des valeurs technologiques : le fonds citoyen perd de la valeur', pays: FR, unique: true,
+    condition: (e) => { const a = fonds(e); return !!a && a.pilotage.poches.startup >= 1; },
+    probabilite: () => 0.05,
+    description: (e) => (FORMULES_FONDS[fonds(e)?.option]?.garanti
+      ? 'Les valorisations des start-up s\'effondrent : la poche start-up du fonds perd plus d\'un tiers de sa valeur. Le livret étant garanti, c\'est l\'État qui comblera l\'écart si les autres placements ne suffisent pas.'
+      : 'Les valorisations des start-up s\'effondrent : la poche start-up du fonds perd plus d\'un tiers de sa valeur, et la valeur des parts des épargnants baisse.'),
+    choix: [
+      { id: 'tenir', texte: 'Tenir le cap : c\'est un placement de long terme', effets: () => ({ fonds: { chocStartup: -0.35 }, chocs: { retraites: -1, salaries: -1 }, texte: 'Les épargnants s\'inquiètent ; les gérants rachètent à bas prix.' }) },
+      { id: 'soutenir', texte: 'Faire racheter des participations par Bpifrance pour soutenir les cours (1 Md€)', effets: () => ({ fonds: { chocStartup: -0.2 }, acquisition: 1, credibilite: -0.02, texte: 'La chute est amortie ; l\'État s\'expose davantage.' }) },
+    ],
+  },
+  {
+    id: 'fonds_pression', titre: 'Des élus demandent au fonds citoyen de sauver une usine', pays: FR, unique: true,
+    condition: (e) => { const a = fonds(e); return !!a && age(a, e) >= 4 && a.pilotage.encours >= 5; },
+    probabilite: () => 0.08,
+    description: () => 'Une usine historique de 1 200 salariés va fermer. Des élus de tous bords demandent que le fonds souverain citoyen la rachète, alors que ses gérants la jugent condamnée.',
+    choix: [
+      { id: 'sauver', texte: 'Imposer le rachat : 0,8 Md€ de l\'épargne des Français', effets: () => ({ fonds: { perte: 0.8 }, chocs: { salaries: 2 }, credibilite: -0.03, texte: 'L\'usine tient un temps ; les épargnants paient la facture et l\'indépendance du fonds est mise en doute.' }) },
+      { id: 'refuser', texte: 'Respecter l\'indépendance des gérants', effets: () => ({ chocs: { salaries: -2 }, credibilite: 0.02, texte: 'L\'usine ferme ; le fonds garde la confiance des épargnants.' }) },
     ],
   },
 
