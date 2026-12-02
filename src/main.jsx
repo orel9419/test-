@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './ui/App.jsx';
 import LimiteErreur from './ui/composants/LimiteErreur.jsx';
+import { fichierRacine } from './ui/emplacement.js';
 import './ui/styles.css';
 
 createRoot(document.getElementById('racine')).render(
@@ -16,6 +17,7 @@ createRoot(document.getElementById('racine')).render(
 // Il n'est pas enregistré quand le jeu est affiché dans un cadre (page intégrée).
 if ('serviceWorker' in navigator && window.isSecureContext && window.self === window.top && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* navigateur ou cadre qui refuse : le jeu fonctionne quand même */ });
+    // Sur le site complet, le jeu est dans jouer/ et le service worker du site est à la racine
+    navigator.serviceWorker.register(new URL(fichierRacine('sw.js'), window.location.href)).catch(() => { /* navigateur ou cadre qui refuse : le jeu fonctionne quand même */ });
   });
 }

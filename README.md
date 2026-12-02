@@ -108,7 +108,7 @@ Le dépôt est public et le workflow `.github/workflows/publier-application.yml`
 
 1. **Activer GitHub Pages** (une seule fois) : Settings → Pages → Build and deployment → Source : « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`. Le jeu est alors en ligne à `https://orel9419.github.io/test-/` en une à deux minutes.
 2. **Recommandé** : renommer le dépôt (Settings → General → Repository name), par exemple `chef-de-gouvernement`, pour une adresse plus parlante. Le jeu fonctionne quel que soit le nom (chemins relatifs) ; il faut seulement mettre à jour les deux adresses `og:url` et `og:image` dans `index.html` (aperçu du lien dans les messageries) et le lien du dépôt dans `src/ui/composants/APropos.jsx`.
-3. **Facultatif** : choisir une licence (fichier `LICENSE`) pour dire ce que les autres ont le droit de faire du code ; activer les « Issues » pour recevoir les signalements (le jeu y renvoie depuis « À propos »).
+3. **Facultatif** : choisir une licence (fichier `LICENSE`) pour dire ce que les autres ont le droit de faire du code ; activer les « Issues » pour recevoir les signalements (le jeu n'y renvoie plus : sur le site complet, « À propos » mène à la page Contact).
 
 Le partage d'un lien affiche un aperçu (titre, description, image `public/apercu-partage.jpg`).
 
@@ -412,7 +412,7 @@ Votre pays bouge selon vos décisions. Les autres suivent leur trajectoire de cr
 - un **code de partie** : avec le même code et les mêmes décisions, on vit les mêmes événements, ce qui permet de se lancer des défis ; le résultat final se **partage** en un geste (feuille de partage du téléphone ou copie) ;
 - un **menu unique** (☰) : sauvegarder, charger, options, visite guidée, partager le jeu, à propos ;
 - des **options** enregistrées dans le navigateur : interface essentielle (par défaut) ou complète, thème clair, sombre (bleu nuit, appliqué dès le chargement, contrastes vérifiés, y compris quand le jeu est affiché dans une autre page) ou comme l'appareil, taille du texte, animations réduites, confirmation avant de valider un trimestre s'il reste des événements à trancher ;
-- une page **« À propos »** : ce que le jeu est et n'est pas, vie privée, code source, signalement d'erreurs ;
+- une page **« À propos »** : ce que le jeu est et n'est pas, vie privée, sources ; sur le site complet, liens vers la politique de confidentialité et la page Contact ;
 - une navigation simplifiée en rubriques (Tableau de bord, Gouverner, Régalien, Politique et opinion avec les institutions, Économie avec « Produire en France » et les entreprises, Monde avec la géopolitique, les classements internationaux et les grands rendez-vous, Journal et sources ; les ménages types et les sources détaillées en interface complète), avec des sous-onglets ; le jeu retient le dernier sous-onglet ouvert dans chaque rubrique ;
 - un **tableau de bord** dont les indicateurs sont rangés en quatre groupes (économie ; finances publiques, avec le fonds souverain s'il existe ; politique et société ; monde, souveraineté et climat), et des graphiques qui s'adaptent à la largeur de l'écran (textes lisibles sur téléphone) ;
 - un **conseiller** signale chaque trimestre les urgences (budget qui ne passe pas, censure, shutdown, plafond de la dette, élection proche, risque social, fleuron en difficulté) avec un bouton « Agir » qui mène au bon onglet ;

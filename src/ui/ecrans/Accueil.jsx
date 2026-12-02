@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { etatInstallation, suivreInstallation, installer } from '../installation.js';
+import { fichierRacine } from '../emplacement.js';
 import { PAYS, PAYS_A_VENIR } from '../donnees.js';
 import { MODES } from '../../model/parametres.js';
 import { SUCCES } from '../../engine/succes.js';
@@ -221,7 +222,7 @@ function Installation() {
   return (
     <div className="carte installation ligne espace">
       <div className="ligne" style={{ flexWrap: 'nowrap' }}>
-        <img src="./icones/icone-192.png" alt="" width="44" height="44" style={{ borderRadius: 10 }} />
+        <img src={fichierRacine('icones/icone-192.png')} alt="" width="44" height="44" style={{ borderRadius: 10 }} />
         <div>
           <strong>Installer l'application</strong>
           <div className="petit muet">{etat.ios ? 'Sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l\'écran d\'accueil ».' : 'Icône sur l\'écran d\'accueil, plein écran et jeu hors connexion.'}</div>
