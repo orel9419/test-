@@ -924,3 +924,10 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .pastille-mode.choisie { background: var(--accent-fond); color: var(--accent-encre); border-color: transparent; }
 .pastille-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 480px) { .pastille-mode { font-size: 0.78rem; } }
+
+/* Cibles en % du PIB (budget) */
+.cibles-pib-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
+.cible-pib { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.7rem 0.8rem; background: var(--surface-2, transparent); }
+.cible-pib.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cible-pib-valeur { font-size: 1.35rem; font-weight: 700; }
+.cible-pib.active .cible-pib-valeur { color: var(--accent); }

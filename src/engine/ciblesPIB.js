@@ -1,0 +1,159 @@
+/**
+ * Cibles de dépense en pourcentage du PIB : recherche et développement,
+ * défense, sécurité et justice.
+ *
+ * Le joueur fixe une part du PIB plutôt qu'une variation en volume. À chaque
+ * trimestre, la cible est recalculée sur le PIB du moment (elle suit donc la
+ * croissance), puis convertie en variation en volume du poste : le montant
+ * la rejoint au rythme de l'inertie budgétaire, comme pour les autres
+ * curseurs (on ne forme pas des chercheurs ni on ne recrute des gendarmes en
+ * un trimestre). Les votes, la loi spéciale et les concessions s'appliquent
+ * comme pour le reste du budget.
+ *
+ * Recherche : la cible porte sur l'effort TOTAL de R&D (public et privé), le
+ * chiffre qu'on compare entre pays (2,18 % du PIB en France). L'État ne
+ * finance directement que la part publique ; la recherche privée suit la
+ * croissance, réagit à l'impôt sur les sociétés et à l'effet de levier de la
+ * dépense publique (hypothèse de jeu, voir EFFET_LEVIER_PRIVE).
+ */
+import { borner } from '../model/outils.js';
+import { inertiePoste } from './depenses.js';
+
+/** Part de la recherche exécutée par les administrations au départ (ordre de grandeur français : environ un tiers). */
+export const PART_PUBLIQUE_RD = 0.35;
+/**
+ * Recherche privée supplémentaire entraînée par un euro de recherche publique
+ * supplémentaire (hypothèse de jeu : les évaluations trouvent un effet
+ * d'entraînement réel mais partiel des aides directes à la R&D).
+ */
+export const EFFET_LEVIER_PRIVE = 0.4;
+/** On ne descend pas un poste sous 30 % de son niveau de départ (universités, commissariats, tribunaux). */
+const PLANCHER = 0.3;
+
+/** Postes pilotables en % du PIB, avec les repères affichés à côté du curseur. */
+export const POSTES_CIBLES_PIB = {
+  recherche: {
+    nom: 'Recherche et développement (public et privé)',
+    court: 'R&D (public et privé)',
+    poste: 'Recherche et enseignement supérieur',
+    max: 10,
+    reperes: [
+      { valeur: 3, texte: 'objectif européen de 3 %' },
+      { valeur: 5, texte: 'Corée du Sud, environ 5 %' },
+      { valeur: 6, texte: 'Israël, environ 6 %' },
+    ],
+    explication: 'Effort total de R&D, le chiffre qu\'on compare entre pays. L\'État ne paie que la part publique (universités, organismes, aides à l\'innovation) ; chaque euro public supplémentaire entraîne environ 0,40 € de recherche privée (hypothèse de jeu). Effets sur la croissance après 2 à 5 ans.',
+  },
+  defense: {
+    nom: 'Défense',
+    court: 'Défense',
+    poste: 'Défense',
+    max: 10,
+    reperes: [
+      { valeur: 3.5, texte: 'objectif OTAN pour 2035 (3,5 %)' },
+      { valeur: 5, texte: 'OTAN, avec la sécurité au sens large (5 %)' },
+    ],
+    explication: 'Armées, équipements, dissuasion, aide militaire. Une partie des équipements est importée : l\'effet sur l\'activité est plus faible que pour d\'autres dépenses.',
+  },
+  interieurJustice: {
+    nom: 'Sécurité et justice (régalien)',
+    court: 'Sécurité et justice',
+    poste: 'Intérieur et justice',
+    max: 10,
+    reperes: [],
+    explication: 'Police, gendarmerie, sécurité civile, justice, prisons. Surtout des salaires : c\'est le poste qui monte le plus lentement (recrutements, formation).',
+  },
+};
+
+const prixCourant = (e) => e.macro.niveauPrix / 100;
+/** Montant « à politique inchangée » d'un poste (niveau de départ en prix courants, besoins compris). */
+const reference = (e, id) => e.budget[id].montantInitial * (e.budget[id].facteurBesoins ?? 1) * prixCourant(e);
+
+/** Éléments de la comptabilité de la R&D au trimestre courant (Md€ par an). */
+function comptesRD(e) {
+  const p = e.budget.recherche;
+  const dird0 = (e.statique.stocksInitiaux?.recherche ?? 2) / 100 * e.reference.pibNominal;
+  // R&D publique par euro du poste « Recherche et enseignement supérieur » (le reste finance l'enseignement)
+  const k = PART_PUBLIQUE_RD * dird0 / p.montantInitial;
+  const is = e.impots.impotSocietes;
+  const varIS = is ? -(is.taux - is.tauxRef) * 0.01 : 0;
+  // Recherche privée « spontanée » : suit l'activité et les prix, réagit à l'impôt sur les sociétés
+  const priveBase = (1 - PART_PUBLIQUE_RD) * dird0 * prixCourant(e) * (e.macro.pibReel / 100) * (1 + varIS / (1 - PART_PUBLIQUE_RD));
+  return { k, priveBase, publicReference: k * p.montantInitial * prixCourant(e) };
+}
+
+/** Effort total de R&D (% du PIB) pour un montant donné du poste recherche. */
+export function effortRD(e, montantRecherche = e.budget.recherche.montant) {
+  const { k, priveBase, publicReference } = comptesRD(e);
+  const publique = k * montantRecherche;
+  const privee = Math.max(0, priveBase + EFFET_LEVIER_PRIVE * (publique - publicReference));
+  return (publique + privee) / e.macro.pibNominal * 100;
+}
+
+/** Montant du poste recherche (Md€ par an) qui donne un effort total de R&D donné. */
+export function montantPourEffortRD(e, cible) {
+  const { k, priveBase, publicReference } = comptesRD(e);
+  const total = cible / 100 * e.macro.pibNominal;
+  return (total - priveBase + EFFET_LEVIER_PRIVE * publicReference) / (k * (1 + EFFET_LEVIER_PRIVE));
+}
+
+/** Part actuelle du PIB (%) : effort total de R&D pour la recherche, dépense du poste sinon. */
+export function partPIB(e, id, montant = e.budget[id].montant) {
+  return id === 'recherche' ? effortRD(e, montant) : montant / e.macro.pibNominal * 100;
+}
+
+/** Montant total du poste (Md€ par an) qui correspond à une part du PIB. */
+export function montantPourCible(e, id, cible) {
+  return id === 'recherche' ? montantPourEffortRD(e, cible) : cible / 100 * e.macro.pibNominal;
+}
+
+/** Bornes du curseur : de la moitié du niveau actuel (arrondie) à 10 % du PIB. */
+export function bornesCible(e, id) {
+  const actuel = partPIB(e, id);
+  return { min: Math.max(0.1, Math.floor(actuel * 5) / 10), max: POSTES_CIBLES_PIB[id].max };
+}
+
+/**
+ * Variation en volume (%) qui fait atteindre la cible : les ajustements des
+ * réformes et des plans (plan IA, loi de programmation...) comptent dans la cible.
+ */
+export function variationPourCible(e, id, cible) {
+  const l = e.budget[id];
+  const ref = reference(e, id);
+  const base = Math.max(PLANCHER * ref, montantPourCible(e, id, cible) - (l.ajustementReformes ?? 0));
+  return (base / ref - 1) * 100;
+}
+
+/**
+ * Enregistre les cibles décidées (null : retour au pilotage en volume) puis
+ * convertit toutes les cibles actives en variations en volume.
+ * @param {object} e état (modifié en place)
+ * @param {object} [cibles] { recherche: 5, defense: null, ... }
+ */
+export function appliquerCiblesPIB(e, cibles) {
+  for (const [id, v] of Object.entries(cibles ?? {})) {
+    if (!POSTES_CIBLES_PIB[id] || !e.budget[id]) continue;
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) {
+      if (e.ciblesPIB) delete e.ciblesPIB[id];
+    } else {
+      e.ciblesPIB = { ...(e.ciblesPIB ?? {}), [id]: borner(Number(v), 0.1, POSTES_CIBLES_PIB[id].max) };
+    }
+  }
+  for (const [id, c] of Object.entries(e.ciblesPIB ?? {})) {
+    if (e.budget[id]) e.budget[id].variationVolume = variationPourCible(e, id, c);
+  }
+}
+
+/**
+ * Délai estimé (en trimestres) pour que le poste atteigne le montant visé, au
+ * rythme maximal permis par l'inertie budgétaire. 0 si la cible est atteinte.
+ */
+export function delaiPourCible(e, id, cible) {
+  const l = e.budget[id];
+  const vise = Math.max(PLANCHER * reference(e, id), montantPourCible(e, id, cible) - (l.ajustementReformes ?? 0));
+  const pas = inertiePoste(id, e.mode);
+  if (Math.abs(vise - l.base) / l.base < 0.005 || pas <= 0) return 0;
+  return vise > l.base
+    ? Math.ceil(Math.log(vise / l.base) / Math.log(1 + pas))
+    : Math.ceil(Math.log(l.base / vise) / -Math.log(1 - pas));
+}

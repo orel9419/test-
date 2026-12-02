@@ -32,6 +32,7 @@ import { majTempsTravail } from './travail.js';
 import { majRetraites } from './retraites.js';
 import { majInternational, executerAction, actionsDisponibles } from './international.js';
 import { majDepenses, depensesPondereesMultiplicateur, totalDepensesPrimaires } from './depenses.js';
+import { appliquerCiblesPIB, effortRD } from './ciblesPIB.js';
 import { appliquerTaux, calculerRecettes } from './fiscalite.js';
 import { majMacro } from './macro.js';
 import { majFinances, bilanAnnuel } from './finances.js';
@@ -106,6 +107,7 @@ export function previsionPolitique(etat, decisions = {}) {
   const e = structuredClone(etat);
   if (decisions.nominationPM && e.role === 'president') nommerPremierMinistre(e, decisions.nominationPM);
   for (const [id, v] of Object.entries(decisions.budget ?? {})) if (e.budget[id]) e.budget[id].variationVolume = v;
+  appliquerCiblesPIB(e, decisions.ciblesPIB);
   appliquerTaux(e, decisions.impots ?? {});
   // Les postes évalués par les partis sont les cibles visées, pas les montants déjà atteints
   for (const l of Object.values(e.budget)) if (l.variationVolume !== undefined && l.montantInitial) l.montant = l.montantInitial * (l.facteurBesoins ?? 1) * (e.macro.niveauPrix / 100) * (1 + (l.variationVolume ?? 0) / 100) + (l.ajustementReformes ?? 0);
@@ -203,15 +205,17 @@ function majStocks(e) {
   const prix = e.macro.niveauPrix / 100;
   for (const [nom, s] of Object.entries(e.stocks)) {
     const par = PARAMETRES.stocks[nom];
-    s.fileAttente.push(e.budget[s.poste].montant / prix); // flux en euros constants
+    // Flux en euros constants. Capacité d'absorption : au-delà d'un doublement de l'effort de départ, chaque
+    // euro supplémentaire produit moins (chercheurs, laboratoires, chantiers ne se multiplient pas à volonté)
+    const flux = e.budget[s.poste].montant / prix;
+    const flux0 = s.niveau0 * par.depreciationAnnuelle;
+    s.fileAttente.push(flux <= 2 * flux0 ? flux : 2 * flux0 * Math.sqrt(flux / (2 * flux0)));
     const entrant = s.fileAttente.shift();
     s.niveau = s.niveau * (1 - par.depreciationAnnuelle / 4) + entrant / 4;
   }
-  // Effort de recherche (% du PIB) : la dépense publique pèse environ 35 % de la recherche totale
-  const r = e.stocks.recherche;
-  const varPublique = e.budget.recherche.montant / (e.budget.recherche.montantInitial * prix) - 1;
-  const varIS = e.impots.impotSocietes ? -(e.impots.impotSocietes.taux - e.impots.impotSocietes.tauxRef) * 0.01 : 0;
-  e.recherche = { effortPctPIB: e.statique.stocksInitiaux?.recherche * (1 + 0.35 * varPublique + varIS) * (r.niveau / r.niveau0) ** 0.2 };
+  // Effort total de R&D (% du PIB) : part publique financée par le poste recherche, part privée qui suit
+  // l'activité, l'impôt sur les sociétés et l'effet de levier de la dépense publique (voir ciblesPIB.js)
+  e.recherche = { effortPctPIB: effortRD(e) };
 }
 
 /** Émissions de gaz à effet de serre (MtCO2e par an). */
@@ -287,6 +291,8 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   for (const [id, v] of Object.entries(decisions.budget ?? {})) {
     if (e.budget[id] && MINISTERES[id].pilotage === 'curseur') e.budget[id].variationVolume = borner(Number(v) || 0, -25, 30);
   }
+  // Cibles en % du PIB (recherche, défense, sécurité et justice) : elles remplacent le curseur en volume du poste
+  appliquerCiblesPIB(e, decisions.ciblesPIB);
   const varDiscretionnaires = appliquerTaux(e, decisions.impots ?? {});
   // Une hausse de TVA est répercutée sur les prix sur environ un an
   if (e.impots.tva && e.impots.tva.taux !== etat.impots.tva.taux) {

@@ -63,6 +63,7 @@ export function initialiserPolitique(e, donnees) {
     anneeBudget: e.trimestre.annee,
     tauxDebutAnnee: Object.fromEntries(Object.entries(e.impots).map(([id, c]) => [id, c.taux])),
     variationsDebutAnnee: Object.fromEntries(Object.entries(e.budget).map(([id, l]) => [id, l.variationVolume])),
+    ciblesDebutAnnee: { ...(e.ciblesPIB ?? {}) },
   };
   if (e.pays === 'allemagne') {
     pol.coalition = { partenaire: 'SPD', satisfaction: 45, trimestresCrise: 0, rompue: false, engagements: ACCORD_COALITION.map((x) => ({ id: x.id, nom: x.nom, porteur: x.porteur, respecte: true })) };
@@ -492,6 +493,7 @@ function voterBudgetEtatsUnis(e, procedure) {
   }
   if (procedure === 'cr' || procedure === 'auto_cr') {
     for (const id of POSTES_DISCRETIONNAIRES) if (e.budget[id] && pol.variationsDebutAnnee[id] !== undefined) e.budget[id].variationVolume = pol.variationsDebutAnnee[id];
+    e.ciblesPIB = { ...(pol.ciblesDebutAnnee ?? {}) };
     note = 'Financement provisoire : les crédits discrétionnaires de l\'an passé sont reconduits.';
   }
   const { vote, senat, adopte } = scrutinBudgetEtatsUnis(e, procedure);
@@ -500,6 +502,7 @@ function voterBudgetEtatsUnis(e, procedure) {
   if (adopte) {
     pol.budgetsAdoptes.push(fy);
     pol.variationsDebutAnnee = Object.fromEntries(Object.entries(e.budget).map(([id, l]) => [id, l.variationVolume]));
+    pol.ciblesDebutAnnee = { ...(e.ciblesPIB ?? {}) };
     pol.tauxDebutAnnee = Object.fromEntries(Object.entries(e.impots).map(([id, c]) => [id, c.taux]));
     if (pol.shutdown) {
       pol.shutdowns.push({ ...pol.shutdown, fin: e.tour });
@@ -656,6 +659,7 @@ export function voterBudget(e, procedure = 'auto') {
   if (!resultat.adopte && !(resultat.censure?.adoptee)) {
     // Loi spéciale / gestion budgétaire provisoire : on revient au budget de l'année précédente
     for (const [id, v] of Object.entries(pol.variationsDebutAnnee)) e.budget[id].variationVolume = v;
+    e.ciblesPIB = { ...(pol.ciblesDebutAnnee ?? {}) };
     for (const [id, t] of Object.entries(pol.tauxDebutAnnee)) if (e.impots[id] && t !== null && t !== undefined) e.impots[id].taux = t;
     pol.chocInstabilite = (pol.chocInstabilite ?? 0) + 0.15;
     resultat.note = e.pays === 'france'
@@ -666,6 +670,7 @@ export function voterBudget(e, procedure = 'auto') {
     pol.budgetsAdoptes.push(e.trimestre.annee + 1);
     pol.tauxDebutAnnee = Object.fromEntries(Object.entries(e.impots).map(([id, c]) => [id, c.taux]));
     pol.variationsDebutAnnee = Object.fromEntries(Object.entries(e.budget).map(([id, l]) => [id, l.variationVolume]));
+    pol.ciblesDebutAnnee = { ...(e.ciblesPIB ?? {}) };
   }
   const texteVote = `${vote.pour} pour, ${vote.contre} contre, ${vote.abstention} abstentions`;
   let texte = `Budget ${e.trimestre.annee + 1} : ${texteVote}. `;
@@ -912,6 +917,7 @@ export function remaniement(e, { budget = false, cause = 'censure' } = {}) {
   if (e.institutions && !e.institutions.cohabitation) e.institutions.entente = ENTENTE_PROFIL.camp;
   if (budget) {
     for (const [id, v] of Object.entries(pol.variationsDebutAnnee)) if (e.budget[id]) e.budget[id].variationVolume = v;
+    e.ciblesPIB = { ...(pol.ciblesDebutAnnee ?? {}) };
     for (const [id, t] of Object.entries(pol.tauxDebutAnnee)) if (e.impots[id] && t !== null && t !== undefined) e.impots[id].taux = t;
   }
   pol.chocInstabilite = (pol.chocInstabilite ?? 0) + 0.1;
