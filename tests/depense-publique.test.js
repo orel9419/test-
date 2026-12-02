@@ -19,15 +19,18 @@ describe('Plafond de dépense publique', () => {
     expect(ratio(nouvelle())).toBeCloseTo(57.3, 0);
   });
 
-  it('trois trajectoires : cible à cinq ans, puis à dix ans', () => {
-    expect(Object.keys(TRAJECTOIRES_DEPENSE)).toEqual(['47_43', '45_40', '43_38']);
+  it('quatre trajectoires : cible à cinq ans, puis à dix ans', () => {
+    expect(Object.keys(TRAJECTOIRES_DEPENSE)).toEqual(['52_48', '47_43', '45_40', '43_38']);
+    expect(cibleDepensePIB('52_48', 19, 57.3)).toBeCloseTo(52, 5);
+    expect(cibleDepensePIB('52_48', 39, 57.3)).toBeCloseTo(48, 5);
+    expect(cibleDepensePIB('52_48', 9, 57.3)).toBeCloseTo(54.65, 2); // à mi-chemin des cinq premières années
     expect(cibleDepensePIB('47_43', 19, 57.3)).toBeCloseTo(47.5, 5);
     expect(cibleDepensePIB('47_43', 39, 57.3)).toBeCloseTo(43, 5);
     expect(cibleDepensePIB('43_38', 60, 57.3)).toBe(38);
     expect(cibleDepensePIB('45_40', 9, 57.3)).toBeCloseTo(51.15, 2); // à mi-chemin des cinq premières années
   });
 
-  for (const [option, cinq, dix] of [['47_43', 47.5, 43], ['43_38', 43, 38]]) {
+  for (const [option, cinq, dix] of [['52_48', 52, 48], ['47_43', 47.5, 43], ['43_38', 43, 38]]) {
     it(`le pilotage suit la trajectoire ${cinq} % puis ${dix} %`, () => {
       let e = jouerTour(nouvelle(), { reformes: [{ id: 'plafond_depense_pib', option }] }, SANS);
       const releves = {};

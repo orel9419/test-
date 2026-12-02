@@ -14,6 +14,7 @@ const ans = (age) => Math.max(0, age) / 4;
 
 /** Trajectoires de dépense publique (en % du PIB) : cible à cinq ans, puis à dix ans. */
 export const TRAJECTOIRES_DEPENSE = {
+  '52_48': { cinq: 52, dix: 48 },
   '47_43': { cinq: 47.5, dix: 43 },
   '45_40': { cinq: 45, dix: 40 },
   '43_38': { cinq: 43, dix: 38 },
@@ -141,20 +142,22 @@ export const REFORMES_ETAT = [
   },
   {
     id: 'plafond_depense_pib',
-    nom: 'Ramener la dépense publique de 57 % à 47,5 %, 45 % ou 43 % du PIB en cinq ans',
+    nom: 'Ramener la dépense publique de 57 % à 52 %, 47,5 %, 45 % ou 43 % du PIB en cinq ans',
     categorie: 'depenses', pays: FR, vehicule: 'loi', orientation: 'liberale',
     resume: 'Une loi de programmation fixe un plafond de dépense publique en part du PIB, atteint en cinq ans puis abaissé encore pendant cinq ans. Chaque trimestre, les économies s\'ajustent pour suivre la trajectoire, sur tous les postes, retraites et santé comprises.',
-    pedagogie: 'En 2025, la dépense publique a atteint 57,3 % du PIB selon l\'Insee (57,2 % en première estimation, 57,0 % en 2024), l\'un des niveaux les plus élevés d\'Europe : 49,5 % dans l\'Union européenne et 49,8 % dans la zone euro. Un point de PIB vaut environ 30 Md€. Passer à 47,5 % en cinq ans, c\'est près de 300 Md€ d\'économies par an aux prix de 2026, plus que toute la dépense de santé ; descendre à 38 %, proche du niveau de la France du milieu des années 1960, en demande près de 600. Les retraites (un quart de la dépense) et la santé ne peuvent pas être épargnées. Dans le jeu, la trajectoire est suivie chaque trimestre : moins de dépense freine aussi l\'activité, donc le PIB, et il faut couper davantage que l\'écart initial. Sans baisse d\'impôts décidée par ailleurs (onglet Impôts), l\'État dégagerait vite un excédent. Dans la réalité, une loi de programmation n\'oblige pas : chaque budget doit ensuite être voté.',
+    pedagogie: 'En 2025, la dépense publique a atteint 57,3 % du PIB selon l\'Insee (57,2 % en première estimation, 57,0 % en 2024), l\'un des niveaux les plus élevés d\'Europe : 49,5 % dans l\'Union européenne et 49,8 % dans la zone euro. Un point de PIB vaut environ 30 Md€. La trajectoire la plus progressive, 52 % en cinq ans puis 48 % en dix ans, ramène d\'abord la dépense à son niveau de 2007, avant la crise financière (52,4 % du PIB), puis un peu sous la moyenne actuelle de la zone euro : environ 160 Md€ d\'économies par an au bout de cinq ans, 280 Md€ au bout de dix, aux prix de 2026. Passer à 47,5 % en cinq ans, c\'est près de 300 Md€ d\'économies par an aux prix de 2026, plus que toute la dépense de santé ; descendre à 38 %, proche du niveau de la France du milieu des années 1960, en demande près de 600. Les retraites (un quart de la dépense) et la santé ne peuvent pas être épargnées. Dans le jeu, la trajectoire est suivie chaque trimestre : moins de dépense freine aussi l\'activité, donc le PIB, et il faut couper davantage que l\'écart initial. Sans baisse d\'impôts décidée par ailleurs (onglet Impôts), l\'État dégagerait vite un excédent. Dans la réalité, une loi de programmation n\'oblige pas : chaque budget doit ensuite être voté.',
     pour: ['Rapprocher la France de ses voisins et redresser durablement les comptes', 'Désendettement rapide, taux d\'intérêt plus bas, marges pour baisser les impôts', 'Oblige à réformer l\'État et à évaluer chaque dépense'],
     contre: ['Choc récessif : chômage en hausse pendant plusieurs années', 'Baisse des pensions, des remboursements de soins et des prestations', 'Services publics dégradés, rejet social et politique très fort'],
-    exemples: ['Suède : dépense publique ramenée d\'environ 72 % du PIB en 1993 à 55 % en 2000, après une crise bancaire et avec une forte croissance', 'France : environ 35 % du PIB au début des années 1960, 41,9 % en 1968', 'Zone euro : 49,8 % du PIB en 2025'],
+    exemples: ['Suède : dépense publique ramenée d\'environ 72 % du PIB en 1993 à 55 % en 2000, après une crise bancaire et avec une forte croissance', 'France : environ 35 % du PIB au début des années 1960, 41,9 % en 1968, 52,4 % en 2007', 'Zone euro : 49,8 % du PIB en 2025'],
     sources: [
       { texte: 'Insee Première n° 2106 : comptes des administrations publiques en 2025 (57,3 % du PIB)', url: 'https://www.insee.fr/fr/statistiques/8997691' },
       { texte: 'Insee : première estimation des comptes publics 2025 (mars 2026, 57,2 % du PIB)', url: 'https://www.insee.fr/fr/statistiques/8956575' },
       { texte: 'Insee : dépenses des administrations publiques dans l\'Union européenne', url: 'https://www.insee.fr/fr/statistiques/2381406' },
       { texte: 'CESifo, rapport EEAG 2012 : la consolidation budgétaire suédoise (71,7 % du PIB en 1993, 55,1 % en 2000)', url: 'https://www.cesifo.org/DocDL/eeag_report_chap4_2012.pdf' },
+      { texte: 'Sénat, rapport sur la programmation des finances publiques 2009-2012 : 991 Md€ de dépense publique en 2007, soit 52,4 % du PIB', url: 'https://www.senat.fr/rap/l08-078/l08-0786.html' },
     ],
     options: [
+      { id: '52_48', nom: '52 % du PIB en cinq ans, puis 48 % en dix ans', description: 'La plus progressive : le niveau de 2007 (52,4 %) en cinq ans, puis un peu moins que la moyenne de la zone euro (49,8 %).' },
       { id: '47_43', nom: '47,5 % du PIB en cinq ans, puis 43 % en dix ans' },
       { id: '45_40', nom: '45 % du PIB en cinq ans, puis 40 % en dix ans' },
       { id: '43_38', nom: '43 % du PIB en cinq ans, puis 38 % en dix ans' },
@@ -193,17 +196,19 @@ export const REFORMES_ETAT = [
       };
     },
     reaction: (e, o) => {
-      const k = { '47_43': 1, '45_40': 1.3, '43_38': 1.6 }[o] ?? 1;
+      // Intensité selon l'effort : environ 5 points de PIB en cinq ans pour 52 %, 10 pour 47,5 %
+      const k = { '52_48': 0.55, '47_43': 1, '45_40': 1.3, '43_38': 1.6 }[o] ?? 1;
       return { chocs: { fonctionnaires: -14 * k, retraites: -10 * k, jeunes: -4 * k, salaries: -3 * k, agriculteurs: -3 * k, entrepreneurs: 5 }, grief: { fonctionnaires: 14 * k, retraites: 10 * k, salaries: 3 * k }, credibilite: 0.15, instabilite: 0.1 * k };
     },
     axes: { rigueur: 1, marche: 0.8, social: -1, fiscal: -0.3 },
-    axesParOption: { '45_40': { rigueur: 1.2, social: -1.3 }, '43_38': { rigueur: 1.4, social: -1.6 } },
+    axesParOption: { '52_48': { rigueur: 0.8, social: -0.7 }, '45_40': { rigueur: 1.2, social: -1.3 }, '43_38': { rigueur: 1.4, social: -1.6 } },
     positionsGroupesParOption: {
+      '52_48': { DR: 0.7, UDR: 0.7, HOR: 0.6, EPR: 0.3, DEM: 0.1, LIOT: -0.2, RN: -0.4, SOC: -0.9, ECOS: -1, LFI: -1, GDR: -1 },
       '47_43': { DR: 0.6, UDR: 0.7, HOR: 0.5, EPR: 0.1, DEM: -0.2, LIOT: -0.4, RN: -0.6, SOC: -1, ECOS: -1, LFI: -1, GDR: -1 },
       '45_40': { DR: 0.4, UDR: 0.6, HOR: 0.2, EPR: -0.2, DEM: -0.5, LIOT: -0.6, RN: -0.8, SOC: -1, ECOS: -1, LFI: -1, GDR: -1 },
       '43_38': { DR: 0.1, UDR: 0.4, HOR: -0.2, EPR: -0.5, DEM: -0.7, LIOT: -0.8, RN: -0.9, SOC: -1, ECOS: -1, LFI: -1, GDR: -1 },
     },
-    chiffrage: 'Écart à combler aux prix de 2026 : environ 300 Md€ par an à cinq ans pour 47,5 %, 375 Md€ pour 45 %, 435 Md€ pour 43 % ; à dix ans, environ 435, 525 et 590 Md€. Comme la baisse de la dépense réduit aussi le PIB, il faut couper davantage : dans le jeu, de l\'ordre de 450 à 650 Md€ par an au bout de cinq ans selon la trajectoire. Les économies sont recalculées chaque trimestre ; répartition et plafond (45 % de la dépense au plus) : hypothèses de jeu.',
+    chiffrage: 'Écart à combler aux prix de 2026 : environ 160 Md€ par an à cinq ans pour 52 %, 300 Md€ pour 47,5 %, 375 Md€ pour 45 %, 435 Md€ pour 43 % ; à dix ans, environ 280, 435, 525 et 590 Md€. Comme la baisse de la dépense réduit aussi le PIB, il faut couper davantage : dans le jeu, environ 220 Md€ par an au bout de cinq ans pour 52 % (chômage d\'environ 9 %, déficit proche de zéro), de l\'ordre de 450 à 650 Md€ pour les autres trajectoires. Les économies sont recalculées chaque trimestre ; répartition et plafond (45 % de la dépense au plus) : hypothèses de jeu.',
   },
   {
     id: 'fonds_souverain',
