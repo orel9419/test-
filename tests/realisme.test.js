@@ -19,7 +19,7 @@ const certain = { tirage: () => true, normale: () => 0, uniforme: () => 0 };
 const jamais = { tirage: () => false, normale: () => 0, uniforme: () => 0 };
 
 describe('Agences de notation', () => {
-  it('part des notes réelles de la France (novembre 2026)', () => {
+  it('part des notes réelles de la France (décembre 2026)', () => {
     const r = resumeNotation(nouvelle());
     const par = Object.fromEntries(r.agences.map((a) => [a.id, a]));
     expect(par.moodys.note).toBe('Aa3');
@@ -27,9 +27,9 @@ describe('Agences de notation', () => {
     expect(par.fitch.note).toBe('A+');
     expect(par.fitch.perspective).toBe('negative');
     expect(par.sp.note).toBe('A+');
-    // Seule S&P rend son avis au premier trimestre (Moody's et Fitch viennent de se prononcer)
-    expect(par.sp.prochaineRevue).toBe('ce trimestre');
-    expect(par.moodys.dans).toBeGreaterThan(0);
+    expect(par.sp.perspective).toBe('negative'); // S&P, 27 novembre 2026
+    // Les trois agences viennent de se prononcer (octobre-novembre 2026) : aucune revue au premier trimestre
+    for (const a of r.agences) expect(a.dans, a.id).toBeGreaterThan(0);
   });
 
   it('dégrade quand les fondamentaux se détériorent, et pas quand ils sont stables', () => {

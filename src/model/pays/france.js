@@ -16,9 +16,9 @@ export function profilFrance(d) {
 
   // --- Agrégats 2025 (sourcés) puis projection 2026 -----------------------
   const pib2025 = lire(d.macro.pib_nominal);                     // 2 991,1 Md€
-  const croissanceNominale2026 = 0.019;                          // hypothèse : 0,3 % réel + 1,6 % de prix
+  const croissanceNominale2026 = 0.018;                          // hypothèse : 0,1 % réel (acquis fin T3, Insee) + 1,7 % de prix
   const pib2026 = pib2025 * (1 + croissanceNominale2026);
-  const deficit2026Pct = lire(fp.deficit_prevision_2026);       // 5,4 % (PLF 2027)
+  const deficit2026Pct = lire(fp.deficit_prevision_2026);       // 5,4 % (PLF 2027, confirmé en fin de gestion)
   const dette2026Pct = lire(fp.dette_prevision_2026);           // 119,3 % (PLF 2027)
   const depensesPct = lire(fp.depenses_pct_pib);                // 57,3 % (2025)
   const interets2026 = fp.charge_interets_apu.valeur['2026'];   // 79,2 Md€ (Sénat, PLF 2027)
@@ -137,17 +137,17 @@ export function profilFrance(d) {
     macro: {
       pibNominal: pib2026,
       croissancePotentielle: 0.9,   // estimation (% par an)
-      ecartProduction: -1.2,        // estimation : récession technique en 2026
-      croissancesRecentes: [-0.2, 0.0, -0.1], // Insee : T1, T2, T3 2026 (% t/t)
-      inflation: lire(d.macro.inflation_ipc),          // 3,0 %
-      inflationSousJacente: 1.1,    // dérivé : 3,0 - 0,09 × 21,2 % d'énergie
+      ecartProduction: -1.3,        // estimation : trois trimestres sans croissance en 2026 ; l'écart se creuse selon la Commission européenne
+      croissancesRecentes: [-0.2, 0.0, -0.2], // Insee : T1, T2, T3 2026 (% t/t, T3 révisé le 27/11/2026)
+      inflation: lire(d.macro.inflation_ipc),          // 2,9 % (novembre 2026, provisoire)
+      inflationSousJacente: 1.2,    // dérivé : 2,9 - 0,09 × 19,2 % d'énergie
       poidsEnergieConso: 0.09,      // estimation : poids de l'énergie dans l'indice des prix
-      hausseEnergieConsoAnnuelle: 21.2, // Insee, septembre 2026
-      chomage: lire(d.macro.chomage_bit),              // 8,3 %
+      hausseEnergieConsoAnnuelle: 19.2, // Insee, novembre 2026 (provisoire)
+      chomage: lire(d.macro.chomage_bit),              // 8,2 % (T3 2026)
       populationActive: 32.5,       // estimation (millions)
       tauxDirecteur: lire(d.macro.taux_directeur_bce_depot), // 2,50 %
-      taux10ans: lire(d.macro.taux_10_ans),            // 4,77 %
-      instabilitePolitique: 0.45,   // estimation : budget sans majorité, menace de censure
+      taux10ans: lire(d.macro.taux_10_ans),            // 4,7 % (fin novembre 2026)
+      instabilitePolitique: 0.45,   // estimation : budget rejeté par l'Assemblée, menace de censure
     },
 
     finances: {
@@ -197,13 +197,15 @@ export function profilFrance(d) {
 
     menages: menagesFrance(d),
 
+    // Popularité de départ : environ 21 % en moyenne pondérée, comme le Premier ministre dans les
+    // baromètres de novembre 2026 (17 à 24 % selon Elabe, Ipsos bva, Cluster17 et Ifop) ; écarts entre groupes estimés.
     groupes: {
-      jeunes: { poids: 0.14, popularite: 22, mobilisation: 0.8 },
-      salaries: { poids: 0.34, popularite: 24, mobilisation: 1.0 },
-      fonctionnaires: { poids: 0.13, popularite: 22, mobilisation: 1.2 },
-      entrepreneurs: { poids: 0.08, popularite: 30, mobilisation: 0.5 },
-      agriculteurs: { poids: 0.02, popularite: 20, mobilisation: 1.6 },
-      retraites: { poids: 0.29, popularite: 32, mobilisation: 0.4 },
+      jeunes: { poids: 0.14, popularite: 18, mobilisation: 0.8 },
+      salaries: { poids: 0.34, popularite: 19, mobilisation: 1.0 },
+      fonctionnaires: { poids: 0.13, popularite: 18, mobilisation: 1.2 },
+      entrepreneurs: { poids: 0.08, popularite: 24, mobilisation: 0.5 },
+      agriculteurs: { poids: 0.02, popularite: 16, mobilisation: 1.6 },
+      retraites: { poids: 0.29, popularite: 26, mobilisation: 0.4 },
     },
 
     stocksInitiaux: { recherche: lire(d.recherche_climat.dird_pct_pib) },
@@ -237,7 +239,7 @@ function menagesFrance(d) {
   const smicNet = d.travail.smic.valeur.net_mensuel;
   const pensionBrute = lire(d.finances_publiques.retraites.pension_moyenne_brute);
   return [
-    { id: 'smic', nom: 'Sandrine, caissière au SMIC', groupe: 'salaries', revenuNet: smicNet, salaireBrut: d.travail.smic.valeur.brut_mensuel, heures: 35, impotRevenu: 0, partConso: 0.97, partEnergie: 0.10, prestations: 80, statut: 'officiel', note: 'SMIC net depuis le 01/06/2026 (info.gouv.fr). Prime d\'activité incluse dans les prestations (estimation).' },
+    { id: 'smic', nom: 'Sandrine, caissière au SMIC', groupe: 'salaries', revenuNet: smicNet, salaireBrut: d.travail.smic.valeur.brut_mensuel, heures: 35, impotRevenu: 0, partConso: 0.97, partEnergie: 0.10, prestations: 80, statut: 'officiel', note: 'SMIC net depuis le 01/12/2026 (info.gouv.fr). Prime d\'activité incluse dans les prestations (estimation).' },
     { id: 'couple', nom: 'Karim et Julie, deux salariés, deux enfants', groupe: 'salaries', revenuNet: 4200, salaireBrut: 5400, heures: 38.8, impotRevenu: 180, partConso: 0.85, partEnergie: 0.08, prestations: 150, statut: 'estimation' },
     { id: 'retraite', nom: 'Michel, retraité', groupe: 'retraites', revenuNet: pensionBrute * (1 - 0.091), pensionBrute, heures: 0, impotRevenu: 40, partConso: 0.88, partEnergie: 0.10, prestations: 0, statut: 'derive', note: 'Pension brute moyenne DREES (1 705 €) moins 9,1 % de CSG, CRDS et Casa.' },
     { id: 'jeune', nom: 'Léa, 24 ans, employée en CDD', groupe: 'jeunes', revenuNet: 1650, salaireBrut: 2100, heures: 35, impotRevenu: 20, partConso: 0.98, partEnergie: 0.07, prestations: 60, statut: 'estimation' },

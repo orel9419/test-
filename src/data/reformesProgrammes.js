@@ -5,13 +5,14 @@
  * src/data/programmes.js) ; les montants sans source sont des hypothèses de
  * jeu, signalées comme telles.
  */
+import { ENERGIE_DEPART } from '../engine/monde.js';
 
 const rampe = (age, n) => Math.min(1, Math.max(0, (age + 1) / n));
 const prix = (e) => e.macro.niveauPrix / 100;
 const FR = ['france'];
 const ans = (age) => Math.max(0, age) / 4;
-/** Indice mondial de l'énergie au départ de la partie (ENERGIE_DEPART, src/engine/monde.js). */
-const INDICE_ENERGIE_DEPART = 0.6 * (117 / 73) * 100 + 0.4 * (97.15 / 32) * 100;
+/** Indice mondial de l'énergie au départ de la partie (fin novembre 2026). */
+const INDICE_ENERGIE_DEPART = ENERGIE_DEPART;
 
 /** Répartit une économie (négative) sur les postes de dépense, hors retraites, défense, police et justice. */
 function repartirEconomie(e, montant) {

@@ -1,7 +1,7 @@
 import React from 'react';
 import Badge from '../composants/Badge.jsx';
 import Chantiers from '../composants/Chantiers.jsx';
-import { CALENDRIER_GRANDS_EVENEMENTS } from '../../data/grandsEvenements.js';
+import { CALENDRIER_GRANDS_EVENEMENTS, dejaPasse } from '../../data/grandsEvenements.js';
 import { SUCCES } from '../../engine/index.js';
 import { libelleTrimestre } from '../../engine/calendrier.js';
 
@@ -33,7 +33,8 @@ export default function GrandsRendezVous({ partie, decisions, majDecisions, alle
       <ol className="chronologie">
         {liste.map((x) => {
           const r = rang(x);
-          const etat = r < maintenant ? 'passe' : r === maintenant ? 'present' : 'avenir';
+          // Un sommet terminé avant la date des données de départ est déjà passé, même s'il tombe dans le trimestre en cours
+          const etat = r < maintenant || dejaPasse(partie, x.fin) ? 'passe' : r === maintenant ? 'present' : 'avenir';
           const hote = x.hotes.includes(partie.pays);
           const p = prepa[x.id === 'la28_preparation' ? 'la28' : x.id.startsWith('jo2030') ? 'jo2030' : x.id.startsWith('cdm2038') ? 'cdm2038' : x.id] ?? {};
           const details = Object.entries(p).filter(([k]) => PREPARATION[k]).map(([k, v]) => PREPARATION[k][v] ?? v);

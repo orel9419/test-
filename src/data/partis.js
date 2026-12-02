@@ -52,13 +52,13 @@ export const PARTIS = {
 
 /**
  * Intentions de vote de départ (pour les élections simulées). Sources : voir
- * countries/*.json (France : Ifop-Fiducial du 30/09/2026 ; Allemagne :
+ * countries/*.json (France : Ifop et OpinionWay de fin novembre 2026 ; Allemagne :
  * INSA, YouGov, DeutschlandTrend d'octobre 2026). Les partis non couverts par
  * les sources sont des estimations.
  */
 export const SONDAGES_DEPART = {
   france: {
-    presidentielle2ndTour: { camp: 48, rn: 52, note: 'Second tour : Odoxa (mars 2026) donnait Philippe 52 % contre Bardella 48 %, mais d\'autres sondages donnent Jordan Bardella gagnant quel que soit son adversaire (Public Sénat). Départ du jeu : 48/52, RN légèrement favori (estimation).' },
+    presidentielle2ndTour: { camp: 47, rn: 53, note: 'Second tour : Ifop (27-30 novembre 2026) donne Marine Le Pen 53 % contre David Lisnard 47 %, OpinionWay (26 novembre) 55-45 ; aucun duel récent avec Édouard Philippe (Odoxa, mars 2026 : Philippe 52 %, Bardella 48 %). Départ du jeu : 47/53, RN favori (estimation).' },
   },
   etatsUnis: {
     presidentielle: { camp: 50, note: 'Élection de 2028 : point de départ 50/50 (estimation), modulé par la popularité et l\'économie.' },

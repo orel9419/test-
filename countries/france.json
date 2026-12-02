@@ -6,9 +6,9 @@
     "devise": "EUR",
     "zone_monetaire": "Zone euro",
     "regime": "semi-presidentiel",
-    "date_collecte": "2026-11-01",
-    "derniere_mise_a_jour": "2026-11-01",
-    "methode": "Collecte manuelle par recherche web le 01/11/2026. Les API Eurostat, FMI, Banque mondiale et OCDE n'étaient pas joignables depuis l'environnement de collecte : à rafraîchir avec le script update-data.",
+    "date_collecte": "2026-12-02",
+    "derniere_mise_a_jour": "2026-12-02",
+    "methode": "Collecte manuelle par recherche web le 01/11/2026, mise à jour le 02/12/2026 avec les publications de novembre (PIB du T3 révisé, inflation de novembre, chômage du T3, notation S&P, prévisions de la Commission européenne, budget 2027, SMIC, sondages). Les API Eurostat, FMI, Banque mondiale et OCDE n'étaient pas joignables depuis l'environnement de collecte : à rafraîchir avec le script update-data.",
     "legende_statut": {
       "officiel": "Publication de l'institut statistique, de la banque centrale ou du Parlement",
       "prevision_officielle": "Prévision du gouvernement ou d'une institution publique",
@@ -34,24 +34,25 @@
       "valeur": {
         "2026T1": -0.2,
         "2026T2": 0,
-        "2026T3": -0.1
+        "2026T3": -0.2
       },
       "unite": "% t/t",
       "periode": "2026",
-      "source": "Insee, première estimation du PIB T3 2026",
-      "url": "https://www.franceinfo.fr/economie/victime-d-une-baisse-des-exportations-le-pib-recule-de-0-1-au-troisieme-trimestre-2026-en-france-selon-l-insee_8260019.html",
-      "date": "2026-10-30",
+      "source": "Insee, résultats détaillés du PIB T3 2026 (Informations rapides n° 292)",
+      "url": "https://www.insee.fr/fr/statistiques/9165918",
+      "date": "2026-11-27",
       "statut": "officiel",
-      "note": "T3 : consommation des ménages +0,4 %, investissement -0,6 %, exportations -1,7 %, contribution du commerce extérieur -0,6 pt. Résultats détaillés le 27/11/2026."
+      "note": "T3 révisé de -0,1 % (première estimation du 30/10) à -0,2 % : exportations -1,6 %, investissement -0,9 %, consommation des ménages +0,3 % ; pouvoir d'achat par unité de consommation +0,2 %. Trois trimestres sans croissance : la presse parle de récession technique. Prochaine estimation du T4 fin janvier 2027."
     },
     "acquis_croissance_2026": {
-      "valeur": 0.2,
+      "valeur": 0.1,
       "unite": "%",
       "periode": "2026",
-      "source": "Insee (via France Épargne)",
-      "url": "https://www.france-epargne.fr/news/le-pib-francais-recule-de-01-au-troisieme-trimestre-la-cible-de-05-pour-2026-seloigne",
-      "date": "2026-10-30",
-      "statut": "secondaire"
+      "source": "Insee, résultats détaillés T3 2026 (via Connect the dots)",
+      "url": "https://www.connectthedots-prepa.fr/blog/pib-france-recul-3e-trimestre-2026-insee",
+      "date": "2026-11-27",
+      "statut": "secondaire",
+      "note": "0,2 % après la première estimation du T3 (30/10/2026)."
     },
     "prevision_croissance_2026_gouvernement": {
       "valeur": 0.5,
@@ -61,46 +62,47 @@
       "url": "https://www.france-epargne.fr/news/le-pib-francais-recule-de-01-au-troisieme-trimestre-la-cible-de-05-pour-2026-seloigne",
       "date": "2026-10-30",
       "statut": "prevision_officielle",
-      "note": "L'Insee et la Banque de France anticipaient 0,4 %. Jugée hors d'atteinte après le T3."
+      "note": "L'Insee et la Banque de France anticipaient 0,4 %. Jugée hors d'atteinte après le T3 (acquis de 0,1 % fin novembre). Commission européenne (17/11/2026) : 0,4 %."
     },
     "prevision_croissance_2027": {
-      "valeur": null,
+      "valeur": 0.6,
       "unite": "%",
       "periode": "2027",
-      "source": null,
-      "url": null,
-      "date": null,
-      "statut": "introuvable",
-      "note": "Hypothèse macro du PLF 2027 non trouvée."
+      "source": "Commission européenne, prévisions d'automne (17/11/2026), via Reuters (Boursorama)",
+      "url": "https://www.boursorama.com/actualite-economique/actualites/zone-euro-l-economie-devrait-croitre-en-2026-avec-une-france-a-la-traine-commission-6a488be518486797c856e1741e2be3e3",
+      "date": "2026-11-17",
+      "statut": "secondaire",
+      "note": "Taux le plus bas des 21 pays de la zone euro (1,2 % en moyenne). Prévision du gouvernement non collectée."
     },
     "inflation_ipc": {
-      "valeur": 3,
+      "valeur": 2.9,
       "unite": "% a/a",
-      "periode": "2026-09",
-      "source": "Insee, IPC estimation provisoire septembre 2026",
-      "url": "https://www.insee.fr/fr/statistiques/9056956",
-      "date": "2026-09-30",
-      "statut": "officiel",
-      "note": "2,4 % en août. Énergie +21,2 % sur un an. Le chiffre d'octobre (publié le 30/10/2026) n'a pas été trouvé."
+      "periode": "2026-11",
+      "source": "Insee, estimation provisoire de l'IPC de novembre 2026 (Informations rapides n° 295), via Ouest-France",
+      "url": "https://www.ouest-france.fr/economie/inflation/linflation-ralentit-a-2-9-pourcent-sur-un-an-en-novembre-selon-linsee-e3978588-ea2f-11f1-bb2d-c71dc7920c2a",
+      "date": "2026-11-27",
+      "statut": "secondaire",
+      "note": "3,4 % en octobre, 3,0 % en septembre. Énergie +19,2 % sur un an (après +24,1 %), services +2,3 %, alimentation +1,3 % ; prix en baisse de 0,7 % sur un mois. Résultats définitifs le 11/12/2026."
     },
     "inflation_ipch": {
-      "valeur": 3.4,
+      "valeur": 3.2,
       "unite": "% a/a",
-      "periode": "2026-09",
-      "source": "Insee (via jechange.fr)",
-      "url": "https://www.jechange.fr/banques/news/inflation-3-pourcent-septembre-2026-livret-a-pensions-smic",
-      "date": "2026-09-30",
-      "statut": "secondaire"
+      "periode": "2026-11",
+      "source": "Insee, estimation provisoire de novembre 2026 (via Ouest-France)",
+      "url": "https://www.ouest-france.fr/economie/inflation/linflation-ralentit-a-2-9-pourcent-sur-un-an-en-novembre-selon-linsee-e3978588-ea2f-11f1-bb2d-c71dc7920c2a",
+      "date": "2026-11-27",
+      "statut": "secondaire",
+      "note": "3,7 % en octobre."
     },
     "chomage_bit": {
-      "valeur": 8.3,
+      "valeur": 8.2,
       "unite": "% population active",
-      "periode": "2026T2",
-      "source": "Insee, Informations rapides n°192",
-      "url": "https://www.insee.fr/fr/statistiques/9032359",
-      "date": "2026-08-07",
-      "statut": "officiel",
-      "note": "Plus haut depuis le T3 2020. 2,7 millions de chômeurs. Marge d'erreur ±0,3 pt."
+      "periode": "2026T3",
+      "source": "Insee, Informations rapides n° 270 (10/11/2026), via Économie Matin",
+      "url": "https://www.economiematin.fr/insee-chomage-troisieme-trimestre-2026-82-pourcent-101126-0734",
+      "date": "2026-11-10",
+      "statut": "secondaire",
+      "note": "8,3 % au T2 (plus haut depuis 2020). 2,63 millions de chômeurs (-47 000 sur le trimestre), +0,4 pt sur un an. Marge d'erreur ±0,3 pt. Prochaine publication le 16/02/2027."
     },
     "chomage_jeunes_15_24": {
       "valeur": 21.6,
@@ -109,7 +111,8 @@
       "source": "Insee, Informations rapides n°192",
       "url": "https://www.insee.fr/fr/statistiques/9032359",
       "date": "2026-08-07",
-      "statut": "officiel"
+      "statut": "officiel",
+      "note": "Valeur du T2 2026 ; celle du T3 n'a pas été collectée."
     },
     "taux_emploi_15_64": {
       "valeur": 69,
@@ -118,7 +121,8 @@
       "source": "Insee, Informations rapides n°192",
       "url": "https://www.insee.fr/fr/statistiques/9032359",
       "date": "2026-08-07",
-      "statut": "officiel"
+      "statut": "officiel",
+      "note": "Valeur du T2 2026 ; celle du T3 n'a pas été collectée."
     },
     "balance_commerciale_biens": {
       "valeur": -69.2,
@@ -138,27 +142,27 @@
       "url": "https://www.irishtimes.com/business/2026/10/29/ecb-holds-rates-steady-as-lagardes-departure-overshadows-decision/",
       "date": "2026-10-29",
       "statut": "secondaire",
-      "note": "Taux maintenus (MRO 2,65 %, prêt marginal 2,90 %). Hausses en juin (2,25 %) et septembre 2026 (2,50 %). Hausse en décembre évoquée. C. Lagarde quittera la BCE en février 2027."
+      "note": "Prochaine réunion le 17/12/2026 : une hausse reste évoquée par les commentateurs malgré le reflux de l'inflation en novembre."
     },
     "taux_10_ans": {
-      "valeur": 4.77,
+      "valeur": 4.7,
       "unite": "%",
-      "periode": "2026-10",
-      "source": "France Épargne (OAT 10 ans)",
-      "url": "https://www.france-epargne.fr/news/lecart-entre-loat-et-le-bund-atteint-120-points-de-base-un-niveau-inedit-depuis-2012.md",
-      "date": "2026-10",
+      "periode": "2026-11 (fin)",
+      "source": "Relevés de presse financière (recoupement)",
+      "url": "https://www.ideal-investisseur.fr/en/markets/oat-bund-spread.html",
+      "date": "2026-11-30",
       "statut": "marche",
-      "note": "Date exacte de l'article non vérifiée. 4,48 % le 23/09/2026 et 4,12 % le 21/08/2026."
+      "note": "Entre 4,65 % et 4,71 % selon les relevés des 27 et 30/11/2026 ; 4,87 % le 20/11. 4,77 % en octobre."
     },
     "spread_bund_10_ans": {
-      "valeur": 120,
+      "valeur": 140,
       "unite": "pb",
-      "periode": "2026-10",
-      "source": "France Épargne",
-      "url": "https://www.france-epargne.fr/news/lecart-entre-loat-et-le-bund-atteint-120-points-de-base-un-niveau-inedit-depuis-2012.md",
-      "date": "2026-10",
+      "periode": "2026-11 (fin)",
+      "source": "Relevés de presse financière (macropole, Idéal Investisseur)",
+      "url": "https://macropole.fr/s/fr.oat.spread.bund.d",
+      "date": "2026-11-30",
       "statut": "marche",
-      "note": "Plus haut depuis 2012. 77 pb mi-juillet 2026."
+      "note": "139 à 155 pb dans la seconde quinzaine de novembre (147,8 pb le 13/11, 150,4 pb le 19/11) ; 120 pb en octobre, plus haut depuis 2012. Record de la crise de 2011 : 225 pb."
     }
   },
   "finances_publiques": {
@@ -185,11 +189,11 @@
       "valeur": 5.4,
       "unite": "% PIB",
       "periode": "2026",
-      "source": "PLF 2027 (Conseil des ministres du 01/10/2026)",
-      "url": "https://www.elysee.fr/emmanuel-macron/2026/10/01/compte-rendu-du-conseil-des-ministres-du-1-octobre-2026",
-      "date": "2026-10-01",
+      "source": "Projet de loi de finances de fin de gestion pour 2026 (04/11/2026), qui confirme le PLF 2027",
+      "url": "https://www.senat.fr/travaux-parlementaires/textes-legislatifs/la-loi-en-clair/projet-de-loi-de-finances-de-fin-de-gestion-pour-2026.html",
+      "date": "2026-11-04",
       "statut": "prevision_officielle",
-      "note": "Révisé de 5,0 % à 5,4 %."
+      "note": "Révisé de 5,0 % à 5,4 % dans le PLF 2027 (01/10/2026). Le Haut Conseil des finances publiques juge la prévision « fragilisée » ; la Commission européenne prévoit 5,5 % (17/11/2026)."
     },
     "deficit_cible_2027": {
       "valeur": 5,
@@ -199,7 +203,7 @@
       "url": "https://www.assemblee-nationale.fr/dyn/17/textes/l17b3210_projet-loi.pdf",
       "date": "2026-10-01",
       "statut": "prevision_officielle",
-      "note": "43 Md€ de mesures nouvelles (54 Md€ avec les mesures déjà engagées). La commission des finances a creusé le déficit d'environ 9,6 Md€ le 09/10/2026."
+      "note": "43 Md€ de mesures nouvelles (54 Md€ avec les mesures déjà engagées). L'Assemblée a rejeté le PLF 2027 en première lecture le 04/11/2026 ; le Sénat l'examine. Commission européenne (17/11/2026) : 5,4 % à politique inchangée, puis 5,7 % en 2028."
     },
     "dette_pct_pib": {
       "valeur": 115.6,
@@ -227,7 +231,8 @@
       "source": "PLF 2027",
       "url": "https://www.budget.gouv.fr/documentation/file-download/33478",
       "date": "2026-10-01",
-      "statut": "prevision_officielle"
+      "statut": "prevision_officielle",
+      "note": "Commission européenne (17/11/2026) : 119,2 % en 2026, 122,1 % en 2027, 123,2 % en 2028."
     },
     "dette_prevision_2027": {
       "valeur": 121.7,
@@ -526,14 +531,47 @@
       },
       "sp": {
         "valeur": "A+",
-        "perspective": "stable",
+        "perspective": "negative",
         "unite": "note",
-        "date": null,
-        "source": "Agence France Trésor, tableau des notations (repris par la presse)",
-        "url": "https://www.aft.gouv.fr/en/frances-credit-ratings",
-        "statut": "a_verifier",
-        "note": "Page de l'AFT non consultée directement (date de la dernière revue non vérifiée). Prochaine revue annoncée le 27/11/2026."
+        "date": "2026-11-27",
+        "source": "S&P Global Ratings, via AFP (Boursorama) et Xinhua",
+        "url": "https://www.boursorama.com/bourse/actualites/s-p-assortit-la-note-souveraine-de-la-france-d-une-perspective-negative-480ecf2212c42e72497c6bc0bc15ec88",
+        "statut": "secondaire",
+        "note": "Note A+ maintenue, perspective abaissée de stable à négative le 27/11/2026 : pressions budgétaires, croissance faible, hausse des intérêts, fragmentation politique. Dégradation possible si le déficit ne baisse pas nettement d'ici deux ans. Les trois grandes agences sont désormais en perspective négative."
       }
+    },
+    "prevision_commission_europeenne": {
+      "valeur": {
+        "croissance": {
+          "2026": 0.4,
+          "2027": 0.6
+        },
+        "deficit": {
+          "2026": 5.5,
+          "2027": 5.4,
+          "2028": 5.7
+        },
+        "dette": {
+          "2026": 119.2,
+          "2027": 122.1,
+          "2028": 123.2
+        }
+      },
+      "unite": "% (croissance) et % du PIB",
+      "periode": "2026-2028",
+      "source": "Commission européenne, prévisions d'automne 2026, via Reuters (Boursorama)",
+      "url": "https://www.boursorama.com/actualite-economique/actualites/zone-euro-l-economie-devrait-croitre-en-2026-avec-une-france-a-la-traine-commission-6a488be518486797c856e1741e2be3e3",
+      "date": "2026-11-17",
+      "statut": "secondaire",
+      "note": "À politique inchangée. Croissance française la plus faible de la zone euro en 2027. La procédure pour déficit excessif reste ouverte et suspendue au vu des mesures prises."
+    },
+    "budget_2027": {
+      "valeur": "PLF 2027 : rejeté par l'Assemblée en première lecture (partie recettes rejetée par 458 voix contre 0 le 04/11/2026) ; examiné par le Sénat depuis le 20/11, partie recettes adoptée le 29/11 (194 voix contre 119), vote sur l'ensemble le 09/12, puis commission mixte paritaire ; le délai de 70 jours (article 47) expire le 17/12/2026. PLFSS 2027 : adopté par le Sénat le 18/11 (201 voix contre 124), échec de la commission mixte paritaire le 26/11, nouvelle lecture à l'Assemblée à partir du 07/12.",
+      "source": "Assemblée nationale ; Legiwatch (Sénat) ; Public Sénat",
+      "url": "https://www.assemblee-nationale.fr/dyn/actualites-accueil-hub/examen-de-la-premiere-partie-du-projet-de-loi-de-finances-pour-2027",
+      "date": "2026-12-01",
+      "statut": "secondaire",
+      "note": "Le Premier ministre veut un compromis après la lecture au Sénat ; il n'exclut ni le 49.3 ni les ordonnances. Le RN n'exclut pas la censure (29/11) ; le PS dénonce l'absence de dialogue."
     }
   },
   "travail": {
@@ -562,15 +600,15 @@
     },
     "smic": {
       "valeur": {
-        "brut_mensuel": 1867.02,
-        "net_mensuel": 1477.93
+        "brut_mensuel": 1896.89,
+        "net_mensuel": 1501.58
       },
       "unite": "€/mois (35 h)",
-      "periode": "depuis le 01/06/2026",
-      "source": "info.gouv.fr",
-      "url": "https://www.info.gouv.fr/actualite/le-smic-revalorise-le-1er-juin-2026",
+      "periode": "depuis le 01/12/2026",
+      "source": "info.gouv.fr (conférence sociale du 09/11/2026)",
+      "url": "https://www.info.gouv.fr/public/index.php/actualite/conference-sociale-hausse-du-smic-de-1-6",
       "statut": "officiel",
-      "note": "Revalorisé de 2,41 % le 01/06/2026, après +1,18 % au 01/01/2026."
+      "note": "Hausse de 1,6 % au 01/12/2026 annoncée à la conférence sociale : 1 501,6 € net. Brut dérivé : 1 867,02 € × 1,016. Revalorisé de 2,41 % le 01/06/2026 et de 1,18 % le 01/01/2026."
     },
     "salaire_net_moyen": {
       "valeur": null,
@@ -592,7 +630,7 @@
       "valeur": "Sébastien Lecornu (gouvernement Lecornu II depuis octobre 2025)",
       "source": "Wikipedia, « Second Lecornu government »",
       "url": "https://en.wikipedia.org/wiki/Second_Lecornu_government",
-      "date": "2026-10",
+      "date": "2026-12",
       "statut": "secondaire"
     },
     "assemblee_nationale": {
@@ -713,9 +751,65 @@
         "date": "2026-10-23",
         "evenement": "L'Assemblée rejette le PLFSS 2027, transmis au Sénat dans sa version initiale.",
         "url": "https://legisocial.fr/actualites-sociales/8204-plfss-2027-rejet-assemblee-nationale.html"
+      },
+      {
+        "date": "2026-11-04",
+        "evenement": "L'Assemblée rejette la partie recettes du PLF 2027 (458 voix contre 0, 2 abstentions) : tout le texte part au Sénat dans sa version initiale.",
+        "url": "https://www.assemblee-nationale.fr/dyn/actualites-accueil-hub/examen-de-la-premiere-partie-du-projet-de-loi-de-finances-pour-2027"
+      },
+      {
+        "date": "2026-11-04",
+        "evenement": "Projet de loi de fin de gestion 2026 : déficit 2026 maintenu à 5,4 % du PIB (texte rejeté par l'Assemblée le 12/11, transmis au Sénat).",
+        "url": "https://www.senat.fr/travaux-parlementaires/textes-legislatifs/la-loi-en-clair/projet-de-loi-de-finances-de-fin-de-gestion-pour-2026.html"
+      },
+      {
+        "date": "2026-11-05",
+        "evenement": "Journée intersyndicale de grèves et de manifestations (salaires, SMIC, pensions, services publics) : 600 000 manifestants selon le ministère de l'Intérieur, plus de 1,5 million selon les syndicats.",
+        "url": "https://www.politis.fr/articles/2026/11/live-direct-la-grande-mobilisation-sociale-du-5-novembre/"
+      },
+      {
+        "date": "2026-11-09",
+        "evenement": "Conférence sociale à Matignon : SMIC relevé de 1,6 % au 1er décembre, comité de suivi des salaires.",
+        "url": "https://www.info.gouv.fr/public/index.php/actualite/conference-sociale-hausse-du-smic-de-1-6"
+      },
+      {
+        "date": "2026-11-17",
+        "evenement": "Prévisions d'automne de la Commission européenne : croissance de 0,4 % en 2026, déficit de 5,5 %, dette de 119,2 % du PIB.",
+        "url": "https://www.boursorama.com/actualite-economique/actualites/zone-euro-l-economie-devrait-croitre-en-2026-avec-une-france-a-la-traine-commission-6a488be518486797c856e1741e2be3e3"
+      },
+      {
+        "date": "2026-11-18",
+        "evenement": "Le Sénat adopte le PLFSS 2027 (201 voix contre 124) ; la commission mixte paritaire échoue le 26/11, nouvelle lecture à l'Assemblée.",
+        "url": "https://www.publicsenat.fr/actualites/politique/budget-2027-de-la-securite-sociale-echec-de-la-tentative-de-compromis-entre-deputes-et-senateurs"
+      },
+      {
+        "date": "2026-11-27",
+        "evenement": "PIB du T3 révisé à -0,2 % (Insee). S&P maintient la note A+ mais passe la perspective à négative : les trois grandes agences sont en perspective négative.",
+        "url": "https://www.boursorama.com/bourse/actualites/s-p-assortit-la-note-souveraine-de-la-france-d-une-perspective-negative-480ecf2212c42e72497c6bc0bc15ec88"
+      },
+      {
+        "date": "2026-11-29",
+        "evenement": "Le Sénat adopte la partie recettes du PLF 2027 (194 voix contre 119). Le RN n'exclut pas une censure ; le PS dénonce l'absence de dialogue avec Matignon.",
+        "url": "https://www.legiwatch.fr/post/decryptage-plf-2027-2026-12-01/"
       }
     ],
     "echeances": [
+      {
+        "date": "2026-12-09",
+        "type": "vote_senat_plf",
+        "note": "Vote du Sénat sur l'ensemble du PLF 2027, puis commission mixte paritaire."
+      },
+      {
+        "date": "2026-12-17",
+        "type": "delai_article_47",
+        "note": "Fin du délai de 70 jours : faute de vote, le budget peut être mis en vigueur par ordonnance. Réunion de la BCE le même jour."
+      },
+      {
+        "date": "2027-01-31",
+        "type": "primaire_droite",
+        "statut": "a_verifier",
+        "note": "Primaire de la droite et du centre proposée par B. Retailleau (31/01 et 07/02/2027), acceptée par G. Attal et D. Lisnard, refusée par É. Philippe : non décidée."
+      },
       {
         "date": "2027-04",
         "type": "presidentielle",
@@ -728,27 +822,30 @@
       }
     ],
     "sondages_presidentielle": {
-      "source": "Ifop-Fiducial (30/09/2026), Odoxa (mars 2026)",
-      "url": "https://www.sudradio.fr/sud-radio/presidentielle-2027-bardella-et-le-rn-largement-en-tete-au-1er-tour",
-      "date": "2026-09-30",
+      "source": "Agrégateurs (PrésiTracker au 29/11, France-vote au 19/11), Ifop (27-30/11/2026), OpinionWay pour CNews (26/11/2026)",
+      "url": "https://presitracker.fr/",
+      "date": "2026-11-30",
       "statut": "secondaire",
       "valeur": {
-        "Le Pen (RN)": "31-36 %",
-        "Philippe (Horizons)": "16 %",
-        "Glucksmann (Place publique)": "15 %",
-        "Bardella (RN, autre scénario)": "34-38 % (mars-mai 2026)"
+        "Le Pen (RN)": "32-35 %",
+        "Mélenchon (LFI)": "17-19 %",
+        "Philippe (Horizons)": "13-15 %",
+        "Lisnard (Nouvelle Énergie)": "9-12 %",
+        "Glucksmann (Place publique)": "9-13 %"
       },
-      "note": "L'éligibilité de M. Le Pen dépend d'une décision de justice (statut non vérifié). Second tour Odoxa (mars 2026) : Philippe 52 %, Bardella 48 %."
+      "note": "Moyennes de fin novembre, selon les hypothèses de candidatures. Second tour : Le Pen 53 % contre Lisnard 47 % (Ifop, 27-30/11) ; 55-45 selon OpinionWay. Aucun duel récent avec É. Philippe trouvé. Éligibilité de M. Le Pen : inéligibilité prononcée en appel (juillet 2026) qui lui permet en théorie d'être candidate ; pourvoi en cassation."
     },
     "dossiers_chauds": [
-      "Adoption du budget 2027 sans majorité (49.3 ou ordonnances de l'article 47), risque de censure",
-      "Récession technique : PIB -0,2 % au T1 et -0,1 % au T3 2026",
-      "Chômage à 8,3 %, plus haut depuis 2020",
-      "Choc énergétique lié à la guerre en Iran : énergie +21 % sur un an",
-      "Spread OAT-Bund à 120 pb, plus haut depuis 2012",
+      "Budget 2027 rejeté par l'Assemblée (04/11) et examiné au Sénat : vote le 09/12, commission mixte paritaire, délai de 70 jours au 17/12 (ordonnances possibles) ; 49.3 et censure en embuscade",
+      "Budget de la Sécurité sociale : échec de la commission mixte paritaire (26/11), nouvelle lecture à l'Assemblée à partir du 07/12",
+      "Économie à l'arrêt : PIB -0,2 % au T1, 0,0 % au T2 et -0,2 % au T3 2026",
+      "Chômage à 8,2 % au T3 (2,63 millions), après 8,3 % au T2",
+      "Inflation à 2,9 % en novembre ; énergie encore +19 % sur un an (guerre en Iran)",
+      "Spread OAT-Bund autour de 140-150 pb ; les trois grandes agences de notation en perspective négative",
+      "Mobilisation sociale du 5 novembre ; SMIC relevé de 1,6 % au 1er décembre",
       "Réforme des retraites de 2023 suspendue jusqu'après la présidentielle",
       "Procédure pour déficit excessif de l'UE depuis juillet 2024",
-      "Présidentielle d'avril 2027 : RN en tête des intentions de vote"
+      "Présidentielle d'avril 2027 : RN en tête, primaire de la droite et du centre en discussion"
     ],
     "contraintes_institutionnelles": [
       {
@@ -919,35 +1016,36 @@
     ],
     "intentions_presidentielle_1er_tour": {
       "valeur": {
-        "Le Pen (RN)": 33,
-        "Philippe (Horizons)": 16,
-        "Glucksmann (Place publique)": 15
+        "Le Pen (RN)": 32.2,
+        "Mélenchon (LFI)": 18.6,
+        "Lisnard (Nouvelle Énergie)": 12.1
       },
       "unite": "%",
-      "source": "Ifop-Fiducial (30/09/2026)",
-      "url": "https://www.sudradio.fr/sud-radio/presidentielle-2027-bardella-et-le-rn-largement-en-tete-au-1er-tour",
+      "source": "PrésiTracker, moyenne au 29/11/2026",
+      "url": "https://presitracker.fr/",
+      "date": "2026-11-29",
       "statut": "secondaire",
-      "note": "Scénario de référence (Le Pen entre 31 et 36 % selon les scénarios). Les autres candidats ne sont pas collectés."
+      "note": "Agrégateur. France-vote (19/11) : Le Pen 34,0 %, Mélenchon 17,2 %, Philippe 15,1 %. Les autres candidats ne sont pas collectés."
     }
   },
   "barometre": {
     "president": {
-      "valeur": 15,
+      "valeur": 14,
       "unite": "% d'opinions favorables",
-      "periode": "2026-10",
-      "source": "Ipsos BVA-CESI / La Tribune Dimanche (10/10/2026)",
-      "url": "https://www.ipsos.com/fr-fr/node/1014651",
-      "statut": "a_verifier",
-      "note": "21 % en juillet 2026 (Ipsos BVA)."
+      "periode": "2026-11",
+      "source": "Ipsos bva-CESI / La Tribune Dimanche (novembre 2026)",
+      "url": "https://www.ipsos.com/fr-fr/barometre-politique-ipsos-bva-la-tribune-dimanche",
+      "statut": "secondaire",
+      "note": "83 % d'opinions défavorables, plus bas depuis 2017. Elabe : 13 % de confiance ; Ifop : 14 % de satisfaits ; Cluster17 : 12 %."
     },
     "premier_ministre": {
-      "valeur": 35,
+      "valeur": 19,
       "unite": "% d'opinions favorables",
-      "periode": "2025-12",
-      "source": "Odoxa (décembre 2025)",
-      "url": "https://www.publicsenat.fr/actualites/politique/sondage-sebastien-lecornu-nettement-plus-populaire-quemmanuel-macron-qui-demarre-sa-plus-mauvaise-annee-depuis-2017",
+      "periode": "2026-11",
+      "source": "Ipsos bva-CESI / La Tribune Dimanche (novembre 2026)",
+      "url": "https://www.ipsos.com/fr-fr/barometre-politique-ipsos-bva-la-tribune-dimanche",
       "statut": "secondaire",
-      "note": "Pas de donnée d'octobre 2026 trouvée."
+      "note": "72 % d'opinions défavorables. Elabe : 17 % de confiance ; Ifop : 24 % (plus bas depuis son arrivée à Matignon) ; Cluster17 : 23 %."
     }
   },
   "recherche_climat": {

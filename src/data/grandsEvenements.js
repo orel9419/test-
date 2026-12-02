@@ -19,11 +19,17 @@ const DE = ['allemagne'];
 const US = ['etatsUnis'];
 const EU = ['france', 'allemagne'];
 const quand = (annee, t) => (e) => e.trimestre.annee === annee && e.trimestre.t === t;
+/**
+ * Rendez-vous déjà terminé à la date des données de départ du pays (dates ISO comparables) :
+ * une partie qui commence après la fin d'un sommet ne propose plus d'en décider.
+ */
+export const dejaPasse = (e, fin) => !!fin && (e.statique?.dateDonnees ?? '') > fin;
+const avantLaFin = (annee, t, fin) => (e) => quand(annee, t)(e) && !dejaPasse(e, fin);
 const prep = (e, id) => e.grandsEvenements?.[id] ?? {};
 
 /** Calendrier affiché dans l'interface (rôle : hôte ou participant). */
 export const CALENDRIER_GRANDS_EVENEMENTS = [
-  { id: 'cop31', nom: 'COP31 (climat)', lieu: 'Antalya, Turquie', annee: 2026, t: 4, date: '9-20 novembre 2026', hotes: [], pays: ['france', 'allemagne', 'etatsUnis'], statut: 'secondaire' },
+  { id: 'cop31', nom: 'COP31 (climat)', lieu: 'Antalya, Turquie', annee: 2026, t: 4, date: '9-20 novembre 2026', fin: '2026-11-20', hotes: [], pays: ['france', 'allemagne', 'etatsUnis'], statut: 'secondaire' },
   { id: 'g20_miami', nom: 'Sommet du G20', lieu: 'Doral, Miami', annee: 2026, t: 4, date: '14-15 décembre 2026', hotes: ['etatsUnis'], pays: ['france', 'allemagne', 'etatsUnis'], statut: 'secondaire' },
   { id: 'munich', nom: 'Candidature olympique de Munich', lieu: 'Munich', annee: 2027, t: 1, date: 'choix du DOSB le 26/09/2026', hotes: ['allemagne'], pays: ['allemagne'], statut: 'officiel' },
   { id: 'choose_france', nom: 'Sommet Choose France (chaque année)', lieu: 'Versailles', annee: 2027, t: 2, date: 'mai-juin', hotes: ['france'], pays: ['france'], statut: 'secondaire' },
@@ -63,7 +69,7 @@ export const GRANDS_EVENEMENTS = [
   // --- COP31 (Antalya, novembre 2026) -----------------------------------------------
   {
     id: 'cop31', titre: 'COP31 à Antalya : quelle ambition climatique ?', pays: EU, calendrier: true, unique: true,
-    condition: quand(2026, 4), probabilite: () => 1,
+    condition: avantLaFin(2026, 4, '2026-11-20'), probabilite: () => 1,
     description: () => 'La conférence des Nations unies sur le climat se tient du 9 au 20 novembre 2026 en Turquie, l\'Australie conduisant les négociations. Les pays du Sud demandent des financements ; la guerre en Iran a remis le pétrole et le gaz au premier plan.',
     choix: [
       { id: 'ambition', texte: 'Porter avec l\'UE une sortie programmée des énergies fossiles', effets: () => ({ influence: 2, relations: { ue: 2, afrique: 3 }, opinion: { jeunes: 2, entrepreneurs: -1 }, texte: 'L\'Europe tient la ligne la plus ambitieuse ; les pays pétroliers freinent.' }) },
@@ -73,7 +79,7 @@ export const GRANDS_EVENEMENTS = [
   },
   {
     id: 'cop31_us', titre: 'COP31 à Antalya : que fait Washington ?', pays: US, calendrier: true, unique: true,
-    condition: quand(2026, 4), probabilite: () => 1,
+    condition: avantLaFin(2026, 4, '2026-11-20'), probabilite: () => 1,
     description: () => 'Les États-Unis ont quitté l\'accord de Paris. La conférence se tient du 9 au 20 novembre 2026 en Turquie.',
     choix: [
       { id: 'absent', texte: 'Ne pas envoyer de délégation de haut niveau', effets: () => ({ relations: { ue: -2 }, influence: -1, opinion: { agriculteurs: 1 }, texte: 'La Chine occupe l\'espace laissé vide.' }) },

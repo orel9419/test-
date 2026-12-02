@@ -1,6 +1,6 @@
 # 🏛️ Chef de gouvernement
 
-Jeu de simulation en français : vous dirigez le gouvernement d'un pays réel (France, Allemagne, États-Unis) à partir de sa **situation réelle au 1er novembre 2026**. Vous gérez le budget ministère par ministère, la fiscalité, la dette, les réformes structurelles et leurs compensations, le Parlement ou le Congrès, les entreprises et les participations de l'État, l'opinion et les élections, l'Europe, la diplomatie et les grands rendez-vous internationaux (sommets, Jeux olympiques). Les effets sur la population sont visibles en euros (ou en dollars) par mois pour des ménages types.
+Jeu de simulation en français : vous dirigez le gouvernement d'un pays réel (France, Allemagne, États-Unis) à partir de sa **situation réelle au 2 décembre 2026** pour la France (1er novembre 2026 pour l'Allemagne et les États-Unis). Vous gérez le budget ministère par ministère, la fiscalité, la dette, les réformes structurelles et leurs compensations, le Parlement ou le Congrès, les entreprises et les participations de l'État, l'opinion et les élections, l'Europe, la diplomatie et les grands rendez-vous internationaux (sommets, Jeux olympiques). Les effets sur la population sont visibles en euros (ou en dollars) par mois pour des ménages types.
 
 Application 100 % front-end (React + Vite), sans serveur, sans compte et sans mesure d'audience. Sauvegarde automatique dans le navigateur, export et import en JSON.
 
@@ -467,6 +467,10 @@ Il met à jour les valeurs avec la date du jour. Une source qui ne répond pas l
 
 Ces API ne couvrent ni la politique (sièges, sondages, gouvernement), ni les budgets nationaux détaillés, ni les données sociales fines (retraites, ménages types). Ces données se mettent à jour à la main dans le fichier JSON du pays, en renseignant `source`, `url`, `date` et `statut`.
 
+### Dernière mise à jour (France, 2 décembre 2026)
+
+Mise à jour manuelle avec les publications de novembre 2026 : PIB du troisième trimestre révisé à −0,2 % (Insee), inflation de novembre à 2,9 % (estimation provisoire), chômage du troisième trimestre à 8,2 %, OAT à 10 ans vers 4,7 % et écart avec le Bund vers 140 pb, perspective négative de S&P (27 novembre : les trois agences sont désormais en perspective négative), prévisions d'automne de la Commission européenne, état du budget 2027 (rejeté par l'Assemblée le 4 novembre, au Sénat jusqu'au 9 décembre, délai de 70 jours au 17 décembre) et du budget de la Sécurité sociale (échec de la commission mixte paritaire le 26 novembre), SMIC relevé de 1,6 % au 1er décembre, baromètres de popularité et sondages présidentiels de fin novembre. Le contexte mondial suit : Brent vers 95 $, gaz vers 96 €/MWh, inflation de la zone euro à 3,7 %. La popularité de départ est calée sur les baromètres de novembre (environ 21 %) et le second tour de départ sur les sondages de fin novembre (47/53).
+
 ## Architecture
 
 ```
@@ -528,7 +532,7 @@ tests/                  tests unitaires (Vitest)
 ### Principales équations (pas trimestriel)
 
 - **Dette** : `dette(t+1) = dette(t) + déficit/4 − cessions`. Taux moyen : chaque trimestre, `1/(4 × maturité)` de la dette est refinancée au taux d'émission du moment.
-- **Taux à 10 ans** : taux BCE + prime de terme + prime de risque `a·max(0, dette−60)/10 + c·(max(0, dette−100)/10)² + b·max(0, déficit−3) + p·instabilité − crédibilité`, calibrée pour retrouver 4,77 % (OAT) et 3,55 % (Bund) au départ. Au-delà de 300 pb d'écart pendant deux trimestres : crise de la dette.
+- **Taux à 10 ans** : taux BCE + prime de terme + prime de risque `a·max(0, dette−60)/10 + c·(max(0, dette−100)/10)² + b·max(0, déficit−3) + p·instabilité − crédibilité`, calibrée sur 4,77 % (OAT d'octobre 2026) et 3,55 % (Bund) ; l'OAT de départ est celle de fin novembre 2026 (4,7 %). Au-delà de 300 pb d'écart pendant deux trimestres : crise de la dette.
 - **Croissance** : PIB réel = PIB potentiel × (1 + écart de production). L'écart évolue avec l'impulsion budgétaire (variation des dépenses pondérées par leurs multiplicateurs : investissement 1,1, personnel 0,8, fonctionnement 0,7, transferts 0,5 ; amplifiés en bas de cycle ; composante persistante sur environ deux ans), le choc énergétique, la demande mondiale, les taux et la confiance.
 - **Effets différés** : stocks de recherche, de capital humain, d'infrastructures et de capital « vert », alimentés par les postes correspondants avec des délais de 1 à 3 ans, qui augmentent le PIB potentiel et réduisent les émissions.
 - **Inflation** : courbe de Phillips ancrée sur la cible de 2 %, plus l'énergie (répercussion calée sur la hausse observée) et les hausses de TVA. **Chômage** : loi d'Okun.

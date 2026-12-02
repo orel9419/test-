@@ -27,7 +27,9 @@ function aplatir(obj, chemin = []) {
 function valeurLisible(x) {
   const v = x.valeur ?? x.valeurs;
   if (v === null || v === undefined) return '—';
-  if (typeof v === 'object') return Object.entries(v).slice(0, 6).map(([k, y]) => `${k} : ${typeof y === 'object' ? JSON.stringify(y) : y}`).join(' · ');
+  // Valeurs imbriquées (ex. prévisions par année) : « déficit : 2026 5,5 ; 2027 5,4 »
+  const plat = (y) => (y && typeof y === 'object' ? Object.entries(y).map(([a, b]) => `${a} ${b}`).join(' ; ') : y);
+  if (typeof v === 'object') return Object.entries(v).slice(0, 6).map(([k, y]) => `${k} : ${plat(y)}`).join(' · ');
   return `${v}${x.unite ? ` ${x.unite}` : ''}`;
 }
 

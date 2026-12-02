@@ -33,12 +33,12 @@ describe('Calibrage de départ sur les données sourcées', () => {
   it('France : dette, déficit, intérêts et taux de départ', () => {
     const e = nouvelle('france');
     expect(e.finances.detteRatio).toBeCloseTo(119.3, 1);   // PLF 2027
-    expect(e.finances.deficitRatio).toBeCloseTo(5.4, 1);   // PLF 2027
+    expect(e.finances.deficitRatio).toBeCloseTo(5.4, 1);   // PLF 2027, confirmé en fin de gestion (novembre 2026)
     expect(e.finances.interets).toBeCloseTo(79.2, 1);      // Sénat
-    expect(e.finances.taux10).toBeCloseTo(4.77, 2);        // OAT 10 ans
+    expect(e.finances.taux10).toBeCloseTo(4.7, 2);         // OAT 10 ans, fin novembre 2026
     expect(e.finances.spread).toBeGreaterThan(100);
-    expect(e.macro.chomage).toBe(8.3);
-    expect(e.macro.inflation).toBeCloseTo(3.0, 5);
+    expect(e.macro.chomage).toBe(8.2);                      // Insee, T3 2026
+    expect(e.macro.inflation).toBeCloseTo(2.9, 5);          // Insee, novembre 2026 (provisoire)
   });
   it('France : postes de dépense et prélèvements bouclent les totaux', () => {
     const e = nouvelle('france');

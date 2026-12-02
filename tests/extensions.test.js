@@ -138,9 +138,14 @@ describe('Baromètre et élections', () => {
 });
 
 describe('Grands rendez-vous', () => {
-  it('les sommets du premier trimestre sont proposés dès le départ', () => {
+  it('les sommets du premier trimestre sont proposés dès le départ, sauf ceux déjà terminés', () => {
     const fr = nouvelle('france');
-    expect(fr.evenements.enAttente.map((x) => x.id)).toEqual(expect.arrayContaining(['cop31', 'g20_participation']));
+    const idsFr = fr.evenements.enAttente.map((x) => x.id);
+    expect(idsFr).toContain('g20_participation');
+    // Données de la France au 2 décembre 2026 : la COP31 (9-20 novembre) est déjà passée
+    expect(idsFr).not.toContain('cop31');
+    // Données de l'Allemagne au 1er novembre 2026 : la COP31 reste à venir
+    expect(nouvelle('allemagne').evenements.enAttente.map((x) => x.id)).toContain('cop31');
     const us = nouvelle('etatsUnis');
     expect(us.evenements.enAttente.map((x) => x.id)).toContain('g20_miami');
   });

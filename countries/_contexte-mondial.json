@@ -2,37 +2,41 @@
   "meta": {
     "description": "Contexte international commun à tous les pays : chocs exogènes de départ",
     "date_collecte": "2026-11-01",
-    "derniere_mise_a_jour": "2026-11-01"
+    "derniere_mise_a_jour": "2026-12-02"
   },
   "choc_energetique": {
     "origine": {
       "valeur": "Guerre en Iran depuis fin février 2026 : perturbation du transit par le détroit d'Ormuz et attaques contre des infrastructures gazières au Qatar",
       "source": "Direction générale du Trésor (Flash conjoncture du 17/07/2026), Le Grand Continent",
       "url": "https://www.tresor.economie.gouv.fr/Articles/2026/07/17/flash-conjoncture-pays-avances-conflit-au-proche-et-moyen-orient-un-choc-energetique-davantage-petrolier-et-mondialise-qu-en-2022",
-      "date": "2026-07-17", "statut": "officiel"
+      "date": "2026-07-17", "statut": "officiel",
+      "note": "Fin novembre 2026 : le protocole d'accord de juin n'a pas rétabli le trafic d'avant-guerre dans le détroit d'Ormuz, où de nouveaux incidents maritimes ont eu lieu (presse économique)."
     },
     "brent": {
-      "valeur": 117, "unite": "$/baril", "periode": "2026-10 (fin)",
-      "source": "Presse économique (recherche web)", "statut": "marche",
-      "note": "+43 % en mars par rapport à février (Trésor). Gazole deux fois plus cher qu'avant la guerre."
+      "valeur": 95, "unite": "$/baril", "periode": "2026-11 (fin)",
+      "source": "Presse économique (recherche web)",
+      "url": "https://www.optima-energie.fr/blog/actualites/tendance-marche-du-petrole/",
+      "statut": "marche",
+      "note": "117 $ fin octobre. Passé sous 90 $ à la mi-novembre (craintes de surproduction), puis rebond vers 95-96 $ après de nouveaux incidents à Ormuz ; 94,79 $ à la clôture du 01/12. Prévisions de fin d'année entre 90 et 105 $. +43 % en mars par rapport à février (Trésor)."
     },
     "gaz_ttf": {
-      "valeur": 97.15, "unite": "€/MWh", "periode": "2026-10 (fin)",
-      "source": "Presse économique (recherche web)",
-      "url": "https://econostrum.info/belgique/gaz-les-prix-explosent-en-europe/",
+      "valeur": 96, "unite": "€/MWh", "periode": "2026-11-23",
+      "source": "Presse économique (FinScans, IndexBox)",
+      "url": "https://finscans.com/news/2026/11/23/european-natural-gas-prices-jump-86-to-96075-euros-amid",
       "statut": "marche",
-      "note": "Environ 32 €/MWh avant le conflit. 87,43 €/MWh le 13/10/2026. Livraisons de GNL depuis le Golfe en baisse d'environ 80 % sur un an. Stocks européens avant l'hiver au plus bas depuis 2011."
+      "note": "96,08 €/MWh le 23/11/2026 (vague de froid), 91,46 €/MWh le 24/11 (contrat de décembre) ; 97 €/MWh fin octobre ; environ 32 €/MWh avant le conflit. Stocks de l'UE remplis à 68,9 % le 22/11/2026 (GIE AGSI+), 17,5 points sous la moyenne sur cinq ans."
     }
   },
   "zone_euro": {
     "inflation": {
-      "valeur": 3.8, "unite": "% a/a", "periode": "2026-10 (flash)",
-      "source": "Eurostat (via FXStreet)",
-      "url": "https://www.fxstreet.com/analysis/european-central-bank-faces-3-year-high-inflation-at-38-202610301539",
-      "date": "2026-10-30", "statut": "secondaire"
+      "valeur": 3.7, "unite": "% a/a", "periode": "2026-11 (estimation rapide)",
+      "source": "Eurostat, estimation rapide du 01/12/2026",
+      "url": "https://ec.europa.eu/eurostat/web/products-euro-indicators/w/2-01122026-ap",
+      "date": "2026-12-01", "statut": "officiel",
+      "note": "4,0 % en octobre. Énergie +18,1 % sur un an (après +21,0 %), services +3,1 %, inflation sous-jacente 2,4 %. Chiffres définitifs le 17/12/2026."
     },
     "bce": {
-      "valeur": "Taux de dépôt de 2,50 %, maintenu le 29/10/2026. Hausse possible en décembre. C. Lagarde quittera la BCE en février 2027.",
+      "valeur": "Taux de dépôt de 2,50 %, maintenu le 29/10/2026. Prochaine réunion le 17/12/2026 : une hausse reste évoquée malgré le reflux de l'inflation en novembre. C. Lagarde quittera la BCE en février 2027.",
       "url": "https://www.irishtimes.com/business/2026/10/29/ecb-holds-rates-steady-as-lagardes-departure-overshadows-decision/",
       "date": "2026-10-29", "statut": "secondaire"
     }
@@ -44,7 +48,7 @@
   "etats_unis_apercu": {
     "deficit_federal_fy2026": { "valeur": 2.0, "unite": "milliers de Md$", "source": "CBO, Monthly Budget Review (08/10/2026)", "url": "https://www.cbo.gov/publication/61985", "statut": "officiel" },
     "dette_detenue_par_le_public": { "valeur": 32.4, "unite": "milliers de Md$", "source": "CBO", "url": "https://www.cbo.gov/publication/61985", "statut": "officiel" },
-    "elections_mi_mandat": { "valeur": "03/11/2026", "statut": "officiel", "note": "Prévisions non collectées." }
+    "elections_mi_mandat": { "valeur": "03/11/2026", "statut": "secondaire", "url": "https://dossiers.lalibre.be/midterms-2026/", "note": "Victoire démocrate dans les deux chambres : environ 257 sièges sur 435 à la Chambre et 54 à 55 sièges sur 100 au Sénat (décomptes de presse de novembre 2026, à confirmer). Le profil de jeu des États-Unis n'est pas encore mis à jour." }
   },
   "classements": {
     "description": "Classements internationaux : PIB nominal des grandes économies (Md$ courants, 2025) et finances publiques des 21 pays de la zone euro (2025, la Bulgarie ayant adopté l'euro le 1er janvier 2026). Les pays non joués évoluent ensuite selon des trajectoires de croissance et de solde public (hypothèses de jeu), avec les chocs mondiaux de la partie.",

@@ -4,18 +4,18 @@
  * politique monétaire de la BCE, demande mondiale).
  *
  * Situation de départ (sourcée, voir countries/_contexte-mondial.json) :
- * guerre en Iran depuis fin février 2026, Brent ≈ 117 $, gaz TTF ≈ 97 €/MWh
- * (contre ≈ 32 avant la guerre), inflation de la zone euro 3,8 %, taux de
- * dépôt de la BCE 2,50 %.
+ * guerre en Iran depuis fin février 2026, Brent ≈ 95 $ fin novembre 2026
+ * (117 $ fin octobre), gaz TTF ≈ 96 €/MWh (contre ≈ 32 avant la guerre),
+ * inflation de la zone euro 3,7 % en novembre, taux de dépôt de la BCE 2,50 %.
  */
 import { PARAMETRES } from '../model/parametres.js';
 import { borner } from '../model/outils.js';
 
 /**
  * Indice mondial de l'énergie (100 = avant la guerre, février 2026).
- * Panier 60 % pétrole, 40 % gaz : 0,6 × 117/73 + 0,4 × 97/32 ≈ 2,17.
+ * Panier 60 % pétrole, 40 % gaz : 0,6 × 95/73 + 0,4 × 96/32 ≈ 1,98 (fin novembre 2026).
  */
-export const ENERGIE_DEPART = 0.6 * (117 / 73) * 100 + 0.4 * (97.15 / 32) * 100;
+export const ENERGIE_DEPART = 0.6 * (95 / 73) * 100 + 0.4 * (96 / 32) * 100;
 
 /**
  * Taux directeur qui s'applique au pays : BCE pour la zone euro, Réserve
@@ -31,8 +31,8 @@ export function etatMondeInitial(contexte) {
     energiePrecedente: ENERGIE_DEPART,
     conflit: 'actif',              // 'actif' | 'desescalade' | 'apaise' | 'escalade'
     trimestresDepuisChangement: 0,
-    inflationZE: contexte?.zone_euro?.inflation?.valeur ?? 3.8,
-    inflationSousJacenteZE: 2.5,   // estimation
+    inflationZE: contexte?.zone_euro?.inflation?.valeur ?? 3.7,
+    inflationSousJacenteZE: 2.4,   // Eurostat, estimation rapide de novembre 2026
     ecartZE: -0.5,                 // estimation
     tauxBCE: 2.5,
     demandeMondiale: 100,
@@ -65,7 +65,8 @@ export function majMonde(e, alea, options = {}) {
   } else if (m.conflit === 'desescalade' && m.trimestresDepuisChangement >= 4) {
     m.conflit = 'apaise';
   }
-  const cible = { actif: 210, escalade: 270, desescalade: 130, apaise: 120 }[m.conflit];
+  // Conflit actif : les prix restent proches du niveau de fin novembre 2026 (≈ 198), légèrement orientés à la baisse
+  const cible = { actif: 192, escalade: 270, desescalade: 130, apaise: 120 }[m.conflit];
   const vitesse = m.conflit === 'escalade' ? 0.6 : m.conflit === 'desescalade' ? 0.35 : 0.25;
   const bruit = alea.normale(0, 0.04);
   m.energie = borner(m.energie + vitesse * (cible - m.energie) + bruit * m.energie, 70, 400);

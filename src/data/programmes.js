@@ -85,7 +85,7 @@ export const PROGRAMMES = [
     nom: 'Bruno Retailleau',
     mouvement: 'Les Républicains',
     couleur: '#1565c0',
-    statut: 'Président de LR ; candidat à la présidentielle 2027. Programme complet non publié (novembre 2026) ; plan d\'économies annoncé ; il a relancé en novembre l\'idée d\'une primaire à droite et au centre.',
+    statut: 'Président de LR ; candidat à la présidentielle 2027. Programme complet non publié (novembre 2026) ; plan d\'économies annoncé. Le 10 novembre 2026, il a proposé à Édouard Philippe, Gabriel Attal et David Lisnard une primaire de la droite et du centre (31 janvier et 7 février 2027) : Gabriel Attal et David Lisnard y sont favorables, Édouard Philippe refuse ; rien n\'est décidé début décembre.',
     resume: 'Fermeté régalienne et migratoire, révision constitutionnelle par référendum, travail et logement : « renverser la table ».',
     mesures: [
       { reforme: 'revision_constitutionnelle', option: 'referendum', texte: 'Référendum élargi (article 11) et « bouclier constitutionnel » face au droit européen', statut: 'annonce' },
@@ -102,6 +102,7 @@ export const PROGRAMMES = [
       { texte: 'Public Sénat : Bruno Retailleau veut « renverser la table » avec une profonde réforme constitutionnelle', url: 'https://www.publicsenat.fr/actualites/politique/presidentielle-2027-bruno-retailleau-veut-renverser-la-table-avec-une-profonde-reforme-constitutionnelle' },
       { texte: 'Le Club des juristes : Bruno Retailleau veut « toucher » à l\'aide médicale d\'État', url: 'https://www.leclubdesjuristes.com/en-bref/bruno-retailleau-veut-toucher-a-laide-medicale-detat-8859/' },
       { texte: 'Journal de l\'Agence : ses propositions sur le logement', url: 'https://www.journaldelagence.com/1411841-presidentielle-2027-les-propositions-de-bruno-retailleau-pour-relancer-le-logement' },
+      { texte: 'L\'Express (via Orange Actu) : trois candidats de droite et du centre prêts à participer à une primaire fin janvier (novembre 2026)', url: 'https://actu.orange.fr/politique/presidentielle-2027-trois-candidats-de-droite-et-du-centre-prets-a-participer-a-une-primaire-fin-janvier-l-express-via-6medias-CNT000002tLXmF.html' },
     ],
   },
   {
@@ -109,7 +110,7 @@ export const PROGRAMMES = [
     nom: 'David Lisnard',
     mouvement: 'Nouvelle Énergie',
     couleur: '#00897b',
-    statut: 'Maire de Cannes, élu président de l\'Association des maires de France en 2021 ; candidat déclaré en 2026.',
+    statut: 'Maire de Cannes, réélu président de l\'Association des maires de France le 25 novembre 2026 ; candidat déclaré, favorable à une primaire de la droite et du centre. En progression dans les sondages de novembre (9 à 12 % au premier tour) ; premier duel testé contre Marine Le Pen : 47 % contre 53 % (Ifop, 27-30 novembre 2026).',
     resume: 'Libéralisme assumé : baisse massive de la dépense publique, rendue en baisses de cotisations et d\'impôts de production, décentralisation et débureaucratisation.',
     mesures: [
       { reforme: 'choc_depenses', option: 'quinquennat', texte: '80 Md€ d\'économies la première année, 200 Md€ sur le quinquennat', statut: 'annonce' },
@@ -121,6 +122,7 @@ export const PROGRAMMES = [
     sources: [
       { texte: 'Europe 1 : « on dépouille les actifs au profit des inactifs »', url: 'https://www.europe1.fr/politique/aujourdhui-en-france-on-depouille-les-actifs-au-profit-des-inactifs-denonce-david-lisnard-938960' },
       { texte: 'France-Vote : le programme de David Lisnard', url: 'https://www.france-vote.fr/actualites/programme-david-lisnard-2027' },
+      { texte: 'Entrevue : pour la première fois, un sondage teste David Lisnard au second tour (novembre 2026)', url: 'https://entrevue.fr/politique/presidentielle-2027-pour-la-premiere-fois-un-sondage-le-donne-david-lisnard/' },
     ],
   },
   {
@@ -149,7 +151,7 @@ export const PROGRAMMES = [
     nom: 'Édouard Philippe',
     mouvement: 'Horizons',
     couleur: '#29b6f6',
-    statut: 'Ancien Premier ministre (2017-2020), maire du Havre ; candidat déclaré depuis septembre 2024. Retraites présentées le 29 septembre 2026, fonction publique et temps de travail début octobre, premier volet de programme présenté en novembre (santé, logement et culture à suivre) : les sources divergent sur plusieurs chiffres.',
+    statut: 'Ancien Premier ministre (2017-2020), maire du Havre ; candidat déclaré depuis septembre 2024. Retraites présentées le 29 septembre 2026, fonction publique et temps de travail début octobre, premier volet de programme présenté en novembre (santé, logement et culture à suivre) : les sources divergent sur plusieurs chiffres. Il refuse la primaire de la droite et du centre proposée par Bruno Retailleau.',
     resume: 'Redresser les comptes par la baisse des dépenses plutôt que par l\'impôt (déficit ramené à 2 % du PIB en cinq ans), retraite à 65 ans avec 45 années de cotisations et une part de capitalisation, un fonctionnaire sur trois non remplacé, heures supplémentaires allégées de cotisations.',
     mesures: [
       { reforme: 'regle_or', option: 'oui', texte: 'Inscrire une « règle d\'or » budgétaire dans la Constitution, par référendum', statut: 'annonce' },
@@ -172,7 +174,7 @@ export const PROGRAMMES = [
     nom: 'Gabriel Attal',
     mouvement: 'Renaissance',
     couleur: '#f2b630',
-    statut: 'Ancien Premier ministre (2024), secrétaire général de Renaissance ; candidat déclaré. Programme en construction (site « La force d\'agir »).',
+    statut: 'Ancien Premier ministre (2024), secrétaire général de Renaissance ; candidat déclaré. Programme en construction (site « La force d\'agir »). Favorable à la primaire de la droite et du centre proposée par Bruno Retailleau en novembre 2026.',
     resume: 'Aucune hausse d\'impôts pendant cinq ans, 150 Md€ d\'économies sur cinq ans (selon la presse), retraites refondées (capitalisation, fin d\'un âge légal unique), Code du travail réécrit et formation de tous les salariés à l\'intelligence artificielle.',
     mesures: [
       { reforme: 'capi_pilier', option: '1_1', texte: 'Une part de capitalisation dans les retraites, fléchée vers l\'innovation', statut: 'programme' },
@@ -276,7 +278,7 @@ export const PROGRAMMES = [
     nom: 'Dominique de Villepin',
     mouvement: 'La France humaniste',
     couleur: '#5e35b1',
-    statut: 'Ancien Premier ministre (2005-2007) ; candidat déclaré le 20 novembre 2026, avec un programme de 258 propositions en quatre parties ; parrainages encore à réunir. Les sources divergent sur son objectif de déficit en 2031 (sous 3 % du PIB selon LCP, 2,5 % selon Ouest-France).',
+    statut: 'Ancien Premier ministre (2005-2007) ; candidat déclaré le 20 novembre 2026, avec un programme de 258 propositions en quatre parties ; parrainages encore à réunir ; 2 % des intentions de vote (Ifop, 27-30 novembre 2026). Les sources divergent sur son objectif de déficit en 2031 (sous 3 % du PIB selon LCP, 2,5 % selon Ouest-France).',
     resume: 'Redresser l\'État et les comptes : trajectoire de baisse des déficits fixée par une loi organique, « big bang » fiscal (suppression des niches, neuf grands impôts, refonte de la CSG), retraite par points décidée après concertation et référendum.',
     mesures: [
       { reforme: 'regle_performance', option: 'norme', texte: 'Mesure n° 1 : une loi organique fixant une trajectoire pluriannuelle de réduction des déficits, sous 3 % du PIB en 2031 (le jeu la traduit par une norme de dépense avec mécanisme de correction)', statut: 'programme' },

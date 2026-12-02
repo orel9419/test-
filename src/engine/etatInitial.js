@@ -54,7 +54,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
 
   // --- Énergie : on cale la répercussion sur la hausse sourcée des prix de l'énergie ---
   const energie = { ...ENERGIE[pays], poidsConso: p.macro.poidsEnergieConso };
-  const hausse = p.macro.hausseEnergieConsoAnnuelle / 100;  // ex. +21,2 % en France
+  const hausse = p.macro.hausseEnergieConsoAnnuelle / 100;  // ex. +19,2 % en France (novembre 2026)
   const cibleAvantTaxe = 1 + hausse / (1 - energie.partTaxes);
   energie.repercussion = Math.log(cibleAvantTaxe) / Math.log(monde.energie / 100);
   const prixEnergie0 = 100 * (1 + hausse);
