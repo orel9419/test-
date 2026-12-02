@@ -164,6 +164,18 @@ export default function App() {
   const [sauvegarde, setSauvegarde] = useState(null); // 'export' | 'import' | null
   const [quitter, setQuitter] = useState(false);
   const sauvegardeExistante = useMemo(() => chargerLocal(), []);
+  // Arrivée depuis le bouton « Reprendre ma partie » du site (?reprendre) : la partie reprend directement
+  const repriseDemandee = useRef(false);
+  useEffect(() => {
+    if (repriseDemandee.current) return;
+    repriseDemandee.current = true;
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (!q.has('reprendre')) return;
+      window.history.replaceState(null, '', window.location.pathname);
+      if (sauvegardeExistante && !partie) reprendre(sauvegardeExistante);
+    } catch { /* pas de fenêtre */ }
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const minuterie = useRef(null);
   const compteur = useRef(0);
   const attente = useRef([]);

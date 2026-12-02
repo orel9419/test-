@@ -6,14 +6,41 @@ import { SUCCES } from '../../engine/succes.js';
 import { pct } from '../format.js';
 import SalleTrophees from '../composants/SalleTrophees.jsx';
 import { lireTrophees, progressionTrophees, stockageNavigateur } from '../trophees.js';
+import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 
 /** Partie rapide : réglages conseillés pour découvrir le jeu. */
 const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement' };
+
+/** Choix du rôle en un clic, dès l'accueil. */
+const ROLES = [
+  { id: 'chef_gouvernement', icone: '🏛️', nom: 'Premier ministre', lieu: 'Matignon', texte: 'Faire voter le budget et les réformes, survivre aux motions de censure.' },
+  { id: 'president', icone: '🇫🇷', nom: 'Président de la République', lieu: 'Élysée', texte: 'Nommer le Premier ministre, dissoudre, convoquer un référendum, la diplomatie.' },
+];
+const ICONES_MODE = { facile: '🌱', intermediaire: '⚖️', expert: '🔥' };
+const AIDE_MODE = {
+  facile: 'Pour découvrir : conseiller, prévisions exactes, aucune défaite, tour annulable, visite guidée.',
+  intermediaire: 'Calibré sur les données réelles : censure, crise de la dette et élections peuvent vous faire tomber.',
+  expert: 'Marchés nerveux, plus de crises, opinion volatile, aucun conseiller : score majoré.',
+};
+const CLE_CHOIX = 'cdg:choix-rapide';
+/** Dernier rôle et dernière difficulté choisis (mémorisés dans le navigateur). */
+function choixMemorise() {
+  try {
+    const c = JSON.parse(lirePreference(CLE_CHOIX) || '{}') || {};
+    return { role: ROLES.some((r) => r.id === c.role) ? c.role : RAPIDE.role, mode: ['facile', 'intermediaire', 'expert'].includes(c.mode) ? c.mode : RAPIDE.mode };
+  } catch {
+    return { role: RAPIDE.role, mode: RAPIDE.mode };
+  }
+}
 
 /** Écran d'accueil : démarrage rapide, ou partie personnalisée (pays, mode, calendrier, rôle, code). */
 export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message }) {
   const [perso, setPerso] = useState(false);
   const [salle, setSalle] = useState(false);
+  const [roleRapide, setRoleRapide] = useState(() => choixMemorise().role);
+  const [modeRapide, setModeRapide] = useState(() => choixMemorise().mode);
+  const roleChoisi = ROLES.find((r) => r.id === roleRapide) ?? ROLES[0];
+  const commencer = () => { ecrirePreference(CLE_CHOIX, JSON.stringify({ role: roleRapide, mode: modeRapide })); onDemarrer({ ...RAPIDE, role: roleRapide, mode: modeRapide }); };
   const trophees = useMemo(() => progressionTrophees(lireTrophees(stockageNavigateur()), SUCCES.length), [salle]);
   const [code, setCode] = useState('');
   const [pays, setPays] = useState('france');
@@ -42,8 +69,30 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
               <span className="tres-petit muet">{PAYS[sauvegarde.partie.pays]?.donnees.meta.nom}, {sauvegarde.partie.tour > 1 ? `tour ${sauvegarde.partie.tour}` : 'début de partie'} · sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</span>
             </>
           )}
-          <button type="button" className={`bouton grand ${sauvegarde ? '' : 'principal'}`} onClick={() => onDemarrer(RAPIDE)}>{sauvegarde ? 'Nouvelle partie rapide' : '▶ Jouer maintenant'}</button>
-          <span className="tres-petit muet">France · Premier ministre · mode Facile, avec visite guidée</span>
+          <div className="choix-rapide" role="group" aria-labelledby="titre-choix-rapide">
+            <p id="titre-choix-rapide" className="choix-rapide-titre">{sauvegarde ? 'Ou une nouvelle partie : votre rôle' : 'Votre rôle'}</p>
+            <div className="choix-roles">
+              {ROLES.map((r) => (
+                <button key={r.id} type="button" className={`carte-role ${roleRapide === r.id ? 'choisie' : ''}`} aria-pressed={roleRapide === r.id} onClick={() => setRoleRapide(r.id)}>
+                  <span className="carte-role-icone" aria-hidden="true">{r.icone}</span>
+                  <strong>{r.nom}</strong>
+                  <span className="carte-role-lieu">{r.lieu}</span>
+                  <span className="carte-role-texte">{r.texte}</span>
+                </button>
+              ))}
+            </div>
+            <p className="choix-rapide-titre">Difficulté</p>
+            <div className="choix-difficulte" role="radiogroup" aria-label="Difficulté">
+              {['facile', 'intermediaire', 'expert'].map((m) => (
+                <button key={m} type="button" role="radio" aria-checked={modeRapide === m} className={`pastille-mode ${modeRapide === m ? 'choisie' : ''}`} onClick={() => setModeRapide(m)}>
+                  <span aria-hidden="true">{ICONES_MODE[m]}</span> {MODES[m].nom}
+                </button>
+              ))}
+            </div>
+            <p className="tres-petit muet choix-difficulte-aide">{AIDE_MODE[modeRapide]}</p>
+            <button type="button" className={`bouton grand ${sauvegarde ? '' : 'principal'}`} onClick={commencer}>▶ {sauvegarde ? 'Nouvelle partie' : 'Jouer maintenant'} : {roleChoisi.nom}</button>
+            <span className="tres-petit muet">France · jusqu'en 2050 · mode {MODES[modeRapide].nom}{modeRapide === 'facile' ? ', avec visite guidée' : ''}</span>
+          </div>
           {onExpress && (
             <div className="accueil-express">
               <button type="button" className="bouton grand bouton-express" onClick={() => onExpress(false)}>⚡ Mode Express · 3 min</button>

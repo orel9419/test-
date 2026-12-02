@@ -874,3 +874,53 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .trophee.verrouille { opacity: 0.78; }
 .trophee.verrouille .trophee-icone { filter: grayscale(1); }
 .trophee-date { color: var(--texte-bon); }
+
+/* Bilan du trimestre : la Une, la note, la série et la stature (version précédente du site) */
+.bilan-une { position: relative; border-radius: 12px; padding: 0.9rem 1.1rem 1rem; background: #fbf8ef; color: #1b1a17; border: 1px solid #e4dcc4; border-left: 6px solid #8a826b; box-shadow: 0 10px 30px #0000001f; animation: une-arrivee 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.bilan-une.ton-bon { border-left-color: #1baf7a; }
+.bilan-une.ton-mauvais { border-left-color: #d03b3b; }
+.bilan-une-journal { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 2px solid #1b1a17; padding-bottom: 0.3rem; margin: 0 0 0.55rem; font: 700 0.72rem/1.2 Georgia, 'Times New Roman', serif; text-transform: uppercase; letter-spacing: 0.14em; }
+.bilan-une-titre { font: 800 clamp(1.3rem, 1.05rem + 1.2vw, 1.85rem)/1.12 Georgia, 'Times New Roman', serif; margin: 0; letter-spacing: -0.01em; }
+.bilan-une-sous-titre { font: italic 0.98rem/1.35 Georgia, 'Times New Roman', serif; margin: 0.4rem 0 0; color: #4a463c; }
+.bilan-recompense { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0.7rem; }
+.bilan-note, .bilan-progression { background: var(--surface-2); border-radius: 10px; padding: 0.7rem 0.9rem; display: flex; flex-direction: column; gap: 0.3rem; justify-content: center; }
+.bilan-etoiles { font-size: 1.85rem; letter-spacing: 0.08em; line-height: 1; color: var(--surface-3); }
+.bilan-etoiles span { display: inline-block; }
+.bilan-etoiles span.allumee { color: #f2b705; text-shadow: 0 0 14px rgba(242, 183, 5, 0.45); animation: etoile-allumee 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.bilan-serie { align-self: flex-start; background: linear-gradient(90deg, #ff8a00, #e52e71); color: #fff; font-weight: 700; font-size: 0.8rem; padding: 0.15rem 0.65rem; border-radius: 999px; }
+.bilan-stature { display: grid; gap: 0.15rem; }
+.bilan-barre span { animation: barre-remplie 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both; }
+.bilan-indicateurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+.bilan-tuile { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--bordure); }
+.bilan-tuile-nom { font-size: 0.75rem; color: var(--encre-2); }
+.bilan-tuile-valeur { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bilan-tuile-variation { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.bilan-tuile.meilleur { border-color: var(--bon); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bon) 25%, transparent); }
+.bilan-tuile.pire { border-color: var(--critique); box-shadow: 0 0 0 2px color-mix(in srgb, var(--critique) 22%, transparent); }
+@keyframes une-arrivee { 0% { transform: scale(0.94) rotate(-1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes etoile-allumee { 0% { transform: scale(0.2) rotate(-45deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes barre-remplie { 0% { width: 0; } }
+@media (max-width: 640px) { .bilan-recompense { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .bilan-une, .bilan-etoiles span, .bilan-barre span { animation: none !important; } }
+
+/* Accueil : choix du rôle et de la difficulté en un clic */
+.choix-rapide { display: grid; gap: 0.5rem; text-align: left; }
+.choix-rapide-titre { margin: 0.2rem 0 0; font-weight: 700; font-size: 0.9rem; }
+.choix-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.carte-role { position: relative; display: grid; gap: 0.15rem; align-content: start; text-align: left; padding: 0.7rem 0.75rem; border-radius: 12px; border: 2px solid var(--bordure); background: var(--surface); color: inherit; font: inherit; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.carte-role:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #0000001a; }
+.carte-role.choisie { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.carte-role.choisie::after { content: '✓'; position: absolute; top: 0.45rem; right: 0.5rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fond); color: #fff; font-size: 0.8rem; font-weight: 800; }
+.carte-role:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.carte-role-icone { font-size: 1.6rem; line-height: 1; }
+.carte-role strong { font-size: 0.96rem; padding-right: 1.4rem; }
+.carte-role-lieu { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
+.carte-role-texte { font-size: 0.8rem; color: var(--encre-2); line-height: 1.35; }
+.choix-difficulte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
+.choix-difficulte-aide { margin: 0; min-height: 2.5em; }
+@media (max-width: 480px) { .choix-roles { grid-template-columns: 1fr; } }
+.pastille-mode { padding: 0.5rem 0.3rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); color: inherit; cursor: pointer; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+.pastille-mode:hover { background: var(--surface-2); }
+.pastille-mode.choisie { background: var(--accent-fond); color: var(--accent-encre); border-color: transparent; }
+.pastille-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 480px) { .pastille-mode { font-size: 0.78rem; } }

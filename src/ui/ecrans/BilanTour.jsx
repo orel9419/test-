@@ -1,6 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { nombre, signe, classeVariation, pct, md } from '../format.js';
 import Nombre from '../composants/Nombre.jsx';
+import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
+
+/** Étoiles de la note du trimestre. */
+function Etoiles({ n }) {
+  return (
+    <div className="bilan-etoiles" role="img" aria-label={`Note du trimestre : ${n} étoile${n > 1 ? 's' : ''} sur 5`}>
+      {[1, 2, 3, 4, 5].map((k) => <span key={k} className={k <= n ? 'allumee' : ''} style={{ animationDelay: `${0.25 + k * 0.12}s` }} aria-hidden="true">★</span>)}
+    </div>
+  );
+}
 
 /** Valeur qui défile de son niveau précédent à son nouveau niveau à l'ouverture du bilan. */
 function NombreDepuis({ depart, valeur, format }) {
@@ -9,7 +19,7 @@ function NombreDepuis({ depart, valeur, format }) {
   return <Nombre valeur={v} format={format} duree={900} />;
 }
 
-/** Bilan chiffré du trimestre écoulé, affiché après validation. */
+/** Bilan du trimestre écoulé, affiché après validation : la Une, la note, la stature, les chiffres. */
 export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
   const bouton = useRef(null);
   useEffect(() => { bouton.current?.focus(); }, []);
@@ -20,16 +30,23 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
   const relocalisations = (r.relocalisations ?? []).filter((x) => x.texte);
   const misEnAvant = [r.cohabitation?.texte, r.navette && r.navette.issue !== 'accord' ? `Navette — ${r.navette.texte}` : null].filter(Boolean);
   const entrees = apres.journal.filter((j) => j.tour === avant.tour && !j.texte.startsWith('Notation — ') && !j.texte.startsWith('Institutions — Article 49') && !misEnAvant.includes(j.texte) && !(apres.resultatsTour?.constitution ?? []).some((c) => c.texte === j.texte) && !relocalisations.some((x) => j.texte === `Produire en France — ${x.texte}`));
+  const note = noteTrimestre(h0, h1, r);
+  const une = uneDuTrimestre(h0, h1, r, apres);
+  const serie = serieBonsTrimestres(apres.historique, note.etoiles);
+  const statureAvant = stature(avant.historique);
+  const statureApres = stature(apres.historique);
+  const gain = statureApres.total - statureAvant.total;
+  const promotion = statureApres.rang > statureAvant.rang;
   const lignes = [
-    ['Croissance sur un an', h1.croissanceA, h1.croissanceA - h0.croissanceA, pct, true],
-    ['Inflation', h1.inflation, h1.inflation - h0.inflation, pct, false],
-    ['Chômage', h1.chomage, h1.chomage - h0.chomage, pct, false],
-    ['Déficit (% du PIB)', h1.deficit, h1.deficit - h0.deficit, pct, false],
-    ['Dette (% du PIB)', h1.dette, h1.dette - h0.dette, pct, false],
-    ['Charge d\'intérêts', h1.interets, h1.interets - h0.interets, (x) => md(x, 1), false],
-    ['Taux à 10 ans', h1.taux10, h1.taux10 - h0.taux10, (x) => pct(x, 2), false],
-    ['Popularité', h1.popularite, h1.popularite - h0.popularite, (x) => pct(x, 0), true],
-    ['Cohésion sociale', h1.cohesion, h1.cohesion - h0.cohesion, (x) => nombre(x, 0), true],
+    ['Croissance sur un an', h1.croissanceA, h1.croissanceA - h0.croissanceA, pct, true, 'croissanceA'],
+    ['Inflation', h1.inflation, h1.inflation - h0.inflation, pct, false, 'inflation'],
+    ['Chômage', h1.chomage, h1.chomage - h0.chomage, pct, false, 'chomage'],
+    ['Déficit (% du PIB)', h1.deficit, h1.deficit - h0.deficit, pct, false, 'deficit'],
+    ['Dette (% du PIB)', h1.dette, h1.dette - h0.dette, pct, false, 'dette'],
+    ['Charge d\'intérêts', h1.interets, h1.interets - h0.interets, (x) => md(x, 1), false, 'interets'],
+    ['Taux à 10 ans', h1.taux10, h1.taux10 - h0.taux10, (x) => pct(x, 2), false, 'taux10'],
+    ['Popularité', h1.popularite, h1.popularite - h0.popularite, (x) => pct(x, 0), true, 'popularite'],
+    ['Cohésion sociale', h1.cohesion, h1.cohesion - h0.cohesion, (x) => nombre(x, 0), true, 'cohesion'],
   ];
   return (
     <div className="voile" role="dialog" aria-modal="true" aria-labelledby="titre-bilan" onKeyDown={(ev) => ev.key === 'Escape' && onFermer()}>
@@ -39,7 +56,30 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
           <span className="fleche">→</span>
           <span className="nouveau">{apres.termine ? (apres.horizon ? 'Fin de la partie' : 'Fin du mandat') : `${h1.trimestre} terminé`}</span>
         </div>
-        <h2 id="titre-bilan">Bilan du trimestre {h1.trimestre}</h2>
+        <h2 id="titre-bilan" className="visuellement-cache">Bilan du trimestre {h1.trimestre}</h2>
+        <article className={`bilan-une ton-${note.etoiles >= 4 ? 'bon' : note.etoiles <= 2 ? 'mauvais' : 'neutre'}`} aria-label="La Une du trimestre">
+          <p className="bilan-une-journal"><span>La Gazette du trimestre</span><span>{h1.trimestre}</span></p>
+          <p className="bilan-une-titre">{une.titre}</p>
+          {une.sousTitre && <p className="bilan-une-sous-titre">{une.sousTitre}</p>}
+        </article>
+        <div className="bilan-recompense">
+          <div className="bilan-note">
+            <Etoiles n={note.etoiles} />
+            <strong>{note.libelle}</strong>
+            <span className="petit muet">{note.meilleur ? `Point fort : ${note.meilleur.nom}` : ''}{note.meilleur && note.pire ? ' · ' : ''}{note.pire ? `Point faible : ${note.pire.nom}` : ''}</span>
+          </div>
+          <div className="bilan-progression">
+            {serie >= 2 && <span className="bilan-serie">🔥 {serie} trimestres réussis d'affilée</span>}
+            <div className="bilan-stature">
+              <div className="ligne espace petit">
+                <span>Stature : <strong>{statureApres.titre}</strong>{promotion && <span className="bilan-promotion"> · nouveau titre !</span>}</span>
+                <span className="muet">+{gain} point{gain > 1 ? 's' : ''}</span>
+              </div>
+              <div className="bilan-barre" aria-hidden="true"><span style={{ width: `${Math.round(statureApres.progression * 100)}%` }} /></div>
+              <span className="tres-petit muet">{statureApres.suivant ? `Encore ${statureApres.reste} point${statureApres.reste > 1 ? 's' : ''} pour devenir « ${statureApres.suivant} »` : 'Rang le plus élevé atteint'}</span>
+            </div>
+          </div>
+        </div>
         {(r.succes ?? []).length > 0 && (
           <div className="ligne">{r.succes.map((x) => <span key={x.id} className="succes-badge" title={x.description}>{x.icone} {x.nom}</span>)}</div>
         )}
@@ -68,12 +108,16 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
           <div key={x.id} className={`alerte ${x.accepte ? 'bonne' : ''}`}><strong>🇫🇷 Produire en France :</strong> {x.texte}</div>
         ))}
         {(r.alertes ?? []).map((a, i) => <div key={i} className="alerte">{a.texte ?? (a.type === 'mobilisation' ? 'Un mouvement social a éclaté.' : a.type)}</div>)}
-        <table className="petit">
-          <thead><tr><th>Indicateur</th><th className="nombre">Niveau</th><th className="nombre">Variation</th></tr></thead>
-          <tbody>{lignes.map(([nom, v, d, f, fav]) => (
-            <tr key={nom}><td>{nom}</td><td className="nombre"><NombreDepuis depart={v - d} valeur={v} format={f} /></td><td className={`nombre ${classeVariation(d, fav)}`}>{signe(d, nom.includes('Taux') ? 2 : 1)} {Math.abs(d) >= (nom.includes('Taux') ? 0.005 : 0.05) && <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span>}</td></tr>
-          ))}</tbody>
-        </table>
+        <div className="bilan-indicateurs" role="table" aria-label="Indicateurs du trimestre">
+          <div role="row" className="visuellement-cache"><span role="columnheader">Indicateur</span><span role="columnheader">Niveau</span><span role="columnheader">Variation</span></div>
+          {lignes.map(([nom, v, d, f, fav, cle]) => (
+            <div key={nom} role="row" className={`bilan-tuile ${note.meilleur?.cle === cle ? 'meilleur' : ''} ${note.pire?.cle === cle ? 'pire' : ''}`}>
+              <span role="cell" className="bilan-tuile-nom">{nom}</span>
+              <span role="cell" className="bilan-tuile-valeur"><NombreDepuis depart={v - d} valeur={v} format={f} /></span>
+              <span role="cell" className={`bilan-tuile-variation ${classeVariation(d, fav)}`}>{signe(d, nom.includes('Taux') ? 2 : 1)} {Math.abs(d) >= (nom.includes('Taux') ? 0.005 : 0.05) && <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span>}</span>
+            </div>
+          ))}
+        </div>
         {entrees.length > 0 && (
           <div>
             <h3>Ce qui s'est passé</h3>
