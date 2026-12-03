@@ -17,6 +17,7 @@ import {
   capitalCompetences, ingenieursParAn, scoreMaths, INGENIEURS_DEPART, TIMSS_DEPART, FORMULES_FONDS, POCHES_FONDS,
 } from '../data/reformesSouverainete.js';
 import { etatPlan, resumePlan } from './plans.js';
+import { gainPolitiqueIndustrielle } from './industrie.js';
 import { libelleTrimestre } from './calendrier.js';
 import { borner } from '../model/outils.js';
 
@@ -47,7 +48,9 @@ export function indicateursSouverainete(e) {
   const ind = entreeReforme(e, 'industrie_22');
   // Réforme abrogée : les usines aidées restent (le stock s'use), les leviers fiscaux disparaissent
   const pInd = etatPlan(e, 'industrie_22');
-  const gainInd = ind?.appliquee ? gainIndustrie(e, ind.option, age(ind, e)) : (pInd ? GAIN_INDUSTRIE.plan * sature(capitalIndustriel(pInd.stocks), 80) : 0);
+  // Réforme « Réindustrialisation » et politique industrielle pilotée en % du PIB (part plafonnée à 25 % du PIB)
+  const gainReforme = ind?.appliquee ? gainIndustrie(e, ind.option, age(ind, e)) : (pInd ? GAIN_INDUSTRIE.plan * sature(capitalIndustriel(pInd.stocks), 80) : 0);
+  const gainInd = Math.min(25 - D.industrie, gainReforme + gainPolitiqueIndustrielle(e));
   const gainAli = gainAlimentaire(pA);
   const t = tva(e)?.pilotage;
   const balanceTVA = t && t.part < 1 ? (t.part > PART_ORIGINE_FRANCE ? 0.2 : 0.8) * Math.min(1, t.rep / 0.8) : 0;

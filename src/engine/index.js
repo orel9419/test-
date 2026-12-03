@@ -33,6 +33,7 @@ import { majRetraites } from './retraites.js';
 import { majInternational, executerAction, actionsDisponibles } from './international.js';
 import { majDepenses, depensesPondereesMultiplicateur, totalDepensesPrimaires } from './depenses.js';
 import { appliquerCiblesPIB, effortRD } from './ciblesPIB.js';
+import { etatIndustrieInitial, majPolitiqueIndustrielle } from './industrie.js';
 import { appliquerTaux, calculerRecettes } from './fiscalite.js';
 import { majMacro } from './macro.js';
 import { majFinances, bilanAnnuel } from './finances.js';
@@ -149,6 +150,7 @@ export function creerPartie(options) {
     e.politique.premierMinistre = { profil: 'camp', depuis: 1 };
   }
   initialiserEntreprises(e);
+  e.politiqueIndustrielle = etatIndustrieInitial(e.pays);
   e.capitalisation = etatCapitalisationInitial();
   e.elections = { historique: [] };
   initialiserOpinion(e);
@@ -453,6 +455,11 @@ export function jouerTour(etat, decisions = {}, options = {}) {
 
   // --- 3. Réformes et sous-modèles ----------------------------------------------
   const effR = majReformes(e, alea);
+  // Politique industrielle pilotée en % du PIB : dépenses par poste et effets structurels, ajoutés à ceux des réformes
+  if (e.politiqueIndustrielle === undefined) e.politiqueIndustrielle = etatIndustrieInitial(e.pays); // parties sauvegardées avant ce levier
+  const effPI = majPolitiqueIndustrielle(e);
+  for (const [poste, v] of Object.entries(effPI.depenses)) effR.depenses[poste] = (effR.depenses[poste] ?? 0) + v;
+  for (const cle of ['potentielBonus', 'chomageStructurel', 'souverainete', 'emissionsEvitees']) effR[cle] += effPI[cle];
   // Effets durables des réformes : influence, souveraineté économique, émissions évitées (Mt par an)
   e.effetsDurables = { influence: effR.influence, souverainete: effR.souverainete, emissionsEvitees: effR.emissionsEvitees };
   e.effetsCourants = { plafonnementEnergie: effR.plafonnementEnergie };

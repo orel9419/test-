@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { creerPartie, jouerTour, previsionPolitique } from '../src/engine/index.js';
 import { effortRD, montantPourEffortRD, partPIB, variationPourCible, delaiPourCible, bornesCible } from '../src/engine/ciblesPIB.js';
 import { remaniement } from '../src/engine/politique.js';
+import { gainPolitiqueIndustrielle, supplementIndustrie, delaiIndustrie } from '../src/engine/industrie.js';
+import { tableauSouverainete } from '../src/engine/index.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const contexte = lire('_contexte-mondial');
@@ -85,5 +87,54 @@ describe('Capacité d\'absorption', () => {
     const ratioStock = fort.stocks.recherche.niveau / moyen.stocks.recherche.niveau;
     expect(ratioDepense).toBeGreaterThan(2.5);
     expect(ratioStock).toBeLessThan(ratioDepense * 0.8);
+  });
+});
+
+describe('Tous les postes en % du PIB', () => {
+  it('éducation : une cible de 5 % du PIB est atteinte', () => {
+    const e = jouer(nouvelle(), 12, { ciblesPIB: { education: 5 } });
+    expect(partPIB(e, 'education')).toBeCloseTo(5, 1);
+  });
+  it('bornes adaptées à la taille du poste', () => {
+    const e = nouvelle();
+    expect(bornesCible(e, 'sante').max).toBeGreaterThan(12);         // environ 9 % du PIB au départ
+    expect(bornesCible(e, 'affairesEtrangeres').pas).toBe(0.01);     // petit poste, réglé au centième
+    expect(bornesCible(e, 'education').max).toBe(10);
+  });
+  it('les retraites restent pilotées par leurs règles', () => {
+    const e = jouerTour(nouvelle(), { ciblesPIB: { retraites: 10 } }, SANS);
+    expect(e.ciblesPIB?.retraites).toBeUndefined();
+  });
+});
+
+describe('Politique industrielle', () => {
+  it('l\'effort monte progressivement et le délai annoncé est tenu', () => {
+    const e0 = nouvelle('intermediaire');
+    const delai = delaiIndustrie(e0, 1);
+    expect(delai).toBe(8);
+    const e = jouer(e0, delai, { ciblesPIB: { industrie: 1 } });
+    expect(e.politiqueIndustrielle.effort).toBeCloseTo(1, 6);
+    expect(supplementIndustrie(e)).toBeCloseTo(0.008 * e.macro.pibNominal, 3);
+  });
+  it('le supplément passe par le budget et fait monter l\'industrie', () => {
+    const avec = jouer(nouvelle(), 24, { ciblesPIB: { industrie: 2 } });
+    const sans = jouer(nouvelle(), 24);
+    expect(avec.budget.economieFinances.montant).toBeGreaterThan(sans.budget.economieFinances.montant + 10);
+    expect(gainPolitiqueIndustrielle(avec)).toBeGreaterThan(1);
+    expect(gainPolitiqueIndustrielle(sans)).toBe(0);
+    expect(tableauSouverainete(avec).indicateurs.industrie).toBeGreaterThan(11.8);
+    expect(avec.finances.detteRatio).toBeGreaterThan(sans.finances.detteRatio);
+  });
+  it('rendements décroissants : dix fois plus d\'argent ne fait pas dix fois plus d\'industrie', () => {
+    const un = jouer(nouvelle(), 40, { ciblesPIB: { industrie: 1 } });
+    const dix = jouer(nouvelle(), 40, { ciblesPIB: { industrie: 10 } });
+    expect(gainPolitiqueIndustrielle(dix)).toBeLessThan(4 * gainPolitiqueIndustrielle(un));
+    expect(gainPolitiqueIndustrielle(dix)).toBeLessThan(8);
+  });
+  it('réservée à la France', () => {
+    const de = creerPartie({ pays: 'allemagne', donnees: lire('allemagne'), contexte, graine: 7, mode: 'facile' });
+    expect(de.politiqueIndustrielle).toBeNull();
+    const e = jouerTour(de, { ciblesPIB: { industrie: 3 } }, SANS);
+    expect(e.ciblesPIB?.industrie).toBeUndefined();
   });
 });

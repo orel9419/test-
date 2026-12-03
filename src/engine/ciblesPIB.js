@@ -17,7 +17,14 @@
  * dépense publique (hypothèse de jeu, voir EFFET_LEVIER_PRIVE).
  */
 import { borner } from '../model/outils.js';
+import { MINISTERES } from '../model/ministeres.js';
 import { inertiePoste } from './depenses.js';
+
+/** Clé de la cible de politique industrielle (voir industrie.js), rangée avec les autres cibles. */
+export const CIBLE_INDUSTRIE = 'industrie';
+/** Effort public de politique industrielle au départ, % du PIB (ordre de grandeur de France 2030 : 54 Md€ sur huit ans). */
+export const INDUSTRIE_DEPART = 0.2;
+export const INDUSTRIE_MAX = 10;
 
 /** Part de la recherche exécutée par les administrations au départ (ordre de grandeur français : environ un tiers). */
 export const PART_PUBLIQUE_RD = 0.35;
@@ -30,7 +37,10 @@ export const EFFET_LEVIER_PRIVE = 0.4;
 /** On ne descend pas un poste sous 30 % de son niveau de départ (universités, commissariats, tribunaux). */
 const PLANCHER = 0.3;
 
-/** Postes pilotables en % du PIB, avec les repères affichés à côté du curseur. */
+/**
+ * Priorités affichées en tête du budget, avec leurs repères. Tous les autres
+ * postes pilotés par curseur peuvent aussi recevoir une cible (confCible).
+ */
 export const POSTES_CIBLES_PIB = {
   recherche: {
     nom: 'Recherche et développement (public et privé)',
@@ -64,6 +74,16 @@ export const POSTES_CIBLES_PIB = {
     explication: 'Police, gendarmerie, sécurité civile, justice, prisons. Surtout des salaires : c\'est le poste qui monte le plus lentement (recrutements, formation).',
   },
 };
+
+/** Vrai si le poste peut être piloté en % du PIB (tous les postes à curseur ; pas les retraites, qui suivent des règles). */
+export const pilotableEnPIB = (id) => MINISTERES[id]?.pilotage === 'curseur';
+
+/** Description d'un poste pilotable en % du PIB (priorité avec repères, ou poste ordinaire). */
+export function confCible(id) {
+  if (POSTES_CIBLES_PIB[id]) return POSTES_CIBLES_PIB[id];
+  const m = MINISTERES[id];
+  return { nom: m.nom, court: m.nom, poste: m.nom, max: null, reperes: [], explication: m.description };
+}
 
 const prixCourant = (e) => e.macro.niveauPrix / 100;
 /** Montant « à politique inchangée » d'un poste (niveau de départ en prix courants, besoins compris). */
@@ -107,10 +127,22 @@ export function montantPourCible(e, id, cible) {
   return id === 'recherche' ? montantPourEffortRD(e, cible) : cible / 100 * e.macro.pibNominal;
 }
 
-/** Bornes du curseur : de la moitié du niveau actuel (arrondie) à 10 % du PIB. */
+/**
+ * Bornes du curseur : de la moitié du niveau de départ à 10 % du PIB (ou une
+ * fois et demie le niveau de départ pour les gros postes : santé, solidarités).
+ * Les petits postes (moins de 1 % du PIB) se règlent au centième.
+ */
 export function bornesCible(e, id) {
-  const actuel = partPIB(e, id);
-  return { min: Math.max(0.1, Math.floor(actuel * 5) / 10), max: POSTES_CIBLES_PIB[id].max };
+  const depart = partPIB(e, id, referenceDepart(e, id));
+  const pas = depart < 1 ? 0.01 : 0.1;
+  const min = Math.max(pas, Math.floor(depart / 2 / pas) * pas);
+  const max = confCible(id).max ?? Math.max(10, Math.ceil(depart * 1.5));
+  return { min: Number(min.toFixed(2)), max, pas };
+}
+
+/** Montant du poste à politique inchangée (pour situer le niveau de départ). */
+function referenceDepart(e, id) {
+  return e.budget[id].montantInitial * prixCourant(e) * (e.budget[id].facteurBesoins ?? 1);
 }
 
 /**
@@ -132,11 +164,13 @@ export function variationPourCible(e, id, cible) {
  */
 export function appliquerCiblesPIB(e, cibles) {
   for (const [id, v] of Object.entries(cibles ?? {})) {
-    if (!POSTES_CIBLES_PIB[id] || !e.budget[id]) continue;
+    const industrie = id === CIBLE_INDUSTRIE && e.pays === 'france';
+    if (!industrie && !(pilotableEnPIB(id) && e.budget[id])) continue;
     if (v === null || v === undefined || !Number.isFinite(Number(v))) {
-      if (e.ciblesPIB) delete e.ciblesPIB[id];
+      if (e.ciblesPIB) { const { [id]: _, ...reste } = e.ciblesPIB; e.ciblesPIB = reste; }
     } else {
-      e.ciblesPIB = { ...(e.ciblesPIB ?? {}), [id]: borner(Number(v), 0.1, POSTES_CIBLES_PIB[id].max) };
+      const max = industrie ? INDUSTRIE_MAX : (confCible(id).max ?? 40);
+      e.ciblesPIB = { ...(e.ciblesPIB ?? {}), [id]: borner(Number(v), industrie ? INDUSTRIE_DEPART : 0.01, max) };
     }
   }
   for (const [id, c] of Object.entries(e.ciblesPIB ?? {})) {
