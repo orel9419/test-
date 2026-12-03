@@ -485,7 +485,8 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   const depPondApres = depensesPondereesMultiplicateur(e.budget);
   let impulsion = (depPondApres / potNomApres - depPondAvant / potNomAvant) * 100;
   for (const [id, v] of Object.entries(varDiscretionnaires)) impulsion -= IMPOTS[id].multiplicateur * v / potNomApres * 100;
-  const recettesReformes = Object.values(effR.recettes).reduce((s, v) => s + v, 0) + effT.recettes + effI.recettes + (effEnt.recettes.impotSocietes ?? 0);
+  // Les recettes « neutres » (payées par des non-résidents, ou impôt non payé qui finance un investissement déjà compté) ne créent pas d'impulsion
+  const recettesReformes = Object.values(effR.recettes).reduce((s, v) => s + v, 0) - (effR.recettesNeutres ?? 0) + effT.recettes + effI.recettes + (effEnt.recettes.impotSocietes ?? 0);
   impulsion -= 0.4 * (recettesReformes - (e.precedent?.recettesReformes ?? 0)) / potNomApres * 100;
   e.precedent = { recettesReformes };
 

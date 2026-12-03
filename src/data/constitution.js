@@ -100,6 +100,20 @@ export const RISQUES_CONSTITUTIONNELS = {
       precedent: 'En octobre 2017, le Conseil a censuré la contribution de 3 % sur les dividendes (décision n° 2017-660 QPC) : son remboursement a coûté environ 10 Md€ à l\'État.',
     },
   },
+  investissement_sans_impot: {
+    france: {
+      options: { cac40: 0.5, toutes: 0.3, conditionne: 0.05 }, type: 'partielle',
+      motif: 'Égalité devant l\'impôt (article 13 de la Déclaration de 1789) : exonérer d\'impôt sur le revenu certains salariés selon leur employeur, ou réserver un avantage fiscal aux quarante plus grandes sociétés cotées, doit reposer sur des critères objectifs et rationnels en rapport avec le but poursuivi.',
+      precedent: 'Le Conseil admet des avantages fiscaux ciblés au service de l\'investissement ou de l\'emploi s\'ils reposent sur des critères objectifs ; il a censuré des dispositifs jugés disproportionnés ou créant une rupture d\'égalité, comme la contribution de 3 % sur les dividendes (2017).',
+    },
+  },
+  taxe_entree_touristes: {
+    france: {
+      options: { tous: 0.1, hors_ue: 0.05, hors_ue_numerique: 0.05 }, type: 'partielle',
+      motif: 'Égalité devant l\'impôt : une taxe réservée aux visiteurs étrangers doit être justifiée par une différence de situation (coût de l\'accueil, usage des services publics) ; la libre circulation relève, elle, du droit européen.',
+      precedent: 'Les taxes de séjour et les taxes sur les billets d\'avion (taxe de solidarité, depuis 2006) ont été admises.',
+    },
+  },
   blocage_prix: {
     france: {
       options: { blocage: 0.3, carburant: 0.15 }, type: 'partielle',

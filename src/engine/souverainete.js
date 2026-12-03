@@ -18,6 +18,7 @@ import {
 } from '../data/reformesSouverainete.js';
 import { etatPlan, resumePlan } from './plans.js';
 import { gainPolitiqueIndustrielle } from './industrie.js';
+import { gainIndustrieInvestissement } from '../data/reformesTourismeInvestissement.js';
 import { libelleTrimestre } from './calendrier.js';
 import { borner } from '../model/outils.js';
 
@@ -50,7 +51,7 @@ export function indicateursSouverainete(e) {
   const pInd = etatPlan(e, 'industrie_22');
   // Réforme « Réindustrialisation » et politique industrielle pilotée en % du PIB (part plafonnée à 25 % du PIB)
   const gainReforme = ind?.appliquee ? gainIndustrie(e, ind.option, age(ind, e)) : (pInd ? GAIN_INDUSTRIE.plan * sature(capitalIndustriel(pInd.stocks), 80) : 0);
-  const gainInd = Math.min(25 - D.industrie, gainReforme + gainPolitiqueIndustrielle(e));
+  const gainInd = Math.min(25 - D.industrie, gainReforme + gainPolitiqueIndustrielle(e) + gainIndustrieInvestissement(e));
   const gainAli = gainAlimentaire(pA);
   const t = tva(e)?.pilotage;
   const balanceTVA = t && t.part < 1 ? (t.part > PART_ORIGINE_FRANCE ? 0.2 : 0.8) * Math.min(1, t.rep / 0.8) : 0;
