@@ -848,9 +848,10 @@
           "statut": "officiel"
         },
         "solde_2025": {
-          "valeur": -3.0,
-          "source": "Estimation de jeu (ordre de grandeur des prévisions du FMI et de la Commission), à vérifier",
-          "statut": "estimation"
+          "valeur": -3.5,
+          "source": "Eurostat (notification d'avril 2026), repris par le Conseil de l'UE dans sa décision 2026/1758 du 10 juillet 2026 constatant un déficit excessif en Bulgarie",
+          "url": "https://www.bta.bg/en/news/world/1155990",
+          "statut": "secondaire"
         },
         "croissance_nominale": {
           "valeur": 6.5,
@@ -858,10 +859,12 @@
           "statut": "estimation"
         },
         "solde_vise": {
-          "valeur": -3.0,
+          "valeur": -4.2,
           "unite": "% du PIB",
-          "statut": "estimation",
-          "note": "Solde vers lequel le pays converge à moyen terme (hypothèse de jeu inspirée des plans budgétaires et des règles européennes)."
+          "statut": "secondaire",
+          "source": "Commission européenne, prévisions de printemps 2026 : déficit de 4,1 % du PIB en 2026 et 4,3 % en 2027 ; procédure pour déficit excessif ouverte le 10 juillet 2026, correction attendue d'ici 2029 ; en novembre 2026, la Commission propose de constater l'absence d'action suivie d'effets.",
+          "url": "https://www.bta.bg/en/news/world/1155990",
+          "note": "Solde vers lequel le pays converge à moyen terme."
         }
       },
       {
