@@ -86,10 +86,14 @@ export const REFORMES_CONCRETES = [
         return { depenses: { ecologieEnergie: 2.5 * prix(e) }, emissionsEvitees: borne((an - 2028) * 0.6, 0, 10), souverainete: -2 };
       }
       const n = o === 'quatorze' ? borne((an - 2037) / 1.2, 0, 14) : borne((an - 2037) / 1.5, 0, 6); // réacteurs en service
-      const pret = o === 'quatorze' ? (an <= 2045 ? 1.4 : 0) : (an <= 2040 ? 0.72 : 0);
+      // Les huit réacteurs « en option » sont financés par le plan « Rester une puissance nucléaire » s'il est en
+      // vigueur : le prêt de l'État reste celui des six premiers (pas de double financement)
+      const huitParLePlan = o === 'quatorze' && !!e.plans?.puissance_nucleaire?.actif;
+      const quatorze = o === 'quatorze' && !huitParLePlan;
+      const pret = quatorze ? (an <= 2045 ? 1.4 : 0) : (an <= 2040 ? 0.72 : 0);
       return {
         cessions: -pret * prix(e),
-        depenses: { economieFinances: (o === 'quatorze' ? 0.6 : 0.3) * prix(e) }, // bonification du prêt
+        depenses: { economieFinances: (quatorze ? 0.6 : 0.3) * prix(e) }, // bonification du prêt
         potentielBonus: an <= 2045 ? (o === 'quatorze' ? 0.015 : 0.01) : 0.005,
         emissionsEvitees: 2 * n,
         souverainete: (o === 'quatorze' ? 3 : 2) + 0.4 * n,
@@ -106,7 +110,7 @@ export const REFORMES_CONCRETES = [
     nom: 'Petits réacteurs modulaires (SMR) et nucléaire innovant',
     categorie: 'energie', pays: FR, vehicule: 'PLF',
     resume: 'Financer des réacteurs de petite taille, fabriqués en série, pour l\'industrie et les réseaux de chaleur.',
-    pedagogie: 'Les SMR promettent des chantiers plus courts et une production en série. Aucun n\'est encore en service commercial en Europe ; EDF a revu en 2024 la conception de son projet Nuward. Le plan France 2030 finance plusieurs jeunes pousses du nucléaire. C\'est un pari technologique : coût faible aujourd\'hui, résultat incertain.',
+    pedagogie: 'Les SMR promettent des chantiers plus courts et une production en série. Aucun n\'est encore en service commercial en Europe ; EDF a revu en 2024 la conception de son projet Nuward. Le plan France 2030 finance plusieurs jeunes pousses du nucléaire. C\'est un pari technologique : coût faible aujourd\'hui, résultat incertain. Le plan « Rester une puissance nucléaire » inclut ce soutien : s\'il est voté, cette réforme n\'a plus d\'effet propre.',
     pour: ['Innovation et exportations potentielles', 'Décarbonation de sites industriels'],
     contre: ['Technologie non éprouvée commercialement', 'Coût par MWh incertain'],
     exemples: ['Canada : premier SMR (BWRX-300) en construction à Darlington', 'Royaume-Uni : concours de SMR lancé en 2023'],
@@ -115,7 +119,8 @@ export const REFORMES_CONCRETES = [
       { id: 'prototype', nom: 'Financer un prototype public (1 Md€ par an)' },
     ],
     delai: 1,
-    effets: (e, o, age) => (age < 32 ? { depenses: { recherche: (o === 'prototype' ? 1 : 0.4) * prix(e) }, souverainete: o === 'prototype' ? 2 : 1, potentielBonus: o === 'prototype' ? 0.006 : 0.003 } : { souverainete: 1 }),
+    // Inclus dans le plan « Rester une puissance nucléaire » (axe SMR) s'il est en vigueur : pas de double financement
+    effets: (e, o, age) => (e.plans?.puissance_nucleaire?.actif ? {} : age < 32 ? { depenses: { recherche: (o === 'prototype' ? 1 : 0.4) * prix(e) }, souverainete: o === 'prototype' ? 2 : 1, potentielBonus: o === 'prototype' ? 0.006 : 0.003 } : { souverainete: 1 }),
     reaction: () => ({ chocs: { entrepreneurs: 1 } }),
     axes: { securite: 0.2, marche: 0.1 },
     positionsGroupes: { ECOS: -0.6, LFI: -0.4, RN: 0.7, UDR: 0.6, DR: 0.6, EPR: 0.4, HOR: 0.4, GDR: 0.3 },

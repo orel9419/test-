@@ -25,11 +25,13 @@ export const EXPLICATIONS = {
   emissions: 'Émissions de gaz à effet de serre, en millions de tonnes équivalent CO2 par an.',
   innovation: 'Dépense de recherche et développement, en % du PIB. Ses effets sur la croissance potentielle prennent 2 à 5 ans.',
   influence: 'Influence internationale, de 0 à 100 : défense, diplomatie, aide au développement, crédibilité et initiatives réussies.',
+  commerce: 'Exportations moins importations de biens, au rythme du dernier trimestre (ramené à un an). Déficitaire depuis le début des années 2000 : −69,2 Md€ en 2025 (Douanes). Détail année après année : rubrique Économie, onglet « Commerce extérieur ».',
 };
 
 export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
   const h = partie.historique;
   const fonds = partie.reformes.actives.find((x) => x.id === 'fonds_souverain')?.pilotage;
+  const derniereAnneeCommerce = partie.commerce?.historique?.[partie.commerce.historique.length - 1];
   const prec = h.length >= 2 ? h[h.length - 2] : h[0];
   const der = h[h.length - 1];
   const m = partie.macro, f = partie.finances, s = partie.social, pol = partie.politique;
@@ -94,6 +96,7 @@ export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
         <Tuile libelle={us ? 'Déficit fédéral' : 'Déficit public'} nombre={f.deficitRatio} format={(v) => `${nombre(v)} %`} favorableSiHausse={false} variation={`${md(f.deficit, 0)} par an`} info={EXPLICATIONS.deficit} serie={serie('deficit')} />
         <Tuile libelle="Charge d'intérêts" nombre={f.interets} format={(v) => md(v, 0)} favorableSiHausse={false} variation={`${nombre(f.interetsRatio)} % du PIB`} info={EXPLICATIONS.interets} serie={serie('interets')} />
         <Tuile libelle="Taux à 10 ans" nombre={f.taux10} format={(v) => pct(v, 2)} favorableSiHausse={false} variation={us ? `prime de risque ${Math.round(f.spread)} pb` : `écart ${Math.round(f.spread)} pb`} info={EXPLICATIONS.taux} serie={serie('taux10')} alerte={f.spread > 250} />
+        {partie.commerce && <Tuile libelle="Balance commerciale" nombre={partie.commerce.solde} format={(v) => signe(v, 1, ' Md€')} favorableSiHausse variation={derniereAnneeCommerce ? `${derniereAnneeCommerce.annee} : ${signe(derniereAnneeCommerce.solde, 1, ' Md€')}` : 'par an, au rythme actuel'} classe={derniereAnneeCommerce ? classeVariation(derniereAnneeCommerce.solde) : ''} info={EXPLICATIONS.commerce} serie={serie('soldeCommercial').filter((v) => v !== null && v !== undefined)} />}
         {fonds && <Tuile libelle="Fonds souverain" valeur={md(fonds.capital, 0)} variation={`${fonds.capital - (fonds.apports ?? fonds.capital) >= 0 ? '+' : '−'}${md(Math.abs(fonds.capital - (fonds.apports ?? fonds.capital)), 1)} de plus-values · ${md(fonds.flux, 0)} investis par an`} info="Valeur du fonds souverain, placé en actions (CAC 40, S&P 500, STOXX Europe 600, marchés émergents). Évolution détaillée : rubrique Économie, onglet « Fonds souverain ». Ces actifs ne réduisent pas la dette brute, qui reste la référence européenne." />}
       </div>
       <h3 className="titre-groupe-tuiles">Politique et société</h3>

@@ -142,4 +142,25 @@ export const RISQUES_CONSTITUTIONNELS = {
       precedent: 'En janvier 1982, le Conseil a validé le principe des nationalisations mais censuré le mode d\'indemnisation des actionnaires (décision n° 81-132 DC).',
     },
   },
+  zones_industrielles_strategiques: {
+    france: {
+      options: { zones_franches: 0.1, credit_impot: 0.05, cles_en_main: 0.02 }, type: 'partielle',
+      motif: 'Égalité devant l\'impôt (article 13 de la Déclaration de 1789) : exonérer les seules usines nouvelles de certaines zones doit reposer sur des critères objectifs et rationnels en rapport avec l\'objectif (industrie, aménagement du territoire).',
+      precedent: 'Le Conseil admet des avantages fiscaux liés au territoire (zones franches urbaines, zones de revitalisation rurale) lorsque leurs critères sont objectifs ; il censure les avantages disproportionnés.',
+    },
+  },
+  baisse_charges_salaires: {
+    france: {
+      options: { salariales: 0.05 }, type: 'partielle',
+      motif: 'Égalité entre assurés sociaux : des cotisations salariales réduites pour certains seulement, qui ouvrent les mêmes droits à la retraite, créent une différence de traitement. Une baisse uniforme pour tous les salariés pose peu de difficulté.',
+      precedent: 'En août 2014, le Conseil a censuré la baisse des cotisations salariales réservée aux bas salaires du pacte de responsabilité (décision n° 2014-698 DC).',
+    },
+  },
+  delais_investissements: {
+    france: {
+      options: { silence_accord: 0.45, contentieux: 0.15, six_mois: 0.05 }, type: 'partielle',
+      motif: 'Charte de l\'environnement (article 7 : droit de participer aux décisions ayant une incidence sur l\'environnement) pour une autorisation réputée accordée sans décision ; droit à un recours effectif (article 16 de la Déclaration de 1789) pour des recours raccourcis.',
+      precedent: 'En octobre 2011, le Conseil a censuré des procédures d\'autorisation qui ne garantissaient pas la participation du public (décisions n° 2011-183/184 QPC) ; en revanche, le double degré de juridiction n\'a pas en lui-même valeur constitutionnelle, et des recours en premier et dernier ressort existent déjà pour l\'éolien en mer.',
+    },
+  },
 };

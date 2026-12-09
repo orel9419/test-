@@ -458,10 +458,12 @@
           "statut": "estimation"
         },
         "solde_vise": {
-          "valeur": -3.0,
+          "valeur": -4.4,
           "unite": "% du PIB",
-          "statut": "estimation",
-          "note": "Solde vers lequel le pays converge à moyen terme (hypothèse de jeu inspirée des plans budgétaires et des règles européennes)."
+          "statut": "officiel",
+          "source": "Commission européenne, prévisions d'automne 2026 : déficit de 4,1 % du PIB en 2026, 4,4 % en 2027 et 4,5 % en 2028 (frein à l'endettement assoupli en 2025 pour la défense et un fonds d'infrastructures) ; le projet de budget allemand prévoit 4,8 % en 2026.",
+          "url": "https://economy-finance.ec.europa.eu/economic-surveillance-eu-member-states/country-pages-including-country-reports/germany/economic-forecast-germany_en",
+          "note": "Solde vers lequel le pays converge à moyen terme."
         }
       },
       {
@@ -525,10 +527,12 @@
           "statut": "estimation"
         },
         "solde_vise": {
-          "valeur": -2.8,
+          "valeur": -3.2,
           "unite": "% du PIB",
-          "statut": "estimation",
-          "note": "Solde vers lequel le pays converge à moyen terme (hypothèse de jeu inspirée des plans budgétaires et des règles européennes)."
+          "statut": "officiel",
+          "source": "Commission européenne, prévisions d'automne 2026 : déficit de 2,9 % du PIB en 2026, 3,5 % en 2027 et 3,2 % en 2028.",
+          "url": "https://economy-finance.ec.europa.eu/economic-surveillance-eu-member-states/country-pages-including-country-reports/italy/economic-forecast-italy_en",
+          "note": "Solde vers lequel le pays converge à moyen terme."
         }
       },
       {

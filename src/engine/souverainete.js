@@ -19,6 +19,7 @@ import {
 import { etatPlan, resumePlan } from './plans.js';
 import { gainPolitiqueIndustrielle } from './industrie.js';
 import { gainIndustrieInvestissement } from '../data/reformesTourismeInvestissement.js';
+import { gainIndustrieCompetitivite, CONFIGS_PLANS_COMPETITIVITE, REFORMES_COMPETITIVITE } from '../data/reformesCompetitivite.js';
 import { libelleTrimestre } from './calendrier.js';
 import { borner } from '../model/outils.js';
 
@@ -46,12 +47,8 @@ export function indicateursSouverainete(e) {
   const pRD = etatPlan(e, 'rd_excedents');
   const sIA = pIA?.stocks ?? {};
   const sQ = pQ?.stocks ?? {};
-  const ind = entreeReforme(e, 'industrie_22');
-  // Réforme abrogée : les usines aidées restent (le stock s'use), les leviers fiscaux disparaissent
-  const pInd = etatPlan(e, 'industrie_22');
-  // Réforme « Réindustrialisation » et politique industrielle pilotée en % du PIB (part plafonnée à 25 % du PIB)
-  const gainReforme = ind?.appliquee ? gainIndustrie(e, ind.option, age(ind, e)) : (pInd ? GAIN_INDUSTRIE.plan * sature(capitalIndustriel(pInd.stocks), 80) : 0);
-  const gainInd = Math.min(25 - D.industrie, gainReforme + gainPolitiqueIndustrielle(e) + gainIndustrieInvestissement(e));
+  // Réforme « Réindustrialisation » abrogée : les usines aidées restent (le stock s'use), les leviers fiscaux disparaissent
+  const gainInd = gainIndustrieTotal(e);
   const gainAli = gainAlimentaire(pA);
   const t = tva(e)?.pilotage;
   const balanceTVA = t && t.part < 1 ? (t.part > PART_ORIGINE_FRANCE ? 0.2 : 0.8) * Math.min(1, t.rep / 0.8) : 0;
@@ -76,6 +73,20 @@ export function indicateursSouverainete(e) {
   };
 }
 
+/**
+ * Points de PIB gagnés par l'industrie depuis le départ : réforme « Réindustrialisation »
+ * (abrogée : le capital aidé reste et s'use), politique industrielle pilotée en % du PIB,
+ * investissements sans impôt, leviers de compétitivité (zones, impôts de production,
+ * charges, délais, prolongation des réacteurs, partenariats) ; part plafonnée à 25 % du PIB.
+ */
+export function gainIndustrieTotal(e) {
+  if (e.pays !== 'france') return 0;
+  const ind = entreeReforme(e, 'industrie_22');
+  const pInd = etatPlan(e, 'industrie_22');
+  const gainReforme = ind?.appliquee ? gainIndustrie(e, ind.option, age(ind, e)) : (pInd ? GAIN_INDUSTRIE.plan * sature(capitalIndustriel(pInd.stocks), 80) : 0);
+  return Math.min(25 - DEPART_SOUVERAINETE.industrie, gainReforme + gainPolitiqueIndustrielle(e) + gainIndustrieInvestissement(e) + gainIndustrieCompetitivite(e));
+}
+
 /** Mise à jour trimestrielle : historique des indicateurs, apport au renseignement. */
 export function majSouverainete(e) {
   if (e.pays !== 'france') return;
@@ -84,7 +95,7 @@ export function majSouverainete(e) {
   const pIA = etatPlan(e, 'plan_ia');
   // Chiffrement et capteurs quantiques, IA de défense : un renseignement un peu plus efficace (hypothèse de jeu)
   s.bonusRenseignement = 0.03 * sature((pQ?.stocks?.crypto ?? 0) + (pQ?.stocks?.defense ?? 0) + 0.3 * (pIA?.stocks?.deploiement ?? 0), 20);
-  if (!e.plans && !REFORMES_SOUVERAINETE.some((r) => entreeReforme(e, r.id))) return; // rien à suivre
+  if (!e.plans && ![...REFORMES_SOUVERAINETE, ...REFORMES_COMPETITIVITE].some((r) => entreeReforme(e, r.id))) return; // rien à suivre
   const i = indicateursSouverainete(e);
   s.historique.push({ tour: e.tour, dird: i.dird, cloud: i.cloud, autonomie: i.autonomie, alimentaire: i.alimentaire, balanceAgricole: i.balanceAgricole, industrie: i.industrie, ingenieurs: i.ingenieurs, maths: i.maths, fondsCitoyen: i.fondsCitoyen });
   if (s.historique.length > 120) s.historique.shift();
@@ -92,11 +103,12 @@ export function majSouverainete(e) {
 
 /** Tableau de bord : indicateurs, plans (annoncé, voté, exécuté), TVA, règle de la recherche. */
 export function tableauSouverainete(e) {
-  const plans = Object.keys(CONFIGS_PLANS).map((id) => {
+  const configs = { ...CONFIGS_PLANS, ...CONFIGS_PLANS_COMPETITIVITE };
+  const plans = Object.keys(configs).map((id) => {
     const p = etatPlan(e, id);
     if (!p) return null;
     const entree = entreeReforme(e, id);
-    const config = CONFIGS_PLANS[id](entree?.option);
+    const config = configs[id](entree?.option);
     return { ...resumePlan(e, id, config), option: entree?.option ?? null, enVigueur: !!entree?.appliquee, axes: config.axes.map((a) => ({ id: a.id, nom: a.nom, part: a.part, stock: p.stocks[a.id] ?? 0 })) };
   }).filter(Boolean);
   const t = entreeReforme(e, 'tva_agriculture_francaise');

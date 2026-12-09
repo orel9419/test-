@@ -48,6 +48,7 @@ import Geopolitique from './ecrans/Geopolitique.jsx';
 import ProduireEnFrance from './ecrans/ProduireEnFrance.jsx';
 import FondsSouverain from './ecrans/FondsSouverain.jsx';
 import Institutions from './ecrans/Institutions.jsx';
+import CommerceExterieur from './ecrans/CommerceExterieur.jsx';
 
 const ONGLETS = [
   { id: 'tableau', nom: 'Tableau de bord', court: 'Accueil', icone: '📊' },
@@ -72,6 +73,7 @@ const ONGLETS = [
   { id: 'geopolitique', nom: 'Géopolitique', court: 'Géopolitique', icone: '🗺️' },
   { id: 'relocalisation', nom: 'Produire en France', court: 'Produire', icone: '🇫🇷' },
   { id: 'fonds', nom: 'Fonds souverain', court: 'Fonds', icone: '💰' },
+  { id: 'commerce', nom: 'Commerce extérieur', court: 'Commerce', icone: '🚢' },
   { id: 'institutions', nom: 'Institutions', court: 'Institutions', icone: '⚖️' },
 ];
 
@@ -81,7 +83,7 @@ const RUBRIQUES = [
   { id: 'gouverner', nom: 'Gouverner', court: 'Gouverner', icone: '📜', onglets: ['reformes', 'budget', 'fiscalite'] },
   { id: 'regalien', nom: 'Régalien', court: 'Régalien', icone: '🎖️', onglets: ['armees', 'gan', 'dissuasion', 'securite'] },
   { id: 'politique', nom: 'Politique et opinion', court: 'Opinion', icone: '📣', onglets: ['institutions', 'communication', 'opinion', 'parlement', 'evenements'] },
-  { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['relocalisation', 'entreprises', 'fonds', 'menages'] },
+  { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['commerce', 'relocalisation', 'entreprises', 'fonds', 'menages'] },
   { id: 'monde', nom: 'Monde', court: 'Monde', icone: '🌍', onglets: ['geopolitique', 'diplomatie', 'classements', 'rendezvous'] },
   { id: 'journal', nom: 'Journal et sources', court: 'Journal', icone: '🗞️', onglets: ['journal', 'sources'] },
 ];
@@ -349,7 +351,7 @@ export default function App() {
   const nbActionsEntreprises = (decisions.entreprises?.length ?? 0) + (decisions.programmes?.length ?? 0);
   const rubrique = rubriqueDe(onglet);
   const essentielle = options.interface === 'essentielle';
-  const reserveFrance = (id) => ['geopolitique', 'gan', 'relocalisation', 'institutions', 'fonds'].includes(id) && partie.pays !== 'france';
+  const reserveFrance = (id) => ['geopolitique', 'gan', 'relocalisation', 'institutions', 'fonds', 'commerce'].includes(id) && partie.pays !== 'france';
   const visible = (id) => !reserveFrance(id) && (!essentielle || !ONGLETS_AVANCES.includes(id) || id === onglet);
   const rubriques = RUBRIQUES.map((r) => ({ ...r, onglets: r.onglets.filter(visible) })).filter((r) => r.onglets.length > 0);
   const ongletsRubrique = rubriques.find((r) => r.id === rubrique.id)?.onglets ?? [onglet];
@@ -442,6 +444,7 @@ export default function App() {
             {onglet === 'geopolitique' && <Geopolitique {...props} allerA={setOnglet} />}
             {onglet === 'relocalisation' && <ProduireEnFrance {...props} />}
             {onglet === 'fonds' && <FondsSouverain {...props} allerA={setOnglet} />}
+            {onglet === 'commerce' && <CommerceExterieur {...props} allerA={setOnglet} />}
             {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} />}
             {onglet === 'budget' && <Budget {...props} />}
             {onglet === 'fiscalite' && <Fiscalite {...props} />}

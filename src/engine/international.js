@@ -41,7 +41,7 @@ export function actionsDisponibles(e) {
     if (a.unique && e.international.actionsRealisees.some((x) => x.id === a.id && x.reussite)) return false;
     if (a.condition && !a.condition(e)) return false;
     return true;
-  }).map((a) => ({ id: a.id, nom: a.nom, cout: a.cout, description: a.description, options: a.options ?? null }));
+  }).map((a) => ({ id: a.id, nom: a.nom, cout: a.cout, description: typeof a.description === 'function' ? a.description(e) : a.description, options: a.options ?? null }));
 }
 
 /** Applique un ensemble d'effets diplomatiques à l'état. */
@@ -63,6 +63,16 @@ function appliquerEffets(e, eff, source) {
   }
   if (eff.regles) eff.regles(e.statique.regles);
   if (eff.safe) i.safe += eff.safe;
+  // Efforts budgétaires obtenus de partenaires de la zone euro : leur solde visé se redresse
+  // (jusqu'à un déficit de 2,5 % du PIB au plus : sous la pression d'un autre État, un pays revient
+  // sous le seuil de 3 %, pas davantage ; un pays qui visait déjà mieux ne bouge pas)
+  if (eff.effortsPartenaires && e.classements) {
+    const { ampleur, pays } = eff.effortsPartenaires;
+    for (const p of e.classements.euro) {
+      if (pays.includes(p.id)) p.soldeVise = Math.min(Math.max(p.soldeVise, -2.5), p.soldeVise + ampleur);
+    }
+    i.effortsObtenus = [...(i.effortsObtenus ?? []), { tour: e.tour, ampleur, pays: [...pays] }];
+  }
 }
 
 /**
@@ -98,7 +108,7 @@ export function majInternational(e) {
   i.capitalDiplomatique = Math.min(4, i.capitalDiplomatique + (i.influence > 70 ? 3 : 2));
 
   // Modificateurs actifs
-  i.facteurEnergie = 1; i.recettesExterieures = 0; i.potentielBonus = 0; i.effetPAC = 0; i.depenses = {};
+  i.facteurEnergie = 1; i.recettesExterieures = 0; i.potentielBonus = 0; i.effetPAC = 0; i.depenses = {}; i.partExport = 0;
   i.modificateurs = i.modificateurs.filter((m) => e.tour < m.fin);
   for (const m of i.modificateurs) {
     if (e.tour < m.debut) continue;
@@ -108,6 +118,7 @@ export function majInternational(e) {
     if (m.type === 'effetPAC') i.effetPAC += m.valeur;
     if (m.type === 'depense') i.depenses[m.poste] = (i.depenses[m.poste] ?? 0) + m.valeur;
     if (m.type === 'exportDurable') i.chocExport += m.valeur; // accord commercial : impulsion sur les exportations à chaque trimestre
+    if (m.type === 'partExport') i.partExport += m.valeur;     // exportations de biens (en %) : balance commerciale
   }
 
   // Prêts SAFE : intérêts économisés = montant × (taux souverain − taux européen)

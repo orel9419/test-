@@ -223,8 +223,9 @@ export function profilFrance(d) {
       nationale: null,
     },
 
-    partenaires: ['ue', 'allemagne', 'etatsUnis', 'chine', 'royaumeUni', 'italie', 'espagne', 'pologne', 'frugaux', 'ukraine', 'golfe', 'norvege', 'mercosur', 'afrique'],
-    relationsInitiales: { ue: 20, allemagne: 35, etatsUnis: 5, chine: -5, royaumeUni: 25, italie: 20, espagne: 25, pologne: 20, frugaux: -10, ukraine: 50, golfe: 15, norvege: 30, mercosur: -15, afrique: -10 },
+    // Inde : partenariat stratégique depuis 1998 (Rafale, sous-marins Scorpène, feuille de route « Horizon 2047 »)
+    partenaires: ['ue', 'allemagne', 'etatsUnis', 'chine', 'royaumeUni', 'italie', 'espagne', 'pologne', 'frugaux', 'ukraine', 'golfe', 'norvege', 'mercosur', 'afrique', 'inde'],
+    relationsInitiales: { ue: 20, allemagne: 35, etatsUnis: 5, chine: -5, royaumeUni: 25, italie: 20, espagne: 25, pologne: 20, frugaux: -10, ukraine: 50, golfe: 15, norvege: 30, mercosur: -15, afrique: -10, inde: 35 },
     influenceInitiale: 62,
     pretSAFE: lire(d.international.pret_safe_ue),          // 15,09 Md€
   };

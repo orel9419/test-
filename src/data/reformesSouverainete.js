@@ -392,23 +392,47 @@ export const configEducation = (o) => ({
 });
 /** Capital de compétences scientifiques et techniques (Md€ pondérés). */
 export const capitalCompetences = (s) => (s.superieur ?? 0) + 0.8 * (s.ecoles ?? 0) + (s.chercheurs ?? 0);
-/** Talents formés : jusqu'à +25 % de capacité de dépense pour les plans IA, quantique et industrie (hypothèse de jeu). */
+/**
+ * Talents formés : jusqu'à +25 % de capacité de dépense pour les plans IA,
+ * quantique, industrie et nucléaire grâce au plan « métiers de demain », et
+ * jusqu'à +10 % grâce à la réforme des formations d'ingénieurs ; +30 % au plus
+ * (hypothèses de jeu).
+ */
 export function multiplicateurTalents(e) {
   const p = etatPlan(e, 'education_metiers_demain');
-  return p ? 1 + 0.25 * sature(capitalCompetences(p.stocks), 20) : 1;
+  const plan = p ? 0.25 * sature(capitalCompetences(p.stocks), 20) : 0;
+  const ecoles = 0.1 * Math.min(1, (e.competences?.ingenieurs ?? 0) / 15000);
+  return 1 + Math.min(0.3, plan + ecoles);
 }
 /** Diplômes d'ingénieur délivrés en 2023 (SIES). */
 export const INGENIEURS_DEPART = 48200;
-/** Ingénieurs diplômés par an : les places créées produisent des diplômés au fil des promotions. */
-export function ingenieursParAn(e) {
+/** Hausse maximale des diplômés, tous leviers confondus (+60 %, hypothèse de jeu : vivier de bacheliers scientifiques). */
+export const PLAFOND_INGENIEURS = 0.6;
+/** Ingénieurs diplômés en plus par an grâce au plan « métiers de demain ». */
+export function ingenieursDuPlan(e) {
   const p = etatPlan(e, 'education_metiers_demain');
-  return INGENIEURS_DEPART * (1 + (p ? sature((p.stocks.superieur ?? 0) + 0.8 * (p.stocks.ecoles ?? 0), 30) : 0));
+  return p ? INGENIEURS_DEPART * sature((p.stocks.superieur ?? 0) + 0.8 * (p.stocks.ecoles ?? 0), 30) : 0;
+}
+/**
+ * Ingénieurs diplômés par an : les places créées produisent des diplômés au
+ * fil des promotions (plan « métiers de demain » et réforme des formations
+ * d'ingénieurs, dans une limite commune).
+ */
+export function ingenieursParAn(e) {
+  const enPlus = ingenieursDuPlan(e) + (e.competences?.ingenieurs ?? 0);
+  return INGENIEURS_DEPART + Math.min(PLAFOND_INGENIEURS * INGENIEURS_DEPART, enPlus);
 }
 /** Score des élèves de 4e en mathématiques (TIMSS 2023 : 479 ; moyenne de l'Union et de l'OCDE : 507). */
 export const TIMSS_DEPART = 479;
-export function scoreMaths(e) {
+/** Progrès maximal, tous leviers confondus (hypothèse de jeu). */
+export const PLAFOND_MATHS = 35;
+/** Points gagnés grâce au volet « collège et lycée » du plan « métiers de demain ». */
+export function pointsMathsDuPlan(e) {
   const p = etatPlan(e, 'education_metiers_demain');
-  return TIMSS_DEPART + (p ? 25 * sature(p.stocks.secondaire ?? 0, 6) : 0);
+  return p ? 25 * sature(p.stocks.secondaire ?? 0, 6) : 0;
+}
+export function scoreMaths(e) {
+  return TIMSS_DEPART + Math.min(PLAFOND_MATHS, pointsMathsDuPlan(e) + (e.competences?.maths ?? 0));
 }
 
 function effetsEducation(e, o, age) {

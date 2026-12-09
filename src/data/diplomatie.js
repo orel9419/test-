@@ -15,8 +15,11 @@
  *   modificateurs [{ type, valeur, duree (trimestres), poste? }]
  *     type : 'facteurEnergie' (multiplie le prix mondial de l'énergie payé par le pays),
  *            'recettes' (Md€/an), 'depense' (Md€/an sur un poste), 'potentiel' (pt de croissance potentielle),
- *            'effetPAC' (variation relative des aides agricoles), 'export' (impulsion en pt de PIB, une fois)
+ *            'effetPAC' (variation relative des aides agricoles), 'export' (impulsion en pt de PIB, une fois),
+ *            'exportDurable' (impulsion à chaque trimestre), 'partExport' (exportations de biens, en %)
  *   regles : fonction de modification des règles budgétaires.
+ *   effortsPartenaires { ampleur, pays } : solde visé des pays de la zone euro relevé (points de PIB).
+ *   description : texte, ou fonction de l'état (chances estimées, pays concernés).
  */
 
 const nomPartenaireAllie = (e) => (e.pays === 'france' ? 'allemagne' : 'france');
@@ -37,10 +40,85 @@ export const PARTENAIRES = {
   norvege: 'Norvège',
   mercosur: 'Mercosur (Brésil, Argentine...)',
   afrique: 'Afrique',
+  inde: 'Inde',
   canada: 'Canada',
   mexique: 'Mexique',
   japon: 'Japon',
 };
+
+// ----------------------------------------------------------------------
+// Déficits des partenaires de la zone euro
+// ----------------------------------------------------------------------
+const virgule = (x, d = 1) => x.toFixed(d).replace('.', ',');
+/** Relations du pays joué touchées quand un pays de la zone euro est visé. */
+const RELATION_PAYS_EURO = { DE: 'allemagne', FR: 'france', IT: 'italie', ES: 'espagne', AT: 'frugaux', FI: 'frugaux', NL: 'frugaux' };
+/**
+ * Options : ampleur de l'effort obtenu (points de PIB de solde visé, hypothèse
+ * de jeu), chances de départ, réactions, engagement demandé au pays joué
+ * (points de déficit en moins sur sa propre trajectoire européenne).
+ */
+const EFFORTS_DEFICITS = {
+  pacte: {
+    ampleur: 0.5, base: 0.45, ue: 5, frugaux: 4, irritation: -2, credibilite: 0.05, influence: 1, engagement: 0.3,
+    texteSucces: 'Le Conseil adopte un pacte de consolidation coordonnée : chaque pays en déficit excessif, le vôtre compris, accélère sa trajectoire.',
+    texteEchec: 'Les partenaires refusent un effort simultané en pleine montée des dépenses de défense.',
+  },
+  procedures: {
+    ampleur: 0.4, base: 0.4, ue: 3, frugaux: 6, irritation: -4, credibilite: 0.03, influence: 0.5, engagement: 0.2,
+    texteSucces: 'La Commission et le Conseil appliquent strictement les procédures pour déficit excessif, y compris à votre pays.',
+    texteEchec: 'Le Conseil préfère la souplesse : la clause dérogatoire pour la défense couvre une grande partie des dépassements.',
+  },
+  bilateral: {
+    ampleur: 0.6, base: 0.3, ue: 0, frugaux: 2, irritation: -6, credibilite: 0, influence: -0.5, engagement: 0, nombre: 3,
+    texteSucces: 'Sous la pression, les trois pays aux plus gros déficits annoncent des économies supplémentaires.',
+    texteEchec: 'Les capitales visées dénoncent une ingérence et resserrent les rangs contre votre pays.',
+  },
+};
+const OPTIONS_DEFICITS = [
+  { id: 'pacte', court: 'pacte', nom: 'Proposer un pacte de consolidation coordonnée, votre pays compris (il devra réduire son propre déficit plus vite)' },
+  { id: 'procedures', court: 'procédures', nom: 'Demander l\'application stricte des procédures pour déficit excessif, à tous' },
+  { id: 'bilateral', court: 'bilatéral', nom: 'Faire pression sur les trois pays aux plus gros déficits' },
+];
+
+/** Partenaires de la zone euro au-delà de 3 % de déficit (constaté ou visé), hors pays joué, du plus gros déficit au plus petit. */
+export function partenairesEnDeficit(e) {
+  const c = e.classements;
+  if (!c?.euro) return [];
+  return c.euro.filter((p) => p.id !== c.joue && (p.solde < -3 || p.soldeVise < -3)).sort((a, b) => a.solde - b.solde);
+}
+/** Pays visés par l'option. */
+export function ciblesDeficits(e, o) {
+  const liste = partenairesEnDeficit(e);
+  return o === 'bilateral' ? liste.slice(0, EFFORTS_DEFICITS.bilateral.nombre) : liste;
+}
+/** Relations touchées par une démarche visant ces pays (une seule fois par relation : l'Autriche et la Finlande comptent pour les « frugaux »). */
+function relationsVisees(e, cibles) {
+  return [...new Set(cibles.map((c) => RELATION_PAYS_EURO[c.id]).filter((cle) => cle && cle !== e.pays))];
+}
+/** Poids des pays visés dans le PIB de la zone euro (hors pays joué). */
+function poidsCibles(e, cibles) {
+  const autres = e.classements.euro.filter((p) => p.id !== e.classements.joue);
+  const total = autres.reduce((s, p) => s + p.pib, 0);
+  return total > 0 ? cibles.reduce((s, p) => s + p.pib, 0) / total : 0;
+}
+/**
+ * Chances de succès : relations avec la Commission, le principal partenaire et
+ * les « frugaux » ; exemplarité (un pays au déficit plus élevé que ceux qu'il
+ * sermonne n'est pas entendu) ; contexte (pas d'austérité en pleine escalade).
+ */
+export function probabiliteDeficitsPartenaires(e, o) {
+  const r = e.international.relations;
+  const allie = nomPartenaireAllie(e);
+  const deficit = e.finances.deficitRatio;
+  const autres = partenairesEnDeficit(e);
+  const moyenne = autres.length ? autres.reduce((s, p) => s - p.solde, 0) / autres.length : 3;
+  let p = (EFFORTS_DEFICITS[o] ?? EFFORTS_DEFICITS.pacte).base + ((r.ue ?? 0) + (r[allie] ?? 0) + (r.frugaux ?? 0)) / 600;
+  p -= 0.06 * Math.max(0, deficit - 3);
+  if (deficit > moyenne) p -= 0.1;
+  if (deficit <= 3) p += 0.1;
+  if (e.monde.conflit === 'escalade') p -= 0.1;
+  return p;
+}
 
 export const ACTIONS_DIPLOMATIQUES = [
   {
@@ -122,6 +200,51 @@ export const ACTIONS_DIPLOMATIQUES = [
       };
     },
     echec: (e) => ({ relations: { frugaux: -5, [nomPartenaireAllie(e)]: -4 }, influence: -2, texte: 'Berlin et La Haye bloquent la proposition : pas de nouvelle dette commune.' }),
+  },
+  {
+    id: 'deficits_partenaires',
+    nom: 'Demander aux partenaires européens de réduire leurs déficits',
+    cout: 2,
+    // Pays de la zone euro uniquement (les classements suivent ses 21 membres) ; pas plus d'une démarche réussie tous les deux ans
+    condition: (e) => !!e.classements && e.statique.zoneEuro !== false && partenairesEnDeficit(e).length > 0
+      && !e.international.actionsRealisees.some((x) => x.id === 'deficits_partenaires' && x.reussite && e.tour - x.tour < 8),
+    description: (e) => {
+      const liste = partenairesEnDeficit(e);
+      const chances = OPTIONS_DEFICITS.map((o) => `${o.court} ${Math.round(100 * Math.min(0.98, Math.max(0.02, probabiliteDeficitsPartenaires(e, o.id))))} %`).join(', ');
+      return `Depuis la réforme des règles budgétaires de 2024, chaque pays suit une trajectoire de dépenses négociée avec la Commission ; au-delà de 3 % du PIB de déficit, le Conseil peut ouvrir une procédure pour déficit excessif (neuf pays fin 2026 : Roumanie, Belgique, France, Hongrie, Italie, Pologne, Slovaquie, Autriche, Finlande). Un État ne peut rien imposer à un autre : il peut seulement pousser au Conseil des ministres des finances, proposer une démarche commune ou faire pression. `
+        + `Votre déficit est de ${virgule(e.finances.deficitRatio)} % du PIB : plus il dépasse celui des autres, moins la demande est crédible. Et des efforts simultanés freinent la demande européenne, qui achète plus de la moitié de nos exportations (leçon de 2011-2013). En 2026, le réarmement fait remonter le déficit de l'Union à 3,6 % du PIB et celui de l'Allemagne au-delà de 4 % (prévisions de la Commission). `
+        + `Pays de la zone euro au-delà de 3 % (constaté ou prévu) : ${liste.map((p) => `${p.nom} ${virgule(-p.solde)} %${p.soldeVise < p.solde - 0.1 ? ` (vers ${virgule(-p.soldeVise)} %)` : ''}`).join(', ')}. Chances estimées : ${chances}.`;
+    },
+    options: OPTIONS_DEFICITS.map(({ id, nom }) => ({ id, nom })),
+    probabilite: (e, o) => probabiliteDeficitsPartenaires(e, o),
+    succes: (e, o) => {
+      const cibles = ciblesDeficits(e, o);
+      const p = EFFORTS_DEFICITS[o] ?? EFFORTS_DEFICITS.pacte;
+      const relations = { ue: p.ue, frugaux: p.frugaux };
+      for (const cle of relationsVisees(e, cibles)) relations[cle] = (relations[cle] ?? 0) + p.irritation;
+      const annee = e.trimestre.annee;
+      // Moins de demande chez nos clients : exportations un peu plus faibles pendant trois ans
+      const poids = poidsCibles(e, cibles);
+      // (multiplicateur budgétaire × élasticité des importations ≈ 1,2 ; 45 % de nos exportations vont à la zone euro)
+      const partExport = -p.ampleur * 1.2 * 0.45 * poids;
+      // Activité : exportations ≈ un tiers du PIB, dont 70 % de valeur ajoutée nationale ; impulsion trimestrielle
+      // qui, avec la persistance de l'écart de production (0,8), culmine vers partExport × 0,23 point de PIB
+      const impulsion = partExport * 0.05;
+      return {
+        effortsPartenaires: { ampleur: p.ampleur, pays: cibles.map((c) => c.id) },
+        relations, credibilite: p.credibilite, influence: p.influence,
+        modificateurs: [{ type: 'partExport', valeur: partExport, duree: 12 }, { type: 'exportDurable', valeur: impulsion, duree: 12 }],
+        // Pacte commun ou application stricte des règles : la trajectoire exigée de la France se resserre aussi
+        regles: p.engagement ? (r) => { if (r.ue?.pde && r.ue.cibleDeficit) for (const a of Object.keys(r.ue.cibleDeficit)) if (Number(a) > annee) r.ue.cibleDeficit[a] = Math.max(0, Math.round((r.ue.cibleDeficit[a] - p.engagement) * 10) / 10); } : undefined,
+        texte: `${p.texteSucces} Pays concernés : ${cibles.map((c) => c.nom).join(', ')} (solde visé relevé de ${virgule(p.ampleur)} point de PIB).${p.engagement ? ` Votre propre trajectoire européenne se resserre de ${virgule(p.engagement)} point par an.` : ''} Leur demande ralentit un peu : exportations ${virgule(partExport, 2)} % pendant trois ans (environ ${virgule(partExport * 0.23, 2)} % de PIB au plus fort).`,
+      };
+    },
+    echec: (e, o) => {
+      const p = EFFORTS_DEFICITS[o] ?? EFFORTS_DEFICITS.pacte;
+      const relations = { ue: -1 };
+      for (const cle of relationsVisees(e, ciblesDeficits(e, o))) relations[cle] = (relations[cle] ?? 0) - 2;
+      return { relations, influence: -1, credibilite: -0.02, texte: e.finances.deficitRatio > 3 ? `« Commencez par balayer devant votre porte » : avec un déficit de ${virgule(e.finances.deficitRatio)} % du PIB, la demande n'est pas entendue. ${p.texteEchec}` : p.texteEchec };
+    },
   },
   {
     id: 'cfp',

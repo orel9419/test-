@@ -709,6 +709,7 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .tableau-croissance { width: 100%; border-collapse: collapse; }
 .tableau-croissance th { font-weight: 600; color: var(--encre-2); font-size: 0.78rem; border-bottom: 1px solid var(--bordure); padding: 0.25rem 0.35rem; }
 .tableau-croissance td { padding: 0.18rem 0.35rem; border-bottom: 1px solid color-mix(in srgb, var(--bordure) 50%, transparent); }
+.tableau-croissance tr.ligne-simulee td { background: color-mix(in srgb, var(--serie-2) 7%, transparent); }
 .tableau-croissance tr.pays-joue td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .courbe-croissance { display: block; }
 .courbe-zero { stroke: var(--axe); stroke-width: 1; stroke-dasharray: 2 2; }

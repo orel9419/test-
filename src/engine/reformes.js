@@ -34,14 +34,15 @@ function reduire(r, facteur) {
   const res = { ...r };
   if (r.depenses) res.depenses = fois(r.depenses);
   if (r.recettes) res.recettes = fois(r.recettes);
-  for (const cle of ['offreTravail', 'chomageStructurel', 'potentielBonus', 'chocPrix', 'cessions', 'fondsSS', 'chocDemande', 'influence', 'souverainete', 'emissionsEvitees', 'recettesNeutres']) {
+  for (const cle of ['offreTravail', 'chomageStructurel', 'potentielBonus', 'chocPrix', 'cessions', 'fondsSS', 'chocDemande', 'influence', 'souverainete', 'emissionsEvitees', 'recettesNeutres', 'exportations', 'importations', 'soldeEnergie']) {
     if (typeof r[cle] === 'number') res[cle] = r[cle] * facteur;
   }
   return res;
 }
 
 /** Clés d'effets « structurels » amplifiées en mode « effets accentués » (pas les montants budgétaires). */
-const CLES_STRUCTURELLES = ['offreTravail', 'chomageStructurel', 'potentielBonus', 'chocDemande', 'emissionsEvitees', 'influence', 'souverainete'];
+// Les effets sur le commerce extérieur suivent la même intensité que les effets sur l'activité qui les accompagnent
+const CLES_STRUCTURELLES = ['offreTravail', 'chomageStructurel', 'potentielBonus', 'chocDemande', 'emissionsEvitees', 'influence', 'souverainete', 'exportations', 'importations', 'soldeEnergie'];
 
 /** Réaction amplifiée : chocs d'opinion, griefs, compensations, crédibilité et instabilité. */
 function accentuer(reaction, k) {
@@ -170,7 +171,7 @@ function appliquerSiEcheance(e, entree, alea) {
 export function majReformes(e, alea) {
   // recettesNeutres : part des recettes (Md€ par an) dont l'effet sur la demande intérieure est déjà modélisé par
   // ailleurs (impôt payé par des non-résidents, impôt non payé qui finance un investissement compté dans chocDemande)
-  const effets = { depenses: {}, recettes: {}, offreTravail: 0, chomageStructurel: 0, potentielBonus: 0, chocPrix: 0, plafonnementEnergie: 0, menages: {}, cessions: 0, fondsSS: 0, chocDemande: 0, influence: 0, souverainete: 0, emissionsEvitees: 0, recettesNeutres: 0 };
+  const effets = { depenses: {}, recettes: {}, offreTravail: 0, chomageStructurel: 0, potentielBonus: 0, chocPrix: 0, plafonnementEnergie: 0, menages: {}, cessions: 0, fondsSS: 0, chocDemande: 0, influence: 0, souverainete: 0, emissionsEvitees: 0, recettesNeutres: 0, exportations: 0, importations: 0, soldeEnergie: 0 };
   for (const entree of e.reformes.actives) {
     if (entree.diplomatique) continue;
     appliquerSiEcheance(e, entree, alea);
@@ -182,7 +183,7 @@ export function majReformes(e, alea) {
     const r = reduire(def.effets?.(e, entree.option, age, entree) ?? {}, entree.facteur);
     for (const [poste, v] of Object.entries(r.depenses ?? {})) effets.depenses[poste] = (effets.depenses[poste] ?? 0) + v;
     for (const [cle, v] of Object.entries(r.recettes ?? {})) effets.recettes[cle] = (effets.recettes[cle] ?? 0) + v;
-    for (const cle of ['offreTravail', 'chomageStructurel', 'potentielBonus', 'chocPrix', 'cessions', 'fondsSS', 'chocDemande', 'influence', 'souverainete', 'emissionsEvitees', 'recettesNeutres']) effets[cle] += (r[cle] ?? 0) * (CLES_STRUCTURELLES.includes(cle) ? (e.intensiteReformes ?? 1) : 1);
+    for (const cle of ['offreTravail', 'chomageStructurel', 'potentielBonus', 'chocPrix', 'cessions', 'fondsSS', 'chocDemande', 'influence', 'souverainete', 'emissionsEvitees', 'recettesNeutres', 'exportations', 'importations', 'soldeEnergie']) effets[cle] += (r[cle] ?? 0) * (CLES_STRUCTURELLES.includes(cle) ? (e.intensiteReformes ?? 1) : 1);
     effets.plafonnementEnergie = Math.max(effets.plafonnementEnergie, r.plafonnementEnergie ?? 0);
     for (const [id, liste] of Object.entries(r.menages ?? {})) effets.menages[id] = [...(effets.menages[id] ?? []), ...liste];
   }

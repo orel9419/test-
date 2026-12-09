@@ -16,11 +16,15 @@ function graduations(min, max, n = 4) {
   return t;
 }
 
+const valide = (v) => v !== null && v !== undefined && !Number.isNaN(v);
+
 /** Étiquettes directes en fin de courbe, écartées verticalement pour ne pas se chevaucher. */
 function etiquettesFin(series, x, y) {
   const e = series.map((s) => {
-    const k = s.valeurs.length - 1;
-    return { id: s.id, nom: s.nom, x: x(k), y: y(s.valeurs[k]) };
+    // Dernière valeur renseignée (une série peut s'arrêter avant les autres : données réelles puis simulation)
+    let k = s.valeurs.length - 1;
+    while (k > 0 && !valide(s.valeurs[k])) k -= 1;
+    return { id: s.id, nom: s.nom, x: x(k), y: y(s.valeurs[k] ?? 0) };
   }).sort((a, b) => a.y - b.y);
   for (let i = 1; i < e.length; i++) if (e[i].y - e[i - 1].y < 13) e[i].y = e[i - 1].y + 13;
   return e;
@@ -31,9 +35,10 @@ function etiquettesFin(series, x, y) {
  * infobulle au survol ou au clavier, légende, étiquettes directes (≤ 4
  * séries) et vue tableau.
  *
- * @param {object} props { titre, series: [{ id, nom, valeurs, couleur }], etiquettes, unite, decimales, reference, hauteur }
+ * @param {object} props { titre, series: [{ id, nom, valeurs, couleur }], etiquettes, unite, decimales, reference, hauteur, periode }
+ *   (une valeur null laisse un trou : une série peut commencer ou s'arrêter avant les autres)
  */
-export default function GraphiqueLignes({ titre, series, etiquettes, unite = '', decimales = 1, reference, hauteur = 220 }) {
+export default function GraphiqueLignes({ titre, series, etiquettes, unite = '', decimales = 1, reference, hauteur = 220, periode = 'Trimestre' }) {
   const [survol, setSurvol] = useState(null);
   const [tableau, setTableau] = useState(false);
   const svgRef = useRef(null);
@@ -80,7 +85,7 @@ export default function GraphiqueLignes({ titre, series, etiquettes, unite = '',
       ) : tableau ? (
         <div style={{ overflowX: 'auto', maxHeight: 260 }}>
           <table className="petit">
-            <thead><tr><th>Trimestre</th>{series.map((s) => <th key={s.id} className="nombre">{s.nom}</th>)}</tr></thead>
+            <thead><tr><th>{periode}</th>{series.map((s) => <th key={s.id} className="nombre">{s.nom}</th>)}</tr></thead>
             <tbody>{Array.from({ length: n }, (_, i) => (
               <tr key={i}><td>{etiquettes[i]}</td>{series.map((s) => <td key={s.id} className="nombre">{nombre(s.valeurs[i], decimales)}</td>)}</tr>
             ))}</tbody>
@@ -115,7 +120,7 @@ export default function GraphiqueLignes({ titre, series, etiquettes, unite = '',
             {survol !== null && (
               <g>
                 <line x1={x(survol)} x2={x(survol)} y1={mg.h} y2={H - mg.b} stroke="var(--axe)" strokeWidth="1" />
-                {series.map((s, i) => s.valeurs[survol] !== undefined && (
+                {series.map((s, i) => valide(s.valeurs[survol]) && (
                   <circle key={s.id} cx={x(survol)} cy={y(s.valeurs[survol])} r="4" fill={couleur(s, i)} stroke="var(--surface)" strokeWidth="2" />
                 ))}
               </g>
@@ -124,7 +129,7 @@ export default function GraphiqueLignes({ titre, series, etiquettes, unite = '',
           {survol !== null && (
             <div className="bulle-graphique" style={{ left: `${Math.min(70, (x(survol) / L) * 100)}%`, top: 4 }}>
               <div className="muet tres-petit">{etiquettes[survol]}</div>
-              {series.map((s, i) => (
+              {series.map((s, i) => valide(s.valeurs[survol]) && (
                 <div key={s.id} className="ligne espace" style={{ gap: '0.8rem' }}>
                   <span className="ligne" style={{ gap: '0.35rem' }}><span className="trait" style={{ background: couleur(s, i) }} /><span className="muet">{s.nom}</span></span>
                   <strong className="chiffres">{nombre(s.valeurs[survol], decimales)}</strong>

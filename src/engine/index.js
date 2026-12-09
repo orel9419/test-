@@ -61,7 +61,8 @@ import { majTerrorisme, injecterMenaces, deciderSecurite, lancerOperationAntiter
 import { majGuerreEconomique, injecterCrisesCommerciales, deciderGuerreEconomique } from './guerreEconomique.js';
 import { initialiserRelocalisation, demanderProduction, majRelocalisation, injecterPenuries } from './relocalisation.js';
 import { choisirRythme } from './plans.js';
-import { majSouverainete } from './souverainete.js';
+import { majSouverainete, gainIndustrieTotal } from './souverainete.js';
+import { initialiserCommerce, majCommerce } from './commerceExterieur.js';
 import { initialiserInstitutions, majInstitutions, gouvernementCohabitation, neutraliserDecisions, reactionAuxReformes, propositionGouvernement, accordPresident, injecterEvenementsInstitutions } from './institutions.js';
 import { etatCommunicationInitial, communiquer, majCommunication } from './communication.js';
 import { conseils } from './conseiller.js';
@@ -94,6 +95,7 @@ export { resumeDefense, domaineReserve } from './defense.js';
 export { resumeGeopolitique, porteAvions, flotte, compositionGroupes } from './geopolitique.js';
 export { resumeFonds, choisirAllocation, MARCHES_FONDS, ALLOCATIONS_FONDS } from './fondsSouverain.js';
 export { resumeRelocalisation } from './relocalisation.js';
+export { resumeCommerce, serieCommerce, HISTORIQUE_COMMERCE } from './commerceExterieur.js';
 export { resumeInstitutions, configuration as configurationInstitutions, cohabitationJoueur } from './institutions.js';
 export { resumeChantiers } from './chantiers.js';
 export { actionsCommunication, ACTIONS_COMMUNICATION, GROUPES_CIBLES } from './communication.js';
@@ -151,6 +153,7 @@ export function creerPartie(options) {
   }
   initialiserEntreprises(e);
   e.politiqueIndustrielle = etatIndustrieInitial(e.pays);
+  e.commerce = initialiserCommerce(e);
   e.capitalisation = etatCapitalisationInitial();
   e.elections = { historique: [] };
   initialiserOpinion(e);
@@ -257,7 +260,7 @@ function instantane(e) {
     deficit: f.deficitRatio, dette: f.detteRatio, interets: f.interets, taux10: f.taux10, spread: f.spread,
     recettes: f.recettes, depenses: f.depenses, tauxBCE: tauxDirecteur(e), energie: e.monde.energie,
     popularite: s.popularite, cohesion: s.cohesion, risqueSocial: s.risqueGlobal,
-    emissions: e.climat.emissions, influence: e.international.influence,
+    emissions: e.climat.emissions, influence: e.international.influence, soldeCommercial: e.commerce?.solde ?? null,
     groupes: Object.fromEntries(Object.entries(s.groupes).map(([id, g]) => [id, g.popularite])),
   };
 }
@@ -538,6 +541,10 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   majStocks(e);
   majSouverainete(e);
   majClimat(e);
+  // Commerce extérieur (France) : exportations, importations, facture énergétique ; parties anciennes : initialisé au vol
+  if (e.commerce === undefined) e.commerce = initialiserCommerce(e);
+  // Les décisions diplomatiques (demande des partenaires) s'ajoutent aux effets des réformes sur les exportations
+  majCommerce(e, { ...effR, exportations: (effR.exportations ?? 0) + (e.international?.partExport ?? 0) }, gainIndustrieTotal(e));
   majMenages(e, effR);
   const mobilisation = majSocial(e, alea);
   if (mobilisation) {

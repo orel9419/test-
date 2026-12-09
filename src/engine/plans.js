@@ -203,8 +203,9 @@ export function piloterPlan(e, id, config, contexte = {}) {
 
   // Exécution : au rythme des projets, jamais au-delà des crédits disponibles ; la dépense
   // s'étale sur les trimestres qui restent dans l'année (pas tout en janvier)
-  // Des talents formés en plus (plan de formation) permettent de dépenser plus vite et mieux
-  const capaciteTrim = capaciteAnnuelle(p, config) * (contexte.multiplicateurCapacite ?? 1) / 4;
+  // Des talents formés en plus (plan de formation) permettent de dépenser plus vite et mieux ;
+  // des délais administratifs plafonnés (autorisations, recours) accélèrent les chantiers
+  const capaciteTrim = capaciteAnnuelle(p, config) * (contexte.multiplicateurCapacite ?? 1) * (1 + (e.accelerationProjets ?? 0)) / 4;
   const restants = 5 - e.trimestre.t;
   const ex = p.anneesCredits > 0 ? Math.min(p.disponible / restants, capaciteTrim) : 0;
   p.disponible -= ex;
