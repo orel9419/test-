@@ -3,6 +3,7 @@ import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
 import { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from '../../engine/index.js';
 import { md, nombre, pct } from '../format.js';
+import { CIBLE_40, SCENARIOS_68 } from '../../data/reformesTravailSanteEurope.js';
 
 /** Paramètres des réformes de capitalisation (mêmes valeurs que le catalogue). */
 const PILIERS = { '2_employeur': { employeur: 2, salarie: 0 }, '1_1': { employeur: 1, salarie: 1 }, '2_2': { employeur: 2, salarie: 2 }, '1_3': { employeur: 1, salarie: 3 } };
@@ -25,6 +26,7 @@ function etatEnvisage(partie, decisions) {
     if (r.id === 'capi_fonds_souverain') c.souverain = r.option;
     if (r.id === 'capi_transition') c.transition = { points: 2, financement: r.option };
     if (r.id === 'capi_mixte') { const sc = SCENARIOS_MIXTE[r.option]; c.transition = { points: 0, cible: CIBLE_MIXTE, rythme: sc.rythme, financement: sc.financement }; }
+    if (r.id === 'retraite_mixte_68') { const sc = SCENARIOS_68[r.option] ?? SCENARIOS_68.autofinance; c.transition = { points: 0, cible: CIBLE_40, rythme: sc.rythme, financement: 'age', entrants: sc.entrants }; }
   }
   if (decisions.allocationCapitalisation) c.allocation = decisions.allocationCapitalisation;
   return { ...partie, capitalisation: c };
@@ -47,7 +49,8 @@ export default function Capitalisation({ partie, decisions, majDecisions }) {
   const allocation = ALLOCATIONS[c.allocation] ?? ALLOCATIONS.equilibree;
   const projection = useMemo(() => projeterCapitalisation(parametresProjection(e, { volatilite: volatilite ?? allocation.volatilite, probaKrach: krach / 100 })), [e, volatilite, krach, allocation.volatilite]);
   const encours = Object.values(partie.capitalisation?.encours ?? {}).reduce((s, x) => s + x, 0);
-  const actifs = Object.entries(NOMS).filter(([k]) => c[k]).map(([k, n]) => [k, k === 'transition' && c.transition?.cible ? `Système mixte (${c.transition.points > 0 ? `${nombre(c.transition.points, 1)} point(s) sur ${c.transition.cible}` : `bascule vers ${c.transition.cible} points`})` : n]);
+  const nomMixte = c.transition?.financement === 'age' ? '68 ans et 40 % de capitalisation' : 'Système mixte';
+  const actifs = Object.entries(NOMS).filter(([k]) => c[k]).map(([k, n]) => [k, k === 'transition' && c.transition?.cible ? `${nomMixte} (${c.transition.points > 0 ? `${nombre(c.transition.points, 1)} point(s) sur ${nombre(c.transition.cible, 1)}` : `bascule vers ${nombre(c.transition.cible, 1)} points`})` : n]);
   // Système mixte : double charge une fois la bascule achevée (euros d'aujourd'hui)
   const mixte = c.transition?.cible ? { ...c.transition, chargeFinale: c.transition.cible / 100 * 0.25 * e.macro.pibNominal / (e.macro.niveauPrix / 100), fin: anneeFinBascule(partie, c.transition) } : null;
   const annee0 = partie.trimestre.annee;
@@ -82,8 +85,10 @@ export default function Capitalisation({ partie, decisions, majDecisions }) {
 
       {mixte && (
         <p className="petit">
-          <strong>Système mixte :</strong> {nombre(mixte.rythme, 1)} point de cotisation par an bascule vers la capitalisation, jusqu'à {mixte.cible} points vers {mixte.fin}.
-          {' '}Financement de la double charge : {{ dette: 'la dette', csg: 'la CSG', pensions: 'une baisse des pensions', panache: 'un tiers dette, un tiers CSG, un tiers pensions' }[mixte.financement]}.
+          <strong>{nomMixte} :</strong> {nombre(mixte.rythme, 1)} point de cotisation par an bascule vers la capitalisation, jusqu'à {nombre(mixte.cible, 1)} points vers {mixte.fin}.
+          {mixte.entrants && ' Les nouveaux entrants cotisent d\'emblée au taux cible ; les autres salariés restent en répartition.'}
+          {' '}Financement de la double charge : {{ dette: 'la dette', csg: 'la CSG', pensions: 'une baisse des pensions', panache: 'un tiers dette, un tiers CSG, un tiers pensions', age: 'les économies du report de l\'âge à 68 ans, puis la dette quand la bascule dépasse ces économies' }[mixte.financement]}.
+          {c.frais?.transition !== undefined && ` Frais de gestion des comptes : ${nombre(c.frais.transition, 2)} % par an.`}
           {' '}La projection tient compte de cette montée progressive.
         </p>
       )}

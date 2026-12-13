@@ -59,6 +59,7 @@ export function etatTravailInitial(p, pays) {
     traitement: null,
     heuresExonerees: 0,
     heuresSupLibres: false,
+    heuresSupReforme: null, // réforme « heures supplémentaires défiscalisées à 100 % » (option en vigueur)
     contributionDette: 0,   // Md€ par an versés à la caisse d'amortissement (traitement 'dette')
     cumulDette: 0,          // Md€ versés depuis l'entrée en vigueur
     trimestreDebut: null,
@@ -100,6 +101,28 @@ function effetCategorie(c, L, traitement, adhesion, heuresExonerees) {
 }
 
 /**
+ * Part des heures supplémentaires actuelles qui restent des heures
+ * supplémentaires (1 sans réforme de la durée du travail). Quand la durée de
+ * référence passe de 35 h à L, les heures entre 35 h et L deviennent des
+ * heures normales, progressivement comme dans majTempsTravail. Au moins 25 %
+ * restent : des salariés font des heures au-delà de 39 ou 40 h (transport,
+ * BTP, hôtellerie), ce que la distribution simplifiée ne représente pas
+ * (hypothèse de jeu).
+ */
+export function partHeuresSupRestantes(e) {
+  const t = e.travail;
+  if (!t?.traitement) return 1;
+  const dist = DISTRIBUTION[t.pays] ?? DISTRIBUTION.france;
+  const total = dist.reduce((s, c) => s + c.part * c.heuresSup, 0);
+  if (!total) return 1;
+  const L = t.dureeReference ?? 35;
+  const converties = dist.reduce((s, c) => s + c.part * Math.min(c.heuresSup, Math.max(0, L - 35)), 0);
+  const age = t.trimestreDebut !== null && t.trimestreDebut !== undefined ? e.tour - t.trimestreDebut : 0;
+  const rampe = Math.min(1, Math.max(0, age / 6));
+  return Math.max(0.25, 1 - rampe * converties / total);
+}
+
+/**
  * Calcule les effets agrégés du temps de travail au trimestre courant.
  * @returns {object} { offreTravail %, variationMasseSalariale %, recettes Md€, chomageStructurel pt }
  */
@@ -107,7 +130,9 @@ export function majTempsTravail(e) {
   const t = e.travail;
   const dist = DISTRIBUTION[t.pays] ?? DISTRIBUTION.france;
   const neutre = { offreTravail: 0, variationMasseSalariale: 0, recettes: 0, chomageStructurel: 0 };
-  if (!t.traitement && !t.heuresSupLibres) { Object.assign(t, { deltaHeures: 0, ...neutre, coutBudgetaire: 0, contributionDette: 0 }); return neutre; }
+  // La réforme « heures supplémentaires défiscalisées à 100 % » remplace l'option équivalente (pas de double comptage)
+  const libres = t.heuresSupLibres && !t.heuresSupReforme;
+  if (!t.traitement && !libres) { Object.assign(t, { deltaHeures: 0, ...neutre, coutBudgetaire: 0, contributionDette: 0 }); return neutre; }
 
   const age = t.trimestreDebut !== null ? e.tour - t.trimestreDebut : 0;
   t.rampe = Math.min(1, Math.max(0, age / 6)); // montée en charge sur 6 trimestres (négociations de branche)
@@ -129,7 +154,7 @@ export function majTempsTravail(e) {
     }
   }
   // Défiscalisation totale des heures supplémentaires : incitation modeste (+0,3 h pour les non-cadres)
-  if (t.heuresSupLibres) { dh += 0.55 * 0.3; dPaie += 0.55 * 0.3 * 1.25; }
+  if (libres) { dh += 0.55 * 0.3; dPaie += 0.55 * 0.3 * 1.25; }
 
   dh *= t.rampe; dPaie *= t.rampe; heuresExo *= t.rampe; converties *= t.rampe; heuresDette *= t.rampe;
   const masse = MASSE_SALARIALE_TC[t.pays] ?? 600;
@@ -158,7 +183,7 @@ export function majTempsTravail(e) {
     const partHeuresSupConverties = converties / dist.reduce((s, c) => s + c.part * c.heuresSup, 0);
     recettes += (e.statique.travail.coutHeuresSupDefisc ?? 0) * Math.min(1, partHeuresSupConverties) * 0.8;
   }
-  if (t.heuresSupLibres) recettes -= 1.5 * t.rampe; // suppression du plafond et exonération totale (estimation)
+  if (libres) recettes -= 1.5 * t.rampe; // suppression du plafond et exonération totale (estimation)
   t.coutBudgetaire = -recettes;
   return { offreTravail: t.offreTravail, variationMasseSalariale: t.variationMasseSalariale, recettes, chomageStructurel: t.chomageStructurel };
 }
@@ -170,7 +195,8 @@ export function majTempsTravail(e) {
  */
 export function effetMenageTempsTravail(e, menage) {
   const t = e.travail;
-  if ((!t.traitement && !t.heuresSupLibres) || !menage.heures || !menage.salaireBrut) return null;
+  const libres = t.heuresSupLibres && !t.heuresSupReforme;
+  if ((!t.traitement && !libres) || !menage.heures || !menage.salaireBrut) return null;
   const L = t.dureeReference ?? 35;
   const traitement = t.traitement ?? 'normal';
   const heuresSup = Math.max(0, menage.heures - 35);
@@ -210,7 +236,7 @@ export function effetMenageTempsTravail(e, menage) {
       morceaux.push(`${converties.toFixed(1)} h sup deviennent des heures normales (perte de la majoration de 25 %${traitement === 'normal' ? ' et de l\'exonération' : ''})`);
     }
   }
-  if (t.heuresSupLibres && heuresSup > 0) {
+  if (libres && heuresSup > 0) {
     montant += heuresSup * brutHoraire * 1.25 * semaines * 0.1;
     morceaux.push('heures sup totalement exonérées');
   }

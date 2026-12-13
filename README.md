@@ -385,6 +385,42 @@ Dix-neuf événements propres : grands contrats, droits de douane, avis de l'ASN
 
 **Demander aux partenaires européens de réduire leurs déficits** (action diplomatique, 2 points, pays de la zone euro) : proposer un pacte de consolidation coordonnée (votre propre trajectoire européenne se resserre aussi), exiger l'application stricte des procédures pour déficit excessif, ou faire pression sur les trois pays aux plus gros déficits. Un État ne peut rien imposer à un autre : les chances dépendent des relations et surtout de l'exemplarité (avec un déficit de 5,4 %, la France est peu entendue). En cas de succès, le solde visé des pays concernés se redresse (jusqu'à 2,5 % de déficit au plus), mais leur demande ralentit un peu, et nos exportations avec (leçon de 2011-2013). Pas plus d'une démarche réussie tous les deux ans. Données de départ mises à jour : Allemagne vers 4,4 % de déficit et Italie 3,2 % (prévisions d'automne 2026 de la Commission), Bulgarie 3,5 % en 2025 et plus de 4 % ensuite (procédure pour déficit excessif ouverte en juillet 2026).
 
+### Contribution européenne, malbouffe, retraite à 68 ans et heures supplémentaires (France)
+
+Quatre réformes, chacune avec trois options, sa fiche d'impact en neuf points, ses sources et un risque constitutionnel. Treize événements propres les accompagnent.
+
+**Baisser la contribution au budget européen** (thème « Baisse des dépenses »). La France verse 23,1 Md€ en 2025, environ 28,4 Md€ en 2026 et 30,9 Md€ sont prévus en 2027 (prélèvement sur recettes, Sénat). Elle en récupère une grande partie (PAC, fonds régionaux, recherche) : sa contribution nette est de l'ordre de 10 Md€ par an. Le montant découle de décisions prises à l'unanimité des Vingt-Sept (article 311 du traité, cadre financier 2028-2034 en négociation).
+- **Rabais** : à arracher au Conseil européen sous menace de veto. Les chances dépendent des relations avec l'Union, l'Allemagne et les pays du Sud et de l'Est (environ 30 % au départ) et baissent de moitié une fois le budget 2028-2034 adopté. En cas de succès, environ 1,7 Md€ net par an à partir de 2028, car la France paie elle-même 17,5 % de chaque rabais. Un compromis rapporte 0,8 Md€.
+- **Budget plafonné avec les pays « frugaux »** : environ 6 Md€ de contribution en moins pour l'État à partir de 2028. Mais la moitié de ce gain est perdue par les bénéficiaires français des fonds européens (hypothèse de jeu), et les aides PAC baissent de 6 % (2 % en cas de compromis), soit 108 € par mois pour le ménage agriculteur. Cette moitié perdue ne soutient pas la demande intérieure. Les coupes déjà acceptées par l'action diplomatique sur le cadre financier ne sont pas comptées deux fois, dans un sens comme dans l'autre.
+- **Ne pas payer 5 Md€** : c'est illégal. Les intérêts de retard courent au taux de la BCE plus 2 points, majoré de 0,25 point par mois de retard (règlement 609/2014, majoration plafonnée à 16 points dans le jeu). Viennent ensuite une procédure d'infraction, puis la retenue des fonds européens destinés à la France : le gain disparaît et l'État avance lui-même les aides agricoles. La Cour de justice peut enfin infliger une somme forfaitaire et une astreinte. Changer d'option ou abandonner la réforme fait payer l'arriéré.
+
+**Taxer à 15 % la malbouffe** (thème « Santé »). L'assiette retenue est d'environ 25 Md€ d'achats de produits très sucrés, salés ou gras (hypothèse de jeu), sur 192,8 Md€ d'alimentation et de boissons non alcoolisées (Insee, 2025).
+- **Origine étrangère**, la proposition au sens strict : environ 0,8 Md€ par an, une fois les achats reportés sur des produits fabriqués en France. Elle manque le Coca-Cola, fabriqué à 95 % en France. Elle contredit l'article 110 du traité : en 1980, la France a été condamnée pour avoir taxé le whisky plus lourdement que le cognac (arrêt 168/78).
+- **Marques de groupes étrangers**, où que leurs produits soient fabriqués : environ 1,2 Md€. Elle touche le Coca-Cola, mais discrimine selon la nationalité des actionnaires. Le risque juridique est maximal, et des représailles américaines (« section 301 ») sont probables.
+- **Composition (sucre, sel, graisses)**, quelle que soit l'origine : environ 3,4 Md€ au départ, puis 2,5 à 3 Md€ quand les fabricants reformulent leurs produits. Seule cette option réduit les dépenses de santé, lentement (jusqu'à 0,5 Md€ par an au bout d'une douzaine d'années, hypothèse de jeu). Elle pèse davantage sur les ménages modestes.
+
+La hausse des prix n'est comptée qu'une fois, au moment de la mise en place. Si la taxe change d'assiette, seul l'écart est ajouté (ou retiré). Abroger la taxe fait redescendre les prix.
+
+**Nouveau système de retraite : 68 ans, 60 % répartition et 40 % capitalisation** (thème « Retraites »). L'âge légal monte de 9 mois par an jusqu'à 68 ans en 2034. 40 % des cotisations retraite du privé (11,2 points sur environ 28) vont sur des comptes de capitalisation. Trois rythmes de bascule :
+- **rapide** : 0,75 point par an, 40 % en 15 ans ; l'écart est emprunté ;
+- **au rythme des économies** : 0,5 point par an, 40 % en 22 ans ;
+- **nouveaux entrants d'abord** : les jeunes cotisent tout de suite à 40 % ; la part totale monte d'environ 0,3 point par an.
+
+L'arbitrage est central. Une fois la bascule achevée, environ 85 Md€ par an ne financent plus les pensions actuelles : c'est la « double charge ». Le report à 68 ans rapporte environ 8 Md€ par an et par année d'âge, nets des prestations versées aux seniors sans emploi (hypothèse de jeu). Les pensions par répartition des nouveaux retraités ne baissent qu'en 30 à 60 ans.
+
+La part de la double charge financée par la dette ne crée pas d'épargne nationale : elle ne relève presque pas la croissance potentielle. Les frais de gestion, choisis par un événement (0,1 %, 0,35 % ou 0,8 % par an), réduisent le capital final : −2 % à −17 % en quarante ans. Exemples étrangers : Pologne, Hongrie, Suède, Danemark, Chili.
+
+Cette réforme remplace le report de l'âge et les deux réformes de capitalisation, et inversement. L'onglet « Capitalisation » montre sa projection.
+
+**Défiscaliser à 100 % toutes les heures supplémentaires** (thème « Travail et emploi »). Aujourd'hui, les heures sup sont exonérées de cotisations salariales et d'impôt sur le revenu jusqu'à 7 500 € par an. Elles restent soumises à la CSG-CRDS (9,7 %) et à l'essentiel des cotisations patronales. Elles représentaient 14,9 Md€ de salaires en 2022 (Cour des comptes), et l'exonération actuelle coûte environ 4,5 Md€ par an.
+- **Supprimer le plafond d'impôt** : environ 1 Md€ par an (estimation du gouvernement, octobre 2025).
+- **Zéro prélèvement pour le salarié**, CSG-CRDS comprise : environ 2,6 Md€.
+- **Exonération totale, cotisations patronales comprises** : environ 5 Md€, une « loi TEPA » élargie. Une heure sup peut alors remplacer une embauche.
+
+Le coût monte de 5 à 25 % avec l'optimisation (primes versées sous forme d'heures sup) : l'évaluation de la loi TEPA n'a pas trouvé de hausse mesurable des heures réellement travaillées (Cahuc et Carcillo).
+
+Rien n'est compté deux fois. La réforme remplace l'option « heures sup libres » du temps de travail, et inversement ; le jeu ne demande le remplacement que pour cette option. Elle tient compte des heures sup qui disparaissent si la durée légale augmente, et de l'annualisation à 1 623 heures par an, qui exonère déjà d'impôt et de cotisations les heures au-delà (mais pas de CSG).
+
 ### Produire en France
 
 L'onglet « Produire en France » (rubrique Économie) propose 13 dossiers où l'État demande à un grand groupe de produire en France : le paracétamol du **Doliprane** et des médicaments essentiels (Sanofi), la Twingo électrique (Renault), des batteries (Stellantis), des puces (STMicroelectronics), des munitions (Thales), des moteurs du Rafale (Safran), de l'hydrogène (Air Liquide), du cloud de confiance (Dassault Systèmes), de la maroquinerie (Hermès), des panneaux solaires (TotalEnergies), des pneus (Michelin), des transformateurs électriques (Schneider Electric).
@@ -609,6 +645,8 @@ Ajouter une entrée au tableau `REFORMES` de `src/data/reformes.js`. Une réform
 - `reaction(e, option)` pour les chocs de popularité, les opinions durables, les griefs et compensations, la crédibilité ;
 - des `axes` politiques (pour les votes) et un texte de `chiffrage`.
 
+Pour éviter les doubles comptes, `remplace` liste les réformes que l'adoption retire, sous la forme `'id'` ou `{ id, options, si }`. `options` limite le remplacement aux options listées de l'autre réforme ; `si` le limite aux options listées de la réforme adoptée. L'interface prévient le joueur avant l'adoption.
+
 Le chiffrage par simulation et la prévision de vote fonctionnent automatiquement.
 
 ## Limites connues
@@ -652,4 +690,10 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Programmes des candidats : les programmes pour 2027 sont incomplets et les sources se contredisent parfois (âge de départ chez Édouard Philippe et Gabriel Attal, statut de la candidature de Marine Tondelier) ; Éric Zemmour est surtout représenté par son programme de 2022. Chaque mesure indique son statut.
 - Taxe touristique et investissements sans impôt : la part des visiteurs non européens (30 %), les taux de collecte, le coût du guide, le recul de la fréquentation, l'effet d'aubaine (de 45 à 60 %), le nombre d'emplois par milliard investi (1 000), les impôts épargnés par emploi (25 000 €), la part du capital dans la production (0,3) et l'usure du capital (7 % par an) sont des hypothèses de jeu.
 - Souveraineté et puissance économique : les capacités d'exécution des plans, la répartition des enveloppes par axe (sauf l'IA, donnée par le programme), les effets sur la croissance, le chômage, l'emploi et les indicateurs, la part de la dépense alimentaire d'origine française (70 %), la répercussion de la baisse de TVA, le calendrier de la procédure européenne, les gains de part industrielle par levier et le plafond des excédents réinvestis sont des hypothèses de jeu. L'indice d'autonomie technologique est une construction du jeu. La part industrielle ne suit que l'effet des politiques, pas la baisse tendancielle observée dans tous les pays riches. Une enveloppe votée n'est pas indexée sur l'inflation. Si un plan est abandonné, les crédits déjà dépensés continuent d'agir par les stocks de recherche et de compétences, mais ses effets propres s'éteignent. Formation : la répartition entre volets, les effets sur les ingénieurs diplômés, le score TIMSS et la capacité des autres plans sont des hypothèses de jeu. Fonds citoyen : collecte, rendements par poche, frais, encours moyen par épargnant et part de l'épargne réellement « additionnelle » (la moitié) sont des hypothèses de jeu ; abandonner la réforme arrête le suivi du fonds, alors que l'épargne déjà placée resterait investie.
+- Contribution européenne, malbouffe, retraite à 68 ans et heures supplémentaires : plusieurs paramètres sont des hypothèses de jeu.
+  - Union européenne : les chances d'obtenir un rabais ou un budget plafonné, la part des fonds perdue par les bénéficiaires français (la moitié), la baisse des aides PAC, le calendrier de la Commission et de la Cour, le montant de l'astreinte et le plafond des intérêts de retard.
+  - Malbouffe : l'assiette (25 Md€), la part importée (35 %), la part des groupes étrangers (45 %), le report des achats, la reformulation, les économies de santé et la répercussion sur les prix.
+  - Retraites : 8 Md€ par année d'âge, la vitesse à laquelle les pensions par répartition baissent, l'effet du capital sur la croissance potentielle et les frais de gestion.
+  - Heures supplémentaires : 16,5 Md€ d'heures sup en 2026, un taux effectif de cotisations patronales de 18 %, l'effet sur les heures travaillées, l'optimisation et les embauches évitées.
+  - La position du Rassemblement national sur la contribution européenne est marquée « à vérifier ».
 - Pays jouables : France, Allemagne, États-Unis. La Suède, le Danemark, le Royaume-Uni, l'Italie, l'Espagne, les Pays-Bas, le Canada et le Japon sont à ajouter selon la procédure ci-dessus.

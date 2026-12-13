@@ -112,7 +112,8 @@ export function majCapitalisation(e) {
   const r = a.actions * rActions + (1 - a.actions) * rObligations;
   c.dernierRendement = r * 100;
   c.rendementCumule *= 1 + r;
-  for (const k of Object.keys(c.encours)) c.encours[k] = Math.max(0, c.encours[k] * (1 + r) + f[k] / 4);
+  // Frais de gestion annuels (% de l'encours) prélevés chaque trimestre, par compartiment (choix de gestion des comptes)
+  for (const k of Object.keys(c.encours)) c.encours[k] = Math.max(0, c.encours[k] * (1 + r - (c.frais?.[k] ?? 0) / 400) + f[k] / 4);
   c.historique.push({ tour: e.tour, total: Object.values(c.encours).reduce((s, x) => s + x, 0), rendement: r * 100 });
 }
 
@@ -121,12 +122,12 @@ export function majCapitalisation(e) {
  * encours total des fonds (percentiles 10, 50, 90) et supplément de pension
  * mensuel, à l'horizon, pour un salarié au SMIC et un cadre qui entrent
  * aujourd'hui dans le dispositif. Rente : 4 % du capital par an.
- * @param {object} p { fluxAnnuel (Md€), encours (Md€), tauxIndividuel (% du salaire), allocation, volatilite (% optionnel), probaKrach (par an), annees,
+ * @param {object} p { fluxAnnuel (Md€), encours (Md€), tauxIndividuel (% du salaire), allocation, volatilite (% optionnel), probaKrach (par an), annees, frais (% par an, optionnel),
  *   montee? { flux (Md€), taux (points), annees } : hausse progressive des versements (bascule vers un système mixte) }
  */
 export function projeterCapitalisation(p) {
   const a = ALLOCATIONS[p.allocation] ?? ALLOCATIONS.equilibree;
-  const mu = a.rendement / 100;
+  const mu = a.rendement / 100 - (p.frais ?? 0) / 100;
   const sigma = (p.volatilite ?? a.volatilite) / 100;
   const krach = p.probaKrach ?? 0.06;
   const annees = p.annees ?? 30;
@@ -171,14 +172,19 @@ export function projeterCapitalisation(p) {
 export function parametresProjection(e, surcharge = {}) {
   const c = e.capitalisation;
   const f = fluxAnnuels(e);
-  const tauxIndividuel = (c.pilier ? c.pilier.employeur + c.pilier.salarie : 0) + (c.transition?.points ?? 0);
   const t = c.transition;
+  // Bascule réservée aux nouveaux entrants : un salarié qui commence à travailler cotise d'emblée au taux cible
+  const tauxTransition = t ? (t.entrants && t.cible ? t.cible : t.points) : 0;
+  const tauxIndividuel = (c.pilier ? c.pilier.employeur + c.pilier.salarie : 0) + tauxTransition;
   const reste = t?.cible ? Math.max(0, t.cible - t.points) : 0;
+  const fluxTotal = Object.values(f).reduce((s, x) => s + x, 0);
   return {
-    fluxAnnuel: Object.values(f).reduce((s, x) => s + x, 0) / (e.macro.niveauPrix / 100),
+    fluxAnnuel: fluxTotal / (e.macro.niveauPrix / 100),
     encours: Object.values(c.encours ?? {}).reduce((s, x) => s + x, 0),
     tauxIndividuel,
-    montee: reste > 0 ? { flux: reste / 100 * masseSalarialePrivee(e) / (e.macro.niveauPrix / 100), taux: reste, annees: reste / (t.rythme ?? 1) } : null,
+    montee: reste > 0 ? { flux: reste / 100 * masseSalarialePrivee(e) / (e.macro.niveauPrix / 100), taux: t.entrants ? 0 : reste, annees: reste / (t.rythme ?? 1) } : null,
+    // Frais de gestion moyens, pondérés par les versements (ou ceux des comptes de transition si rien n'est encore versé)
+    frais: fluxTotal > 0 ? Object.entries(f).reduce((s, [k, v]) => s + v * (c.frais?.[k] ?? 0), 0) / fluxTotal : (c.frais?.transition ?? 0),
     allocation: c.allocation,
     annees: 30,
     ...surcharge,

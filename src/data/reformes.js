@@ -34,6 +34,7 @@ import { REFORMES_EMPLOI_CROISSANCE } from './reformesEmploiCroissance.js';
 import { REFORMES_SOUVERAINETE } from './reformesSouverainete.js';
 import { REFORMES_TOURISME_INVESTISSEMENT } from './reformesTourismeInvestissement.js';
 import { REFORMES_COMPETITIVITE } from './reformesCompetitivite.js';
+import { REFORMES_TRAVAIL_SANTE_EUROPE } from './reformesTravailSanteEurope.js';
 
 const rampe = (age, n) => Math.min(1, Math.max(0, (age + 1) / n));
 const indicePrix = (e) => e.macro.niveauPrix / 100;
@@ -92,6 +93,7 @@ const REFORMES_COMMUNES = [
       [r.ageCible, r.rythme] = cibles[o];
     },
     effets: () => ({}),
+    remplace: ['retraite_mixte_68'], // même levier que le nouveau système de retraite (68 ans et capitalisation)
     reaction(e, o) {
       return {
         abrogation_62: { chocs: { salaries: 5, fonctionnaires: 6, jeunes: 2, entrepreneurs: -4 }, opinion: { salaries: 3, fonctionnaires: 3 }, credibilite: -0.3 },
@@ -193,7 +195,8 @@ const REFORMES_COMMUNES = [
     nom: 'Durée légale du travail et heures supplémentaires',
     categorie: 'travail',
     pays: ['france'],
-    remplace: ['semaine_42h'], // même levier que la semaine de 42 h : l'une remplace l'autre
+    // Même levier que la semaine de 42 h : l'une remplace l'autre ; l'exonération totale des heures sup remplace la réforme dédiée
+    remplace: ['semaine_42h', { id: 'heures_sup_100', si: ['heures_sup_libres'] }],
     resume: 'Travailler plus pour produire plus, mais qui paie les heures en plus, et qui y perd ?',
     pedagogie: 'Selon l\'Insee, les salariés à temps complet travaillent déjà 38,8 h par semaine en moyenne (cadres 42 h, employés 37,3 h). Passer à 39 h change donc surtout le seuil des heures majorées de 25 %. Les salariés à 35 h gagnent à travailler plus si les heures sont payées ; ceux qui faisaient déjà des heures supplémentaires peuvent y perdre (fin de la majoration). Exonérer les heures en plus d\'impôt et de cotisations augmente le pouvoir d\'achat, mais coûte au budget. À 40 h, la France rejoindrait la norme légale de l\'Espagne (où le Parlement a rejeté en septembre 2025 un passage à 37,5 h), de l\'Italie ou du Portugal ; la directive européenne plafonne de son côté la durée à 48 h en moyenne.',
     sources: [
@@ -880,7 +883,7 @@ const ORIENTATIONS = {
 };
 for (const [orientation, ids] of Object.entries(ORIENTATIONS)) for (const r of [...REFORMES_COMMUNES, ...REFORMES_FRANCE]) if (ids.includes(r.id)) r.orientation = orientation;
 
-export const REFORMES = [...REFORMES_COMMUNES, ...REFORMES_FRANCE, ...REFORMES_LIBERALES, ...REFORMES_SOCIALES, ...REFORMES_CONCRETES, ...REFORMES_PROGRAMMES, ...REFORMES_ETAT, ...REFORMES_THINK_TANKS, ...REFORMES_LFI, ...REFORMES_EMPLOI_CROISSANCE, ...REFORMES_SOUVERAINETE, ...REFORMES_TOURISME_INVESTISSEMENT, ...REFORMES_COMPETITIVITE];
+export const REFORMES = [...REFORMES_COMMUNES, ...REFORMES_FRANCE, ...REFORMES_LIBERALES, ...REFORMES_SOCIALES, ...REFORMES_CONCRETES, ...REFORMES_PROGRAMMES, ...REFORMES_ETAT, ...REFORMES_THINK_TANKS, ...REFORMES_LFI, ...REFORMES_EMPLOI_CROISSANCE, ...REFORMES_SOUVERAINETE, ...REFORMES_TOURISME_INVESTISSEMENT, ...REFORMES_COMPETITIVITE, ...REFORMES_TRAVAIL_SANTE_EUROPE];
 
 /** Réformes existantes qui reprennent une proposition de l'IFRAP, du Shift Project ou de LFI : étiquette et précision. */
 for (const [source, notes] of Object.entries({ ...INSPIRATIONS_EXISTANTES, lfi: INSPIRATIONS_LFI })) {

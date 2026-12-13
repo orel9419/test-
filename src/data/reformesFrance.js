@@ -200,7 +200,7 @@ export const REFORMES_FRANCE = [
     axesParOption: { dette: { retraites: 0.6, marche: 0.7, social: -0.2, rigueur: -0.8 } },
     positionsGroupes: { LFI: -1, GDR: -1, ECOS: -0.6, SOC: -0.6, RN: -0.5, LIOT: -0.2, DR: 0.3, HOR: 0.4, EPR: 0.2 },
     chiffrage: '2 points de cotisation : environ 15 Md€ par an retirés aux régimes par répartition (masse salariale privée estimée à 25 % du PIB).',
-    remplace: ['capi_mixte'],
+    remplace: ['capi_mixte', 'retraite_mixte_68'],
   },
   {
     id: 'capi_mixte',
@@ -272,7 +272,7 @@ export const REFORMES_FRANCE = [
     },
     positionsGroupes: { LFI: -1, GDR: -1, ECOS: -0.8, SOC: -0.8, RN: -0.7, LIOT: -0.4, DEM: -0.2, HOR: 0.3, DR: 0.2, UDR: 0.4 },
     chiffrage: '14 points de cotisation : environ 106 Md€ par an une fois la bascule achevée (masse salariale privée estimée à 25 % du PIB, environ 760 Md€ en 2026), soit 7,6 Md€ de plus chaque année au rythme d\'un point par an. Les économies sur la répartition ne représentent que quelques pour cent de ce montant au bout de 10 ans (hypothèses de jeu).',
-    remplace: ['capi_transition'],
+    remplace: ['capi_transition', 'retraite_mixte_68'],
   },
 
   // ======================================================================

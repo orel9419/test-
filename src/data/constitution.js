@@ -163,4 +163,32 @@ export const RISQUES_CONSTITUTIONNELS = {
       precedent: 'En octobre 2011, le Conseil a censuré des procédures d\'autorisation qui ne garantissaient pas la participation du public (décisions n° 2011-183/184 QPC) ; en revanche, le double degré de juridiction n\'a pas en lui-même valeur constitutionnelle, et des recours en premier et dernier ressort existent déjà pour l\'éolien en mer.',
     },
   },
+  contribution_ue: {
+    france: {
+      options: { retenue: 0.2 }, type: 'partielle',
+      motif: 'Sincérité de la loi de finances (article 32 de la loi organique de 2001) : inscrire une contribution européenne inférieure à ce que la France doit en vertu de la décision sur les ressources propres, qu\'elle a ratifiée, revient à sous-évaluer sciemment une charge de l\'État. La participation à l\'Union est en outre une exigence constitutionnelle (article 88-1).',
+      precedent: 'Le Conseil ne censure une loi de finances pour insincérité qu\'en cas d\'intention de fausser les grandes lignes de l\'équilibre ; en juin 2004, il a jugé que respecter les obligations européennes découle de l\'article 88-1 (décision n° 2004-496 DC).',
+    },
+  },
+  taxe_malbouffe: {
+    france: {
+      options: { origine: 0.55, marques: 0.7, nutriments: 0.05 }, type: 'totale',
+      motif: 'Égalité devant l\'impôt (articles 6 et 13 de la Déclaration de 1789) : le critère de taxation doit être objectif et rationnel au regard du but poursuivi. Pour une taxe de santé publique, l\'origine des produits ou la nationalité des actionnaires du fabricant n\'a pas de rapport avec la nocivité des aliments.',
+      precedent: 'En septembre 2014, le Conseil a censuré la taxe réservée aux boissons « dites énergisantes », parce que des boissons contenant autant de caféine n\'étaient pas taxées (décision n° 2014-417 QPC).',
+    },
+  },
+  retraite_mixte_68: {
+    france: {
+      options: { rapide: 0.12, autofinance: 0.1, jeunes: 0.1 }, type: 'partielle',
+      motif: 'Le onzième alinéa du Préambule de 1946 garantit à tous la sécurité matérielle dans la vieillesse : le législateur peut modifier l\'âge et le financement des retraites, mais doit préserver les droits en cours d\'acquisition et l\'égalité entre assurés. Les mesures annexes sans lien direct avec le texte sont souvent censurées.',
+      precedent: 'Le Conseil a validé le report de l\'âge à 62 ans (décision n° 2010-617 DC) puis à 64 ans (décision n° 2023-849 DC du 14 avril 2023), en censurant six dispositions, dont l\'index et le contrat de travail des seniors.',
+    },
+  },
+  heures_sup_100: {
+    france: {
+      options: { net_total: 0.1, zero_charges: 0.08 }, type: 'partielle',
+      motif: 'Égalité devant les charges publiques (article 13 de la Déclaration de 1789) : la CSG frappe tous les revenus d\'activité ; en exonérer les seules heures supplémentaires, quel que soit le revenu du foyer, crée une différence de traitement entre salariés qui gagnent autant.',
+      precedent: 'En décembre 2000, le Conseil a censuré une réduction de CSG sur les bas salaires qui ignorait les autres revenus du foyer (décision n° 2000-437 DC) ; en août 2007, il a en revanche validé l\'exonération d\'impôt et de cotisations des heures supplémentaires de la loi TEPA (décision n° 2007-555 DC).',
+    },
+  },
 };

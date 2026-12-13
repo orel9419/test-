@@ -23,6 +23,11 @@
  */
 
 const nomPartenaireAllie = (e) => (e.pays === 'france' ? 'allemagne' : 'france');
+/** Baisse de contribution déjà obtenue par la réforme « budget européen réduit » (Md€ par an), pour ne pas la compter deux fois. */
+const coupesDejaObtenues = (e) => {
+  const a = e.reformes?.actives?.find((x) => x.id === 'contribution_ue' && x.option === 'budget_reduit');
+  return ['obtenu', 'compromis'].includes(a?.pilotage?.statut) ? a.pilotage.gain : 0;
+};
 
 export const PARTENAIRES = {
   ue: 'Commission européenne',
@@ -261,7 +266,12 @@ export const ACTIONS_DIPLOMATIQUES = [
     probabilite: () => 0.75,
     succes: (e, o) => {
       if (o === 'defendre_pac') return { relations: { frugaux: -6, ue: 2 }, modificateurs: [{ type: 'recettes', valeur: -2, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: 0.05, duree: 99, delai: 5 }], opinion: { agriculteurs: 8 }, texte: 'La PAC est préservée, mais la contribution nationale augmente d\'environ 2 Md€ par an à partir de 2028.' };
-      if (o === 'accepter_coupes') return { relations: { frugaux: 8, ue: -3 }, modificateurs: [{ type: 'recettes', valeur: 3, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: -0.08, duree: 99, delai: 5 }], opinion: { agriculteurs: -8 }, texte: 'La contribution baisse d\'environ 3 Md€ par an, au prix d\'une PAC réduite.' };
+      if (o === 'accepter_coupes') {
+        // Un budget européen déjà réduit grâce à la réforme « contribution au budget européen » n'est pas compté deux fois
+        const deja = coupesDejaObtenues(e);
+        const valeur = Math.max(0, 3 - deja);
+        return { relations: { frugaux: 8, ue: -3 }, modificateurs: [{ type: 'recettes', valeur, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: -0.08 * valeur / 3, duree: 99, delai: 5 }], opinion: { agriculteurs: -8 * Math.max(0.25, valeur / 3) }, texte: deja ? `Les coupes rejoignent celles déjà obtenues avec les pays frugaux : environ ${virgule(valeur)} Md€ par an de contribution en moins en plus des ${virgule(deja)} Md€ acquis.` : 'La contribution baisse d\'environ 3 Md€ par an, au prix d\'une PAC réduite.' };
+      }
       return { relations: { ue: 6, etatsUnis: -5, chine: -3 }, influence: 2, modificateurs: [{ type: 'recettes', valeur: 1.5, duree: 99, delai: 5 }], texte: 'De nouvelles ressources propres allègent les contributions nationales. Washington dénonce la taxe numérique.' };
     },
     echec: () => ({ texte: 'Les négociations sont repoussées : le cadre actuel est prolongé.' }),

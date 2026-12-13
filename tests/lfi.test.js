@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { creerPartie, jouerTour, reformesDisponibles } from '../src/engine/index.js';
-import { trouverReforme } from '../src/engine/reformes.js';
+import { trouverReforme, remplacements } from '../src/engine/reformes.js';
 import { REFORMES_LFI, BUDGET_LFI_2027, INSPIRATIONS_LFI, SOURCE_LFI, PART_PRUDENTE } from '../src/data/reformesLFI.js';
 import { PROGRAMMES } from '../src/data/programmes.js';
 
@@ -76,7 +76,7 @@ describe('Le contre-budget 2027 de LFI', () => {
     expect(m.mesures.find((x) => x.reforme === 'blocage_prix').option).toBe('carburant');
     expect(m.sources.some((s) => s.url.includes('remettre-de-l-ordre'))).toBe(true);
     // Aucune mesure du programme n'est remplacée par une autre mesure du même programme
-    for (const x of m.mesures) for (const autre of trouverReforme(x.reforme).remplace ?? []) expect(ids, `${x.reforme} remplace ${autre}`).not.toContain(autre);
+    for (const x of m.mesures) for (const autre of remplacements(trouverReforme(x.reforme), x.option)) expect(ids, `${x.reforme} remplace ${autre.id}`).not.toContain(autre.id);
   });
 
   it('adopter les revenus d\'urgence remplace la hausse de 2 % du point d\'indice', () => {

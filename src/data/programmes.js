@@ -70,6 +70,7 @@ export const PROGRAMMES = [
       { reforme: 'autoroutes', option: 'racheter', texte: 'Nationaliser les autoroutes', statut: 'programme' },
       { reforme: 'eolien_mer', option: 'moratoire', texte: 'Moratoire sur l\'éolien', statut: 'programme' },
       { reforme: 'ame', option: 'urgence', texte: 'Remplacer l\'AME (le RN propose sa suppression)', statut: 'a_verifier' },
+      { reforme: 'contribution_ue', option: 'rabais', texte: 'Réduire la contribution nette de la France au budget européen (Jordan Bardella a évoqué une division par deux ; des amendements du RN au budget demandaient un rabais) : le jeu retient la demande d\'un rabais', statut: 'a_verifier' },
     ],
     sources: [
       { texte: 'Euronews : dose de capitalisation, départ de 60 à 62 ans, Marine Le Pen dévoile sa réforme des retraites (17 novembre 2026)', url: 'https://fr.euronews.com/2026/11/17/dose-de-capitalisation-depart-de-60-a-62-ans-marine-le-pen-devoile-sa-reforme-des-retraite' },
@@ -77,6 +78,7 @@ export const PROGRAMMES = [
       { texte: 'LCP : la capitalisation obligatoire que Marine Le Pen veut mettre en place', url: 'https://lcp.fr/actualites/reforme-des-retraites-c-est-quoi-la-capitalisation-obligatoire-que-marine-le-pen-veut' },
       { texte: 'IFRAP : chiffrage du programme de Marine Le Pen (2022)', url: 'https://www.ifrap.org/budget-et-fiscalite/chiffrage-du-programme-de-marine-le-pen' },
       { texte: 'Votons 2027 : le projet du RN', url: 'https://votons-2027.fr/candidats/le-pen/programme' },
+      { texte: 'Public Sénat : diminuer la part française au budget de l\'Union, la promesse incertaine du Rassemblement national', url: 'https://www.publicsenat.fr/actualites/politique/diminuer-la-part-francaise-au-budget-de-lunion-la-promesse-incertaine-du-rassemblement-national' },
       { texte: 'Public Sénat : la décision de la cour d\'appel', url: 'https://www.publicsenat.fr/actualites/politique/direct-suivez-le-delibere-du-proces-en-appel-de-marine-le-pen' },
     ],
   },

@@ -13,9 +13,10 @@ import { EVENEMENTS_GUERRE_ECO, appliquerEffetsGuerre } from './guerreEconomique
 import { EVENEMENTS_SOUVERAINETE, appliquerEffetsSouverainete } from './souverainete.js';
 import { EVENEMENTS_TOURISME_INVESTISSEMENT } from '../data/reformesTourismeInvestissement.js';
 import { EVENEMENTS_COMPETITIVITE } from '../data/reformesCompetitivite.js';
+import { EVENEMENTS_TRAVAIL_SANTE_EUROPE } from '../data/reformesTravailSanteEurope.js';
 
 /** Catalogue complet : événements aléatoires, dossiers d'entreprises et grands rendez-vous à date fixe. */
-export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE];
+export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE];
 import { appliquerChocs } from './social.js';
 import { trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';

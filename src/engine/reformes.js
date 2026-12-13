@@ -11,6 +11,16 @@ export function trouverReforme(id) {
   return REFORMES.find((r) => r.id === id);
 }
 
+/**
+ * Remplacements prévus par une réforme, sous forme normalisée. Une entrée de
+ * « remplace » est un identifiant, ou { id, options?, si? } : options = options
+ * de l'autre réforme concernées (toutes par défaut) ; si = options de la
+ * nouvelle réforme pour lesquelles le remplacement s'applique (toutes par défaut).
+ */
+export function remplacements(def, option = null) {
+  return (def?.remplace ?? []).map((x) => (typeof x === 'string' ? { id: x } : x)).filter((x) => !option || !x.si || x.si.includes(option));
+}
+
 /** Réformes proposables par le joueur dans ce pays. */
 export function reformesDisponibles(e) {
   return REFORMES.filter((r) => r.pays === 'tous' || r.pays.includes(e.pays)).map((r) => {
@@ -21,7 +31,7 @@ export function reformesDisponibles(e) {
       options: r.options, chiffrage: r.chiffrage, compensation: !!r.compensation, majoriteRenforcee: !!r.majoriteRenforcee,
       vehicule: r.vote === false ? (r.vehicule ?? 'décret') : (r.vehicule ?? 'loi'), vote: r.vote !== false,
       pour: r.pour ?? [], contre: r.contre ?? [], exemples: r.exemples ?? [], orientation: r.orientation ?? null,
-      remplace: r.remplace ?? [], inspirations: r.inspirations ?? [], notesInspiration: r.notesInspiration ?? {}, fiche: r.fiche ?? null,
+      remplace: remplacements(r), inspirations: r.inspirations ?? [], notesInspiration: r.notesInspiration ?? {}, fiche: r.fiche ?? null,
       active: active ? active.option : null, disponible: !dejaUnique,
     };
   });
@@ -114,11 +124,11 @@ export function adopterReforme(e, id, option, alea, facteur = 1) {
   if (def.unique && e.reformes.historique.some((h) => h.id === id)) return { erreur: 'Mesure déjà réalisée.' };
 
   // Réformes incompatibles (ex. deux scénarios de transition vers la capitalisation) : la nouvelle remplace l'ancienne
-  for (const autre of def.remplace ?? []) {
-    const i = e.reformes.actives.findIndex((a) => a.id === autre);
+  for (const autre of remplacements(def, option)) {
+    const i = e.reformes.actives.findIndex((a) => a.id === autre.id && !a.diplomatique && (!autre.options || autre.options.includes(a.option)));
     if (i < 0) continue;
     const ancienne = e.reformes.actives[i];
-    if (ancienne.appliquee) trouverReforme(autre)?.annuler?.(e, ancienne.option);
+    if (ancienne.appliquee) trouverReforme(autre.id)?.annuler?.(e, ancienne.option);
     e.reformes.actives.splice(i, 1);
     e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'reforme', texte: `${ancienne.nom} est remplacée par : ${def.nom}.` });
   }

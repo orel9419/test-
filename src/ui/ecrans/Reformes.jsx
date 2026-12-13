@@ -325,8 +325,8 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
                 </div>
                 <p className="petit">{r.resume}</p>
                 {Object.entries(r.notesInspiration).map(([id, note]) => SOURCES[id] && <p key={id} className={`petit note-inspiration note-${id}`}>{SOURCES[id].icone} <strong>Ce que propose {SOURCES[id].article} :</strong> {note}</p>)}
-                {r.remplace.map((id) => liste.find((x) => x.id === id && x.active)).filter(Boolean).map((x) => (
-                  <p key={x.id} className="petit alerte">Adopter cette réforme remplace « {x.nom} », en vigueur.</p>
+                {r.remplace.filter((x) => !x.si || x.si.includes(option)).map((x) => liste.find((y) => y.id === x.id && y.active && (!x.options || x.options.includes(y.active)))).filter(Boolean).map((x) => (
+                  <p key={x.id} className="petit alerte">Adopter cette réforme{r.remplace.some((y) => y.si) ? ' avec cette option' : ''} remplace « {x.nom} », en vigueur.</p>
                 ))}
                 {(r.pedagogie || r.pour.length > 0 || r.fiche) && (
                   <details><summary>Comprendre les enjeux</summary>
