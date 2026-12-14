@@ -1506,6 +1506,1249 @@
         "note": "Plus de 4 % du PIB, record de l'OTAN en proportion."
       }
     ],
-    "defense_note": "Dépenses militaires au sens du SIPRI (en dollars courants) : la définition est plus large que le budget du ministère des Armées. Le pays joué suit vos décisions : sa dépense varie comme son budget de la défense dans le jeu. Les trajectoires des autres pays sont des hypothèses de jeu inspirées de leurs annonces (OTAN : 3,5 % du PIB en 2035)."
+    "defense_note": "Dépenses militaires au sens du SIPRI (en dollars courants) : la définition est plus large que le budget du ministère des Armées. Le pays joué suit vos décisions : sa dépense varie comme son budget de la défense dans le jeu. Les trajectoires des autres pays sont des hypothèses de jeu inspirées de leurs annonces (OTAN : 3,5 % du PIB en 2035).",
+    "comparatif": {
+      "description": "Comparatif international sur quatre indicateurs : chômage, effort de recherche et développement, natalité et dépenses sociales publiques. Dernières valeurs connues au 14 décembre 2026. Le pays joué suit la partie (sauf la natalité, que le jeu ne modélise pas) ; les autres pays restent à leur dernière valeur connue.",
+      "date_collecte": "2026-12-14",
+      "indicateurs": {
+        "chomage": {
+          "titre": "Taux de chômage",
+          "unite": "% de la population active",
+          "ordre": "croissant",
+          "definition": "Chômeurs au sens du Bureau international du travail (sans emploi, disponibles et cherchant activement un emploi), en % de la population active. Données mensuelles corrigées des variations saisonnières quand elles existent.",
+          "jeu": "Votre pays suit le chômage de la partie, converti dans la définition du BIT (même variation relative).",
+          "reference": {
+            "euro": {
+              "valeur": 6.4,
+              "libelle": "moyenne de la zone euro en août 2026 (6,6 % en octobre)"
+            }
+          },
+          "sources": [
+            {
+              "texte": "Eurostat, chômage d'août 2026 dans l'Union européenne (via le KSH)",
+              "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/"
+            }
+          ]
+        },
+        "rd": {
+          "titre": "Recherche et développement",
+          "unite": "% du PIB",
+          "ordre": "decroissant",
+          "definition": "Dépense intérieure de recherche et développement (entreprises, État, universités, associations), en % du PIB, selon le manuel de Frascati de l'OCDE.",
+          "jeu": "Votre pays suit l'effort total de R&D de la partie : part publique (poste Recherche) et part privée qui réagit à l'activité, à l'impôt sur les sociétés et à la dépense publique.",
+          "reference": {
+            "tous": {
+              "valeur": 3,
+              "libelle": "objectif européen de R&D"
+            }
+          },
+          "sources": [
+            {
+              "texte": "Eurostat, dépenses de R&D (Union européenne : 2,24 % du PIB en 2024)",
+              "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure"
+            },
+            {
+              "texte": "Eurostat, estimations 2025 (8 décembre 2026)",
+              "url": "https://ec.europa.eu/eurostat/en/web/products-eurostat-news/w/ddn-20261208-1"
+            }
+          ]
+        },
+        "natalite": {
+          "titre": "Taux de natalité",
+          "unite": "naissances pour 1 000 habitants",
+          "ordre": "decroissant",
+          "definition": "Naissances vivantes de l'année pour 1 000 habitants (taux brut). Il dépend de la fécondité mais aussi de la structure par âge : une population jeune a mécaniquement plus de naissances. Pour comparer les comportements, on utilise plutôt l'indicateur de fécondité (enfants par femme).",
+          "jeu": "Le jeu ne modélise pas la natalité : la valeur reste celle de départ, quelles que soient vos décisions.",
+          "reference": {
+            "euro": {
+              "valeur": 7.9,
+              "libelle": "moyenne de l'Union européenne en 2024"
+            }
+          },
+          "sources": [
+            {
+              "texte": "Eurostat, Démographie de l'Europe, édition 2026",
+              "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026"
+            },
+            {
+              "texte": "Banque mondiale, taux brut de natalité",
+              "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in"
+            }
+          ]
+        },
+        "social": {
+          "titre": "Dépenses sociales publiques",
+          "unite": "% du PIB",
+          "ordre": "decroissant",
+          "definition": "Dépenses sociales publiques au sens de l'OCDE (base SOCX) : retraites, santé, famille, chômage, invalidité, logement, minima sociaux, en % du PIB. Le privé obligatoire (fonds de pension, assurance maladie privée) n'y figure pas, ce qui sous-estime la protection sociale de pays comme la Suisse, les Pays-Bas ou les États-Unis.",
+          "jeu": "Votre pays suit la part dans le PIB de ses postes Retraites, Protection sociale, Santé et Travail-emploi (même variation relative).",
+          "reference": {
+            "tous": {
+              "valeur": 21.2,
+              "libelle": "moyenne de l'OCDE"
+            }
+          },
+          "sources": [
+            {
+              "texte": "OCDE, dépenses sociales (SOCX)",
+              "url": "https://www.oecd.org/en/topics/social-spending.html"
+            },
+            {
+              "texte": "Wikipédia, compilation des données SOCX",
+              "url": "https://en.wikipedia.org/wiki/List_of_countries_by_social_welfare_spending"
+            },
+            {
+              "texte": "Eurostat, prestations de protection sociale 2024",
+              "url": "https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20251107-2"
+            }
+          ]
+        }
+      },
+      "pays": {
+        "US": {
+          "chomage": {
+            "valeur": 4,
+            "periode": "nov. 2026",
+            "source": "Bureau of Labor Statistics, Employment Situation de novembre 2026",
+            "url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
+            "statut": "officiel"
+          },
+          "rd": {
+            "valeur": 3.43,
+            "periode": "2022",
+            "source": "NSF/NCSES (comptes nationaux de la R&D)",
+            "url": "https://ncses.nsf.gov/pubs/nsf25335",
+            "statut": "officiel",
+            "note": "Estimation NCSES pour 2024 : environ 993 Md$, soit près de 3,4 % du PIB. Entreprises : environ trois quarts de la dépense."
+          },
+          "natalite": {
+            "valeur": 10.6,
+            "periode": "2025",
+            "source": "NCHS (CDC), données définitives 2025 : 3 612 012 naissances ; taux calculé sur la population au 1er juillet 2025",
+            "url": "https://www.cdc.gov/nchs/products/databriefs/db571.htm",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 19.8,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire",
+            "note": "État fédéral, États et collectivités. En comptant les impôts et le privé obligatoire ou aidé (assurance santé d'entreprise), la dépense sociale nette totale atteint 33,2 %, parmi les plus élevées de l'OCDE."
+          }
+        },
+        "CN": {
+          "chomage": {
+            "valeur": 5.1,
+            "periode": "oct. 2026",
+            "source": "Bureau national des statistiques, chômage urbain mesuré par enquête (via le Quotidien du peuple)",
+            "url": "https://en.people.cn/n3/2026/1117/c90000-20519668.html",
+            "statut": "secondaire",
+            "comparable": false,
+            "note": "Villes seulement : ne couvre ni les campagnes ni une partie des travailleurs migrants."
+          },
+          "rd": {
+            "valeur": 2.8,
+            "periode": "2025",
+            "source": "Bureau national des statistiques, communiqué sur la R&D (octobre 2026)",
+            "url": "https://www.stats.gov.cn/english/PressRelease/202610/t20261019_1965621.html",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 5.63,
+            "periode": "2025",
+            "source": "Bureau national des statistiques, communiqué statistique 2025 (28 février 2026)",
+            "url": "https://www.stats.gov.cn/sj/zxfb/202602/t20260228_1962662.html",
+            "statut": "officiel",
+            "note": "7,92 millions de naissances, plus bas depuis 1949 ; population en baisse pour la quatrième année."
+          },
+          "social": {
+            "valeur": 10,
+            "periode": "vers 2020",
+            "source": "OCDE, Panorama de la société : Asie-Pacifique 2022 (« autour de 10 % du PIB »)",
+            "url": "https://www.oecd.org/en/publications/society-at-a-glance-asia-pacific-2022_7ef894e5-en/full-report/component-22.html",
+            "statut": "estimation",
+            "comparable": false,
+            "note": "Ordre de grandeur seulement."
+          }
+        },
+        "DE": {
+          "chomage": {
+            "valeur": 4,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire",
+            "note": "Définition du BIT (tendance Eurostat). Définition nationale (inscrits à l'Agence fédérale pour l'emploi) : 6,4 % en septembre 2026, le chiffre suivi par le jeu."
+          },
+          "rd": {
+            "valeur": 3.17,
+            "periode": "2024",
+            "source": "Destatis et Stifterverband (via statistiken-aktuell.de)",
+            "url": "https://statistiken-aktuell.de/fe-monitor-deutschland/",
+            "statut": "secondaire",
+            "note": "137,1 Md€. Eurostat : 3,13 %. Objectif national de 3,5 % repoussé à 2030."
+          },
+          "natalite": {
+            "valeur": 8.1,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 27.9,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "JP": {
+          "chomage": {
+            "valeur": 2.4,
+            "periode": "oct. 2026",
+            "source": "Statistics Bureau of Japan (via le gouvernement de Nouvelle-Écosse)",
+            "url": "https://novascotia.ca/finance/statistics/news.asp?id=22539",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 3.44,
+            "periode": "2023",
+            "source": "OCDE, principaux indicateurs de la science et de la technologie",
+            "url": null,
+            "statut": "secondaire",
+            "note": "Définition nationale (enquête du Statistics Bureau, exercice 2024) : 3,70 %."
+          },
+          "natalite": {
+            "valeur": 5.6,
+            "periode": "2025",
+            "source": "Ministère de la Santé (MHLW), statistiques démographiques 2025",
+            "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/geppo/nengai25/dl/gaikyouR7.pdf",
+            "statut": "officiel",
+            "note": "671 270 naissances (Japonais), dixième baisse consécutive ; fécondité 1,14."
+          },
+          "social": {
+            "valeur": 24.7,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "GB": {
+          "chomage": {
+            "valeur": 4.6,
+            "periode": "juil.-sept. 2026",
+            "source": "ONS, enquête sur les forces de travail (via AJ Bell)",
+            "url": "https://www.ajbell.co.uk/news/articles/uk-unemployment-falls-46-wage-growth-slows-35-ons",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 2.71,
+            "periode": "2024",
+            "source": "ONS, dépense intérieure brute de R&D (bulletin d'août 2026)",
+            "url": null,
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 9.5,
+            "periode": "2024",
+            "source": "Calcul à partir de l'ONS (Angleterre et pays de Galles : 594 677 naissances) et des offices d'Écosse et d'Irlande du Nord",
+            "url": "https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/livebirths/bulletins/birthsummarytablesenglandandwales/2024refreshedpopulations",
+            "statut": "estimation",
+            "note": "Environ 661 000 naissances pour 69,3 millions d'habitants."
+          },
+          "social": {
+            "valeur": 23,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "IN": {
+          "chomage": {
+            "valeur": 4.9,
+            "periode": "oct. 2026",
+            "source": "Ministère des Statistiques, enquête PLFS mensuelle, 15 ans et plus (via ThePrint)",
+            "url": "https://theprint.in/economy/indias-unemployment-rate-eases-to-4-9-pc-in-oct-female-participation-rises/3100102/",
+            "statut": "secondaire",
+            "note": "Statut hebdomadaire courant. L'emploi informel domine : le chômage mesure mal le sous-emploi."
+          },
+          "rd": {
+            "valeur": 0.64,
+            "periode": "2020-21",
+            "source": "Département de la Science et de la Technologie (DST)",
+            "url": null,
+            "statut": "officiel",
+            "note": "Dernière valeur officielle publiée ; des chiffres plus récents circulent, non vérifiés ici."
+          },
+          "natalite": {
+            "valeur": 18.4,
+            "periode": "2023",
+            "source": "Sample Registration System, rapport statistique 2023 (Registrar General)",
+            "url": "https://censusindia.gov.in/nada/index.php/catalog/46172",
+            "statut": "officiel",
+            "note": "Fécondité : 1,9 enfant par femme, sous le seuil de remplacement."
+          },
+          "social": {
+            "valeur": null,
+            "periode": null,
+            "source": null,
+            "url": null,
+            "statut": "introuvable",
+            "note": "Pas de série comparable trouvée : ces pays ne sont pas membres de l'OCDE (pas de données SOCX)."
+          }
+        },
+        "FR": {
+          "chomage": {
+            "valeur": 8.2,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire",
+            "note": "Insee, 3e trimestre 2026 : 8,2 % (France hors Mayotte)."
+          },
+          "rd": {
+            "valeur": 2.18,
+            "periode": "2024",
+            "source": "SIES (ministère de l'Enseignement supérieur et de la Recherche), note flash",
+            "url": "https://www.enseignementsup-recherche.gouv.fr/fr/la-depense-de-recherche-et-developpement-experimental-en-2024-103227",
+            "statut": "officiel",
+            "note": "64,1 Md€, dont entreprises : 1,44 % du PIB."
+          },
+          "natalite": {
+            "valeur": 9.6,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel",
+            "note": "En 2025 (Insee) : 643 905 naissances, soit environ 9,3 ‰, et plus de décès que de naissances pour la première fois depuis 1945. Fécondité : 1,56 enfant par femme."
+          },
+          "social": {
+            "valeur": 30.6,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire",
+            "note": "Définition européenne (Drees, comptes de la protection sociale) : prestations sociales = 31,9 % du PIB en 2024, deuxième rang de l'Union derrière la Finlande."
+          }
+        },
+        "RU": {
+          "chomage": {
+            "valeur": 2.2,
+            "periode": "sept. 2026",
+            "source": "Rosstat (via Trading Economics)",
+            "url": "https://tradingeconomics.com/russia/unemployment-rate/news/595922",
+            "statut": "secondaire",
+            "note": "Économie de guerre : pénurie de main-d'œuvre."
+          },
+          "rd": {
+            "valeur": 0.96,
+            "periode": "2024",
+            "source": "Rosstat (via Mail.ru)",
+            "url": null,
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 8.4,
+            "periode": "2024",
+            "source": "Rosstat (via The Moscow Times)",
+            "url": "https://ru.themoscowtimes.com/2025/02/22/estestvennaya-ubil-naseleniya-v-rossii-uvelichilas-na-20-a156023",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": null,
+            "periode": null,
+            "source": null,
+            "url": null,
+            "statut": "introuvable",
+            "note": "Pas de série comparable trouvée : ces pays ne sont pas membres de l'OCDE (pas de données SOCX)."
+          }
+        },
+        "IT": {
+          "chomage": {
+            "valeur": 6.2,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire",
+            "note": "Chiffre confirmé par l'Istat (1er octobre 2026)."
+          },
+          "rd": {
+            "valeur": 1.38,
+            "periode": "2024 (prov.)",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 6.3,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel",
+            "note": "Le plus bas de l'Union européenne."
+          },
+          "social": {
+            "valeur": 27.6,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "CA": {
+          "chomage": {
+            "valeur": 6.4,
+            "periode": "nov. 2026",
+            "source": "Statistique Canada, Enquête sur la population active (via BNN Bloomberg)",
+            "url": "https://www.bnnbloomberg.ca/business/economics/2026/12/04/unemployment-falls-to-64-amid-gain-of-24000-jobs-in-november-statcan/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.79,
+            "periode": "2024 (prov.)",
+            "source": "OCDE, principaux indicateurs de la science et de la technologie",
+            "url": null,
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 8.9,
+            "periode": "2024",
+            "source": "Calcul à partir de Statistique Canada (365 737 naissances, provisoire) et de la population (41,3 millions)",
+            "url": "https://www.statcan.gc.ca/o1/en/app/8529-births-2024",
+            "statut": "secondaire",
+            "note": "Fécondité au plus bas : 1,25 enfant par femme."
+          },
+          "social": {
+            "valeur": 19.3,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "BR": {
+          "chomage": {
+            "valeur": 5.1,
+            "periode": "août-oct. 2026",
+            "source": "IBGE, PNAD Contínua (via l'agence gouvernementale Agência Gov)",
+            "url": "https://agenciagov.ebc.com.br/noticias/202611/desemprego-cai-no-pais-e-iguala-menor-patamar-da-serie",
+            "statut": "officiel",
+            "note": "Au plus bas de la série."
+          },
+          "rd": {
+            "valeur": 1.22,
+            "periode": "2020",
+            "source": "Ministère de la Science, de la Technologie et de l'Innovation (MCTI)",
+            "url": null,
+            "statut": "officiel",
+            "note": "Dernière valeur officielle trouvée."
+          },
+          "natalite": {
+            "valeur": 11.5,
+            "periode": "2025",
+            "source": "Calcul à partir de l'IBGE (état civil 2025 : 2,45 millions de naissances, +3 %) et de la population (213 millions)",
+            "url": "https://agenciagov.ebc.com.br/noticias/202612/numero-de-nascimentos-aumenta-em-2025-apos-seis-anos-de-queda",
+            "statut": "secondaire",
+            "note": "Première hausse des naissances après six ans de baisse."
+          },
+          "social": {
+            "valeur": null,
+            "periode": null,
+            "source": null,
+            "url": null,
+            "statut": "introuvable",
+            "note": "Pas de série comparable trouvée : ces pays ne sont pas membres de l'OCDE (pas de données SOCX)."
+          }
+        },
+        "ES": {
+          "chomage": {
+            "valeur": 10,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire",
+            "note": "Le plus élevé de la zone euro avec la Finlande, mais au plus bas depuis 2008."
+          },
+          "rd": {
+            "valeur": 1.49,
+            "periode": "2023",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 6.5,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel"
+          },
+          "social": {
+            "valeur": 25.9,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "AU": {
+          "chomage": {
+            "valeur": 4.9,
+            "periode": "oct. 2026",
+            "source": "Australian Bureau of Statistics",
+            "url": "https://www.abs.gov.au/media-centre/media-releases/unemployment-rate-rises-49",
+            "statut": "officiel"
+          },
+          "rd": {
+            "valeur": 1.69,
+            "periode": "2023-24",
+            "source": "Australian Bureau of Statistics",
+            "url": null,
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 10.9,
+            "periode": "2025",
+            "source": "Australian Bureau of Statistics, Births 2025",
+            "url": "https://www.abs.gov.au/statistics/people/population/births-australia/2025",
+            "statut": "officiel",
+            "note": "299 903 naissances enregistrées, dont un rattrapage d'enregistrements en Australie-Occidentale."
+          },
+          "social": {
+            "valeur": 17.1,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "MX": {
+          "chomage": {
+            "valeur": 3,
+            "periode": "oct. 2026",
+            "source": "INEGI, enquête nationale sur l'emploi (ENOE)",
+            "url": "https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/iooe/IOE2026_11.pdf",
+            "statut": "officiel",
+            "note": "Plus de la moitié des emplois sont informels : un chômage bas y cache un sous-emploi important."
+          },
+          "rd": {
+            "valeur": 0.27,
+            "periode": "2023",
+            "source": "Unesco (via la Banque mondiale) ; l'OCDE arrondit à 0,3 %",
+            "url": "https://www.oecd.org/en/publications/oecd-economic-surveys-mexico-2026_8a7c0ac4-en/full-report/basic-statistics-of-mexico-2024_d948ba58.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 12.7,
+            "periode": "2025",
+            "source": "Calcul à partir de l'INEGI (1 678 532 naissances enregistrées) et d'une population d'environ 132 millions",
+            "url": "https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/enr/ENR2025_RR.pdf",
+            "statut": "estimation",
+            "note": "Les naissances enregistrées incluent des enregistrements tardifs."
+          },
+          "social": {
+            "valeur": 10,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "KR": {
+          "chomage": {
+            "valeur": 2.5,
+            "periode": "oct. 2026",
+            "source": "Statistics Korea, données corrigées des variations saisonnières (via Trading Economics)",
+            "url": "https://tradingeconomics.com/south-korea/unemployment-rate/news/600162",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 5.13,
+            "periode": "2024",
+            "source": "Ministère de la Science et des TIC (MSIT)",
+            "url": null,
+            "statut": "officiel",
+            "note": "Parmi les deux pays les plus intensifs en R&D au monde, avec Israël."
+          },
+          "natalite": {
+            "valeur": 5,
+            "periode": "2025",
+            "source": "Statistics Korea, statistiques des naissances 2025 (données définitives)",
+            "url": "https://www.index.go.kr/unify/idx-info.do?idxCd=1011",
+            "statut": "officiel",
+            "note": "254 341 naissances (+6,7 %), deuxième année de hausse ; fécondité 0,80, la plus faible du monde."
+          },
+          "social": {
+            "valeur": 15.3,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "ID": {
+          "chomage": {
+            "valeur": 4.75,
+            "periode": "août 2026",
+            "source": "BPS (office statistique indonésien), via InfoPublik",
+            "url": "https://infopublik.id/kategori/nasional-ekonomi-bisnis/996078/bps-tingkat-pengangguran-terbuka-agustus-2026-turun-menjadi-475-persen",
+            "statut": "officiel"
+          },
+          "rd": {
+            "valeur": 0.28,
+            "periode": "2020",
+            "source": "Unesco (via la Banque mondiale et Trading Economics)",
+            "url": "https://tradingeconomics.com/indonesia/research-and-development-expenditure-percent-of-gdp-wb-data.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 15.8,
+            "periode": "2024",
+            "source": "Nations unies, World Population Prospects 2024 (via Geofactbook)",
+            "url": "https://geofactbook.com/countries/indonesia/crude-birth-rate",
+            "statut": "estimation",
+            "note": "L'état civil indonésien ne permet pas encore de mesure annuelle complète."
+          },
+          "social": {
+            "valeur": null,
+            "periode": null,
+            "source": null,
+            "url": null,
+            "statut": "introuvable",
+            "note": "Pas de série comparable trouvée : ces pays ne sont pas membres de l'OCDE (pas de données SOCX)."
+          }
+        },
+        "TR": {
+          "chomage": {
+            "valeur": 8.3,
+            "periode": "oct. 2026",
+            "source": "TurkStat (via Newsquawk)",
+            "url": "https://www.newsquawk.com/headlines/turkish-unemployment-rate-oct-83-prev-84",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.55,
+            "periode": "2025",
+            "source": "TurkStat (TÜİK)",
+            "url": null,
+            "statut": "officiel",
+            "note": "1,46 % en 2024."
+          },
+          "natalite": {
+            "valeur": 10.4,
+            "periode": "2025",
+            "source": "TurkStat, statistiques des naissances 2025 (via Habertürk)",
+            "url": "https://www.haberturk.com/dogurganlik-hizi-tarihi-dusuk-seviyede-3886214-ekonomi",
+            "statut": "secondaire",
+            "note": "895 374 naissances ; fécondité 1,42 (contre 2,4 en 2001)."
+          },
+          "social": {
+            "valeur": 10.4,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "NL": {
+          "chomage": {
+            "valeur": 4,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire",
+            "note": "Tendance Eurostat."
+          },
+          "rd": {
+            "valeur": 2.3,
+            "periode": "2024",
+            "source": "CBS (office statistique néerlandais)",
+            "url": null,
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 9.2,
+            "periode": "2024",
+            "source": "Banque mondiale (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/rankings/birth_rate/European-union/",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 18.9,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire",
+            "note": "Une grande partie de la protection sociale passe par des régimes privés obligatoires : dépense nette totale de 27,0 %."
+          }
+        },
+        "SA": {
+          "chomage": {
+            "valeur": 3,
+            "periode": "2e trim. 2026",
+            "source": "GASTAT (via Zawya)",
+            "url": "https://www.zawya.com/en/economy/saudi-arabias-unemployment-rate-drops-to-6.5-in-q2-2026-1459142",
+            "statut": "secondaire",
+            "comparable": false,
+            "note": "Ensemble de la population, travailleurs étrangers compris. Chômage des Saoudiens : 6,5 %."
+          },
+          "rd": {
+            "valeur": 0.72,
+            "periode": "2025",
+            "source": "GASTAT",
+            "url": null,
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 16.5,
+            "periode": "2024",
+            "source": "Banque mondiale et Nations unies (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/Saudi-Arabia/Birth_rate/",
+            "statut": "estimation",
+            "note": "44 % de la population est étrangère, surtout des travailleurs venus sans famille."
+          },
+          "social": {
+            "valeur": null,
+            "periode": null,
+            "source": null,
+            "url": null,
+            "statut": "introuvable",
+            "note": "Pas de série comparable trouvée : ces pays ne sont pas membres de l'OCDE (pas de données SOCX)."
+          }
+        },
+        "CH": {
+          "chomage": {
+            "valeur": 5.6,
+            "periode": "3e trim. 2026",
+            "source": "Office fédéral de la statistique (chômage au sens du BIT)",
+            "url": "https://www.admin.ch/fr/newnsb/CXwrzhzqrnVn",
+            "statut": "officiel",
+            "note": "Non corrigé des variations saisonnières. Le chômage des inscrits (SECO) est nettement plus bas."
+          },
+          "rd": {
+            "valeur": 3.2,
+            "periode": "2023",
+            "source": "Office fédéral de la statistique (enquête bisannuelle)",
+            "url": null,
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 8.7,
+            "periode": "2024",
+            "source": "Office fédéral de la statistique, mouvement de la population",
+            "url": "https://www.admin.ch/fr/newnsb/yANNV2HjVdl3TBRnObUA6",
+            "statut": "officiel",
+            "note": "2025 : 78 200 naissances, en baisse pour la quatrième année. Fécondité 2024 : 1,28, plus bas historique."
+          },
+          "social": {
+            "valeur": 16,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire",
+            "note": "Retraites professionnelles et assurance maladie privées obligatoires : dépense nette totale de 26,1 %."
+          }
+        },
+        "BE": {
+          "chomage": {
+            "valeur": 5.9,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 3.36,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel",
+            "note": "Estimation 2025 (Eurostat, décembre 2026) : 3,3 %."
+          },
+          "natalite": {
+            "valeur": 9.2,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 28.6,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "IE": {
+          "chomage": {
+            "valeur": 5,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.48,
+            "periode": "2024",
+            "source": "CSO (office statistique irlandais)",
+            "url": null,
+            "statut": "officiel",
+            "note": "2,47 % du revenu national modifié (RNB*) : le PIB irlandais est gonflé par les multinationales."
+          },
+          "natalite": {
+            "valeur": 9.9,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel"
+          },
+          "social": {
+            "valeur": 14.4,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire",
+            "note": "Part sous-estimée : le PIB irlandais est gonflé par les multinationales."
+          }
+        },
+        "AT": {
+          "chomage": {
+            "valeur": 6.7,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 3.26,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel",
+            "note": "Estimation 2025 (Eurostat, décembre 2026) : 3,4 %."
+          },
+          "natalite": {
+            "valeur": 8.4,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 31.6,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "FI": {
+          "chomage": {
+            "valeur": 10.3,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire",
+            "note": "Tendance Eurostat."
+          },
+          "rd": {
+            "valeur": 3.22,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel",
+            "note": "Estimation 2025 (Eurostat, décembre 2026) : 3,3 %."
+          },
+          "natalite": {
+            "valeur": 7.8,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 31.4,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "PT": {
+          "chomage": {
+            "valeur": 5.7,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.72,
+            "periode": "2024 (prov.)",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 7.9,
+            "periode": "2024",
+            "source": "Banque mondiale (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/rankings/birth_rate/European-union/",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 24.1,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "GR": {
+          "chomage": {
+            "valeur": 7.4,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.54,
+            "periode": "2024 (prov.)",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 6.6,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel"
+          },
+          "social": {
+            "valeur": 23.7,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "SK": {
+          "chomage": {
+            "valeur": 5.7,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 0.98,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 8.5,
+            "periode": "2024",
+            "source": "Banque mondiale (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/rankings/birth_rate/European-union/",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 19.3,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "BG": {
+          "chomage": {
+            "valeur": 3.5,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 0.77,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 8.3,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 19.5,
+            "periode": "2022",
+            "source": "Eurostat, prestations de protection sociale (Sespros)",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php/Social_protection_statistics_-_social_benefits",
+            "statut": "officiel",
+            "comparable": false,
+            "note": "Pays hors OCDE : définition européenne (Sespros). Dernière valeur trouvée."
+          }
+        },
+        "HR": {
+          "chomage": {
+            "valeur": 4.3,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.35,
+            "periode": "2024",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 8.3,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 22,
+            "periode": "2024",
+            "source": "Office statistique croate (DZS), protection sociale selon Sespros",
+            "url": "https://podaci.dzs.hr/2026/en/121368",
+            "statut": "officiel",
+            "comparable": false,
+            "note": "Pays hors OCDE : définition européenne (Sespros), voisine mais pas identique."
+          }
+        },
+        "LU": {
+          "chomage": {
+            "valeur": 7.3,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 0.99,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 9.5,
+            "periode": "2024",
+            "source": "Banque mondiale (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/rankings/birth_rate/European-union/",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 24,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "LT": {
+          "chomage": {
+            "valeur": 6.1,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.04,
+            "periode": "2024 (prov.)",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 6.6,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel"
+          },
+          "social": {
+            "valeur": 16.9,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "SI": {
+          "chomage": {
+            "valeur": 3.4,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 2.13,
+            "periode": "2023",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 7.9,
+            "periode": "2024",
+            "source": "Banque mondiale (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/rankings/birth_rate/European-union/",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 23,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "LV": {
+          "chomage": {
+            "valeur": 7.3,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 0.92,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 6.9,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 19.7,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "EE": {
+          "chomage": {
+            "valeur": 8,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 1.83,
+            "periode": "2023",
+            "source": "Eurostat (tableau repris par l'Eustat, office statistique basque)",
+            "url": "https://en.eustat.eus/elementos/ele0003200/ti_gasto-en-id-interna--pib-por-pais-2014-2024/tbl0003292_i.html",
+            "statut": "secondaire"
+          },
+          "natalite": {
+            "valeur": 7.1,
+            "periode": "2024",
+            "source": "Banque mondiale, série SP.DYN.CBRT.IN (données Eurostat)",
+            "url": "https://genderdata.worldbank.org/en/indicator/sp-dyn-cbrt-in",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 17.2,
+            "periode": "2021-2024",
+            "source": "OCDE, base SOCX (dépenses sociales publiques), via la compilation de Wikipédia",
+            "url": "https://www.oecd.org/en/topics/social-spending.html",
+            "statut": "secondaire"
+          }
+        },
+        "CY": {
+          "chomage": {
+            "valeur": 4.1,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 0.65,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 10,
+            "periode": "2024",
+            "source": "Eurostat, Démographie de l'Europe (édition 2026)",
+            "url": "https://ec.europa.eu/eurostat/web/interactive-publications/demography-2026",
+            "statut": "officiel",
+            "note": "Le plus élevé de l'Union européenne."
+          },
+          "social": {
+            "valeur": 19.1,
+            "periode": "2024",
+            "source": "Eurostat, prestations de protection sociale (Sespros), via le Cyprus Mail",
+            "url": "https://cyprus-mail.com/2025/11/07/cyprus-social-spending-below-eu-average",
+            "statut": "secondaire",
+            "comparable": false,
+            "note": "Pays hors OCDE : définition européenne (Sespros), voisine mais pas identique."
+          }
+        },
+        "MT": {
+          "chomage": {
+            "valeur": 3.4,
+            "periode": "août 2026",
+            "source": "Eurostat, données corrigées des variations saisonnières (via l'office statistique hongrois, KSH)",
+            "url": "https://www.ksh.hu/s/kiserleti-statisztika/kiadvanyok/a-munkanelkuliseg-alakulasa-az-europai-unio-tagallamaiban-2026-augusztus/",
+            "statut": "secondaire"
+          },
+          "rd": {
+            "valeur": 0.51,
+            "periode": "2024",
+            "source": "Eurostat",
+            "url": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=R%26D_expenditure",
+            "statut": "officiel"
+          },
+          "natalite": {
+            "valeur": 7.7,
+            "periode": "2024",
+            "source": "Banque mondiale (via TheGlobalEconomy)",
+            "url": "https://www.theglobaleconomy.com/rankings/birth_rate/European-union/",
+            "statut": "secondaire"
+          },
+          "social": {
+            "valeur": 13.4,
+            "periode": "2024",
+            "source": "Eurostat, prestations de protection sociale (Sespros, estimations précoces)",
+            "url": "https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20251107-2",
+            "statut": "officiel",
+            "comparable": false,
+            "note": "Pays hors OCDE : définition européenne (Sespros), voisine mais pas identique."
+          }
+        }
+      }
+    }
   }
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MINISTERES, GROUPES } from '../../model/ministeres.js';
 import { inertiePoste } from '../../engine/depenses.js';
-import { POSTES_CIBLES_PIB, CIBLE_INDUSTRIE, partPIB, montantPourCible, bornesCible, delaiPourCible, variationPourCible, pilotableEnPIB } from '../../engine/ciblesPIB.js';
+import { POSTES_CIBLES_PIB, CIBLE_INDUSTRIE, partPIB, montantPourCible, bornesCible, delaiPourCible, variationPourCible, pilotableEnPIB, bornesMontant, variationPourMontant, delaiPourMontant, sousPlancher } from '../../engine/ciblesPIB.js';
 import { POLITIQUE_INDUSTRIELLE, REPARTITION_INDUSTRIE, gainPolitiqueIndustrielle, supplementIndustrie, delaiIndustrie } from '../../engine/industrie.js';
 import { DEPART_SOUVERAINETE } from '../../data/reformesSouverainete.js';
 import Badge from '../composants/Badge.jsx';
@@ -33,27 +33,38 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
   const total = postes.reduce((s, [, l]) => s + l.montant, 0);
   const f = partie.finances;
   const pre = PREREGLAGES[partie.pays];
-  // Cibles en % du PIB : celles décidées ce trimestre (null = abandon) priment sur celles déjà en vigueur
+  // Cibles en % du PIB et enveloppes en milliards : celles décidées ce trimestre (null = abandon) priment sur celles en vigueur
   const cibleDe = (id) => (decisions.ciblesPIB && id in decisions.ciblesPIB ? decisions.ciblesPIB[id] : partie.ciblesPIB?.[id] ?? null);
-  const changerCible = (id, v) => majDecisions((d) => ({ ciblesPIB: { ...(d.ciblesPIB ?? {}), [id]: v } }));
-  // Bouger le curseur en volume d'un poste abandonne sa cible en % du PIB
-  const changer = (id, v) => majDecisions((d) => ({ budget: { ...d.budget, [id]: v }, ...(cibleDe(id) !== null ? { ciblesPIB: { ...(d.ciblesPIB ?? {}), [id]: null } } : {}) }));
+  const enveloppeDe = (id) => (decisions.ciblesMd && id in decisions.ciblesMd ? decisions.ciblesMd[id] : partie.ciblesMd?.[id] ?? null);
+  // Un poste a au plus une cible : en fixer une d'un type abandonne celle de l'autre
+  const changerCible = (id, v) => majDecisions((d) => ({ ciblesPIB: { ...(d.ciblesPIB ?? {}), [id]: v }, ...(v !== null && enveloppeDe(id) !== null ? { ciblesMd: { ...(d.ciblesMd ?? {}), [id]: null } } : {}) }));
+  const changerEnveloppe = (id, v) => majDecisions((d) => ({ ciblesMd: { ...(d.ciblesMd ?? {}), [id]: v }, ...(v !== null && cibleDe(id) !== null ? { ciblesPIB: { ...(d.ciblesPIB ?? {}), [id]: null } } : {}) }));
+  // Bouger le curseur en volume d'un poste abandonne sa cible en % du PIB ou son enveloppe
+  const changer = (id, v) => majDecisions((d) => ({
+    budget: { ...d.budget, [id]: v },
+    ...(cibleDe(id) !== null ? { ciblesPIB: { ...(d.ciblesPIB ?? {}), [id]: null } } : {}),
+    ...(enveloppeDe(id) !== null ? { ciblesMd: { ...(d.ciblesMd ?? {}), [id]: null } } : {}),
+  }));
   const sansCibles = (ids) => Object.fromEntries(ids.filter((id) => pilotableEnPIB(id)).map((id) => [id, null]));
-  // Pilotage du tableau : variation en volume (par défaut) ou part du PIB pour chaque poste
-  const [modePilotage, setModePilotage] = useState(() => (Object.keys(partie.ciblesPIB ?? {}).some((id) => partie.budget[id] && !POSTES_CIBLES_PIB[id]) ? 'pib' : 'volume'));
+  // Pilotage du tableau : variation en volume (par défaut), part du PIB ou milliards pour chaque poste
+  const [modePilotage, setModePilotage] = useState(() => (Object.keys(partie.ciblesMd ?? {}).length ? 'md'
+    : Object.keys(partie.ciblesPIB ?? {}).some((id) => partie.budget[id] && !POSTES_CIBLES_PIB[id]) ? 'pib' : 'volume'));
+  // Enveloppes fixées : écart avec les crédits actuels (ce que le joueur ajoute ou retire, au milliard près)
+  const enveloppes = postes.filter(([id]) => enveloppeDe(id) !== null);
+  const ecartEnveloppes = enveloppes.reduce((s, [id, l]) => s + enveloppeDe(id) - l.base, 0);
   return (
     <div className="pile">
       <div className="ligne espace">
         <h2>Budget des ministères</h2>
         <div className="ligne">
-          {pre && <button type="button" className="bouton" title={pre.note} onClick={() => majDecisions((d) => ({ budget: { ...d.budget, ...pre.budget }, ciblesPIB: { ...(d.ciblesPIB ?? {}), ...sansCibles(Object.keys(pre.budget)) } }))}>Charger : {pre.nom}</button>}
-          <button type="button" className="bouton" onClick={() => majDecisions({ budget: Object.fromEntries(Object.keys(partie.budget).map((id) => [id, 0])), ciblesPIB: sansCibles(Object.keys(partie.budget)) })}>Tout remettre à 0 %</button>
+          {pre && <button type="button" className="bouton" title={pre.note} onClick={() => majDecisions((d) => ({ budget: { ...d.budget, ...pre.budget }, ciblesPIB: { ...(d.ciblesPIB ?? {}), ...sansCibles(Object.keys(pre.budget)) }, ciblesMd: { ...(d.ciblesMd ?? {}), ...sansCibles(Object.keys(pre.budget)) } }))}>Charger : {pre.nom}</button>}
+          <button type="button" className="bouton" onClick={() => majDecisions({ budget: Object.fromEntries(Object.keys(partie.budget).map((id) => [id, 0])), ciblesPIB: sansCibles(Object.keys(partie.budget)), ciblesMd: sansCibles(Object.keys(partie.budget)) })}>Tout remettre à 0 %</button>
         </div>
       </div>
       <p className="muet petit">
         {partie.pays === 'etatsUnis'
           ? <>Vous pilotez le budget <strong>fédéral</strong> (les États fédérés ne sont pas inclus). Social Security, Medicare et Medicaid sont des dépenses « obligatoires » ; les autres postes sont « discrétionnaires » et votés chaque année par le Congrès.</>
-          : <>Vous pilotez la dépense de toutes les administrations publiques ({partie.pays === 'france' ? 'État, Sécurité sociale, collectivités' : 'Bund, Länder, communes, assurances sociales'}).</>} Chaque poste se pilote <strong>en volume</strong> (hors inflation, par rapport au niveau de départ : 0 % maintient le pouvoir d'achat du poste) ou <strong>en % du PIB</strong> (la cible suit alors la croissance). Le montant rejoint la cible progressivement : on réduit plus vite un investissement qu'une masse salariale. Les retraites dépendent de règles (âge, indexation) : modifiez-les dans « Réformes ».
+          : <>Vous pilotez la dépense de toutes les administrations publiques ({partie.pays === 'france' ? 'État, Sécurité sociale, collectivités' : 'Bund, Länder, communes, assurances sociales'}).</>} Chaque poste se pilote <strong>en volume</strong> (hors inflation, par rapport au niveau de départ : 0 % maintient le pouvoir d'achat du poste), <strong>en % du PIB</strong> (la cible suit alors la croissance) ou <strong>en milliards</strong>, au milliard près (une enveloppe en monnaie courante : l'inflation la grignote en volume, comme un gel des crédits). Le montant rejoint la cible progressivement : on réduit plus vite un investissement qu'une masse salariale. Les retraites dépendent de règles (âge, indexation) : modifiez-les dans « Réformes ».
       </p>
 
       <div className="grille-2">
@@ -67,7 +78,7 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
         <Apercu apercu={apercu} partie={partie} />
       </div>
 
-      <CiblesPIB partie={partie} cibleDe={cibleDe} changerCible={changerCible} />
+      <CiblesPIB partie={partie} cibleDe={cibleDe} enveloppeDe={enveloppeDe} changerCible={changerCible} />
 
       <div className="carte" style={{ overflowX: 'auto' }}>
         <div className="ligne espace" style={{ marginBottom: '0.6rem' }}>
@@ -76,17 +87,25 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
             <span className="petit muet">Piloter en :</span>
             <button type="button" className={`bouton petit ${modePilotage === 'volume' ? 'principal' : ''}`} aria-pressed={modePilotage === 'volume'} onClick={() => setModePilotage('volume')}>variation en volume</button>
             <button type="button" className={`bouton petit ${modePilotage === 'pib' ? 'principal' : ''}`} aria-pressed={modePilotage === 'pib'} onClick={() => setModePilotage('pib')}>% du PIB</button>
+            <button type="button" className={`bouton petit ${modePilotage === 'md' ? 'principal' : ''}`} aria-pressed={modePilotage === 'md'} onClick={() => setModePilotage('md')}>milliards (Md{devise()})</button>
           </div>
         </div>
+        {modePilotage === 'md' && (
+          <p className="petit muet" style={{ marginTop: 0 }}>
+            Tapez les crédits de l'année ou ajustez-les par pas de 1 ou 10 milliards. L'enveloppe porte sur les crédits que vous votez : les mesures des réformes, des plans et des événements s'y ajoutent{partie.budget.travailEmploi ? ', et les allocations chômage suivent toujours la conjoncture' : ''}. Elle reste fixe en valeur jusqu'à ce que vous la changiez.
+            {enveloppes.length > 0 && <> <strong className="chiffres">{enveloppes.length} enveloppe{enveloppes.length > 1 ? 's' : ''} fixée{enveloppes.length > 1 ? 's' : ''}, {signe(ecartEnveloppes, 0, ` Md${devise()}`)} par rapport aux crédits actuels.</strong></>}
+          </p>
+        )}
         <table>
           <thead>
-            <tr><th>Poste</th><th className="nombre">Montant (Md{devise()}/an)</th><th style={{ minWidth: 240 }}>{modePilotage === 'pib' ? 'Part du PIB visée' : 'Variation en volume'}</th><th className="nombre">Cible (Md{devise()}/an)</th><th>Groupes sensibles</th></tr>
+            <tr><th>Poste</th><th className="nombre">Montant (Md{devise()}/an)</th><th style={{ minWidth: modePilotage === 'md' ? 170 : 240 }}>{modePilotage === 'pib' ? 'Part du PIB visée' : modePilotage === 'md' ? `Crédits (Md${devise()}/an, au milliard près)` : 'Variation en volume'}</th><th className="nombre">Cible (Md{devise()}/an)</th><th>Groupes sensibles</th></tr>
           </thead>
           <tbody>
             {postes.map(([id, l]) => {
               const def = MINISTERES[id];
               const c = cibleDe(id);
-              const v = c !== null ? variationPourCible(partie, id, c) : (decisions.budget[id] ?? l.variationVolume ?? 0);
+              const env = enveloppeDe(id);
+              const v = env !== null ? variationPourMontant(partie, id, env) : c !== null ? variationPourCible(partie, id, c) : (decisions.budget[id] ?? l.variationVolume ?? 0);
               const cible = l.montantInitial * (l.facteurBesoins ?? 1) * prix * (1 + v / 100);
               const vitesse = inertiePoste(id, partie.mode) * 100;
               const groupes = Object.entries(def.groupes ?? {}).filter(([, x]) => x >= 0.4).map(([g]) => GROUPES[g].nom.split(' ')[0]).join(', ');
@@ -103,6 +122,13 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
                   <td>
                     {modePilotage === 'pib' && pilotableEnPIB(id) ? (
                       <CurseurPIB partie={partie} id={id} cible={c} changerCible={changerCible} />
+                    ) : modePilotage === 'md' && pilotableEnPIB(id) ? (
+                      <SaisieMilliards partie={partie} id={id} enveloppe={env} cibleActuelle={cible} cibleEnPIB={c} changerEnveloppe={changerEnveloppe} />
+                    ) : env !== null ? (
+                      <div className="tres-petit">
+                        <strong>Piloté en milliards</strong> : {md(env, 0)} par an, soit {signe(v, 0, ' %')} en volume aujourd'hui.
+                        <div><button type="button" className="lien" onClick={() => changerEnveloppe(id, null)}>Revenir au curseur en volume</button></div>
+                      </div>
                     ) : c !== null ? (
                       <div className="tres-petit">
                         <strong>Piloté en % du PIB</strong> : {nombre(c, 1)} %{id === 'recherche' ? ' d\'effort total de R&D' : ''}, soit {signe(v, 0, ' %')} en volume.
@@ -115,7 +141,7 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
                       </>
                     ) : <span className="tres-petit muet">Selon les règles (voir Réformes)</span>}
                   </td>
-                  <td className="nombre">{def.pilotage === 'curseur' || c !== null ? nombre(cible, 1) : '—'}{c !== null && <div className="tres-petit muet">{nombre(c, c < 1 ? 2 : 1)} % du PIB</div>}</td>
+                  <td className="nombre">{def.pilotage === 'curseur' || c !== null ? nombre(cible, 1) : '—'}{c !== null && <div className="tres-petit muet">{nombre(c, c < 1 ? 2 : 1)} % du PIB</div>}{env !== null && <div className="tres-petit muet">enveloppe fixée</div>}</td>
                   <td className="tres-petit muet">{groupes}</td>
                 </tr>
               );
@@ -124,6 +150,60 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
         </table>
       </div>
     </div>
+  );
+}
+
+/**
+ * Saisie des crédits d'un poste au milliard près : champ numérique et pas de
+ * 1 ou 10 milliards. Sans enveloppe, le champ part de ce que vise le poste
+ * aujourd'hui (curseur en volume ou cible en % du PIB).
+ */
+function SaisieMilliards({ partie, id, enveloppe, cibleActuelle, cibleEnPIB, changerEnveloppe }) {
+  const l = partie.budget[id];
+  const nom = MINISTERES[id].nom;
+  const { min, max } = bornesMontant(partie, id);
+  const valeur = enveloppe ?? Math.min(max, Math.max(min, Math.round(cibleActuelle)));
+  const regler = (x) => changerEnveloppe(id, Math.min(max, Math.max(min, Math.round(x))));
+  const delai = enveloppe !== null ? delaiPourMontant(partie, id, enveloppe) : 0;
+  // Ce qui s'ajoute aux crédits votés : mesures des réformes, plans, événements (et conjoncture pour l'emploi)
+  const enPlus = l.montant - l.base;
+  const pas = (k) => (
+    <button type="button" className="bouton petit" onClick={() => regler(valeur + k)} disabled={k < 0 ? valeur <= min : valeur >= max}
+      aria-label={`${k < 0 ? 'Moins' : 'Plus'} ${Math.abs(k)} milliard${Math.abs(k) > 1 ? 's' : ''} : ${nom}`}>{k < 0 ? '−' : '+'}{Math.abs(k)}</button>
+  );
+  return (
+    <>
+      <div className="saisie-md">
+        {pas(-10)}{pas(-1)}
+        <ChampMilliards valeur={valeur} min={min} max={max} fixee={enveloppe !== null} valider={regler} libelle={`Crédits de l'année, en milliards : ${nom}`} />
+        {pas(1)}{pas(10)}
+      </div>
+      <div className="ligne espace tres-petit">
+        <span className="chiffres">{enveloppe === null ? 'pas d\'enveloppe fixée' : <strong>{signe(variationPourMontant(partie, id, enveloppe), 1, ' %')} en volume</strong>}</span>
+        <span className="muet">{enveloppe === null ? `crédits actuels ${nombre(l.base, 1)}` : delai === 0 ? 'atteinte' : `en ${delai <= 4 ? `${delai} trim.` : `${nombre(delai / 4, 1)} ans`}`}</span>
+      </div>
+      {enveloppe !== null && sousPlancher(partie, id, enveloppe) && <div className="tres-petit">Sous le plancher : les crédits ne descendent pas sous 30 % du niveau de départ.</div>}
+      {Math.abs(enPlus) >= 0.05 && <div className="tres-petit muet">{enPlus > 0 ? 'En plus' : 'En moins'} : {md(Math.abs(enPlus), 1)} {id === 'travailEmploi' ? 'de mesures et d\'allocations liées au chômage' : 'de mesures (réformes, plans, événements)'}.</div>}
+      {enveloppe === null && cibleEnPIB !== null && <div className="tres-petit muet">Cible actuelle : {nombre(cibleEnPIB, cibleEnPIB < 1 ? 2 : 1)} % du PIB ; saisir un montant la remplace.</div>}
+      {enveloppe !== null && <div className="tres-petit"><button type="button" className="lien" onClick={() => changerEnveloppe(id, null)}>Supprimer l'enveloppe</button></div>}
+    </>
+  );
+}
+
+/**
+ * Champ numérique au milliard près : la valeur compte dès qu'elle est dans
+ * les bornes ; en quittant le champ (ou avec Entrée), elle y est ramenée.
+ */
+function ChampMilliards({ valeur, min, max, fixee, valider, libelle }) {
+  const [texte, setTexte] = useState(null); // saisie en cours (null : afficher la valeur)
+  const lire = (t) => { const x = Math.round(Number(String(t).replace(',', '.'))); return String(t).trim() !== '' && Number.isFinite(x) ? x : null; };
+  const terminer = () => { if (texte !== null) { const x = lire(texte); if (x !== null) valider(x); setTexte(null); } };
+  return (
+    <input type="number" inputMode="numeric" min={min} max={max} step={1} className={`champ-md chiffres ${fixee ? 'fixee' : ''}`}
+      value={texte ?? String(valeur)} aria-label={libelle}
+      onChange={(ev) => { setTexte(ev.target.value); const x = lire(ev.target.value); if (x !== null && x >= min && x <= max) valider(x); }}
+      onBlur={terminer}
+      onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.currentTarget.blur(); } else if (ev.key === 'Escape') setTexte(null); }} />
   );
 }
 
@@ -150,7 +230,7 @@ function CurseurPIB({ partie, id, cible, changerCible }) {
  * Cibles en % du PIB pour la recherche, la défense, la sécurité et la justice.
  * Le montant visé suit le PIB ; il est atteint au rythme de l'inertie budgétaire.
  */
-function CiblesPIB({ partie, cibleDe, changerCible }) {
+function CiblesPIB({ partie, cibleDe, enveloppeDe, changerCible }) {
   const postes = Object.entries(POSTES_CIBLES_PIB).filter(([id]) => partie.budget[id]);
   if (!postes.length) return null;
   const facile = partie.mode === 'facile';
@@ -166,6 +246,7 @@ function CiblesPIB({ partie, cibleDe, changerCible }) {
           const { min, max } = bornesCible(partie, id);
           const valeur = cible ?? Math.round(actuel * 10) / 10;
           const montant = partie.budget[id].montant;
+          const enveloppe = enveloppeDe(id);
           const vise = cible !== null ? montantPourCible(partie, id, cible) : null;
           const delai = cible !== null ? delaiPourCible(partie, id, cible) : 0;
           return (
@@ -178,7 +259,9 @@ function CiblesPIB({ partie, cibleDe, changerCible }) {
                 onChange={(ev) => changerCible(id, Number(ev.target.value))} aria-label={`Cible en % du PIB : ${conf.nom}`} />
               <datalist id={`reperes-${id}`}>{conf.reperes.map((r) => <option key={r.valeur} value={r.valeur} />)}</datalist>
               <div className="ligne espace tres-petit muet"><span>{nombre(min, 1)} %</span><span>aujourd'hui : {nombre(actuel, 2)} %</span><span>{nombre(max, 0)} %</span></div>
-              {cible === null ? (
+              {cible === null && enveloppe !== null ? (
+                <p className="tres-petit" style={{ margin: '0.3rem 0 0' }}>Le poste « {conf.poste} » est piloté en milliards : <strong>{md(enveloppe, 0)}</strong> par an (tableau ci-dessous). Déplacer ce curseur remplace l'enveloppe par une cible en % du PIB.</p>
+              ) : cible === null ? (
                 <p className="tres-petit muet" style={{ margin: '0.3rem 0 0' }}>Pas de cible : le poste « {conf.poste} » suit le curseur en volume ci-dessous. Déplacez ce curseur pour fixer une cible.</p>
               ) : (
                 <div className="tres-petit" style={{ marginTop: '0.3rem' }}>

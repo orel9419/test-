@@ -79,7 +79,7 @@ export { programmesDisponibles, valeurPortefeuille, fleuron } from './entreprise
 export { siegesLegislativesFrance } from './elections.js';
 export { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from './capitalisation.js';
 export { voterTexte, texteFinancier, PROFILS_PREMIER_MINISTRE } from './politique.js';
-export { classementsTries, rangs as rangsClassements, ID_PAYS } from './classements.js';
+export { classementsTries, rangs as rangsClassements, ID_PAYS, comparatifTries, rangsComparatif, partSocialeJeu, INDICATEURS_COMPARATIF } from './classements.js';
 export { bilanReformes, effetOpinionReforme } from './reformes.js';
 export { tableauSouverainete, indicateursSouverainete } from './souverainete.js';
 export { RYTHMES } from './plans.js';
@@ -110,7 +110,7 @@ export function previsionPolitique(etat, decisions = {}) {
   const e = structuredClone(etat);
   if (decisions.nominationPM && e.role === 'president') nommerPremierMinistre(e, decisions.nominationPM);
   for (const [id, v] of Object.entries(decisions.budget ?? {})) if (e.budget[id]) e.budget[id].variationVolume = v;
-  appliquerCiblesPIB(e, decisions.ciblesPIB);
+  appliquerCiblesPIB(e, decisions.ciblesPIB, decisions.ciblesMd);
   appliquerTaux(e, decisions.impots ?? {});
   // Les postes évalués par les partis sont les cibles visées, pas les montants déjà atteints
   for (const l of Object.values(e.budget)) if (l.variationVolume !== undefined && l.montantInitial) l.montant = l.montantInitial * (l.facteurBesoins ?? 1) * (e.macro.niveauPrix / 100) * (1 + (l.variationVolume ?? 0) / 100) + (l.ajustementReformes ?? 0);
@@ -296,8 +296,8 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   for (const [id, v] of Object.entries(decisions.budget ?? {})) {
     if (e.budget[id] && MINISTERES[id].pilotage === 'curseur') e.budget[id].variationVolume = borner(Number(v) || 0, -25, 30);
   }
-  // Cibles en % du PIB (recherche, défense, sécurité et justice) : elles remplacent le curseur en volume du poste
-  appliquerCiblesPIB(e, decisions.ciblesPIB);
+  // Cibles en % du PIB ou enveloppes en milliards : elles remplacent le curseur en volume du poste
+  appliquerCiblesPIB(e, decisions.ciblesPIB, decisions.ciblesMd);
   const varDiscretionnaires = appliquerTaux(e, decisions.impots ?? {});
   // Une hausse de TVA est répercutée sur les prix sur environ un an
   if (e.impots.tva && e.impots.tva.taux !== etat.impots.tva.taux) {

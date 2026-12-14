@@ -15,10 +15,15 @@
  * finance directement que la part publique ; la recherche privée suit la
  * croissance, réagit à l'impôt sur les sociétés et à l'effet de levier de la
  * dépense publique (hypothèse de jeu, voir EFFET_LEVIER_PRIVE).
+ *
+ * Enveloppes en milliards : le joueur peut aussi fixer les crédits d'un poste
+ * en milliards d'euros (ou de dollars) courants, au milliard près (voir plus
+ * bas, variationPourMontant). Une cible par poste au plus : en fixer une
+ * d'un type supprime celle de l'autre.
  */
 import { borner } from '../model/outils.js';
 import { MINISTERES } from '../model/ministeres.js';
-import { inertiePoste } from './depenses.js';
+import { inertiePoste, PLANCHER_POSTE, variationPourEnveloppe } from './depenses.js';
 
 /** Clé de la cible de politique industrielle (voir industrie.js), rangée avec les autres cibles. */
 export const CIBLE_INDUSTRIE = 'industrie';
@@ -35,7 +40,7 @@ export const PART_PUBLIQUE_RD = 0.35;
  */
 export const EFFET_LEVIER_PRIVE = 0.4;
 /** On ne descend pas un poste sous 30 % de son niveau de départ (universités, commissariats, tribunaux). */
-const PLANCHER = 0.3;
+const PLANCHER = PLANCHER_POSTE;
 
 /**
  * Priorités affichées en tête du budget, avec leurs repères. Tous les autres
@@ -156,25 +161,46 @@ export function variationPourCible(e, id, cible) {
   return (base / ref - 1) * 100;
 }
 
+/** Copie d'un ensemble de cibles sans le poste id. */
+const sans = (cibles, id) => { const { [id]: _, ...reste } = cibles ?? {}; return reste; };
+const absente = (v) => v === null || v === undefined || v === '' || !Number.isFinite(Number(v));
+
 /**
  * Enregistre les cibles décidées (null : retour au pilotage en volume) puis
- * convertit toutes les cibles actives en variations en volume.
+ * convertit toutes les cibles actives en variations en volume. Un poste a au
+ * plus une cible : en % du PIB ou en milliards (la dernière fixée l'emporte).
  * @param {object} e état (modifié en place)
- * @param {object} [cibles] { recherche: 5, defense: null, ... }
+ * @param {object} [cibles] cibles en % du PIB : { recherche: 5, defense: null, ... }
+ * @param {object} [ciblesMd] enveloppes en milliards courants : { defense: 70, culture: null, ... }
  */
-export function appliquerCiblesPIB(e, cibles) {
+export function appliquerCiblesPIB(e, cibles, ciblesMd) {
   for (const [id, v] of Object.entries(cibles ?? {})) {
     const industrie = id === CIBLE_INDUSTRIE && e.pays === 'france';
     if (!industrie && !(pilotableEnPIB(id) && e.budget[id])) continue;
-    if (v === null || v === undefined || !Number.isFinite(Number(v))) {
-      if (e.ciblesPIB) { const { [id]: _, ...reste } = e.ciblesPIB; e.ciblesPIB = reste; }
+    if (absente(v)) {
+      if (e.ciblesPIB) e.ciblesPIB = sans(e.ciblesPIB, id);
     } else {
       const max = industrie ? INDUSTRIE_MAX : (confCible(id).max ?? 40);
       e.ciblesPIB = { ...(e.ciblesPIB ?? {}), [id]: borner(Number(v), industrie ? INDUSTRIE_DEPART : 0.01, max) };
+      if (e.ciblesMd?.[id] !== undefined) e.ciblesMd = sans(e.ciblesMd, id);
+    }
+  }
+  for (const [id, v] of Object.entries(ciblesMd ?? {})) {
+    if (!(pilotableEnPIB(id) && e.budget[id])) continue;
+    if (absente(v)) {
+      if (e.ciblesMd) e.ciblesMd = sans(e.ciblesMd, id);
+    } else {
+      // Au milliard près ; les bornes valent au moment de la décision (l'inflation peut ensuite éroder l'enveloppe)
+      const { min, max } = bornesMontant(e, id);
+      e.ciblesMd = { ...(e.ciblesMd ?? {}), [id]: borner(Math.round(Number(v)), min, max) };
+      if (e.ciblesPIB?.[id] !== undefined) e.ciblesPIB = sans(e.ciblesPIB, id);
     }
   }
   for (const [id, c] of Object.entries(e.ciblesPIB ?? {})) {
     if (e.budget[id]) e.budget[id].variationVolume = variationPourCible(e, id, c);
+  }
+  for (const [id, m] of Object.entries(e.ciblesMd ?? {})) {
+    if (e.budget[id]) e.budget[id].variationVolume = variationPourMontant(e, id, m);
   }
 }
 
@@ -184,10 +210,57 @@ export function appliquerCiblesPIB(e, cibles) {
  */
 export function delaiPourCible(e, id, cible) {
   const l = e.budget[id];
-  const vise = Math.max(PLANCHER * reference(e, id), montantPourCible(e, id, cible) - (l.ajustementReformes ?? 0));
+  return delaiVers(e, id, Math.max(PLANCHER * reference(e, id), montantPourCible(e, id, cible) - (l.ajustementReformes ?? 0)));
+}
+
+/** Trimestres nécessaires pour que les crédits ordinaires du poste (base) rejoignent un montant, à prix constants. */
+function delaiVers(e, id, vise) {
+  const l = e.budget[id];
   const pas = inertiePoste(id, e.mode);
   if (Math.abs(vise - l.base) / l.base < 0.005 || pas <= 0) return 0;
   return vise > l.base
     ? Math.ceil(Math.log(vise / l.base) / Math.log(1 + pas))
     : Math.ceil(Math.log(l.base / vise) / -Math.log(1 - pas));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Enveloppes en milliards (monnaie courante), au milliard près                */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * Le joueur fixe les crédits ordinaires d'un poste en milliards d'euros (ou
+ * de dollars) courants : « défense, 70 milliards ». C'est un gel en valeur :
+ * sans nouvelle décision, l'inflation ronge l'enveloppe, qui baisse donc en
+ * volume, comme une norme de dépense en euros courants. Comme avec le curseur
+ * en volume, les mesures des réformes, des plans et des événements s'ajoutent
+ * ou se retranchent à l'enveloppe, et la part conjoncturelle des allocations
+ * chômage suit toujours le chômage : l'enveloppe porte sur ce que le
+ * gouvernement décide chaque année dans la loi de finances, pas sur les
+ * dépenses que d'autres décisions entraînent.
+ */
+
+/** Crédits ordinaires actuels d'un poste (hors réformes et hors conjoncture), en milliards par an. */
+export const creditsOrdinaires = (e, id) => e.budget[id].base;
+
+/**
+ * Bornes de la saisie, au milliard près : de la moitié du niveau à politique
+ * inchangée à 10 % du PIB (une fois et demie ce niveau pour les gros postes),
+ * comme pour les cibles en % du PIB.
+ */
+export function bornesMontant(e, id) {
+  const ref = reference(e, id);
+  return { min: Math.max(1, Math.ceil(ref / 2)), max: Math.max(Math.ceil(ref * 1.5), Math.round(e.macro.pibNominal / 10)), pas: 1 };
+}
+
+/** Variation en volume (%) équivalente à une enveloppe (le plancher de 30 % du niveau de départ s'applique). */
+export function variationPourMontant(e, id, montant) {
+  return variationPourEnveloppe(reference(e, id), montant);
+}
+
+/** Vrai si l'enveloppe est sous le plancher (les crédits restent alors à 30 % du niveau à politique inchangée). */
+export const sousPlancher = (e, id, montant) => montant < PLANCHER * reference(e, id);
+
+/** Délai estimé (en trimestres) pour que les crédits rejoignent l'enveloppe, au rythme maximal. 0 si c'est fait. */
+export function delaiPourMontant(e, id, montant) {
+  return delaiVers(e, id, Math.max(PLANCHER * reference(e, id), montant));
 }

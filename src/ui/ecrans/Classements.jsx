@@ -1,23 +1,30 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Info from '../composants/Info.jsx';
-import { classementsTries } from '../../engine/index.js';
+import { classementsTries, comparatifTries } from '../../engine/index.js';
+import { contexte } from '../donnees.js';
 import { nombre } from '../format.js';
 
 const rangTexte = (r) => (r === 1 ? '1er' : `${r}e`);
 
-/** Variation de rang depuis le départ (↑ = gagne des places). */
-function Mouvement({ depart, actuel }) {
+/**
+ * Variation de rang depuis le départ (▲ = gagne des places). `neutre` : pas
+ * de couleur, quand monter dans le classement n'est ni un bien ni un mal en
+ * soi (natalité, poids des dépenses sociales).
+ */
+function Mouvement({ depart, actuel, neutre = false }) {
   if (!depart || !actuel || depart === actuel) return <span className="muet tres-petit">=</span>;
   const gain = depart - actuel;
-  return <span className={`tres-petit ${gain > 0 ? 'positif' : 'negatif'}`} title={`${rangTexte(depart)} au départ`}>{gain > 0 ? '▲' : '▼'} {Math.abs(gain)}</span>;
+  const classe = neutre ? 'muet' : gain > 0 ? 'positif' : 'negatif';
+  return <span className={`tres-petit ${classe}`} title={`${rangTexte(depart)} au départ`}>{gain > 0 ? '▲' : '▼'} {Math.abs(gain)}</span>;
 }
 
 /**
  * Classement en barres horizontales. Le pays joué est mis en avant (couleur
  * d'accent), les autres restent neutres. `valeur` renvoie le nombre affiché,
- * `etendue` [min, max] fixe l'échelle (0 inclus).
+ * `etendue` [min, max] fixe l'échelle (0 inclus). `detail` (facultatif)
+ * ajoute une ligne sous la valeur (année de la donnée, par exemple).
  */
-function Barres({ liste, joue, valeur, format, rangsDepart, etendue, reference, limite }) {
+function Barres({ liste, joue, valeur, format, rangsDepart, etendue, reference, limite, neutre = false, detail }) {
   const [min, max] = etendue;
   const largeur = max - min || 1;
   const x = (v) => ((v - min) / largeur) * 100;
@@ -45,8 +52,8 @@ function Barres({ liste, joue, valeur, format, rangsDepart, etendue, reference, 
                   {reference !== undefined && <div className="reference" style={{ left: `${x(reference)}%` }} />}
                 </div>
               </td>
-              <td className="nombre chiffres" style={{ whiteSpace: 'nowrap' }}>{format(v)}</td>
-              <td className="nombre" style={{ width: '2.5rem' }}><Mouvement depart={rangsDepart?.[p.id]} actuel={rang} /></td>
+              <td className="nombre chiffres" style={{ whiteSpace: 'nowrap' }}>{format(v, p)}{detail && <div className="tres-petit muet">{detail(p)}</div>}</td>
+              <td className="nombre" style={{ width: '2.5rem' }}><Mouvement depart={rangsDepart?.[p.id]} actuel={rang} neutre={neutre} /></td>
             </tr>
           );
         })}
@@ -112,10 +119,149 @@ function Croissances({ liste, series, annees, joue }) {
   );
 }
 
+/** Métadonnées sourcées du comparatif (définitions, sources par pays). */
+const META_COMPARATIF = contexte?.classements?.comparatif ?? null;
+
+const INDICATEURS = [
+  { id: 'chomage', court: 'Chômage', decimales: 1, suffixe: ' %', ordre: '1er = le chômage le plus faible', neutre: false },
+  { id: 'rd', court: 'Recherche (R&D)', decimales: 2, suffixe: ' %', ordre: '1er = l\'effort le plus élevé', neutre: false },
+  { id: 'natalite', court: 'Natalité', decimales: 1, suffixe: ' ‰', ordre: '1er = la natalité la plus forte', neutre: true },
+  { id: 'social', court: 'Dépenses sociales', decimales: 1, suffixe: ' %', ordre: '1er = la part la plus forte', neutre: true },
+];
+const GROUPES = [
+  { id: 'monde', libelle: 'Grandes économies', nombre: 20 },
+  { id: 'euro', libelle: 'Zone euro', nombre: 21 },
+];
+const STATUTS = { officiel: 'officiel', secondaire: 'repris ou calculé', estimation: 'estimation', introuvable: 'non trouvé' };
+
+/** Marque discrète après la valeur : ≈ estimation, † définition différente. */
+function marqueDonnee(m) {
+  if (!m) return '';
+  return `${m.statut === 'estimation' ? ' ≈' : ''}${m.comparable === false ? ' †' : ''}`;
+}
+
+/**
+ * Comparatif international sur quatre indicateurs (chômage, R&D, natalité,
+ * dépenses sociales), dans le groupe des 20 grandes économies ou des 21 pays
+ * de l'euro. Le pays joué suit la partie ; les autres pays restent à leur
+ * dernière valeur connue.
+ */
+function Comparatif({ partie, joue, nom }) {
+  const [indic, setIndic] = useState('chomage');
+  const [groupe, setGroupe] = useState('monde');
+  const t = useMemo(() => comparatifTries(partie), [partie]);
+  const cmp = partie.classements?.comparatif;
+  if (!t || !cmp) {
+    return (
+      <div className="carte">
+        <h3>Comparatif : chômage, R&amp;D, natalité, dépenses sociales</h3>
+        <p className="petit muet">Indisponible pour cette partie, commencée avant l'ajout du comparatif : il apparaîtra dans une nouvelle partie.</p>
+      </div>
+    );
+  }
+  const def = INDICATEURS.find((i) => i.id === indic);
+  const meta = META_COMPARATIF?.indicateurs?.[indic] ?? {};
+  const g = GROUPES.find((x) => x.id === groupe);
+  const { classes, absents } = t[indic][groupe];
+  const infoPays = (id, k = indic) => META_COMPARATIF?.pays?.[id]?.[k];
+  const format = (i) => (v) => `${nombre(v, i.decimales)}${i.suffixe}`;
+  const reference = meta.reference?.[groupe] ?? meta.reference?.tous;
+  const max = Math.max(...classes.map((p) => p.valeur), reference?.valeur ?? 0) * 1.05;
+  const joueDansGroupe = classes.some((p) => p.id === joue) || absents.some((p) => p.id === joue);
+
+  return (
+    <div className="carte pile">
+      <h3 style={{ margin: 0 }}>Comparatif : chômage, R&amp;D, natalité, dépenses sociales <Info texte="Dernières valeurs connues au départ de la partie (décembre 2026). Votre pays suit vos décisions ; les autres pays restent à leur dernière valeur connue, car le jeu ne simule ni leur marché du travail ni leur budget. Les années diffèrent d'un pays à l'autre : elles sont indiquées sous chaque valeur." /></h3>
+      <div className="choix-groupe" role="group" aria-label="Groupe de pays">
+        {GROUPES.map((x) => (
+          <button key={x.id} type="button" className={`bouton petit ${groupe === x.id ? 'principal' : ''}`} aria-pressed={groupe === x.id} onClick={() => setGroupe(x.id)}>{x.libelle} ({x.nombre})</button>
+        ))}
+      </div>
+      <div className="grille-tuiles tuiles-comparatif" role="group" aria-label="Indicateur affiché">
+        {INDICATEURS.map((i) => {
+          const liste = t[i.id][groupe].classes;
+          const index = liste.findIndex((p) => p.id === joue);
+          const depart = cmp.rangsDepart?.[i.id]?.[groupe]?.[joue];
+          const actif = indic === i.id;
+          return (
+            <button key={i.id} type="button" className={`tuile tuile-choix ${actif ? 'active' : ''}`} aria-pressed={actif} onClick={() => setIndic(i.id)}>
+              <span className="libelle">{i.court}</span>
+              {index >= 0 ? (
+                <>
+                  <span className="valeur chiffres">{format(i)(liste[index].valeur)}</span>
+                  <span className="variation">{rangTexte(index + 1)} sur {liste.length}{i.id === 'natalite' ? ' · figée' : depart ? ` · départ : ${rangTexte(depart)}` : ''}</span>
+                </>
+              ) : (
+                <span className="variation muet">{joueDansGroupe ? 'pas de donnée comparable' : `${nom} : hors de ce groupe`}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div>
+        <h4 style={{ margin: '0 0 0.2rem' }}>{meta.titre ?? def.court} : {g.libelle.toLowerCase()} <Info texte={meta.definition ?? ''} /></h4>
+        <p className="tres-petit muet" style={{ margin: '0 0 0.4rem' }}>
+          En {meta.unite ?? ''}. {def.ordre}.{reference ? ` Trait vertical : ${reference.libelle}, ${nombre(reference.valeur, Number.isInteger(reference.valeur) ? 0 : def.decimales)}${def.suffixe}.` : ''} ≈ : estimation ; † : définition différente (voir les sources).
+        </p>
+        <Barres
+          liste={classes} joue={joue} valeur={(p) => p.valeur}
+          format={(v, p) => `${format(def)(v)}${marqueDonnee(infoPays(p.id))}`}
+          detail={(p) => infoPays(p.id)?.periode ?? ''}
+          rangsDepart={cmp.rangsDepart?.[indic]?.[groupe]} etendue={[0, max]} reference={reference?.valeur} neutre={def.neutre}
+        />
+        {absents.length > 0 && (
+          <p className="tres-petit muet" style={{ margin: '0.4rem 0 0' }}>
+            Sans donnée comparable : {absents.map((p) => `${p.drapeau} ${p.nom}`).join(', ')}. {infoPays(absents[0].id)?.note ?? ''}
+          </p>
+        )}
+        {meta.jeu && <p className="petit" style={{ margin: '0.5rem 0 0' }}>{meta.jeu}</p>}
+      </div>
+
+      <details>
+        <summary>Sources et définitions : {(meta.titre ?? def.court).toLowerCase()}</summary>
+        <div className="pile" style={{ marginTop: '0.5rem' }}>
+          {meta.definition && <p className="petit" style={{ margin: 0 }}>{meta.definition}</p>}
+          {meta.sources?.length > 0 && (
+            <ul className="petit" style={{ margin: 0 }}>
+              {meta.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.texte}</a></li>)}
+            </ul>
+          )}
+          <div style={{ overflowX: 'auto' }}>
+            <table className="petit tableau-sources">
+              <thead><tr><th>Pays</th><th className="nombre">Valeur</th><th>Période</th><th>Source et remarques</th></tr></thead>
+              <tbody>
+                {[...classes, ...absents].map((p) => {
+                  const m = infoPays(p.id);
+                  return (
+                    <tr key={p.id} className={p.id === joue ? 'pays-joue' : ''}>
+                      <td style={{ whiteSpace: 'nowrap' }}><span aria-hidden="true">{p.drapeau}</span> {p.nom}</td>
+                      <td className="nombre chiffres" style={{ whiteSpace: 'nowrap' }}>{m?.valeur === null || m?.valeur === undefined ? '—' : format(def)(m.valeur)}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{m?.periode ?? '—'}</td>
+                      <td>
+                        {m?.url ? <a href={m.url} target="_blank" rel="noopener noreferrer">{m.source}</a> : (m?.source ?? '')}
+                        {m?.statut && m.statut !== 'officiel' && <span className="muet"> ({STATUTS[m.statut] ?? m.statut})</span>}
+                        {m?.comparable === false && <span className="muet"> † définition différente</span>}
+                        {m?.note && <div className="tres-petit muet">{m.note}</div>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="tres-petit muet" style={{ margin: 0 }}>Valeurs officielles de départ. La ligne de {nom} montre la donnée officielle ; le classement au-dessus suit la partie.</p>
+        </div>
+      </details>
+    </div>
+  );
+}
+
 /**
  * Classements internationaux : PIB mondial (top 10), PIB de la zone euro,
- * dette et déficit des 21 pays de l'euro. Le pays joué bouge selon vos
- * décisions ; les autres suivent leur trajectoire et les chocs mondiaux.
+ * dette et déficit des 21 pays de l'euro, comparatif sur quatre indicateurs
+ * sociaux et économiques. Le pays joué bouge selon vos décisions ; les autres
+ * suivent leur trajectoire et les chocs mondiaux.
  */
 export default function Classements({ partie }) {
   const c = partie.classements;
@@ -145,6 +291,8 @@ export default function Classements({ partie }) {
         {dansEuro && <div className="tuile"><span className="libelle">Déficit (1er = le plus lourd)</span><span className="valeur chiffres">{rangTexte(r.deficit)} sur 21</span><span className="variation">au départ : {rangTexte(d.deficit)}</span></div>}
         {r.defense && <div className="tuile"><span className="libelle">Budget militaire</span><span className="valeur chiffres">{rangTexte(r.defense)}</span><span className="variation">au départ : {rangTexte(d.defense)}</span></div>}
       </div>
+
+      <Comparatif partie={partie} joue={joue} nom={nom} />
 
       <div className="grille-2">
         <div className="carte">

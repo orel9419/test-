@@ -71,6 +71,7 @@ export function initialiserClassements(e, donnees) {
     partDefenseJoueDepart: e.budget?.defense ? e.budget.defense.montant / e.macro.pibNominal : null,
     pibJoueDepart: e.macro.pibNominal,
     pibDollarsJoueDepart: monde.find((p) => p.id === joue)?.pib ?? null,
+    comparatif: initialiserComparatif(e, donnees),
     historique: [],
   };
   e.classements = c;
@@ -80,6 +81,7 @@ export function initialiserClassements(e, donnees) {
   c.depart = rangs(e);
   const t = classementsTries(e);
   c.rangsDepartParPays = Object.fromEntries(Object.entries(t).map(([k, l]) => [k, Object.fromEntries(l.map((p, i) => [p.id, i + 1]))]));
+  if (c.comparatif) c.comparatif.rangsDepart = rangsComparatif(e);
   c.historique.push({ trimestre: `T${e.trimestre.t} ${e.trimestre.annee}`, ...c.depart });
   return c;
 }
@@ -208,6 +210,95 @@ export function classementsTries(e) {
   const deficit = [...c.euro].sort((a, b) => a.solde - b.solde);
   const defense = [...(c.defense ?? [])].sort((a, b) => b.montant - a.montant);
   return { monde, pibEuro, dette, deficit, defense };
+}
+
+/*
+ * Comparatif international : chômage, R&D, natalité, dépenses sociales.
+ * Les autres pays restent à leur dernière valeur connue (le jeu ne simule pas
+ * leur marché du travail ni leur budget social). Le pays joué part de sa
+ * valeur officielle, puis varie comme la mesure correspondante de la partie
+ * (même variation relative) : on garde ainsi la définition internationale
+ * (chômage au sens du BIT, dépenses sociales au sens de l'OCDE) même quand le
+ * jeu suit une autre définition (chômage des inscrits en Allemagne, budget
+ * fédéral seul aux États-Unis). La natalité n'est pas modélisée : elle reste
+ * figée.
+ */
+
+/** Indicateurs du comparatif. 1 : le 1er a la plus petite valeur (chômage) ; −1 : la plus grande. */
+export const INDICATEURS_COMPARATIF = { chomage: 1, rd: -1, natalite: -1, social: -1 };
+
+/** Postes du budget comptés comme dépenses sociales. */
+export const POSTES_SOCIAUX = ['retraites', 'protectionSociale', 'sante', 'travailEmploi'];
+
+/** Dépenses sociales du budget du jeu (retraites, solidarité, santé, emploi), en % du PIB. */
+export function partSocialeJeu(e) {
+  if (!e.macro?.pibNominal) return null;
+  const total = POSTES_SOCIAUX.reduce((s, id) => s + (e.budget?.[id]?.montant ?? 0), 0);
+  return total / e.macro.pibNominal * 100;
+}
+
+/** Mesures de la partie que suit le pays joué dans le comparatif. */
+function mesuresJeu(e) {
+  return {
+    chomage: e.macro?.chomage ?? null,
+    rd: e.recherche?.effortPctPIB ?? e.statique?.stocksInitiaux?.recherche ?? null,
+    social: partSocialeJeu(e),
+  };
+}
+
+function initialiserComparatif(e, donnees) {
+  const pays = donnees?.comparatif?.pays;
+  if (!pays) return null;
+  const valeurs = {};
+  for (const [id, p] of Object.entries(pays)) {
+    valeurs[id] = {};
+    for (const k of Object.keys(INDICATEURS_COMPARATIF)) {
+      const x = val(p[k]);
+      valeurs[id][k] = Number.isFinite(x) ? x : null;
+    }
+  }
+  return { valeurs, departJeu: mesuresJeu(e) };
+}
+
+/** Valeur d'un indicateur pour un pays (null : pas de donnée comparable). */
+export function valeurComparatif(e, id, k) {
+  const c = e.classements, cmp = c?.comparatif;
+  const v = cmp?.valeurs?.[id]?.[k] ?? null;
+  if (v === null || id !== c.joue || k === 'natalite') return v;
+  const depart = cmp.departJeu?.[k], actuel = mesuresJeu(e)[k];
+  return depart > 0 && Number.isFinite(actuel) ? v * actuel / depart : v;
+}
+
+/**
+ * Comparatif trié : pour chaque indicateur et chaque groupe de pays (monde :
+ * les 20 grandes économies ; euro : les 21 pays de l'euro), les pays classés
+ * (le 1er en tête) et ceux sans donnée comparable.
+ */
+export function comparatifTries(e) {
+  const c = e.classements;
+  if (!c?.comparatif) return null;
+  const res = {};
+  for (const [k, sens] of Object.entries(INDICATEURS_COMPARATIF)) {
+    res[k] = {};
+    for (const [groupe, liste] of [['monde', c.monde], ['euro', c.euro]]) {
+      const classes = [], absents = [];
+      for (const p of liste) {
+        const valeur = valeurComparatif(e, p.id, k);
+        (valeur === null ? absents : classes).push({ id: p.id, nom: p.nom, drapeau: p.drapeau, valeur });
+      }
+      classes.sort((a, b) => sens * (a.valeur - b.valeur) || a.nom.localeCompare(b.nom, 'fr'));
+      res[k][groupe] = { classes, absents };
+    }
+  }
+  return res;
+}
+
+/** Rangs de tous les pays dans le comparatif : { indicateur: { groupe: { id: rang } } }. */
+export function rangsComparatif(e) {
+  const t = comparatifTries(e);
+  if (!t) return null;
+  return Object.fromEntries(Object.entries(t).map(([k, groupes]) => [k,
+    Object.fromEntries(Object.entries(groupes).map(([g, { classes }]) => [g, Object.fromEntries(classes.map((p, i) => [p.id, i + 1]))]))]));
 }
 
 /** Rangs (1 = premier) d'un pays dans chaque classement. */

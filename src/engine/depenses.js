@@ -11,6 +11,17 @@
 import { MINISTERES } from '../model/ministeres.js';
 import { PARAMETRES } from '../model/parametres.js';
 
+/** Plancher : un poste ne descend pas sous 30 % de son niveau à politique inchangée (universités, commissariats, tribunaux). */
+export const PLANCHER_POSTE = 0.3;
+
+/**
+ * Variation en volume (%) qui donne des crédits ordinaires égaux à une
+ * enveloppe en milliards courants, plancher compris.
+ * @param {number} reference montant du poste à politique inchangée (prix et besoins du moment)
+ * @param {number} enveloppe montant visé, en milliards par an
+ */
+export const variationPourEnveloppe = (reference, enveloppe) => (Math.max(PLANCHER_POSTE * reference, enveloppe) / reference - 1) * 100;
+
 /** Inertie trimestrielle maximale (part du montant) d'un poste. */
 export function inertiePoste(id, mode) {
   const comp = MINISTERES[id].composition;
@@ -49,6 +60,10 @@ export function majDepenses(e, effets) {
   for (const [id, ligne] of Object.entries(e.budget)) {
     const def = MINISTERES[id];
     if (def.pilotage === 'regles') continue; // retraites : sous-modèle dédié
+    // Enveloppe en milliards courants (voir ciblesPIB.js) : reconvertie avec les besoins du trimestre (santé),
+    // pour que les crédits tombent exactement sur le montant fixé
+    const enveloppe = e.ciblesMd?.[id];
+    if (Number.isFinite(enveloppe)) ligne.variationVolume = variationPourEnveloppe(ligne.montantInitial * (ligne.facteurBesoins ?? 1) * indicePrix, enveloppe);
     // Cible nominale = niveau de départ × besoins × prix × (1 + variation en volume)
     ligne.cible = ligne.montantInitial * (ligne.facteurBesoins ?? 1) * indicePrix * (1 + (ligne.variationVolume ?? 0) / 100);
     const pas = inertiePoste(id, e.mode) * ligne.base;
