@@ -955,3 +955,74 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .tableau-sources td { vertical-align: top; border-bottom: 1px solid var(--bordure); padding: 0.3rem 0.4rem; }
 .tableau-sources tr.pays-joue td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .grille-tuiles.tuiles-comparatif { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+/* Revue de presse : Une, regards des titres, baromètre, lignes éditoriales */
+.presse-ton { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 999px; white-space: nowrap; background: #ecebe6; color: #4a463c; }
+.presse-ton.ton-eloge { background: #0f7a52; color: #fff; }
+.presse-ton.ton-favorable { background: #d7f2e6; color: #0b5e3f; }
+.presse-ton.ton-mitige { background: #ecebe6; color: #4a463c; }
+.presse-ton.ton-critique { background: #fde3d6; color: #8a3b12; }
+.presse-ton.ton-charge { background: #c22f2f; color: #fff; }
+.presse-ton.ton-info { background: #dde8f7; color: #1f4f8f; }
+.presse-une { animation: none; }
+.presse-une .presse-climat { margin-top: 0.6rem; }
+.bilan-une .tres-petit, .bilan-une .petit, .bilan-une .muet { color: #4a463c; }
+.presse-climat { display: grid; gap: 0.25rem; min-width: 0; }
+.presse-climat p { margin: 0; }
+.presse-climat-barre { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #e4dcc4; max-width: 340px; }
+.presse-climat.compact .presse-climat-barre { max-width: 220px; height: 6px; }
+.presse-climat-barre span { display: block; height: 100%; transition: width 0.6s ease; }
+.presse-climat-barre .favorable { background: #1baf7a; }
+.presse-climat-barre .mitige { background: #b9b4a5; }
+.presse-climat-barre .critique { background: #d03b3b; }
+.presse-climat-vide { margin: 0.4rem 0 0; font-style: italic; }
+.presse-manchettes { list-style: none; margin: 0.6rem 0 0; padding: 0.45rem 0 0; border-top: 1px solid #d8cfb5; display: grid; gap: 0.25rem; font: 600 0.92rem/1.3 Georgia, 'Times New Roman', serif; }
+.presse-a-la-une-pied { margin-top: 0.6rem; align-items: flex-end; }
+.presse-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 0.5rem; }
+.presse-chiffre { display: grid; gap: 0.1rem; padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid var(--bordure); background: var(--surface); font-variant-numeric: tabular-nums; }
+.presse-colonnes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 0.75rem; align-items: start; }
+.presse-colonnes > .pile { margin-top: 0; }
+.presse-sujet { border-top: 3px solid var(--encre-2); }
+.presse-sujet.rubrique-politique { border-top-color: #6b5ca5; }
+.presse-sujet.rubrique-economie { border-top-color: #2a78d6; }
+.presse-sujet.rubrique-monde { border-top-color: #1baf7a; }
+.presse-sujet.rubrique-elections { border-top-color: #e5a50a; }
+.presse-sujet.rubrique-sondages { border-top-color: #e3608a; }
+.presse-sujet.rubrique-societe { border-top-color: #ec835a; }
+.presse-rubrique { margin: 0; display: flex; gap: 0.4rem; align-items: center; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--encre-2); }
+.presse-titre { margin: 0.25rem 0 0; font: 800 1.15rem/1.25 Georgia, 'Times New Roman', serif; }
+.presse-chapo { margin: 0.35rem 0 0; font: 0.95rem/1.45 Georgia, 'Times New Roman', serif; color: var(--encre-2); }
+.presse-regards { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.45rem; }
+.presse-regard { padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--surface-2); }
+.presse-regard-tete { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.presse-regard-titre { margin: 0.2rem 0 0; font: italic 600 0.98rem/1.35 Georgia, 'Times New Roman', serif; }
+.presse-regard-texte { margin: 0.15rem 0 0; }
+.presse-details { margin-top: 0.5rem; }
+.presse-details > summary { cursor: pointer; color: var(--accent); }
+.presse-pied { margin-top: 0.5rem; align-items: flex-start; }
+.presse-pied .presse-details { margin-top: 0.2rem; flex: 1 1 260px; }
+.presse-notion p { margin: 0.35rem 0 0; }
+.presse-sondage h3 { margin-top: 0; }
+.presse-sondage-pop { align-items: baseline; }
+.presse-sondage-chiffre { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.presse-sondage-sous-titre { margin: 0.5rem 0 0.25rem; font-weight: 700; }
+.presse-intentions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.presse-intentions li { display: grid; grid-template-columns: minmax(70px, 7.5rem) minmax(0, 1fr) auto; gap: 0.45rem; align-items: center; font-size: 0.85rem; }
+.presse-intention-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presse-intention-barre { display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.presse-intention-barre > span { display: block; height: 100%; background: var(--accent); }
+.presse-intention-valeur { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.presse-medias, .presse-attentes, .presse-breves { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.presse-medias p { margin: 0.1rem 0 0.25rem; }
+.presse-attitude { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; }
+.presse-attitude .presse-attitude-pos { background: #1baf7a; }
+.presse-attitude .presse-attitude-neg { background: #d03b3b; }
+.presse-unes { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.3rem; font-size: 0.85rem; }
+.presse-breves li { font-size: 0.9rem; }
+.presse-comprendre summary { cursor: pointer; }
+.presse-comprendre ul { margin: 0.5rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; }
+.bilan-presse { margin-top: 0.65rem; padding-top: 0.5rem; border-top: 1px solid #d8cfb5; display: grid; gap: 0.35rem; }
+.bilan-presse-sujet { margin: 0; font-weight: 700; }
+.bilan-presse-regards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font: 0.9rem/1.35 Georgia, 'Times New Roman', serif; }
+@media (max-width: 900px) { .presse-colonnes { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .presse-intentions li { grid-template-columns: minmax(60px, 5.5rem) minmax(0, 1fr) auto; } .presse-sondage-chiffre { font-size: 1.6rem; } }

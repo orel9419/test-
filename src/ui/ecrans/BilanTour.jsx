@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { nombre, signe, classeVariation, pct, md } from '../format.js';
 import Nombre from '../composants/Nombre.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
+import { mediasDuPays } from '../../engine/index.js';
+import { Ton, Climat, regardsContrastes } from '../composants/Presse.jsx';
 
 /** Étoiles de la note du trimestre. */
 function Etoiles({ n }) {
@@ -20,7 +22,7 @@ function NombreDepuis({ depart, valeur, format }) {
 }
 
 /** Bilan du trimestre écoulé, affiché après validation : la Une, la note, la stature, les chiffres. */
-export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
+export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePresse }) {
   const bouton = useRef(null);
   useEffect(() => { bouton.current?.focus(); }, []);
   const h0 = avant.historique.at(-1), h1 = apres.historique.at(-1);
@@ -31,7 +33,13 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
   const misEnAvant = [r.cohabitation?.texte, r.navette && r.navette.issue !== 'accord' ? `Navette — ${r.navette.texte}` : null].filter(Boolean);
   const entrees = apres.journal.filter((j) => j.tour === avant.tour && !j.texte.startsWith('Notation — ') && !j.texte.startsWith('Institutions — Article 49') && !misEnAvant.includes(j.texte) && !(apres.resultatsTour?.constitution ?? []).some((c) => c.texte === j.texte) && !relocalisations.some((x) => j.texte === `Produire en France — ${x.texte}`));
   const note = noteTrimestre(h0, h1, r);
-  const une = uneDuTrimestre(h0, h1, r, apres);
+  // La Une est celle de la revue de presse du trimestre (à défaut : la Une calculée sur les indicateurs)
+  const edition = apres.presse?.editions?.at(-1);
+  const presse = edition && !edition.depart && edition.tour === avant.tour ? edition : null;
+  const une = presse ? { titre: presse.une.titre, sousTitre: presse.une.chapo } : uneDuTrimestre(h0, h1, r, apres);
+  const medias = Object.fromEntries(mediasDuPays(apres.pays).map((m) => [m.id, m]));
+  const commente = presse ? (presse.sujets.find((s) => s.reforme && !s.reforme.rejet && s.regards?.length >= 2) ?? presse.sujets.find((s) => s.regards?.length >= 2)) : null;
+  const regards = commente ? regardsContrastes(commente.regards, medias).visibles : [];
   const serie = serieBonsTrimestres(apres.historique, note.etoiles);
   const statureAvant = stature(avant.historique);
   const statureApres = stature(apres.historique);
@@ -58,9 +66,25 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler }) {
         </div>
         <h2 id="titre-bilan" className="visuellement-cache">Bilan du trimestre {h1.trimestre}</h2>
         <article className={`bilan-une ton-${note.etoiles >= 4 ? 'bon' : note.etoiles <= 2 ? 'mauvais' : 'neutre'}`} aria-label="La Une du trimestre">
-          <p className="bilan-une-journal"><span>La Gazette du trimestre</span><span>{h1.trimestre}</span></p>
+          <p className="bilan-une-journal"><span>{presse ? 'La revue de presse' : 'La Gazette du trimestre'}</span><span>{h1.trimestre}</span></p>
           <p className="bilan-une-titre">{une.titre}</p>
           {une.sousTitre && <p className="bilan-une-sous-titre">{une.sousTitre}</p>}
+          {presse && (
+            <div className="bilan-presse">
+              {commente && (
+                <>
+                  <p className="tres-petit bilan-presse-sujet">Ce qu'en dit la presse{commente.titre !== une.titre ? ` — ${commente.titre}` : ''}</p>
+                  <ul className="bilan-presse-regards">
+                    {regards.map((x, i) => <li key={`${x.media}-${i}`}><strong>{medias[x.media]?.nom ?? x.media}</strong> <Ton ton={x.ton} /> « {x.titre} »</li>)}
+                  </ul>
+                </>
+              )}
+              <div className="ligne espace">
+                <Climat c={presse.climat} compact />
+                {onLirePresse && <button type="button" className="bouton petit" onClick={onLirePresse}>📰 Lire la revue de presse</button>}
+              </div>
+            </div>
+          )}
         </article>
         <div className="bilan-recompense">
           <div className="bilan-note">

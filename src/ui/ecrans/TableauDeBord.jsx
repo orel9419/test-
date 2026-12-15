@@ -5,6 +5,7 @@ import { nombre, pct, md, signe, classeVariation } from '../format.js';
 import { GROUPES } from '../../model/ministeres.js';
 import Conseiller from '../composants/Conseiller.jsx';
 import ImpactReformes from '../composants/ImpactReformes.jsx';
+import { ALaUne } from '../composants/Presse.jsx';
 import SoliditePouvoir from '../composants/SoliditePouvoir.jsx';
 import NoteSouveraine from '../composants/NoteSouveraine.jsx';
 
@@ -80,6 +81,7 @@ export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
           ))}
         </div>
       )}
+      <ALaUne partie={partie} allerA={allerA} />
 
       <h3 className="titre-groupe-tuiles">Économie</h3>
       <div className="grille-tuiles">

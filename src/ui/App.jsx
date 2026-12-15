@@ -32,6 +32,7 @@ import GrandsRendezVous from './ecrans/GrandsRendezVous.jsx';
 import Evenements from './ecrans/Evenements.jsx';
 import Menages from './ecrans/Menages.jsx';
 import Journal from './ecrans/Journal.jsx';
+import RevuePresse from './ecrans/RevuePresse.jsx';
 import Sources from './ecrans/Sources.jsx';
 import FinDePartie from './ecrans/FinDePartie.jsx';
 import Objectifs from './ecrans/Objectifs.jsx';
@@ -63,6 +64,7 @@ const ONGLETS = [
   { id: 'classements', nom: 'Classements', court: 'Rangs', icone: '🏆' },
   { id: 'rendezvous', nom: 'Grands rendez-vous', court: 'Sommets', icone: '🏅' },
   { id: 'menages', nom: 'Ménages', court: 'Ménages', icone: '👪' },
+  { id: 'presse', nom: 'Revue de presse', court: 'Presse', icone: '📰' },
   { id: 'journal', nom: 'Journal', court: 'Journal', icone: '🗞️' },
   { id: 'sources', nom: 'Données et sources', court: 'Sources', icone: '🔎' },
   { id: 'communication', nom: 'Communication', court: 'Communication', icone: '🎤' },
@@ -85,7 +87,7 @@ const RUBRIQUES = [
   { id: 'politique', nom: 'Politique et opinion', court: 'Opinion', icone: '📣', onglets: ['institutions', 'communication', 'opinion', 'parlement', 'evenements'] },
   { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['commerce', 'relocalisation', 'entreprises', 'fonds', 'menages'] },
   { id: 'monde', nom: 'Monde', court: 'Monde', icone: '🌍', onglets: ['geopolitique', 'diplomatie', 'classements', 'rendezvous'] },
-  { id: 'journal', nom: 'Journal et sources', court: 'Journal', icone: '🗞️', onglets: ['journal', 'sources'] },
+  { id: 'journal', nom: 'Presse et journal', court: 'Presse', icone: '📰', onglets: ['presse', 'journal', 'sources'] },
 ];
 const rubriqueDe = (onglet) => RUBRIQUES.find((r) => r.onglets.includes(onglet)) ?? RUBRIQUES[0];
 
@@ -277,6 +279,8 @@ export default function App() {
   }, [partie, decisions, notifier]);
   validerTourRef.current = validerTour;
 
+  const fermerBilan = useCallback(() => { setBilan(null); notifier(attente.current); attente.current = []; }, [notifier]);
+
   const annulerTour = useCallback(() => {
     if (!precedent) return;
     setPartie(precedent.partie);
@@ -457,6 +461,7 @@ export default function App() {
             {onglet === 'rendezvous' && <GrandsRendezVous {...props} allerA={setOnglet} />}
             {onglet === 'evenements' && <Evenements {...props} />}
             {onglet === 'menages' && <Menages {...props} />}
+            {onglet === 'presse' && <RevuePresse partie={partie} allerA={setOnglet} />}
             {onglet === 'journal' && <Journal partie={partie} />}
             {onglet === 'sources' && <Sources partie={partie} />}
           </main>
@@ -487,7 +492,7 @@ export default function App() {
           <button type="button" className="bouton principal" onClick={demanderValidation}>Valider le trimestre</button>
         </div>
       )}
-      {bilan && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={() => { setBilan(null); notifier(attente.current); attente.current = []; }} onAnnuler={precedent ? annulerTour : null} />}
+      {bilan && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
       {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (

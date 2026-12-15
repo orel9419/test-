@@ -449,6 +449,18 @@ L'onglet « Classements » montre :
 
 Votre pays bouge selon vos décisions. Les autres suivent leur trajectoire de croissance et de solde public (hypothèses calées sur le FMI et la Commission), avec les chocs mondiaux de la partie et leurs propres aléas. À politique inchangée, la France reste 2e de la zone euro mais glisse vers la 9e place mondiale en 2050, dépassée par le Brésil et l'Indonésie (taux de change constants).
 
+### Revue de presse
+
+La rubrique « Presse et journal » s'ouvre sur une **revue de presse** : chaque trimestre, sept titres fictifs commentent votre mandat. Ils parlent des réformes adoptées ou rejetées, du budget (49.3, censure, shutdown), des chiffres de l'économie, de la notation, de la banque centrale, des crises géopolitiques, des élections, des sondages et des mouvements sociaux.
+- **Des lignes éditoriales différentes.** En France : un quotidien de référence (*Le Méridien*), un titre économique (*L'Indice*), un quotidien de gauche (*Le Tocsin*), un hebdomadaire de droite (*Le Rempart*), une chaîne d'information en continu (*En Continu*), un quotidien régional (*Le Clocher*) et un titre financier international (*The Bond Observer*). L'Allemagne et les États-Unis ont leurs propres titres. Chacun juge une réforme selon ses axes (fiscalité, social, retraites, marché, Europe, souveraineté…), selon son effet sur l'opinion, sur les marchés et sur les groupes qu'il suit. La même réforme est donc saluée par les uns et éreintée par les autres, avec les arguments pour et contre.
+- **Une Une par trimestre**, choisie selon l'importance des sujets, avec le climat médiatique (regards favorables, mitigés, critiques). Elle apparaît aussi au tableau de bord et dans le bilan du trimestre, avec les réactions de trois titres.
+- **Des faits identiques, des cadrages différents** : la baisse du déficit devient « le cap est tenu » pour un titre, « l'austérité comptable » pour un autre.
+- **Le baromètre** : popularité, deux instituts fictifs qui interrogent chacun 1 000 personnes (leurs chiffres s'écartent selon l'erreur d'échantillonnage), marge d'erreur, intentions de vote, projection du second tour.
+- **L'attitude des titres** envers l'exécutif évolue avec leurs jugements, puis revient lentement vers leur ligne habituelle.
+- Les huit dernières éditions restent consultables, avec la liste des Unes du mandat, des encadrés « Pour comprendre » (cadrage, mise à l'agenda, marge d'erreur, 49.3, notation…) et une note « Comprendre les médias ».
+
+La presse ne fait que lire la partie : elle a son propre tirage aléatoire et ne change ni les indicateurs, ni les votes, ni la popularité.
+
 ### Jouer jusqu'en 2050
 
 - **Élections à leur date** (théorique au-delà du mandat en cours) :
@@ -573,6 +585,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   elections.js          élections du calendrier, législatives, municipales, Länder, mi-mandat, Congrès, référendum
   horizon.js            partie jusqu'en 2050 : scrutins récurrents, recalage après une élection anticipée
   classements.js        classements internationaux : PIB mondial, zone euro, dette et déficit des pays de l'euro, comparatif (chômage, R&D, natalité, dépenses sociales)
+  presse.js             revue de presse : médias fictifs, regards sur les réformes et l'actualité, Une, baromètre, attitude des titres
   g7.js                 sommets du G7 : agenda, positions, consensus, concessions, bilatérales, effets
   entreprises.js        Bourse (krachs compris), climat des affaires, souveraineté, fleurons, État stratège
   capitalisation.js     retraite par capitalisation : fonds, rendements, double charge, projection sur 30 ans
@@ -684,6 +697,7 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Institutions : articles de la Constitution, compositions (Sénat d'octobre 2026) et précédents sont sourcés ; l'entente entre l'Élysée et Matignon, les votes du Sénat (calqués sur les groupes proches à l'Assemblée), le renouvellement sénatorial, les effets de la saisine du Conseil constitutionnel et le programme d'un gouvernement de cohabitation sont des hypothèses de jeu. En cohabitation, les événements restent tranchés par le joueur.
 - Plafond de dépense publique : la répartition des économies entre postes, leurs effets sur l'offre de travail et sur les ménages types, et le plafond de 45 % de la dépense supprimable sont des hypothèses de jeu ; le jeu applique la trajectoire comme une règle contraignante, alors qu'une loi de programmation des finances publiques ne l'est pas.
 - Fonds souverain : les tendances, volatilités et dividendes des marchés (S&P 500 environ 6 % par an hors dividendes, STOXX Europe 600 environ 4 %, émergents environ 5 %), la probabilité de krach mondial (environ 1,2 % par trimestre), les taux de change constants, le rééquilibrage sans frais, les effets sur la demande et la croissance potentielle et la part des économies réinvesties sont des hypothèses de jeu ; les indices partent de la base 100 à la création du fonds (niveaux réels non collectés). Le fonds norvégien (NBIM) et Bpifrance servent de repères.
+- Revue de presse : les titres sont fictifs (des archétypes, pas des portraits de médias réels) ; leurs lignes éditoriales, leurs pondérations et leurs titres sont des hypothèses de jeu. Dans le modèle, la presse n'influence pas l'opinion, alors que la mise à l'agenda existe dans la réalité. Les instituts de sondage sont fictifs et leur erreur suit un tirage aléatoire simple, alors que les instituts réels utilisent surtout la méthode des quotas.
 - Comparatif international : les autres pays restent à leur dernière valeur connue (le jeu ne simule ni leur chômage, ni leur R&D, ni leurs dépenses sociales) et les années diffèrent d'un pays à l'autre (de 2020 à 2026). Les dépenses sociales viennent de la base SOCX de l'OCDE via une compilation de Wikipédia (2021 à 2024 selon les pays), de la définition européenne Sespros pour Malte, Chypre, la Croatie et la Bulgarie, d'un ordre de grandeur pour la Chine, et manquent pour l'Inde, la Russie, le Brésil, l'Indonésie et l'Arabie saoudite. Plusieurs taux de natalité sont calculés (naissances divisées par la population) ou estimés par les Nations unies (Indonésie, Arabie saoudite) ; plusieurs valeurs sont reprises de sites tiers faute d'accès direct aux bases officielles. La natalité n'est pas modélisée.
 - Crédits en milliards : pas d'indexation automatique sur l'inflation (gel en valeur) ; l'enveloppe ne couvre que les crédits ordinaires du poste, hors mesures et hors part conjoncturelle de l'assurance chômage.
 - Croissance des pays dans les classements : croissance nominale à taux de change constants ; les écarts entre pays reflètent les hypothèses de croissance et d'inflation calées sur le FMI.

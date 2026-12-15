@@ -68,6 +68,7 @@ import { etatCommunicationInitial, communiquer, majCommunication } from './commu
 import { conseils } from './conseiller.js';
 import { initialiserEntreprises, effetsEntreprises, majEntreprises, executerActionEntreprise, piloterProgramme, ACTIONS_PAR_TRIMESTRE } from './entreprises.js';
 import { referendum } from './elections.js';
+import { initialiserPresse, majPresse } from './presse.js';
 import { trouverReforme } from './reformes.js';
 import { MINISTERES } from '../model/ministeres.js';
 import { IMPOTS } from '../model/impots.js';
@@ -101,6 +102,7 @@ export { resumeChantiers } from './chantiers.js';
 export { actionsCommunication, ACTIONS_COMMUNICATION, GROUPES_CIBLES } from './communication.js';
 export { previsionG7, prochainSommet, peutNegocier, membreG7 } from './g7.js';
 export { intentions as intentionsDeVote, THEMES } from './opinion.js';
+export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
 
 /**
  * Prévision des votes avec les décisions envisagées (curseurs, taux, réformes),
@@ -175,6 +177,8 @@ export function creerPartie(options) {
   // Rendez-vous déjà fixés au premier trimestre (COP31, G20...) : tirage séparé, sans toucher à l'aléa de la partie
   genererEvenements(e, creerAleatoire((e.graine ^ 0x9e3779b9) >>> 0), 1, { calendrierSeulement: true });
   if (e.statique.devise === '$') e.evenements.enAttente = adapterDevise(e.evenements.enAttente);
+  // Revue de presse : édition de prise de fonctions (aléa séparé, aucun effet sur la partie)
+  initialiserPresse(e);
   return e;
 }
 
@@ -624,6 +628,9 @@ export function jouerTour(etat, decisions = {}, options = {}) {
     e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? adapterDevise(j) : j));
     e.evenements.enAttente = adapterDevise(e.evenements.enAttente);
   }
+  // Revue de presse du trimestre : elle lit l'état sans le modifier et tire ses formulations
+  // avec son propre aléa (aucun effet sur la partie) ; inutile dans les simulations d'aperçu
+  if (!options.sansPolitique && !options.sansPresse) majPresse(e, etat, decisions);
   e.graine = alea.etat();
   return e;
 }

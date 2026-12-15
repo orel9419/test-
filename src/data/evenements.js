@@ -43,7 +43,11 @@ export const EVENEMENTS = [
     pays: 'tous',
     condition: (e) => e.monde.conflit === 'desescalade' && e.monde.trimestresDepuisChangement === 0,
     probabilite: () => 1,
-    description: () => 'Un cessez-le-feu permet la reprise progressive du trafic dans le détroit d\'Ormuz. Les prix de l\'énergie refluent. Faut-il en profiter pour relever la fiscalité carbone, gelée depuis 2018 ?',
+    description: (e) => 'Un cessez-le-feu permet la reprise progressive du trafic dans le détroit d\'Ormuz. Les prix de l\'énergie refluent. ' + (e?.pays === 'allemagne'
+      ? 'Faut-il en profiter pour alourdir les taxes sur l\'énergie, en plus du prix du CO2 national (55 € la tonne en 2025, entre 55 et 65 € en 2026) ?'
+      : e?.pays === 'etatsUnis'
+        ? 'Faut-il en profiter pour relever les taxes sur l\'énergie ? La taxe fédérale sur l\'essence n\'a pas bougé depuis 1993 (18,4 cents par gallon).'
+        : 'Faut-il en profiter pour relever la fiscalité carbone, gelée depuis 2018 ?'),
     choix: [
       { id: 'carbone', texte: 'Relever les taxes sur l\'énergie de 10 % pendant que les prix baissent', effets: (e) => { if (e.impots.accisesEnergie) e.impots.accisesEnergie.taux = Math.min(e.impots.accisesEnergie.bornes[1], e.impots.accisesEnergie.taux + 10); return { opinion: { agriculteurs: -4, salaries: -2, jeunes: 2 }, texte: 'La baisse des prix à la pompe est en partie captée par l\'État.' }; } },
       { id: 'laisser', texte: 'Laisser la baisse des prix profiter aux ménages', effets: () => ({ opinion: { salaries: 2, retraites: 1 }, texte: 'Le pouvoir d\'achat se redresse.' }) },
