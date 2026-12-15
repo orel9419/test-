@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur } from '../engine/index.js';
+import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants } from '../engine/index.js';
 import { libelleTrimestre } from '../engine/calendrier.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
@@ -50,6 +50,7 @@ import ProduireEnFrance from './ecrans/ProduireEnFrance.jsx';
 import FondsSouverain from './ecrans/FondsSouverain.jsx';
 import Institutions from './ecrans/Institutions.jsx';
 import CommerceExterieur from './ecrans/CommerceExterieur.jsx';
+import Energie, { nombreDecisionsEnergie } from './ecrans/Energie.jsx';
 
 const ONGLETS = [
   { id: 'tableau', nom: 'Tableau de bord', court: 'Accueil', icone: '📊' },
@@ -76,6 +77,7 @@ const ONGLETS = [
   { id: 'relocalisation', nom: 'Produire en France', court: 'Produire', icone: '🇫🇷' },
   { id: 'fonds', nom: 'Fonds souverain', court: 'Fonds', icone: '💰' },
   { id: 'commerce', nom: 'Commerce extérieur', court: 'Commerce', icone: '🚢' },
+  { id: 'energie', nom: 'Énergie et électricité', court: 'Énergie', icone: '🔌' },
   { id: 'institutions', nom: 'Institutions', court: 'Institutions', icone: '⚖️' },
 ];
 
@@ -85,13 +87,13 @@ const RUBRIQUES = [
   { id: 'gouverner', nom: 'Gouverner', court: 'Gouverner', icone: '📜', onglets: ['reformes', 'budget', 'fiscalite'] },
   { id: 'regalien', nom: 'Régalien', court: 'Régalien', icone: '🎖️', onglets: ['armees', 'gan', 'dissuasion', 'securite'] },
   { id: 'politique', nom: 'Politique et opinion', court: 'Opinion', icone: '📣', onglets: ['institutions', 'communication', 'opinion', 'parlement', 'evenements'] },
-  { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['commerce', 'relocalisation', 'entreprises', 'fonds', 'menages'] },
+  { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['energie', 'commerce', 'relocalisation', 'entreprises', 'fonds', 'menages'] },
   { id: 'monde', nom: 'Monde', court: 'Monde', icone: '🌍', onglets: ['geopolitique', 'diplomatie', 'classements', 'rendezvous'] },
   { id: 'journal', nom: 'Presse et journal', court: 'Presse', icone: '📰', onglets: ['presse', 'journal', 'sources'] },
 ];
 const rubriqueDe = (onglet) => RUBRIQUES.find((r) => r.onglets.includes(onglet)) ?? RUBRIQUES[0];
 
-const DECISIONS_VIDES = { budget: {}, impots: {}, reformes: [], diplomatie: [], evenements: {}, entreprises: [], programmes: [], procedureBudget: 'auto', procedureReformes: 'vote', referendum: null, dissolution: false, questionConfiance: false, nominationPM: null, g7: null, g7Preparation: false, communication: null, defense: null, chantiers: [], gan: null, gan2: null, deploiements: {}, fondsAllocation: null, relocalisations: [], congres: false, cohabitation: null, securite: null, antiterrorisme: null, guerreEconomique: [], plans: {}, ciblesPIB: {}, ciblesMd: {} };
+const DECISIONS_VIDES = { budget: {}, impots: {}, reformes: [], diplomatie: [], evenements: {}, entreprises: [], programmes: [], procedureBudget: 'auto', procedureReformes: 'vote', referendum: null, dissolution: false, questionConfiance: false, nominationPM: null, g7: null, g7Preparation: false, communication: null, defense: null, chantiers: [], gan: null, gan2: null, deploiements: {}, fondsAllocation: null, relocalisations: [], congres: false, cohabitation: null, securite: null, antiterrorisme: null, guerreEconomique: [], plans: {}, ciblesPIB: {}, ciblesMd: {}, energie: null };
 
 /** Décisions par défaut d'un tour : on conserve les curseurs et les taux en vigueur. */
 function decisionsInitiales(partie) {
@@ -197,6 +199,11 @@ export default function App() {
 
   // Monnaie de la partie (€ ou $) pour toutes les mises en forme
   useEffect(() => { definirDevise(partie?.statique.devise); }, [partie]);
+
+  // Revue de presse : la dernière édition est signalée « nouveau » tant qu'elle n'a pas été ouverte
+  const [editionLue, setEditionLue] = useState(null);
+  const derniereEdition = partie?.presse?.editions?.at(-1)?.tour ?? null;
+  useEffect(() => { if (onglet === 'presse' && derniereEdition !== null) setEditionLue(derniereEdition); }, [onglet, derniereEdition]);
 
   // Aperçu en temps réel des décisions (différé pour rester fluide)
   useEffect(() => {
@@ -347,6 +354,7 @@ export default function App() {
 
   const s = partie.statique;
   const f = partie.finances;
+  const parlant = chiffresParlants(partie);
   const us = partie.pays === 'etatsUnis';
   const nbEvenements = partie.evenements.enAttente.length;
   const props = { partie, decisions, majDecisions, apercu, prevision };
@@ -373,9 +381,11 @@ export default function App() {
     institutions: (decisions.questionConfiance && partie.pays === 'france' ? 1 : 0) + (decisions.congres ? 1 : 0) + (decisions.cohabitation && decisions.cohabitation !== 'promulguer' ? 1 : 0),
     relocalisation: decisions.relocalisations?.length ?? 0,
     fonds: decisions.fondsAllocation ? 1 : 0,
+    energie: nombreDecisionsEnergie(decisions.energie),
     armees: decisions.defense ? Object.values(decisions.defense.programmes ?? {}).filter((o) => o !== 'nominal').length + Object.keys(decisions.defense.operations ?? {}).length + (decisions.defense.exports?.length ?? 0) + (decisions.defense.commandes?.length ?? 0) : 0,
     dissuasion: decisions.defense?.dissuasion ? 1 : 0,
     parlement: trimestreBudget ? 'budget' : null,
+    presse: derniereEdition !== null && derniereEdition !== editionLue && onglet !== 'presse' ? 'nouveau' : null,
   }[id] ?? null);
 
   return (
@@ -387,11 +397,11 @@ export default function App() {
         </span>
         <div className="progression-mandat" title={partie.horizon ? `Partie jusqu'en ${partie.horizon} : ${partie.tour} trimestre(s) sur ${partie.nbTours}` : `Mandat : ${partie.tour} trimestre(s) sur ${partie.nbTours}`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
         <div className="indicateurs" aria-label="Indicateurs clés">
-          <div>Popularité<strong><Nombre valeur={partie.social.popularite} format={(v) => pct(v, 0)} favorableSiHausse /></strong></div>
-          <div>Déficit<strong><Nombre valeur={f.deficitRatio} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
-          <div>Dette<strong><Nombre valeur={f.detteRatio} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
-          <div>Taux 10 ans<strong><Nombre valeur={f.taux10} format={(v) => pct(v, 2)} favorableSiHausse={false} /></strong></div>
-          <div>Chômage<strong><Nombre valeur={partie.macro.chomage} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
+          <div title={parlant.popularite}>Popularité<strong><Nombre valeur={partie.social.popularite} format={(v) => pct(v, 0)} favorableSiHausse /></strong></div>
+          <div title={parlant.deficit}>Déficit<strong><Nombre valeur={f.deficitRatio} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
+          <div title={parlant.dette}>Dette<strong><Nombre valeur={f.detteRatio} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
+          <div title={parlant.interets ? `Charge d'intérêts : ${parlant.interets}` : undefined}>Taux 10 ans<strong><Nombre valeur={f.taux10} format={(v) => pct(v, 2)} favorableSiHausse={false} /></strong></div>
+          <div title={parlant.chomage}>Chômage<strong><Nombre valeur={partie.macro.chomage} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
         </div>
         <div className="ligne actions-entete">
           <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
@@ -410,11 +420,13 @@ export default function App() {
               const active = rubrique.id === r.id;
               const evenementsIci = r.onglets.includes('evenements') && nbEvenements > 0;
               const compteur = r.onglets.reduce((n, id) => n + (typeof badge(id) === 'number' ? badge(id) : 0), 0);
+              const nouveau = !active && r.onglets.some((id) => badge(id) === 'nouveau');
               return (
                 <button key={r.id} type="button" className={`onglet ${active ? 'actif' : ''}`} onClick={() => setOnglet(r.onglets.includes(dernierOnglet[r.id]) ? dernierOnglet[r.id] : r.onglets[0])} aria-current={active ? 'page' : undefined}>
                   <span className="onglet-contenu"><span className="onglet-icone" aria-hidden="true">{r.icone}</span><span className="nom-long">{r.nom}</span><span className="nom-court">{r.court}</span></span>
                   {evenementsIci && <span className="pastille pulse">{nbEvenements}</span>}
                   {!evenementsIci && compteur > 0 && <span className="etiquette">{compteur}</span>}
+                  {!evenementsIci && compteur === 0 && nouveau && <span className="point-nouveau" title="Nouvelle édition de la revue de presse"><span className="visuellement-cache">nouvelle édition</span></span>}
                 </button>
               );
             })}
@@ -449,6 +461,7 @@ export default function App() {
             {onglet === 'relocalisation' && <ProduireEnFrance {...props} />}
             {onglet === 'fonds' && <FondsSouverain {...props} allerA={setOnglet} />}
             {onglet === 'commerce' && <CommerceExterieur {...props} allerA={setOnglet} />}
+            {onglet === 'energie' && <Energie {...props} allerA={setOnglet} />}
             {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} />}
             {onglet === 'budget' && <Budget {...props} />}
             {onglet === 'fiscalite' && <Fiscalite {...props} />}

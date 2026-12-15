@@ -16,6 +16,8 @@
 import { borner } from '../model/outils.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
+import { THEMES } from './opinion.js';
+import { trouverReforme } from './reformes.js';
 
 export const GROUPES_CIBLES = { salaries: 'Salariés', fonctionnaires: 'Fonctionnaires', retraites: 'Retraités', jeunes: 'Jeunes', entrepreneurs: 'Entrepreneurs', agriculteurs: 'Agriculteurs' };
 
@@ -23,8 +25,8 @@ export const ACTIONS_COMMUNICATION = {
   allocution: {
     nom: 'Allocution télévisée au 20 h',
     icone: '📺',
-    description: 'Expliquer vos choix à tous les Français. Effet large mais fugace, et vite lassant.',
-    usure: 0.35, recharge: 0,
+    description: 'Choisissez le sujet et le titre de votre intervention. Effet large mais fugace, et vite lassant. Un bilan solide sur le sujet rend le message crédible ; parler de ce qui préoccupe le pays porte davantage.',
+    usure: 0.35, recharge: 0, sujets: true,
     effets: (e, k) => ({ chocs: tous(2.5 * k), opinion: tous(0.5 * k) }),
   },
   terrain: {
@@ -66,6 +68,107 @@ export const ACTIONS_COMMUNICATION = {
 
 const tous = (v) => Object.fromEntries(Object.keys(GROUPES_CIBLES).map((g) => [g, v]));
 
+/**
+ * Sujets d'une allocution : le message général, ou l'un des dix thèmes du
+ * baromètre d'opinion. Pour chaque thème : groupes les plus attentifs (poids
+ * relatifs, renormalisés selon le poids électoral des groupes, si bien que
+ * l'effet moyen reste celui d'un message général), catégories de réformes que
+ * l'allocution peut « expliquer », et un exemple de titre.
+ * Hypothèses de jeu.
+ */
+export const SUJETS_ALLOCUTION = {
+  general: { nom: 'Message général', consacree: 'à un message général', groupes: {}, categories: [], exemple: 'Le cap que nous tenons' },
+  pouvoirAchat: { consacree: 'au pouvoir d\'achat', groupes: { salaries: 1.25, retraites: 1.2, jeunes: 1.1, fonctionnaires: 1, agriculteurs: 0.9, entrepreneurs: 0.5 }, categories: ['fiscalite', 'protection_sociale', 'logement'], exemple: 'Vos fins de mois, ma priorité' },
+  emploi: { consacree: 'à l\'emploi', groupes: { jeunes: 1.4, salaries: 1.2, entrepreneurs: 1.1, agriculteurs: 0.8, retraites: 0.6, fonctionnaires: 0.6 }, categories: ['travail'], exemple: 'Un emploi pour chacun' },
+  sante: { consacree: 'à la santé', groupes: { retraites: 1.4, fonctionnaires: 1.2, agriculteurs: 1, salaries: 0.9, jeunes: 0.7, entrepreneurs: 0.6 }, categories: ['sante'], exemple: 'Sauver l\'hôpital public' },
+  education: { consacree: 'à l\'éducation', groupes: { jeunes: 1.5, fonctionnaires: 1.4, salaries: 1, agriculteurs: 0.7, entrepreneurs: 0.7, retraites: 0.6 }, categories: ['education'], exemple: 'L\'école, notre première richesse' },
+  securite: { consacree: 'à la sécurité et à la justice', groupes: { retraites: 1.4, agriculteurs: 1.2, entrepreneurs: 1, salaries: 1, fonctionnaires: 0.8, jeunes: 0.6 }, categories: ['securite', 'immigration'], exemple: 'L\'ordre et la justice, partout' },
+  environnement: { consacree: 'à l\'environnement et à l\'énergie', groupes: { jeunes: 1.6, fonctionnaires: 1.1, salaries: 0.9, retraites: 0.7, entrepreneurs: 0.6, agriculteurs: 0.4 }, categories: ['energie', 'agriculture'], exemple: 'Notre électricité, notre climat' },
+  financesPubliques: { consacree: 'aux finances publiques', groupes: { entrepreneurs: 1.5, retraites: 1.25, agriculteurs: 0.9, salaries: 0.9, jeunes: 0.6, fonctionnaires: 0.5 }, categories: ['depenses', 'dette', 'regles', 'fonction_publique'], exemple: 'Ne pas laisser la dette à nos enfants' },
+  retraites: { consacree: 'aux retraites', groupes: { retraites: 1.6, salaries: 1.1, fonctionnaires: 1, agriculteurs: 1, entrepreneurs: 0.7, jeunes: 0.5 }, categories: ['retraites', 'capitalisation'], exemple: 'Des retraites justes et financées' },
+  entreprises: { consacree: 'à l\'industrie et aux entreprises', groupes: { entrepreneurs: 1.7, agriculteurs: 1.2, salaries: 1, jeunes: 0.8, retraites: 0.7, fonctionnaires: 0.5 }, categories: ['competitivite', 'souverainete', 'infrastructures', 'croissance'], exemple: 'Produire chez nous' },
+  international: { consacree: 'à la place du pays dans le monde', groupes: { retraites: 1.3, fonctionnaires: 1, entrepreneurs: 1, salaries: 0.9, agriculteurs: 0.8, jeunes: 0.8 }, categories: ['defense'], exemple: 'Notre voix dans le monde' },
+};
+for (const [id, s] of Object.entries(SUJETS_ALLOCUTION)) if (!s.nom) s.nom = THEMES[id]?.nom ?? id;
+
+/**
+ * Préoccupations de départ (poids relatifs). Estimation de jeu : dans les
+ * baromètres, le pouvoir d'achat arrive en tête des préoccupations, devant la
+ * santé et la sécurité.
+ */
+const PREOCCUPATIONS = {
+  france: { pouvoirAchat: 1, sante: 0.7, securite: 0.7, environnement: 0.5, retraites: 0.5, emploi: 0.45, financesPubliques: 0.45, education: 0.4, international: 0.35, entreprises: 0.3 },
+  allemagne: { pouvoirAchat: 0.85, securite: 0.8, entreprises: 0.7, emploi: 0.6, retraites: 0.55, environnement: 0.5, sante: 0.5, international: 0.5, education: 0.4, financesPubliques: 0.35 },
+  etatsUnis: { pouvoirAchat: 1, sante: 0.65, emploi: 0.6, securite: 0.6, international: 0.45, entreprises: 0.45, financesPubliques: 0.4, retraites: 0.4, environnement: 0.35, education: 0.35 },
+};
+/** Effet du rang du sujet parmi les préoccupations (1er à 10e). */
+const EFFET_RANG = [1.3, 1.2, 1.1, 1, 1, 1, 0.9, 0.85, 0.8, 0.8];
+
+/**
+ * Préoccupations du moment, de la plus forte à la plus faible : poids de
+ * départ, renforcés par le recul de la satisfaction sur le thème et par la
+ * conjoncture (inflation, chômage, taux d'intérêt, prix de l'électricité).
+ */
+export function preoccupations(e) {
+  const base = PREOCCUPATIONS[e.pays] ?? PREOCCUPATIONS.france;
+  const o = e.opinion, m = e.macro ?? {}, r = e.reference ?? {}, f = e.finances ?? {};
+  const h0 = e.historique?.[0] ?? {};
+  const s = {};
+  for (const k of Object.keys(THEMES)) s[k] = (base[k] ?? 0.4) * (1 + Math.max(0, (o?.themes0?.[k] ?? 0) - (o?.themes?.[k] ?? 0)) / 12);
+  s.pouvoirAchat += 0.12 * Math.max(0, (m.inflation ?? 2) - 2.5) + 0.8 * Math.max(0, (e.electricite?.effets?.facteurPrix ?? 1) - 1);
+  s.emploi += 0.25 * Math.max(0, (m.chomage ?? 0) - (r.chomage ?? m.chomage ?? 0));
+  s.financesPubliques += 0.004 * Math.max(0, (f.spread ?? 0) - (h0.spread ?? f.spread ?? 0));
+  if ((e.electricite?.evenements ?? []).some((x) => ['canicule', 'secheresse', 'delestage', 'alerte_froid'].includes(x.type))) s.environnement += 0.15;
+  return Object.entries(s).sort((a, b) => b[1] - a[1]).map(([id, poids], i) => ({ id, nom: THEMES[id].nom, poids, rang: i + 1 }));
+}
+
+/** Titre libre d'une allocution : texte simple, une ligne, 90 caractères au plus. */
+export function nettoyerTitre(t) {
+  return String(t ?? '').replace(/[\u0000-\u001f\u007f<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90).trim();
+}
+
+/** Réformes récentes (un an) que l'allocution permet d'expliquer, ou que le joueur propose ce trimestre. */
+function reformesDuSujet(e, sujet, proposees = []) {
+  const cats = SUJETS_ALLOCUTION[sujet]?.categories ?? [];
+  if (!cats.length) return [];
+  const recentes = e.reformes.actives.filter((r) => !r.diplomatique && r.tourAdoption >= e.tour - 3 && cats.includes(trouverReforme(r.id)?.categorie));
+  const nouvelles = proposees.filter((p) => !recentes.some((r) => r.id === p.id) && cats.includes(trouverReforme(p.id)?.categorie)).map((p) => ({ id: p.id, nom: trouverReforme(p.id).nom, proposee: true }));
+  return [...recentes.map((r) => ({ id: r.id, nom: r.nom, entree: r })), ...nouvelles];
+}
+
+/**
+ * Anatomie d'une allocution sur un sujet : rang parmi les préoccupations,
+ * crédibilité (évolution de la satisfaction sur le thème depuis la prise de
+ * fonctions), multiplicateur, groupes touchés, effet estimé et réformes
+ * expliquées. Sert au moteur et à l'aperçu de l'écran Communication.
+ */
+export function apercuAllocution(e, sujet = 'general', proposees = []) {
+  const def = SUJETS_ALLOCUTION[sujet] ?? SUJETS_ALLOCUTION.general;
+  const id = SUJETS_ALLOCUTION[sujet] ? sujet : 'general';
+  const k = efficacite(e);
+  const usure = e.communication?.usure ?? 0;
+  const groupes = Object.keys(GROUPES_CIBLES).filter((g) => e.social?.groupes?.[g]);
+  const poidsElectoral = (g) => e.statique?.groupes?.[g]?.poids ?? 1 / groupes.length;
+  if (id === 'general') {
+    const effet = groupes.reduce((s, g) => s + poidsElectoral(g) * 2.5 * k, 0);
+    return { sujet: id, nom: def.nom, rang: null, bilan: 0, credibilite: 0, multiplicateur: 1, efficacite: k, poids: Object.fromEntries(groupes.map((g) => [g, 1])), groupes: [], effetImmediat: effet, effetDurable: effet / 5, reformes: [], risqueGaffe: 0.04 + 0.15 * usure };
+  }
+  const rang = preoccupations(e).find((p) => p.id === id)?.rang ?? 5;
+  const bilan = e.opinion ? e.opinion.themes[id] - e.opinion.themes0[id] : 0;
+  const credibilite = borner(bilan / 6, -1, 1);
+  const multiplicateur = EFFET_RANG[rang - 1] * (credibilite >= 0 ? 1 + 0.3 * credibilite : 1 + 0.75 * credibilite);
+  // Poids relatifs renormalisés : en moyenne pondérée, un thème touche autant qu'un message général
+  const moyenne = groupes.reduce((s, g) => s + poidsElectoral(g) * (def.groupes[g] ?? 1), 0) || 1;
+  const poids = Object.fromEntries(groupes.map((g) => [g, (def.groupes[g] ?? 1) / moyenne]));
+  const effet = groupes.reduce((s, g) => s + poidsElectoral(g) * 2.5 * k * multiplicateur * poids[g], 0);
+  const principaux = [...groupes].sort((a, b) => poids[b] - poids[a]).slice(0, 2);
+  return {
+    sujet: id, nom: def.nom, rang, bilan, credibilite, multiplicateur, efficacite: k, poids, groupes: principaux,
+    effetImmediat: effet, effetDurable: effet / 5, reformes: reformesDuSujet(e, id, proposees).map(({ id: rid, nom, proposee }) => ({ id: rid, nom, proposee: !!proposee })),
+    risqueGaffe: 0.04 + 0.15 * usure + 0.06 * Math.max(0, -credibilite),
+  };
+}
+
 export function etatCommunicationInitial() {
   return { usure: 0, historique: [], derniersTours: {} };
 }
@@ -76,7 +179,7 @@ export function actionsCommunication(e) {
   return Object.entries(ACTIONS_COMMUNICATION).map(([id, a]) => {
     const dernier = c.derniersTours[id];
     const disponibleDans = a.recharge && dernier !== undefined ? Math.max(0, dernier + a.recharge - e.tour) : 0;
-    return { id, nom: a.nom, icone: a.icone, description: a.description, options: a.options ?? null, disponible: disponibleDans === 0, disponibleDans, efficacite: efficacite(e) };
+    return { id, nom: a.nom, icone: a.icone, description: a.description, options: a.options ?? null, sujets: !!a.sujets, disponible: disponibleDans === 0, disponibleDans, efficacite: efficacite(e) };
   });
 }
 
@@ -96,7 +199,10 @@ export function communiquer(e, decision, alea) {
   const a = ACTIONS_COMMUNICATION[decision.id];
   const dispo = actionsCommunication(e).find((x) => x.id === decision.id);
   if (!dispo?.disponible) return { erreur: `${a.nom} : pas encore possible (encore ${dispo?.disponibleDans} trimestre(s)).` };
+  const sujet = a.sujets && SUJETS_ALLOCUTION[decision.sujet] && decision.sujet !== 'general' ? decision.sujet : null;
+  if (sujet) return allocutionSurSujet(e, decision, sujet, alea);
   const cible = a.options ? (a.options[decision.option] ? decision.option : Object.keys(a.options)[0]) : null;
+  const titre = a.sujets ? nettoyerTitre(decision.titre) : '';
   const k = efficacite(e);
   const eff = a.effets(e, k, cible);
   appliquerChocs(e, eff.chocs);
@@ -109,10 +215,54 @@ export function communiquer(e, decision, alea) {
   if (gaffe) appliquerChocs(e, tous(-2));
   c.usure = borner(c.usure + a.usure, 0, 1.5);
   c.derniersTours[decision.id] = e.tour;
-  const texte = `${a.nom}${cible ? ` (${GROUPES_CIBLES[cible].toLowerCase()})` : ''} : efficacité ${Math.round(k * 100)} %.${gaffe ? ' Une petite phrase malheureuse fait polémique et gâche une partie de l\'effet.' : ''}`;
-  c.historique.push({ tour: e.tour, id: decision.id, cible, efficacite: k, gaffe });
+  const texte = `${a.nom}${titre ? ` « ${titre} »` : ''}${cible ? ` (${GROUPES_CIBLES[cible].toLowerCase()})` : ''} : efficacité ${Math.round(k * 100)} %.${gaffe ? ' Une petite phrase malheureuse fait polémique et gâche une partie de l\'effet.' : ''}`;
+  c.historique.push({ tour: e.tour, id: decision.id, cible, efficacite: k, gaffe, ...(titre ? { titre } : {}) });
   e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'politique', texte: `Communication — ${texte}` });
-  return { id: decision.id, nom: a.nom, texte, gaffe };
+  return { id: decision.id, nom: a.nom, texte, gaffe, ...(titre ? { titre } : {}) };
+}
+
+/**
+ * Allocution sur un sujet choisi : effet concentré sur les groupes attentifs
+ * au thème, modulé par le rang du sujet parmi les préoccupations et par la
+ * crédibilité (bilan sur le thème). Elle infléchit un temps la satisfaction
+ * sur le thème et apaise la colère liée aux réformes récentes du même domaine
+ * (« service après-vente »). Un mauvais bilan expose au procès en décalage.
+ */
+function allocutionSurSujet(e, decision, sujet, alea) {
+  const c = e.communication;
+  const a = ACTIONS_COMMUNICATION.allocution;
+  const ap = apercuAllocution(e, sujet);
+  const k = ap.efficacite, M = ap.multiplicateur;
+  const titre = nettoyerTitre(decision.titre);
+  const chocs = {}, opinion = {};
+  for (const [g, w] of Object.entries(ap.poids)) { chocs[g] = 2.5 * k * M * w; opinion[g] = 0.5 * k * M * w; }
+  appliquerChocs(e, chocs);
+  const def = SUJETS_ALLOCUTION[sujet];
+  e.reformes.actives.push({ id: `communication:allocution:${e.tour}`, nom: `${a.nom} (${def.nom.toLowerCase()})`, diplomatique: true, opinion, grief: {}, appliquee: true, tourAdoption: e.tour });
+  // Service après-vente : les réformes récentes du domaine sont mieux comprises
+  const expliquees = reformesDuSujet(e, sujet).filter((r) => r.entree);
+  const apaisement = 0.25 * k * Math.min(1, M);
+  for (const { entree } of expliquees) for (const g of Object.keys(entree.grief ?? {})) entree.grief[g] *= 1 - apaisement;
+  // Petite phrase malheureuse : plus probable quand on parle trop, ou d'un sujet où le bilan est mauvais
+  const gaffe = alea.tirage(ap.risqueGaffe);
+  if (gaffe) appliquerChocs(e, tous(-2));
+  // La parole infléchit un temps la satisfaction sur le thème ; les faits reprennent ensuite le dessus
+  if (e.opinion && !gaffe) e.opinion.themes[sujet] = borner(e.opinion.themes[sujet] + 2 * k * Math.max(0, M - 0.4), 0, 100);
+  c.usure = borner(c.usure + a.usure, 0, 1.5);
+  c.derniersTours.allocution = e.tour;
+  const pts = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(0)} pt${Math.abs(x) >= 2 ? 's' : ''}`;
+  const morceaux = [`${a.nom}${titre ? ` « ${titre} »` : ''}, consacrée ${def.consacree} (préoccupation n° ${ap.rang}) : efficacité ${Math.round(k * 100)} %, portée ×${M.toFixed(2).replace('.', ',')}.`];
+  if (ap.credibilite >= 0.35) morceaux.push(`Votre bilan sur ce thème (${pts(ap.bilan)} de satisfaction) rend le message crédible.`);
+  else if (ap.credibilite <= -0.35) morceaux.push(`Votre bilan sur ce thème (${pts(ap.bilan)} de satisfaction) affaiblit le message.`);
+  if (expliquees.length) morceaux.push(`Vous expliquez : ${expliquees.map((r) => r.nom).join(', ')}.`);
+  if (gaffe) morceaux.push(ap.credibilite <= -0.35 ? 'Une petite phrase sur un sujet où le bilan est mauvais fait polémique : l\'opinion y voit un pouvoir déconnecté.' : 'Une petite phrase malheureuse fait polémique et gâche une partie de l\'effet.');
+  const texte = morceaux.join(' ');
+  c.historique.push({ tour: e.tour, id: 'allocution', cible: null, efficacite: k, gaffe, sujet, ...(titre ? { titre } : {}) });
+  e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'politique', texte: `Communication — ${texte}` });
+  return {
+    id: 'allocution', nom: a.nom, texte, gaffe, sujet, nomSujet: def.nom, consacree: def.consacree, ...(titre ? { titre } : {}),
+    rang: ap.rang, bilan: ap.bilan, credibilite: ap.credibilite, multiplicateur: M, reformesExpliquees: expliquees.map((r) => r.nom),
+  };
 }
 
 /** L'usure se dissipe d'un trimestre à l'autre. */

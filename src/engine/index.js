@@ -69,6 +69,7 @@ import { conseils } from './conseiller.js';
 import { initialiserEntreprises, effetsEntreprises, majEntreprises, executerActionEntreprise, piloterProgramme, ACTIONS_PAR_TRIMESTRE } from './entreprises.js';
 import { referendum } from './elections.js';
 import { initialiserPresse, majPresse } from './presse.js';
+import { initialiserElectricite, majElectricite } from './electricite.js';
 import { trouverReforme } from './reformes.js';
 import { MINISTERES } from '../model/ministeres.js';
 import { IMPOTS } from '../model/impots.js';
@@ -99,9 +100,12 @@ export { resumeRelocalisation } from './relocalisation.js';
 export { resumeCommerce, serieCommerce, HISTORIQUE_COMMERCE } from './commerceExterieur.js';
 export { resumeInstitutions, configuration as configurationInstitutions, cohabitationJoueur } from './institutions.js';
 export { resumeChantiers } from './chantiers.js';
-export { actionsCommunication, ACTIONS_COMMUNICATION, GROUPES_CIBLES } from './communication.js';
+export { actionsCommunication, ACTIONS_COMMUNICATION, GROUPES_CIBLES, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre } from './communication.js';
+export { POPULATIONS, population, montant, effectif, parHabitant, parSeconde, personnesPourPoints, chomeurs, comparaisonBudget, chiffresParlants, variationsParlantes, coutParHabitant } from './concret.js';
 export { previsionG7, prochainSommet, peutNegocier, membreG7 } from './g7.js';
 export { intentions as intentionsDeVote, THEMES } from './opinion.js';
+export { resumeElectricite, reacteursFrance, chantiersEPR2, projeterElectricite, leviersElectricite, rythmeReference, calendrierEPR2, apercuFermeture, RYTHMES_ELECTRICITE } from './electricite.js';
+export { REACTEURS_FRANCE, SITES_NUCLEAIRES, PALIERS, FILIERES, OBJECTIFS_PPE3, DEPART_ELECTRICITE, SOURCES_ENERGIE, EPR2, REPERES_ELECTRICITE } from '../data/energie.js';
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
 
 /**
@@ -156,6 +160,7 @@ export function creerPartie(options) {
   initialiserEntreprises(e);
   e.politiqueIndustrielle = etatIndustrieInitial(e.pays);
   e.commerce = initialiserCommerce(e);
+  e.electricite = initialiserElectricite(e);
   e.capitalisation = etatCapitalisationInitial();
   e.elections = { historique: [] };
   initialiserOpinion(e);
@@ -467,6 +472,13 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   const effPI = majPolitiqueIndustrielle(e);
   for (const [poste, v] of Object.entries(effPI.depenses)) effR.depenses[poste] = (effR.depenses[poste] ?? 0) + v;
   for (const cle of ['potentielBonus', 'chomageStructurel', 'souverainete', 'emissionsEvitees']) effR[cle] += effPI[cle];
+  // Électricité : seul l'écart entre la trajectoire réelle (décisions de l'onglet Énergie, aléas) et la
+  // référence (politique en vigueur et réformes) touche le budget, les émissions et la balance énergétique
+  const effElec = majElectricite(e, decisions, options);
+  for (const [poste, v] of Object.entries(effElec.depenses)) effR.depenses[poste] = (effR.depenses[poste] ?? 0) + v;
+  effR.emissionsEvitees -= effElec.emissions;
+  effR.soldeEnergie = (effR.soldeEnergie ?? 0) + effElec.soldeEnergie;
+  if (effElec.faits.length || effElec.evenements.length) e.resultatsTour.energie = { faits: effElec.faits, evenements: effElec.evenements };
   // Effets durables des réformes : influence, souveraineté économique, émissions évitées (Mt par an)
   e.effetsDurables = { influence: effR.influence, souverainete: effR.souverainete, emissionsEvitees: effR.emissionsEvitees };
   e.effetsCourants = { plafonnementEnergie: effR.plafonnementEnergie };
@@ -506,7 +518,7 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   const chocPrix = (e.macro.chocsPrixEnAttente.shift() ?? 0) + effR.chocPrix;
   // Shutdown fédéral en cours : environ −0,15 point de PIB par trimestre (ordre de grandeur des estimations de la CBO)
   const chocShutdown = e.politique?.shutdown ? -0.15 : 0;
-  majMacro(e, { budget: impulsion, chocs: (options.chocs ?? 0) + effEv.chocPIB + chocShutdown + (effR.chocDemande ?? 0) }, {
+  majMacro(e, { budget: impulsion, chocs: (options.chocs ?? 0) + effEv.chocPIB + chocShutdown + (effR.chocDemande ?? 0) + effElec.chocPIB }, {
     offreTravail: effR.offreTravail + kReformes * effT.offreTravail + effRet.offreTravail,
     actifsSupplementaires: (effRet.actifsSupplementaires ?? 0) + (effR.offreTravail / 100) * e.macro.populationActiveBase / 0.75,
     chomageStructurel: effR.chomageStructurel + kReformes * effT.chomageStructurel + e.macro.effetCotisations,

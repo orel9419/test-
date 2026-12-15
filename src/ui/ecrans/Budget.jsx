@@ -7,6 +7,7 @@ import { DEPART_SOUVERAINETE } from '../../data/reformesSouverainete.js';
 import Badge from '../composants/Badge.jsx';
 import Info from '../composants/Info.jsx';
 import Apercu from './Apercu.jsx';
+import { parHabitant, montant } from '../../engine/index.js';
 import { md, nombre, pct, signe, devise } from '../format.js';
 
 /**
@@ -74,6 +75,7 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
           <div className="ligne espace"><span>Recettes</span><strong className="chiffres">{md(f.recettes, 0)}</strong></div>
           <div className="ligne espace"><span>Déficit</span><strong className="chiffres">{md(f.deficit, 0)} ({pct(f.deficitRatio)})</strong></div>
           <div className="ligne espace"><span>Solde hors intérêts</span><strong className="chiffres">{md(f.soldePrimaire, 0)}</strong></div>
+          <p className="tres-petit muet" style={{ margin: '0.4rem 0 0' }}>Par habitant et par an : {montant(parHabitant(partie, total + f.interets), devise())} de dépenses publiques (dont {montant(parHabitant(partie, f.interets), devise())} d'intérêts), {montant(parHabitant(partie, f.recettes), devise())} de recettes{f.deficit > 0 ? `, ${montant(parHabitant(partie, f.deficit), devise())} empruntés` : ''}.</p>
         </div>
         <Apercu apercu={apercu} partie={partie} />
       </div>
@@ -118,7 +120,7 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
                     )}
                     <Badge provenance={partie.statique.ministeres[id]?.provenance} />
                   </td>
-                  <td className="nombre">{nombre(l.montant, 1)}<div className="tres-petit muet">{pct(l.montant / total * 100)} du total</div></td>
+                  <td className="nombre">{nombre(l.montant, 1)}<div className="tres-petit muet">{pct(l.montant / total * 100)} du total</div><div className="tres-petit muet" title="Montant annuel divisé par le nombre d'habitants">≈ {montant(parHabitant(partie, l.montant), devise())} par habitant</div></td>
                   <td>
                     {modePilotage === 'pib' && pilotableEnPIB(id) ? (
                       <CurseurPIB partie={partie} id={id} cible={c} changerCible={changerCible} />

@@ -173,9 +173,10 @@ Un tour = un trimestre. Par défaut, la partie dure **jusqu'en 2050** (97 trimes
    - trancher des dossiers : ArcelorMittal à Dunkerque, financement des EPR2, UniCredit et Commerzbank, Thyssenkrupp, vente d'Uniper, Intel, puces Nvidia vers la Chine…
 
    Une prise de participation augmente la dette sans creuser le déficit (opération financière) ; les dividendes s'ajoutent aux recettes.
+   Dans la même rubrique « Économie », l'onglet **« Énergie et électricité »** gère le mix électrique et les centrales nucléaires (voir plus bas).
 7. **Garder l'opinion** (onglet « Communication », rubrique « Politique et opinion ») :
    - **pourquoi votre popularité bouge** : chômage et inflation, pouvoir d'achat, services publics, impôts, réformes et communication, chacun avec un bouton « Agir » qui mène au bon onglet ;
-   - **une action de communication par trimestre** : allocution au 20 h, déplacement de terrain auprès d'un groupe, rencontre avec les maires, feuille de route chiffrée (une fois par an), grand débat national ou convention citoyenne (tous les deux ans). Parler trop souvent use l'opinion : l'efficacité baisse (jusqu'à 40 %) et le risque de « petite phrase » malheureuse augmente ;
+   - **une action de communication par trimestre** : allocution au 20 h (sur le sujet et avec le titre de votre choix, voir plus bas), déplacement de terrain auprès d'un groupe, rencontre avec les maires, feuille de route chiffrée (une fois par an), grand débat national ou convention citoyenne (tous les deux ans). Parler trop souvent use l'opinion : l'efficacité baisse (jusqu'à 40 %) et le risque de « petite phrase » malheureuse augmente ;
    - **mesures populaires** : les réformes disponibles qui font le plus gagner en popularité, avec un bouton « Proposer ». Dans l'onglet « Réformes », un badge 👍/👎 indique l'effet de chaque mesure sur l'opinion, et un filtre « Seulement les mesures populaires » les isole.
 
    Ordre de grandeur (France, mode Intermédiaire, sans autre décision) : une action de communication bien choisie chaque trimestre porte la popularité vers 38 % au bout de deux ans, contre 27 % sans rien faire.
@@ -461,6 +462,53 @@ La rubrique « Presse et journal » s'ouvre sur une **revue de presse** : chaque
 
 La presse ne fait que lire la partie : elle a son propre tirage aléatoire et ne change ni les indicateurs, ni les votes, ni la popularité.
 
+Elle couvre aussi l'**électricité** : délestage, alerte en cas de grand froid, canicule et centrales au ralenti, défaut générique, refus de l'ASNR, retard d'un chantier EPR2, et vos décisions (fermeture anticipée d'un réacteur, rythme du solaire ou de l'éolien, sécurité d'approvisionnement). Les articles sur l'économie se terminent par une ligne « Concrètement » (voir plus bas). Quand une nouvelle édition paraît, un **point** s'affiche sur la rubrique « Presse et journal » jusqu'à ce que vous l'ouvriez.
+
+### Énergie et électricité : le mix et les centrales nucléaires
+
+Rubrique « Économie », onglet **Énergie et électricité**. Le jeu calcule chaque trimestre la production de chaque filière, la consommation, les échanges aux frontières, le prix de gros, les émissions et la **marge de sécurité en hiver**.
+
+- **Le mix électrique** : une barre par filière (nucléaire, hydraulique, éolien terrestre et en mer, solaire, bioénergies, gaz, charbon), la part bas carbone et les exportations, avec un tableau. Départ réel : en France, 547,5 TWh produits en 2025, dont 373 TWh nucléaires, 95,2 % d'électricité bas carbone et 92,3 TWh d'exportations nettes (RTE).
+- **Les 57 réacteurs français, un par un** (18 sites, mis en service de 1978 à 2024) : âge, palier, refroidissement en rivière ou en mer, prochaine visite décennale. Vous pouvez :
+  - **fermer un réacteur** avant 60 ans : la perte de production et l'indemnité due à EDF sont affichées avant de valider (comme pour Fessenheim) ;
+  - **augmenter la puissance** d'un 1 300 ou 1 450 MW (environ +3 %, deux ans de travaux).
+- **L'ASNR décide** : à 40, 50, 60 et 70 ans, chaque réacteur passe un réexamen. Les autorisations sont probables à 40 et 50 ans, moins à 60 et 70 ans (hypothèses de jeu) ; préparer la prolongation (réforme « prolongation des réacteurs ») les rend plus probables. À 80 ans, le réacteur s'arrête.
+- **Les EPR2** : décision finale d'investissement d'EDF le 10 décembre 2026 pour six réacteurs (Penly, Gravelines, Bugey), huit autres à l'étude (Chinon, Nogent, Creys-Mépieu, Le Blayais). Dans le jeu, rien ne démarre sans le vote du prêt de l'État (réforme « Nouveaux réacteurs EPR2 ») : premier béton en 2029 au plus tôt, neuf ans de chantier, puis un réacteur tous les 13 mois environ.
+- **Les rythmes** : curseurs pour le solaire, l'éolien terrestre, l'éolien en mer et les batteries (GW installés par an), et pour l'**électrification des usages** (TWh de consommation ajoutés chaque année : pompes à chaleur, véhicules électriques, industrie). Plus d'électrification réduit les émissions et la facture d'énergies fossiles, mais coûte des aides et fait monter la pointe d'hiver. Les objectifs de la PPE3 (décret du 12 février 2026) servent de repères.
+- **La sécurité d'approvisionnement** : effacement des industriels, turbines de pointe, Cordemais gardée en réserve. Si la marge d'hiver devient négative, un grand froid peut entraîner un délestage ; le conseiller vous prévient avant l'hiver.
+- **Les aléas** : hydraulicité, vent, canicules (les centrales du Rhône et de la Garonne réduisent leur production), vagues de froid, défaut générique sur tout un palier (comme la corrosion sous contrainte de 2022), retards de chantier. Ils ont leur propre tirage : deux parties aux décisions différentes traversent les mêmes canicules.
+- **Projections jusqu'en 2050** : votre trajectoire face à la référence, en 2030, 2035, 2040 et 2050, avec les décisions en préparation.
+- **Allemagne et États-Unis** : pas de nucléaire en Allemagne (sortie en 2023) ; vous choisissez le rythme de sortie du charbon (2030, 2038 comme la loi, ou report) et les nouvelles centrales à gaz. Aux États-Unis : programme fédéral de dix grands réacteurs, crédits d'impôt à l'éolien et au solaire, charbon, gaz pour les centres de données ; trois réacteurs redémarrent (Palisades, Crane, Duane Arnold).
+
+Deux trajectoires sont calculées : la **référence** (politique en vigueur et réformes adoptées) et la **trajectoire réelle** (la même, plus vos décisions de l'onglet et les aléas). Seul l'écart entre les deux touche l'économie : balance énergétique, prix de l'énergie, émissions, budget et popularité. Les réformes énergétiques, déjà chiffrées, ne sont donc pas comptées deux fois, et une partie sans décision ni aléa garde les mêmes résultats qu'avant ce module.
+
+### Allocution du 20 h : choisir son sujet
+
+Dans « Politique et opinion », l'action **Allocution au 20 h** ouvre un panneau de préparation :
+
+- **le sujet** : un message général, ou l'un des dix thèmes du baromètre (pouvoir d'achat, emploi, santé, éducation, sécurité, environnement, finances publiques, retraites, entreprises, international). Les thèmes sont classés selon les **préoccupations** du moment : en France, le pouvoir d'achat arrive en tête au départ, devant la santé et la sécurité (ordre inspiré des enquêtes de 2025-2026). Une préoccupation monte quand l'opinion du thème se dégrade ou que l'actualité s'en mêle (inflation, chômage, taux d'intérêt, canicule ou délestage) ;
+- **le titre** de votre intervention, librement (90 caractères au plus), repris dans le journal et par la presse ;
+- **un aperçu** avant de valider : gain de popularité estimé (en points et en nombre de personnes), groupes les plus touchés, crédibilité, réformes que vous expliquez, risque de petite phrase.
+
+Ce que le jeu calcule :
+- parler de la **première préoccupation** porte davantage qu'un message général, parler d'un sujet secondaire porte moins ;
+- la **crédibilité** dépend de votre bilan sur le thème : annoncer la santé comme priorité après avoir coupé dans les hôpitaux affaiblit le message et augmente le risque de petite phrase ;
+- l'effet se concentre sur les groupes concernés (les retraités pour les retraites, les entrepreneurs pour les entreprises…) ;
+- le **service après-vente** : une allocution sur le thème d'une réforme récente ou proposée ce trimestre réduit la colère qu'elle suscite ;
+- une allocution réussie fait un peu remonter le thème dans le baromètre ;
+- le conseiller suggère le sujet le plus porteur, et la presse commente l'intervention selon votre crédibilité.
+
+### Des chiffres parlants
+
+Les grands nombres sont traduits en équivalents concrets, à côté du chiffre officiel :
+- **tableau de bord** : PIB par habitant, nombre de chômeurs, dette par habitant, euros empruntés chaque seconde, intérêts par habitant comparés au budget d'un ministère (en France, au départ, plus que le budget de la Défense), nombre d'adultes qui vous approuvent, émissions par habitant ;
+- **bilan du trimestre** : « ≈ 40 000 chômeurs de moins », « un panier de 100 € coûte 101,80 € un an plus tard », « ≈ 12 Md€ de déficit en moins par an (≈ 174 € par habitant) » (exemples) ;
+- **budget** : dépenses, intérêts, recettes et emprunt par habitant et par an, et chaque ministère en euros par habitant ;
+- **réformes** : économie ou coût par habitant, et chômeurs en plus ou en moins ;
+- **popularité** : un point de popularité vaut environ 550 000 adultes en France.
+
+Populations : 69,1 millions d'habitants en France au 1er janvier 2026 (Insee), 83,5 millions en Allemagne fin 2025 (Destatis), 341,8 millions aux États-Unis au 1er juillet 2025 (Census Bureau).
+
 ### Jouer jusqu'en 2050
 
 - **Élections à leur date** (théorique au-delà du mandat en cours) :
@@ -487,8 +535,8 @@ La presse ne fait que lire la partie : elle a son propre tirage aléatoire et ne
 - une page **« À propos »** : ce que le jeu est et n'est pas, vie privée, sources ; sur le site complet, liens vers la politique de confidentialité et la page Contact ;
 - une navigation simplifiée en rubriques (Tableau de bord, Gouverner, Régalien, Politique et opinion avec les institutions, Économie avec « Produire en France » et les entreprises, Monde avec la géopolitique, les classements internationaux et les grands rendez-vous, Journal et sources ; les ménages types et les sources détaillées en interface complète), avec des sous-onglets ; le jeu retient le dernier sous-onglet ouvert dans chaque rubrique ;
 - un **tableau de bord** dont les indicateurs sont rangés en quatre groupes (économie ; finances publiques, avec le fonds souverain s'il existe ; politique et société ; monde, souveraineté et climat), et des graphiques qui s'adaptent à la largeur de l'écran (textes lisibles sur téléphone) ;
-- un **conseiller** signale chaque trimestre les urgences (budget qui ne passe pas, censure, shutdown, plafond de la dette, élection proche, risque social, fleuron en difficulté) avec un bouton « Agir » qui mène au bon onglet ;
-- une **visite guidée** en neuf étapes au premier tour du mode Facile (bouton « ? » pour la relancer) ;
+- un **conseiller** signale chaque trimestre les urgences (budget qui ne passe pas, censure, shutdown, plafond de la dette, élection proche, risque social, fleuron en difficulté, marge d'électricité trop faible avant l'hiver) avec un bouton « Agir » qui mène au bon onglet ; il suggère aussi le sujet d'allocution le plus porteur ;
+- une **visite guidée** en dix étapes au premier tour du mode Facile (bouton « ? » pour la relancer), dont une sur l'énergie ;
 - des **chiffres animés** qui clignotent en vert ou en rouge selon que la variation est favorable ;
 - un **bilan de trimestre** animé, des **notifications** (votes, élections, réformes, entreprises) et des **confettis** quand vous gagnez une élection, réussissez des Jeux ou débloquez un succès ;
 - 16 **succès** à débloquer (premier budget, sous les 3 %, la dette recule, le peuple a tranché, des Jeux réussis…) ;
@@ -521,6 +569,8 @@ Les données de chaque pays sont dans `countries/<pays>.json` (dont `etats-unis.
 | `estimation` | estimation de jeu, signalée dans l'interface |
 
 L'onglet **« Données et sources »** du jeu affiche toutes ces valeurs, leur lien et la liste des données manquantes ou estimées. La date de dernière mise à jour est affichée sur l'accueil et le tableau de bord.
+
+Les données de l'électricité (57 réacteurs, mix de 2025, objectifs de la PPE3, calendrier des EPR2) sont dans `src/data/energie.js`, avec leurs sources (RTE, EDF, ASNR, CRE, Agence ORE, SDES, Fraunhofer ISE, EIA, World Nuclear Association), listées dans l'onglet Énergie. Les populations des chiffres parlants sont dans `src/engine/concret.js` (Insee, Destatis, Census Bureau).
 
 ### Rafraîchir les données
 
@@ -565,7 +615,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   travail.js            temps de travail et heures supplémentaires
   menages.js            ménages types (euros par mois)
   social.js             popularité par groupe et ses composantes, griefs, risque de mouvement social
-  communication.js      actions de communication : effets, usure de l'opinion, recharge, petites phrases
+  communication.js      actions de communication : effets, usure de l'opinion, recharge, petites phrases ; allocution au 20 h (sujet, titre, préoccupations, crédibilité)
   pouvoir.js            solidité du pouvoir : popularité, marge électorale, menace parlementaire
   notation.js           agences de notation : notes réelles de départ, revues à dates fixes, effets sur les taux
   constitution.js       contrôle de constitutionnalité des réformes adoptées (censure totale ou partielle)
@@ -585,7 +635,9 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   elections.js          élections du calendrier, législatives, municipales, Länder, mi-mandat, Congrès, référendum
   horizon.js            partie jusqu'en 2050 : scrutins récurrents, recalage après une élection anticipée
   classements.js        classements internationaux : PIB mondial, zone euro, dette et déficit des pays de l'euro, comparatif (chômage, R&D, natalité, dépenses sociales)
-  presse.js             revue de presse : médias fictifs, regards sur les réformes et l'actualité, Une, baromètre, attitude des titres
+  presse.js             revue de presse : médias fictifs, regards sur les réformes et l'actualité (dont l'électricité), Une, baromètre, attitude des titres
+  electricite.js        électricité : mix par filière, 57 réacteurs (visites décennales, ASNR, EPR2), échanges, prix, marge d'hiver, aléas, projections à 2050
+  concret.js            chiffres parlants : par habitant, par seconde, en nombre de personnes, en budgets de ministères
   g7.js                 sommets du G7 : agenda, positions, consensus, concessions, bilatérales, effets
   entreprises.js        Bourse (krachs compris), climat des affaires, souveraineté, fleurons, État stratège
   capitalisation.js     retraite par capitalisation : fonds, rendements, double charge, projection sur 30 ans
@@ -594,7 +646,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   conseiller.js         conseils du trimestre
   succes.js             succès à débloquer
   score.js              score final
-src/data/               catalogues : réformes (dont reformesFrance.js, reformesOrientations.js et reformesEtat.js), risques constitutionnels (constitution.js), défense (defense.js), chantiers (chantiers.js), géopolitique (geopolitique.js), relocalisations (relocalisations.js), institutions (institutions.js, evenementsInstitutions.js), actions diplomatiques,
+src/data/               catalogues : réformes (dont reformesFrance.js, reformesOrientations.js et reformesEtat.js), risques constitutionnels (constitution.js), défense (defense.js), chantiers (chantiers.js), géopolitique (geopolitique.js), relocalisations (relocalisations.js), institutions (institutions.js, evenementsInstitutions.js), électricité (energie.js : réacteurs, mix de départ, PPE3, sources), actions diplomatiques,
                         événements, partis, entreprises et programmes, grands rendez-vous
 src/express/            mode Express : cartes de décision et moteur (déterministe, testé)
 src/ui/                 interface React (écrans, composants, sauvegarde, options, partage, installation)
@@ -713,4 +765,7 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
   - Retraites : 8 Md€ par année d'âge, la vitesse à laquelle les pensions par répartition baissent, l'effet du capital sur la croissance potentielle et les frais de gestion.
   - Heures supplémentaires : 16,5 Md€ d'heures sup en 2026, un taux effectif de cotisations patronales de 18 %, l'effet sur les heures travaillées, l'optimisation et les embauches évitées.
   - La position du Rassemblement national sur la contribution européenne est marquée « à vérifier ».
+- Électricité : les facteurs de charge, les capacités de fin 2026 (estimées à partir de celles de fin 2025), les rythmes de référence, les probabilités d'autorisation de l'ASNR, les indemnités de fermeture, la marge d'hiver, les coûts des aides à l'électrification et le partage des revenus du nucléaire au-delà de 78 €/MWh (versement nucléaire universel) sont des hypothèses de jeu. Le modèle raisonne par filière et par trimestre (en rythme annuel) : il ne simule ni le réseau heure par heure, ni les interconnexions pays par pays. Les capacités de l'Allemagne et des États-Unis sont des ordres de grandeur (sauf le nucléaire américain) ; le calendrier des EPR2 suit EDF, sans garantie qu'il soit tenu.
+- Allocution : le classement de départ des préoccupations s'inspire d'enquêtes (Cofidis/CSA, L'ObSoCo/CEVIPOF), mais les poids, les groupes concernés par chaque thème, la crédibilité et le risque de petite phrase sont des hypothèses de jeu. Les préoccupations de l'Allemagne et des États-Unis sont des estimations.
+- Chiffres parlants : les montants par habitant divisent un total national par la population entière, bébés compris ; la dette par habitant n'est pas une facture individuelle, et le déficit couvre toutes les administrations publiques (État, sécurité sociale, collectivités) en France et en Allemagne, mais seulement l'État fédéral aux États-Unis. Le nombre d'adultes par point de popularité s'appuie sur une population adulte arrondie (55 millions en France, 70 en Allemagne, 268 aux États-Unis).
 - Pays jouables : France, Allemagne, États-Unis. La Suède, le Danemark, le Royaume-Uni, l'Italie, l'Espagne, les Pays-Bas, le Canada et le Japon sont à ajouter selon la procédure ci-dessus.

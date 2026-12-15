@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import Info from '../composants/Info.jsx';
-import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme } from '../../engine/index.js';
+import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, personnesPourPoints, effectif } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
-import { nombre, pct } from '../format.js';
+import { nombre, pct, signe } from '../format.js';
 
 /** Composantes de la popularité : libellé, explication et onglet où agir. */
 const COMPOSANTES = {
@@ -20,6 +20,75 @@ function Barre({ valeur, max = 6 }) {
     <div className="barre-divergente" aria-hidden="true">
       <div className="axe" />
       <div className={valeur >= 0 ? 'pos' : 'neg'} style={{ width: `${l}%`, [valeur >= 0 ? 'left' : 'right']: '50%' }} />
+    </div>
+  );
+}
+
+/** « ≈ 1,6 million de Français de plus qui vous approuvent » : points de popularité exprimés en nombre d'adultes. */
+function enPersonnes(partie, pts) {
+  const p = personnesPourPoints(partie, pts);
+  if (!p?.millions) return null;
+  const texte = effectif(p.millions);
+  return `≈ ${texte}${/million/.test(texte) ? (/^[AEIOUÉ]/.test(p.gentile) ? ' d\'' : ' de ') : ' '}${p.gentile} de plus qui vous approuvent`;
+}
+
+/**
+ * Préparer l'allocution du 20 h : choisir le sujet (classé selon les
+ * préoccupations du moment) et le titre, voir l'effet estimé.
+ */
+function PreparationAllocution({ partie, decisions, choix, majDecisions }) {
+  const sujet = choix.sujet ?? 'general';
+  const rangs = useMemo(() => Object.fromEntries(preoccupations(partie).map((p) => [p.id, p.rang])), [partie]);
+  const apercus = useMemo(() => {
+    const proposees = decisions.reformes ?? [];
+    return Object.keys(SUJETS_ALLOCUTION).map((id) => apercuAllocution(partie, id, proposees));
+  }, [partie, decisions.reformes]);
+  const ordonnes = [apercus.find((a) => a.sujet === 'general'), ...apercus.filter((a) => a.sujet !== 'general').sort((a, b) => rangs[a.sujet] - rangs[b.sujet])];
+  const meilleur = apercus.reduce((m, a) => (a.effetImmediat > m.effetImmediat ? a : m), apercus[0]);
+  const ap = apercus.find((a) => a.sujet === sujet) ?? apercus[0];
+  const def = SUJETS_ALLOCUTION[sujet];
+  const majAllocution = (modif) => majDecisions({ communication: { ...choix, id: 'allocution', ...modif } });
+  const titre = choix.titre ?? '';
+  const personnes = enPersonnes(partie, ap.effetImmediat);
+  return (
+    <div className="carte pile preparation-allocution" aria-labelledby="titre-allocution">
+      <h3 id="titre-allocution"><span aria-hidden="true">📺</span> Préparer votre allocution du 20 h <Info texte="Les sujets sont classés selon les préoccupations du moment (baromètre du jeu : niveau de départ, recul de la satisfaction sur le thème, inflation, chômage, taux d'intérêt, prix de l'électricité). Parler de ce qui inquiète le pays porte davantage ; un bilan solide sur le thème rend le message crédible ; un mauvais bilan l'affaiblit et expose à la polémique." /></h3>
+      <fieldset className="sujets-allocution">
+        <legend className="petit">De quoi voulez-vous parler aux {partie.pays === 'allemagne' ? 'Allemands' : partie.pays === 'etatsUnis' ? 'Américains' : 'Français'} ?</legend>
+        {ordonnes.map((a) => {
+          const choisi = a.sujet === sujet;
+          return (
+            <label key={a.sujet} className={`sujet-allocution ${choisi ? 'choisi' : ''}`}>
+              <input type="radio" name="sujet-allocution" value={a.sujet} checked={choisi} onChange={() => majAllocution({ sujet: a.sujet })} />
+              <span className="sujet-nom">
+                <strong>{a.nom}</strong>
+                {a === meilleur && <span className="etiquette populaire">★ le plus porteur</span>}
+              </span>
+              <span className="tres-petit muet">
+                {a.sujet === 'general'
+                  ? 'Tous les groupes, sans risque particulier'
+                  : <>n° {a.rang} des préoccupations · bilan <span className={a.bilan >= 1 ? 'positif' : a.bilan <= -1 ? 'negatif' : ''}>{signe(a.bilan, 0, ' pt')}</span></>}
+              </span>
+              <span className="tres-petit chiffres">≈ {signe(a.effetImmediat, 1, ' pt')} <span className="muet">(portée ×{nombre(a.multiplicateur, 2)})</span></span>
+            </label>
+          );
+        })}
+      </fieldset>
+      <label className="petit champ-titre-allocution">
+        <span>Titre de votre intervention <span className="muet">(facultatif, repris par la presse)</span></span>
+        <input type="text" value={titre} maxLength={90} placeholder={`Par exemple : « ${def.exemple} »`} onChange={(ev) => majAllocution({ titre: ev.target.value })} onBlur={() => titre !== nettoyerTitre(titre) && majAllocution({ titre: nettoyerTitre(titre) })} />
+        <span className="tres-petit muet" aria-live="polite">{titre.length}/90</span>
+      </label>
+      <div className="apercu-allocution petit" aria-live="polite">
+        <p style={{ margin: 0 }}><strong>Effet estimé : {signe(ap.effetImmediat, 1)} point{Math.abs(ap.effetImmediat) >= 2 ? 's' : ''} de popularité</strong>{personnes ? ` (${personnes})` : ''}. Il s'estompe ensuite ; environ un cinquième reste durablement.</p>
+        <ul className="tres-petit">
+          {ap.sujet !== 'general' && <li>Surtout auprès de : {ap.groupes.map((g) => (GROUPES[g]?.nom ?? g).toLowerCase()).join(' et ')}.</li>}
+          {ap.sujet !== 'general' && <li>{ap.rang <= 2 ? `Sujet n° ${ap.rang} des préoccupations : le pays attend ce discours.` : ap.rang >= 7 ? `Sujet n° ${ap.rang} des préoccupations : un choix décalé, qui porte moins.` : `Sujet n° ${ap.rang} des préoccupations.`}</li>}
+          {ap.sujet !== 'general' && <li>{ap.credibilite >= 0.35 ? `Votre bilan sur ce thème (${signe(ap.bilan, 0, ' pt')} de satisfaction depuis votre arrivée) rend le message crédible.` : ap.credibilite <= -0.35 ? `Attention : la satisfaction sur ce thème a reculé de ${nombre(-ap.bilan, 0)} pts depuis votre arrivée. Le message sonnera creux et la presse parlera de décalage.` : 'Bilan encore neutre sur ce thème : le message est jugé sur pièces.'}</li>}
+          {ap.reformes.length > 0 && <li>Service après-vente : la colère liée à {ap.reformes.map((r) => `« ${r.nom} »${r.proposee ? ' (si elle est adoptée ce trimestre)' : ''}`).join(', ')} sera apaisée d'environ un quart.</li>}
+          <li>Risque de petite phrase malheureuse : {pct(ap.risqueGaffe * 100, 0)}{ap.risqueGaffe > 0.08 ? ' (vous parlez beaucoup, ou d\'un sujet difficile)' : ''}.</li>
+        </ul>
+      </div>
     </div>
   );
 }
@@ -110,14 +179,16 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
                     </select>
                   </label>
                 )}
+                {a.sujets && choisie && <span className="tres-petit">Sujet : <strong>{SUJETS_ALLOCUTION[choix.sujet ?? 'general']?.nom}</strong>{choix.titre ? <> · « {nettoyerTitre(choix.titre)} »</> : null}</span>}
                 {a.disponible
-                  ? <button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => majDecisions({ communication: { id: a.id, option: choisie ? choix.option : a.options ? Object.keys(a.options)[0] : undefined } })} aria-pressed={choisie}>{choisie ? '✓ Choisie' : 'Choisir'}</button>
+                  ? <button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => majDecisions({ communication: a.sujets ? { id: a.id, sujet: choisie ? choix.sujet : 'general', titre: choisie ? choix.titre : '' } : { id: a.id, option: choisie ? choix.option : a.options ? Object.keys(a.options)[0] : undefined } })} aria-pressed={choisie}>{choisie ? '✓ Choisie' : 'Choisir'}</button>
                   : <span className="tres-petit muet">Possible dans {a.disponibleDans} trimestre(s)</span>}
               </div>
             );
           })}
         </div>
       </div>
+      {choix?.id === 'allocution' && <PreparationAllocution partie={partie} decisions={decisions} choix={choix} majDecisions={majDecisions} />}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { nombre, signe, classeVariation, pct, md } from '../format.js';
 import Nombre from '../composants/Nombre.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
-import { mediasDuPays } from '../../engine/index.js';
+import { mediasDuPays, variationsParlantes } from '../../engine/index.js';
 import { Ton, Climat, regardsContrastes } from '../composants/Presse.jsx';
 
 /** Étoiles de la note du trimestre. */
@@ -45,6 +45,8 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
   const statureApres = stature(apres.historique);
   const gain = statureApres.total - statureAvant.total;
   const promotion = statureApres.rang > statureAvant.rang;
+  // Chiffres parlants : les variations ramenées à une échelle humaine (chômeurs, euros par habitant…)
+  const parlant = variationsParlantes(apres, h0, h1);
   const lignes = [
     ['Croissance sur un an', h1.croissanceA, h1.croissanceA - h0.croissanceA, pct, true, 'croissanceA'],
     ['Inflation', h1.inflation, h1.inflation - h0.inflation, pct, false, 'inflation'],
@@ -138,7 +140,7 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
             <div key={nom} role="row" className={`bilan-tuile ${note.meilleur?.cle === cle ? 'meilleur' : ''} ${note.pire?.cle === cle ? 'pire' : ''}`}>
               <span role="cell" className="bilan-tuile-nom">{nom}</span>
               <span role="cell" className="bilan-tuile-valeur"><NombreDepuis depart={v - d} valeur={v} format={f} /></span>
-              <span role="cell" className={`bilan-tuile-variation ${classeVariation(d, fav)}`}>{signe(d, nom.includes('Taux') ? 2 : 1)} {Math.abs(d) >= (nom.includes('Taux') ? 0.005 : 0.05) && <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span>}</span>
+              <span role="cell" className={`bilan-tuile-variation ${classeVariation(d, fav)}`}>{signe(d, nom.includes('Taux') ? 2 : 1)} {Math.abs(d) >= (nom.includes('Taux') ? 0.005 : 0.05) && <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span>}{parlant[cle] && <span className="bilan-tuile-concret">{parlant[cle]}</span>}</span>
             </div>
           ))}
         </div>

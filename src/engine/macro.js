@@ -22,7 +22,9 @@ export function prixEnergieConso(e) {
   const taxes = (e.impots.accisesEnergie?.taux ?? 100) / 100;
   const bouclier = e.effetsCourants?.plafonnementEnergie ?? 0; // part de la hausse absorbée par un bouclier tarifaire
   const hausseAvantTaxe = (avantTaxe - 1) * (1 - bouclier);
-  return 100 * ((1 - p.partTaxes) * (1 + hausseAvantTaxe) + p.partTaxes * taxes);
+  // Électricité : écart de prix entre la trajectoire réelle et la référence (1 sans décision ni aléa)
+  const electricite = e.electricite?.effets?.facteurPrix ?? 1;
+  return 100 * ((1 - p.partTaxes) * (1 + hausseAvantTaxe) + p.partTaxes * taxes) * electricite;
 }
 
 /**

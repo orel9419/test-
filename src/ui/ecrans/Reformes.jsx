@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes } from '../../engine/index.js';
+import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, parHabitant, montant, effectif } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import Apercu from './Apercu.jsx';
 import Capitalisation from './Capitalisation.jsx';
@@ -41,6 +41,10 @@ function Chiffrage({ resultat, partie }) {
         <span>PIB : <strong className={classeVariation(f.pib)}>{signe(f.pib, 2)} %</strong></span>
         <span>Chômage : <strong className={classeVariation(f.chomage, false)}>{signe(f.chomage, 2)} pt</strong></span>
       </div>
+      <p className="tres-petit muet" style={{ margin: '0.3rem 0 0' }}>
+        Concrètement : {Math.abs(f.soldeMd) >= 0.05 ? `${f.soldeMd >= 0 ? 'une économie' : 'un coût'} d'environ ${montant(Math.abs(parHabitant(partie, f.soldeMd)), devise())} par habitant et par an pour les finances publiques` : 'un effet négligeable sur les finances publiques'}
+        {Math.abs(f.chomage) >= 0.005 && partie.macro.populationActive ? `, ≈ ${effectif(partie.macro.populationActive * Math.abs(f.chomage) / 100)} chômeurs ${f.chomage < 0 ? 'de moins' : 'de plus'}` : ''}.
+      </p>
       <div className="tres-petit" style={{ marginTop: '0.4rem' }}>
         Popularité : {Object.entries(f.groupes).map(([g, v]) => <span key={g} className={classeVariation(v)} style={{ marginRight: 8 }}>{GROUPES[g].nom.split(' ')[0]} {signe(v, 1)}</span>)}
       </div>

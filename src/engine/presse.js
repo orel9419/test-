@@ -26,6 +26,7 @@ import { trouverReforme } from './reformes.js';
 import { intentions as intentionsCourantes, FAMILLES, THEMES } from './opinion.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { borner } from '../model/outils.js';
+import { variationsParlantes } from './concret.js';
 
 /** Éditions complètes gardées dans la sauvegarde ; les Unes sont toutes gardées (format compact). */
 export const ARCHIVES_PRESSE = 8;
@@ -346,6 +347,9 @@ const TITRES_POSTURE = {
   notation_perspective_positive: { ami: [['Les efforts paient', 'favorable'], ['La confiance revient', 'favorable']], neutre: [['L\'horizon s\'éclaircit', 'favorable'], ['Un signal encourageant', 'favorable']], hostile: [['Un satisfecit trompeur', 'mitige'], ['Des notes, pas des salaires', 'mitige', GAUCHE_POP], ['Le plus dur reste à faire', 'mitige', ORTHODOXES]] },
   crise: { ami: [['Une réponse à la hauteur', 'favorable'], ['Sang-froid', 'favorable'], ['L\'État tient la barre', 'favorable']], neutre: [['Une réponse prudente', 'mitige'], ['Un choix sous contrainte', 'mitige'], ['Une décision attendue', 'mitige']], hostile: [['Trop peu, trop tard', 'critique'], ['L\'improvisation', 'critique'], ['Un pari risqué', 'critique']] },
   communication: { ami: [['Le ton juste', 'favorable'], ['Un exercice réussi', 'favorable']], neutre: [['Un exercice de pédagogie', 'mitige'], ['Des mots, il faudra des actes', 'mitige']], hostile: [['Du vent', 'critique'], ['Opération séduction', 'critique']] },
+  decision_energie: { ami: [['Un choix d\'avenir', 'favorable'], ['Le bon cap énergétique', 'favorable']], neutre: [['Un pari sur l\'avenir', 'mitige'], ['Une décision qui engage pour des décennies', 'mitige']], hostile: [['Un choix idéologique', 'critique'], ['La facture viendra plus tard', 'critique']] },
+  allocution_bilan: { ami: [['Le bilan comme argument', 'eloge'], ['Des résultats à faire valoir', 'favorable']], neutre: [['Un message appuyé sur des résultats', 'favorable'], ['Le bon sujet, au bon moment', 'favorable']], hostile: [['L\'autosatisfaction', 'critique'], ['Un satisfecit un peu rapide', 'mitige']] },
+  allocution_decalage: { ami: [['Un exercice difficile', 'mitige'], ['Le courage d\'affronter le sujet', 'mitige']], neutre: [['Le décalage', 'critique'], ['Un discours qui bute sur les faits', 'critique']], hostile: [['Hors-sol', 'charge'], ['Le déni', 'charge']] },
   g7: { ami: [['Un succès diplomatique', 'favorable'], ['La voix du pays a porté', 'favorable']], neutre: [['La diplomatie des petits pas', 'mitige'], ['Des compromis, peu de percées', 'mitige']], hostile: [['Des sommets pour rien', 'critique'], ['Beaucoup de photos, peu de résultats', 'critique']] },
   comptes_respectes: { ami: [['La parole tenue', 'eloge'], ['Le cap est tenu', 'favorable']], neutre: [['Le cap budgétaire est tenu', 'favorable'], ['Un objectif atteint', 'favorable']], hostile: [['Des comptes tenus, un pays à l\'os', 'critique', GAUCHE_POP], ['L\'austérité comptable', 'critique', GAUCHE_POP], ['Un effort encore timide', 'critique', ORTHODOXES], ['Le plus dur reste à faire', 'critique', ORTHODOXES]] },
   comptes_rates: { ami: [['Un écart à corriger vite', 'mitige'], ['Un dérapage sous contrôle ?', 'mitige']], neutre: [['La trajectoire dérape', 'critique'], ['L\'objectif manqué', 'critique']], hostile: [['La parole non tenue', 'charge'], ['Le dérapage', 'charge']] },
@@ -538,17 +542,34 @@ function sujetsParlement(red) {
   const com = r.communication;
   if (com && !com.erreur) {
     const pop = red.medias.find((m) => m.archetype === 'populaire') ?? red.medias[0];
+    const titreCite = com.titre ? ` « ${com.titre} »` : '';
     if (com.gaffe) {
       const gauche = red.medias.find((m) => m.archetype === 'gauche');
       ajouter(red, {
         id: 'gaffe', rubrique: 'politique', importance: 5, notion: 'agenda', titre: 'Une petite phrase met le feu aux poudres',
-        chapo: `${com.nom} : la séquence devait rassurer, une formule malheureuse fait polémique.`,
+        chapo: `${com.nom}${titreCite}${com.consacree ? `, consacrée ${com.consacree}` : ''} : la séquence devait rassurer, une formule malheureuse fait polémique.`,
         regards: [regard(red, pop, 'La phrase qui fait polémique', 'critique', 'Reprise en boucle sur les réseaux sociaux.'), ...(gauche ? [regard(red, gauche, 'Le mépris', 'charge', 'Le journal y voit le symptôme d\'un pouvoir déconnecté.')] : [])],
+      });
+    } else if (com.sujet) {
+      // Allocution sur un sujet choisi : le titre de l'intervention, le rang du sujet parmi les préoccupations, le bilan
+      const phrases = [`Allocution au 20 h consacrée ${com.consacree}.`];
+      if (com.rang === 1) phrases.push('C\'est la première préoccupation des {habitants}.');
+      else if (com.rang === 2) phrases.push('L\'une des toutes premières préoccupations des {habitants}.');
+      else if (com.rang >= 8) phrases.push('Un choix qui surprend : ce n\'est pas la préoccupation du moment.');
+      if (com.bilan >= 2) phrases.push(`Sur ce thème, la satisfaction a progressé de ${nombrePresse(com.bilan, 0)} points depuis la prise de fonctions.`);
+      else if (com.bilan <= -2) phrases.push(`Problème : sur ce thème, la satisfaction a reculé de ${nombrePresse(-com.bilan, 0)} points depuis la prise de fonctions.`);
+      if (com.reformesExpliquees?.length) phrases.push(`Au menu, le service après-vente : ${com.reformesExpliquees.join(', ')}.`);
+      const cle = com.credibilite <= -0.35 ? 'allocution_decalage' : com.credibilite >= 0.35 ? 'allocution_bilan' : 'communication';
+      ajouter(red, {
+        id: 'communication', rubrique: 'politique', importance: com.rang <= 2 ? 5 : 4, notion: 'agenda',
+        titre: com.titre ? `«\u00a0${com.titre}\u00a0» : {executif} s'adresse aux {habitants}` : `${com.nomSujet} : {executif} s'adresse aux {habitants}`,
+        chapo: couper(phrases.join(' '), 300),
+        regards: regardsPosture(red, troisContrastes(red), cle),
       });
     } else {
       const efficacite = e.communication?.historique?.at(-1)?.efficacite ?? 1;
       ajouter(red, {
-        id: 'communication', rubrique: 'politique', importance: 3, notion: 'agenda', titre: `${com.nom} : {executif} occupe le terrain`,
+        id: 'communication', rubrique: 'politique', importance: 3, notion: 'agenda', titre: com.titre ? `«\u00a0${com.titre}\u00a0» : {executif} occupe le terrain` : `${com.nom} : {executif} occupe le terrain`,
         chapo: efficacite >= 0.8 ? 'Objectif : reprendre la main dans l\'opinion. Le message porte.' : 'Objectif : reprendre la main dans l\'opinion. Mais à force de prises de parole, le message s\'use.',
         regards: regardsPosture(red, [pop, parAttitude(red).at(-1)].filter((m, i, l) => m && l.indexOf(m) === i), 'communication'),
       });
@@ -570,6 +591,8 @@ function sujetsEconomie(red, etat) {
       candidats.push({ cle, d, v0, v1, delta, force: Math.abs(delta) / d.seuil, bon: d.sens * delta > 0 });
     }
     candidats.sort((a, b) => b.force * b.d.poids - a.force * a.d.poids);
+    // Chiffres parlants : la variation ramenée à une échelle humaine (chômeurs, euros par habitant…)
+    const parlant = variationsParlantes(e, h0, h1);
     const retenus = candidats.filter((c, i) => i < 3 && c.force >= 1);
     if (!retenus.length && candidats[0]?.force >= 0.5) retenus.push(candidats[0]);
     for (const c of retenus) {
@@ -582,7 +605,7 @@ function sujetsEconomie(red, etat) {
       const regards = cadres.filter(([, m], i) => i === 0 || m !== ami).map(([k, m]) => regard(red, m, choisir(red.alea, CADRAGES[k].titres), CADRAGES[k].ton, ANGLES[m.archetype][c.d.famille]));
       ajouter(red, {
         id: `eco-${c.cle}`, rubrique: 'economie', importance: 3 + Math.min(4, c.force * c.d.poids), notion: c.d.notion, cadrage: true,
-        titre: fait, chapo: `${c.d.nom} passe de ${nombrePresse(c.v0, c.d.d)} à ${nombrePresse(c.v1, c.d.d)} ${c.d.unite} en un trimestre.`, regards,
+        titre: fait, chapo: `${c.d.nom} passe de ${nombrePresse(c.v0, c.d.d)} à ${nombrePresse(c.v1, c.d.d)} ${c.d.unite} en un trimestre.${parlant[c.cle] ? ` Concrètement : ${parlant[c.cle]}.` : ''}`, regards,
       });
     }
   }
@@ -845,6 +868,71 @@ function sujetsSociete(red) {
   }
 }
 
+/**
+ * Énergie et électricité : délestages, alertes, canicule, sécheresse,
+ * décisions de l'autorité de sûreté, chantiers EPR2, et décisions du
+ * gouvernement (fermeture anticipée, rythmes, sécurité d'approvisionnement,
+ * charbon et gaz en Allemagne, nucléaire et crédits d'impôt aux États-Unis).
+ */
+function sujetsEnergie(red) {
+  const { e } = red;
+  const r = e.resultatsTour?.energie;
+  if (!r) return;
+  const media = (a) => red.medias.find((m) => m.archetype === a);
+  const regardsDe = (liste) => liste.map(([a, titre, ton, texte]) => { const m = media(a); return m ? regard(red, m, titre, ton, texte ?? null) : null; }).filter(Boolean);
+  const fr = e.pays === 'france';
+  for (const ev of (r.evenements ?? []).filter((x) => !x.discret)) {
+    const base = { rubrique: 'societe', notion: 'electricite', chapo: couper(ev.texte, 300) };
+    if (ev.type === 'delestage') ajouter(red, { ...base, id: 'energie-delestage', importance: 9, titre: 'Coupures d\'électricité : le pays en délestage', regards: regardsPosture(red, troisContrastes(red), 'crise') });
+    else if (ev.type === 'alerte_froid') ajouter(red, { ...base, id: 'energie-froid', importance: 6, titre: 'Grand froid : alerte rouge sur le réseau électrique', regards: regardsDe([['populaire', 'Chauffage, lave-linge : les gestes qui comptent', 'info'], ['economique', 'L\'industrie priée de s\'effacer aux heures de pointe', 'info']]) });
+    else if (ev.type === 'canicule') ajouter(red, { ...base, id: 'energie-canicule', importance: 5, titre: fr ? 'Canicule : des réacteurs nucléaires au ralenti' : 'Canicule : la consommation d\'électricité bat des records', regards: regardsDe([['regional', fr ? 'Le Rhône et la Garonne trop chauds pour les centrales' : 'Les climatiseurs à plein régime', 'info'], ['reference', 'Le climat, nouvelle contrainte du système électrique', 'info']]) });
+    else if (ev.type === 'secheresse') ajouter(red, { ...base, rubrique: 'economie', id: 'energie-secheresse', importance: 4, titre: 'Barrages à sec : moins d\'hydroélectricité cette année', regards: regardsDe([['regional', 'Dans les vallées, les lacs de retenue au plus bas', 'info']]) });
+    else if (ev.type === 'defaut') ajouter(red, { ...base, rubrique: 'economie', id: 'energie-defaut', importance: 8, titre: 'Nucléaire : un défaut générique immobilise des réacteurs', regards: regardsPosture(red, troisContrastes(red), 'crise') });
+    else if (ev.type === 'fin_defaut') ajouter(red, { ...base, rubrique: 'economie', id: 'energie-fin-defaut', importance: 4, titre: 'Nucléaire : les réacteurs contrôlés redémarrent' });
+    else if (ev.type === 'asn_refus') ajouter(red, { ...base, rubrique: 'economie', id: 'energie-asn', importance: 7, titre: `Sûreté nucléaire : l'ASNR met fin à l'exploitation de ${ev.reacteur}`, regards: regardsDe([['regional', 'Autour de la centrale, l\'inquiétude pour les emplois', 'critique'], ['economique', 'Un réacteur de moins, une facture de plus ?', 'mitige'], ['reference', 'L\'autorité de sûreté a le dernier mot', 'info']]) });
+    else if (ev.type === 'asn_prescriptions') ajouter(red, { ...base, rubrique: 'economie', id: `energie-asn-${ev.reacteur}`, importance: 3, titre: `${ev.reacteur} : feu vert de l'ASNR, sous conditions` });
+    else if (ev.type === 'retard_epr2') ajouter(red, { ...base, rubrique: 'economie', id: 'energie-epr2', importance: 6, titre: 'EPR2 : le chantier prend du retard', regards: regardsDe([['economique', 'La filière nucléaire face au mur des compétences', 'critique'], ['droite', 'Un retard qui coûtera cher', 'critique'], ['gauche', 'Le nucléaire, toujours plus long et plus cher', 'charge']]) });
+  }
+  const faits = r.faits ?? [];
+  // Fermetures anticipées : décision politique, commentée par tous les bords
+  const fermetures = faits.filter((f) => f.type === 'fermeture');
+  if (fermetures.length) {
+    const noms = fermetures.map((f) => f.reacteur);
+    ajouter(red, {
+      id: 'energie-fermeture', rubrique: 'economie', importance: 7, notion: 'electricite',
+      titre: noms.length > 1 ? `Nucléaire : ${noms.length} réacteurs fermés par anticipation` : `Nucléaire : ${noms[0]} fermé par anticipation`,
+      chapo: couper(fermetures.map((f) => f.texte).join(' '), 320),
+      regards: regardsDe([['economique', 'Un gâchis industriel', 'critique', 'Le journal chiffre la production perdue et l\'indemnité à verser à EDF.'], ['droite', 'Le sabotage d\'un atout national', 'charge'], ['gauche', 'Un choix qui ouvre le débat sur l\'après-nucléaire', 'mitige'], ['regional', 'Autour de la centrale, l\'inquiétude pour les emplois', 'critique']]),
+    });
+  }
+  const hausses = faits.filter((f) => f.type === 'hausse');
+  if (hausses.length) ajouter(red, { id: 'energie-hausse', rubrique: 'economie', importance: 3, notion: 'electricite', titre: 'Nucléaire : plus de puissance pour les réacteurs existants', chapo: couper(hausses.map((f) => f.texte).join(' '), 300), regards: regardsDe([['economique', 'Des mégawatts à bon prix', 'favorable']]) });
+  // Rythmes de déploiement : un sujet par trimestre, accélération ou coup de frein
+  const rythmes = faits.filter((f) => f.type === 'rythme');
+  if (rythmes.length) {
+    const plus = rythmes.filter((f) => f.hausse).length, moins = rythmes.length - plus;
+    const titre = plus && !moins ? 'Transition énergétique : le gouvernement accélère' : moins && !plus ? 'Transition énergétique : coup de frein' : 'Transition énergétique : le gouvernement rebat les cartes';
+    ajouter(red, {
+      id: 'energie-rythmes', rubrique: 'economie', importance: 4, notion: 'electricite', titre,
+      chapo: couper(rythmes.map((f) => f.texte).join(' '), 300),
+      regards: regardsDe(plus >= moins
+        ? [['reference', 'Un cap pour l\'électricité de demain', 'favorable'], ['droite', 'Qui paiera les subventions ?', 'critique']]
+        : [['gauche', 'Le climat attendra', 'critique'], ['economique', 'Une pause qui soulage les finances publiques', 'favorable']]),
+    });
+  }
+  const securite = faits.filter((f) => f.type === 'securite' && f.actif);
+  if (securite.length) ajouter(red, { id: 'energie-securite', rubrique: 'economie', importance: 3, notion: 'electricite', titre: 'Hiver : le gouvernement muscle la sécurité électrique', chapo: couper(securite.map((f) => f.texte).join(' '), 300) });
+  for (const f of faits.filter((x) => ['charbon', 'gaz', 'nucleaire', 'credits'].includes(x.type))) {
+    const titres = {
+      charbon: f.choix === 'accelerer' ? 'Charbon : la sortie s\'accélère' : f.choix === 'reporter' ? 'Charbon : la sortie repoussée' : 'Charbon : le calendrier de sortie maintenu',
+      gaz: 'Centrales à gaz : le gouvernement tranche',
+      nucleaire: 'Nucléaire : un programme fédéral de dix grands réacteurs',
+      credits: f.actif ? 'Éolien et solaire : les crédits d\'impôt rétablis' : 'Éolien et solaire : fin des crédits d\'impôt',
+    };
+    ajouter(red, { id: `energie-${f.type}`, rubrique: 'economie', importance: f.type === 'nucleaire' || f.type === 'charbon' ? 6 : 4, notion: 'electricite', titre: titres[f.type], chapo: couper(f.texte, 300), regards: regardsPosture(red, troisContrastes(red), 'decision_energie') });
+  }
+}
+
 /** Fin de partie : l'heure des bilans. */
 function sujetsFin(red) {
   const { e } = red;
@@ -996,6 +1084,7 @@ export function majPresse(e, etat, decisions = {}) {
   const s = sondage(e, alea);
   sujetsSondages(red, s);
   sujetsSociete(red);
+  sujetsEnergie(red);
   const tour = etat.tour;
   const edition = boucler(red, {
     tour, trimestre: e.historique.at(-1)?.trimestre ?? `Tour ${tour}`, sondage: s, chiffres: chiffresCles(e),

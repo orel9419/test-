@@ -17,14 +17,16 @@ function Mini({ valeurs }) {
 
 /**
  * Tuile d'indicateur : valeur (animée si « nombre » et « format » sont
- * fournis), variation depuis le trimestre précédent, mini-courbe.
+ * fournis), variation depuis le trimestre précédent, équivalence concrète
+ * (« ≈ 52 600 € par habitant »), mini-courbe.
  */
-export default function Tuile({ libelle, valeur, nombre: n, format, favorableSiHausse = null, variation, classe = '', info, serie, alerte }) {
+export default function Tuile({ libelle, valeur, nombre: n, format, favorableSiHausse = null, variation, classe = '', info, serie, alerte, concret }) {
   return (
     <div className={`tuile ${alerte ? 'tuile-alerte' : ''}`}>
       <span className="libelle">{libelle}<Info texte={info} /></span>
       <span className="valeur chiffres">{n !== undefined && format ? <Nombre valeur={n} format={format} favorableSiHausse={favorableSiHausse} /> : valeur}</span>
       {variation !== undefined && <span className={`variation ${classe}`}>{variation}</span>}
+      {concret && <span className="concret">{concret}</span>}
       <Mini valeurs={serie} />
     </div>
   );

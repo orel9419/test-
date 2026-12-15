@@ -11,6 +11,7 @@ import { GROUPES } from '../model/ministeres.js';
 import { resumeNotation } from './notation.js';
 import { risqueConstitutionnel } from './constitution.js';
 import { trouverReforme } from './reformes.js';
+import { apercuAllocution, SUJETS_ALLOCUTION, actionsCommunication } from './communication.js';
 
 const NIVEAUX = { alerte: 3, attention: 2, idee: 1 };
 
@@ -103,9 +104,20 @@ export function conseils(e, prevision = null, decisions = null) {
   if (rdv.length) c.push({ niveau: 'idee', titre: 'Grand rendez-vous ce trimestre', texte: `${rdv.map((ev) => ev.titre).join(' ; ')}. Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
   const autres = e.evenements.enAttente.length - rdv.length;
   if (autres > 0) c.push({ niveau: 'attention', titre: `${autres} dossier(s) en attente de décision`, texte: 'Sans choix de votre part, la première option s\'appliquera.', onglet: 'evenements' });
+  // --- Électricité : l'hiver approche avec une marge faible ------------------------------
+  const elec = e.electricite?.dernier?.reel;
+  if (elec && Number.isFinite(elec.marge) && (tr.t === 4 || tr.t === 1) && elec.marge < 3) {
+    c.push({ niveau: elec.marge < 0 ? 'alerte' : 'attention', titre: 'Hiver : la marge électrique est faible', texte: `Marge d'environ ${elec.marge.toFixed(1).replace('.', ',')} GW à la pointe. Une vague de froid pourrait imposer des coupures : effacements de consommation, turbines de secours ou report d'une fermeture réduisent le risque.`, onglet: 'energie' });
+  }
   // --- Objectifs en retard ------------------------------------------------------------
   const retard = (e.objectifs ?? []).filter((o) => o.type === 'principal' && o.statut === 'en_cours' && o.progression < 0.2 && e.tour >= 2);
   if (retard.length) c.push({ niveau: 'attention', titre: 'Objectif principal en retard', texte: `${retard[0].nom} : ${Math.round(retard[0].progression * 100)} % du chemin parcouru.`, onglet: 'tableau' });
+  // Allocution du 20 h : le sujet le plus porteur du moment (préoccupations et bilan)
+  const allocution = actionsCommunication(e).find((x) => x.id === 'allocution');
+  if (!decisions?.communication && allocution?.disponible && (e.communication?.usure ?? 0) < 0.4 && e.opinion) {
+    const meilleur = Object.keys(SUJETS_ALLOCUTION).filter((id) => id !== 'general').map((id) => apercuAllocution(e, id)).sort((a, b) => b.effetImmediat - a.effetImmediat)[0];
+    if (meilleur && meilleur.multiplicateur > 1.05) c.push({ niveau: 'idee', titre: `Allocution : parlez de « ${meilleur.nom.toLowerCase()} »`, texte: `Préoccupation n° ${meilleur.rang} des ${e.pays === 'allemagne' ? 'Allemands' : e.pays === 'etatsUnis' ? 'Américains' : 'Français'}${meilleur.bilan >= 2 ? ', et votre bilan sur ce thème progresse' : ''} : une allocution au 20 h sur ce sujet rapporterait environ ${meilleur.effetImmediat.toFixed(1).replace('.', ',')} points de popularité.`, onglet: 'communication' });
+  }
   // --- Pistes quand tout va bien ------------------------------------------------------
   if (!c.some((k) => k.niveau === 'alerte')) {
     if (x && !x.programmes.some((p) => p.fin === null)) c.push({ niveau: 'idee', titre: 'Mettre l\'État stratège en marche', texte: 'Aucun programme d\'investissement stratégique n\'est lancé : nucléaire, semi-conducteurs, défense, IA... Les effets sont lents, mieux vaut commencer tôt.', onglet: 'entreprises' });
