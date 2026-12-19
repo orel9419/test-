@@ -15,9 +15,10 @@ import { EVENEMENTS_TOURISME_INVESTISSEMENT } from '../data/reformesTourismeInve
 import { EVENEMENTS_COMPETITIVITE } from '../data/reformesCompetitivite.js';
 import { EVENEMENTS_TRAVAIL_SANTE_EUROPE } from '../data/reformesTravailSanteEurope.js';
 import { EVENEMENTS_MATIERES, appliquerEffetsMatieres, appliquerLiensMatieres, CLES_EFFETS_MATIERES } from './matieres.js';
+import { EVENEMENTS_COMMERCE_CATALOGUE, appliquerEffetsCommerce, appliquerLiensCommerce, CLES_EFFETS_COMMERCE } from './commerceDetail.js';
 
 /** Catalogue complet : événements aléatoires, dossiers d'entreprises et grands rendez-vous à date fixe. */
-export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES];
+export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES, ...EVENEMENTS_COMMERCE_CATALOGUE];
 import { appliquerChocs } from './social.js';
 import { trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';
@@ -107,6 +108,8 @@ function appliquerEffets(e, eff, alea) {
     r.depensesExceptionnelles += rm.depensesExceptionnelles;
     r.chocPIB += rm.chocPIB;
   }
+  // Commerce extérieur (France) : chocs sur les échanges d'un secteur ou d'un partenaire, prix, recettes douanières
+  if (CLES_EFFETS_COMMERCE.some((k) => eff[k] !== undefined)) appliquerEffetsCommerce(e, eff);
   if (eff.reduireGrief) {
     for (const ref of e.reformes.actives) if (ref.grief?.[eff.reduireGrief.groupe]) ref.grief[eff.reduireGrief.groupe] *= 1 - eff.reduireGrief.part;
   }
@@ -143,6 +146,8 @@ export function resoudreEvenements(e, choix = {}, alea) {
     const r = appliquerEffets(e, eff, alea);
     // Crises déjà présentes (Ormuz, mer Rouge, terres rares) : les marchés réagissent aussi
     const lien = appliquerLiensMatieres(e, ev.id, c.id);
+    // … et les échanges (comptabilité par secteur et par partenaire)
+    appliquerLiensCommerce(e, ev.id, c.id, ev.titre);
     total.depensesExceptionnelles += r.depensesExceptionnelles + lien.depensesExceptionnelles;
     total.chocPIB += r.chocPIB + lien.chocPIB;
     total.cessions += r.cessions;

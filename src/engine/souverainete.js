@@ -49,6 +49,8 @@ export function indicateursSouverainete(e) {
   const sQ = pQ?.stocks ?? {};
   // Réforme « Réindustrialisation » abrogée : les usines aidées restent (le stock s'use), les leviers fiscaux disparaissent
   const gainInd = gainIndustrieTotal(e);
+  // Commerce extérieur : production rapatriée par la défense commerciale, contrats et crises (calculé au trimestre précédent)
+  const gainCommerce = e.commerce?.detail?.effets?.gainIndustrie ?? 0;
   const gainAli = gainAlimentaire(pA);
   const t = tva(e)?.pilotage;
   const balanceTVA = t && t.part < 1 ? (t.part > PART_ORIGINE_FRANCE ? 0.2 : 0.8) * Math.min(1, t.rep / 0.8) : 0;
@@ -63,12 +65,13 @@ export function indicateursSouverainete(e) {
     fondsCitoyen: fonds(e)?.pilotage?.encours ?? 0,
     alimentaire: D.alimentaire + gainAli,
     balanceAgricole: D.balanceAgricole + 0.25 * gainAli + balanceTVA,
-    industrie: D.industrie + gainInd,
+    industrie: D.industrie + gainInd + gainCommerce,
+    industrieCommerce: gainCommerce,
     emplois: {
       ia: Math.round(4000 * flux(pIA) * 0.8),        // environ 4 emplois par million d'euros dépensé en France (matériel importé exclu)
       quantique: Math.round(4000 * flux(pQ) * 0.9),
       alimentation: Math.round(3500 * gainAli),
-      industrie: Math.round(EMPLOIS_PAR_POINT_INDUSTRIE * gainInd), // en partie venus d'autres secteurs
+      industrie: Math.round(EMPLOIS_PAR_POINT_INDUSTRIE * (gainInd + gainCommerce)), // en partie venus d'autres secteurs
     },
   };
 }

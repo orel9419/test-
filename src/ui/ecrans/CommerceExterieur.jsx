@@ -1,8 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
-import { resumeCommerce } from '../../engine/index.js';
+import { resumeCommerce, nombreDecisionsCommerce } from '../../engine/index.js';
 import { nombre, md, pct, signe, classeVariation } from '../format.js';
+import { TableauSecteurs, TableauPartenaires, Dependances, PrixVolumes, EffetsCommerce, ChocsEnCours, PolitiqueCommerciale, SourcesCommerce } from './CommerceDetail.jsx';
+
+/** Vues de l'onglet. */
+const VUES = [
+  { id: 'ensemble', nom: 'Vue d\'ensemble' },
+  { id: 'secteurs', nom: 'Secteurs' },
+  { id: 'partenaires', nom: 'Partenaires' },
+  { id: 'dependances', nom: 'Dépendances' },
+  { id: 'politique', nom: 'Politique commerciale' },
+];
 
 const soldeMd = (x, d = 1) => signe(x, d, ' Md€');
 
@@ -19,9 +29,14 @@ const LEVIERS = [
  * année (données réelles des Douanes, puis simulation), exportations,
  * importations, facture énergétique et ce que les décisions y apportent.
  */
-export default function CommerceExterieur({ partie, allerA }) {
+export default function CommerceExterieur({ partie, decisions, majDecisions, allerA }) {
   const r = resumeCommerce(partie);
+  const [vue, setVue] = useState('ensemble');
   if (!r) return <div className="carte"><h2>Commerce extérieur</h2><p>Ce module est disponible pour la France.</p></div>;
+  const detail = r.detail;
+  const nbDecisions = nombreDecisionsCommerce(decisions?.commerce);
+  // Ce que la politique commerciale et les chocs propres au commerce ajoutent au solde (hors compétitivité-prix)
+  const apportCommerce = detail?.effets ? detail.effets.gainNet - detail.effets.effetCompetitivite : 0;
 
   // Série annuelle : une courbe pour les données réelles, une pour la simulation (reliée à la dernière année réelle)
   const serie = r.serie;
@@ -42,6 +57,22 @@ export default function CommerceExterieur({ partie, allerA }) {
         excédentaires, ne sont pas comptés ici.
       </p>
 
+      {detail && (
+        <div className="puces" role="tablist" aria-label="Vues du commerce extérieur">
+          {VUES.map((v) => (
+            <button key={v.id} type="button" role="tab" aria-selected={vue === v.id} className={`puce ${vue === v.id ? 'active' : ''}`} onClick={() => setVue(v.id)}>
+              {v.nom}{v.id === 'politique' && nbDecisions > 0 ? ` (${nbDecisions})` : ''}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {detail && vue === 'secteurs' && <><TableauSecteurs r={r} /><ChocsEnCours r={r} /><SourcesCommerce r={r} /></>}
+      {detail && vue === 'partenaires' && <><TableauPartenaires r={r} /><ChocsEnCours r={r} /><SourcesCommerce r={r} /></>}
+      {detail && vue === 'dependances' && <><Dependances r={r} allerA={allerA} /><SourcesCommerce r={r} /></>}
+      {detail && vue === 'politique' && <><PolitiqueCommerciale r={r} decisions={decisions} majDecisions={majDecisions} /><EffetsCommerce r={r} /><ChocsEnCours r={r} /></>}
+
+      {(!detail || vue === 'ensemble') && <>
       <div className="grille-tuiles">
         <div className="tuile">
           <span className="libelle">Solde commercial <Info texte="Exportations moins importations de biens, au rythme du dernier trimestre (ramené à un an). Fin 2026, la hausse du pétrole et du gaz liée à la guerre en Iran creuse le déficit : 7,7 Md€ en octobre (Douanes)." /></span>
@@ -82,6 +113,10 @@ export default function CommerceExterieur({ partie, allerA }) {
         </p>
       </div>
 
+      {detail && <EffetsCommerce r={r} allerPolitique={() => setVue('politique')} />}
+      {detail && <PrixVolumes r={r} />}
+      {detail && <ChocsEnCours r={r} />}
+
       <div className="grille-2">
         <div className="carte pile">
           <h3 style={{ margin: 0 }}>Ce que vos décisions apportent au solde <Info texte="Écart avec ce qu'aurait été le solde sans vos réformes, au rythme actuel. La conjoncture (prix de l'énergie, demande mondiale, croissance française) joue en plus." /></h3>
@@ -93,13 +128,19 @@ export default function CommerceExterieur({ partie, allerA }) {
                   <td className={`nombre chiffres ${classeVariation(r.apports[l.id])}`}>{soldeMd(r.apports[l.id], 1)}</td>
                 </tr>
               ))}
+              {detail && (
+                <tr>
+                  <td>Politique commerciale, contrats et crises commerciales<div className="tres-petit muet">Défense commerciale, marchés prioritaires, grands contrats, représailles et crises (vue « Politique commerciale »). La compétitivité-prix n'est pas comptée ici.</div></td>
+                  <td className={`nombre chiffres ${classeVariation(apportCommerce)}`}>{soldeMd(apportCommerce, 1)}</td>
+                </tr>
+              )}
               <tr>
                 <td><strong>Total</strong></td>
-                <td className={`nombre chiffres ${classeVariation(r.apportTotal)}`}><strong>{soldeMd(r.apportTotal, 1)}</strong></td>
+                <td className={`nombre chiffres ${classeVariation(r.apportTotal + apportCommerce)}`}><strong>{soldeMd(r.apportTotal + apportCommerce, 1)}</strong></td>
               </tr>
             </tbody>
           </table>
-          {Math.abs(r.apportTotal) < 0.5 && (
+          {Math.abs(r.apportTotal + apportCommerce) < 0.5 && (
             <p className="tres-petit muet" style={{ margin: 0 }}>
               Aucune réforme n'agit encore sur le commerce extérieur. Le thème « Compétitivité et exportations » de l'onglet Réformes en rassemble plusieurs.{' '}
               {allerA && <button type="button" className="lien tres-petit" onClick={() => allerA('reformes')}>Aller aux réformes</button>}
@@ -139,6 +180,7 @@ export default function CommerceExterieur({ partie, allerA }) {
         {derniere && <p className="tres-petit muet" style={{ margin: 0 }}>Depuis votre arrivée (rythme de départ : {soldeMd(r.depart, 0)} par an), le solde annuel a évolué de {soldeMd(derniere.solde - r.depart, 1)}.</p>}
         <p className="tres-petit muet" style={{ margin: 0 }}>En Md€ courants. Données réelles : Douanes (bilans annuels du commerce extérieur), direction générale du Trésor, SDES (facture énergétique). Pour 2019 à 2023, seul le solde est repris.</p>
       </div>
+      </>}
     </div>
   );
 }

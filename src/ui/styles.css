@@ -1158,3 +1158,21 @@ fieldset.choix-energie { border: 1px solid var(--bordure); border-radius: var(--
   .tableau-reformes td::before { content: attr(data-lettre) " : "; font-weight: 700; color: var(--encre); }
   .tableau-reformes td .tres-petit { display: inline; margin-left: 0.3rem; }
 }
+
+/* Commerce extérieur : barres de solde divergentes (excédent à droite, déficit à gauche) */
+.barre-solde { position: relative; height: 10px; min-width: 7rem; margin-top: 2px; }
+.barre-solde::before { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axe); }
+.barre-solde > span { position: absolute; top: 1px; height: 8px; }
+.barre-solde > span.pos { left: calc(50% + 1px); background: var(--divergent-pos); border-radius: 0 4px 4px 0; }
+.barre-solde > span.neg { right: calc(50% + 1px); background: var(--divergent-neg); border-radius: 4px 0 0 4px; }
+.legende-carre { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; vertical-align: -0.1rem; }
+.legende-carre.pos { background: var(--divergent-pos); }
+.legende-carre.neg { background: var(--divergent-neg); }
+.tableau-commerce td { vertical-align: top; }
+.tableau-commerce tr.ligne-total td { border-top: 1px solid var(--axe); background: var(--surface-2); }
+.etiquette.grave { background: color-mix(in srgb, var(--grave) 18%, transparent); color: var(--encre); font-weight: 600; }
+.puce:disabled { opacity: 0.45; cursor: not-allowed; }
+.tableau-commerce .nom-secteur { min-width: 8.5rem; }
+.tableau-commerce .cellule-solde { min-width: 8.5rem; }
+.tableau-commerce .cellule-solde .ligne { gap: 0.4rem; white-space: nowrap; }
+.tableau-commerce td.nombre { white-space: nowrap; }

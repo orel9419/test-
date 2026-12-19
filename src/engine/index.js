@@ -63,6 +63,7 @@ import { initialiserRelocalisation, demanderProduction, majRelocalisation, injec
 import { choisirRythme } from './plans.js';
 import { majSouverainete, gainIndustrieTotal } from './souverainete.js';
 import { initialiserCommerce, majCommerce } from './commerceExterieur.js';
+import { fixerDepart as fixerDepartCommerce, injecterEvenementsCommerce } from './commerceDetail.js';
 import { initialiserInstitutions, majInstitutions, gouvernementCohabitation, neutraliserDecisions, reactionAuxReformes, propositionGouvernement, accordPresident, injecterEvenementsInstitutions } from './institutions.js';
 import { etatCommunicationInitial, communiquer, majCommunication } from './communication.js';
 import { conseils } from './conseiller.js';
@@ -99,6 +100,8 @@ export { resumeGeopolitique, porteAvions, flotte, compositionGroupes } from './g
 export { resumeFonds, choisirAllocation, MARCHES_FONDS, ALLOCATIONS_FONDS } from './fondsSouverain.js';
 export { resumeRelocalisation } from './relocalisation.js';
 export { resumeCommerce, serieCommerce, HISTORIQUE_COMMERCE } from './commerceExterieur.js';
+export { nombreDecisionsCommerce, chanceDefense, EMPLOIS_PAR_MD } from './commerceDetail.js';
+export { SECTEURS as SECTEURS_COMMERCE, PARTENAIRES as PARTENAIRES_COMMERCE, DEFENSE_COMMERCIALE, MARCHES_PRIORITAIRES, SOURCES_COMMERCE } from '../data/commerce.js';
 export { resumeInstitutions, configuration as configurationInstitutions, cohabitationJoueur } from './institutions.js';
 export { resumeChantiers } from './chantiers.js';
 export { actionsCommunication, ACTIONS_COMMUNICATION, GROUPES_CIBLES, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre } from './communication.js';
@@ -167,6 +170,7 @@ export function creerPartie(options) {
   // Ressources : prix mondiaux, fournisseurs et stocks (avant le commerce extérieur, dont la facture énergétique en dépend)
   e.matieres = initialiserMatieres(e);
   e.commerce = initialiserCommerce(e);
+  fixerDepartCommerce(e, e.commerce);
   e.electricite = initialiserElectricite(e);
   e.capitalisation = etatCapitalisationInitial();
   e.elections = { historique: [] };
@@ -555,6 +559,9 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   for (const [poste, v] of Object.entries(depensesTemporairesActives(e))) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
   for (const [poste, v] of Object.entries(effEnt.depenses)) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
   for (const [poste, v] of Object.entries(effM.depenses)) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
+  // Politique commerciale (France) : diplomatie économique, défense commerciale (effets du trimestre précédent)
+  const budgetCommerce = e.commerce?.detail?.effets?.budget;
+  for (const [poste, v] of Object.entries(budgetCommerce?.depenses ?? {})) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
   ajustDepenses.protectionSociale = (ajustDepenses.protectionSociale ?? 0) + effRet.autresPrestations;
 
   // --- 4. Dépenses ------------------------------------------------------------------
@@ -592,6 +599,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const ajustRecettes = { ...effR.recettes };
   ajustRecettes.fixe = (ajustRecettes.fixe ?? 0) + effT.recettes + effI.recettes;
   for (const [cle, v] of Object.entries(effEnt.recettes)) ajustRecettes[cle] = (ajustRecettes[cle] ?? 0) + v;
+  // Droits de douane (la France en garde 25 % ; le reste allège sa contribution au budget européen)
+  if (budgetCommerce?.recettes) ajustRecettes.fixe += budgetCommerce.recettes;
   const recettes = calculerRecettes(e, ajustRecettes);
 
   // --- 8. Finances publiques ----------------------------------------------------
@@ -622,7 +631,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   // Commerce extérieur (France) : exportations, importations, facture énergétique ; parties anciennes : initialisé au vol
   if (e.commerce === undefined) e.commerce = initialiserCommerce(e);
   // Les décisions diplomatiques (demande des partenaires) s'ajoutent aux effets des réformes sur les exportations
-  majCommerce(e, { ...effR, exportations: (effR.exportations ?? 0) + (e.international?.partExport ?? 0), importationsMd: effM.importationsMd, energieMd: effM.energieMd }, gainIndustrieTotal(e));
+  majCommerce(e, { ...effR, exportations: (effR.exportations ?? 0) + (e.international?.partExport ?? 0), importationsMd: effM.importationsMd, energieMd: effM.energieMd }, gainIndustrieTotal(e), decisions.commerce);
   majMenages(e, effR);
   const mobilisation = majSocial(e, alea);
   if (mobilisation) {
@@ -700,7 +709,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     genererEvenements(e, alea, mode.frequenceEvenements * nSuivant, { max: mode.maxEvenements ?? 3 });
     if (nSuivant > 1) evenementsDuSecondTrimestre(e);
     // Crises géopolitiques et pénuries (France), tirées avec leur propre aléa
-    if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); injecterChocsMatieres(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); }
+    if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); injecterChocsMatieres(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); injecterEvenementsCommerce(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); }
   }
   if (e.statique.devise === '$') {
     e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? adapterDevise(j) : j));

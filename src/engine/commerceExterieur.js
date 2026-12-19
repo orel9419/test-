@@ -30,7 +30,8 @@
  * elles-mêmes (demande, PIB potentiel) : ce module tient la comptabilité.
  */
 import { libelleTrimestre } from './calendrier.js';
-import { factureEnergieBrute } from './matieres.js';
+import { factureEnergieBrute, indicesPetroleGaz } from './matieres.js';
+import { initialiserDetail, majDetail, enregistrerPrixVolumes, resumeDetail } from './commerceDetail.js';
 
 /** Soldes annuels réels de la balance des biens (Md€, Douanes et Trésor ; 2026 : douze mois à fin octobre). */
 export const HISTORIQUE_COMMERCE = [
@@ -77,6 +78,7 @@ export function initialiserCommerce(e) {
     exportations: C.exportations, importations, energie, solde: C.solde,
     annee: null,             // cumul de l'année civile en cours (à partir de 2027)
     historique: [],          // années simulées complètes
+    detail: initialiserDetail(e), // secteurs, partenaires, politique commerciale (commerceDetail.js)
   };
 }
 
@@ -87,7 +89,7 @@ export function initialiserCommerce(e) {
  *   et du module Ressources { importationsMd : uranium, métaux et leurs stocks ; energieMd : stocks de pétrole et de gaz (Md€ par an) }
  * @param {number} gainIndustrie points de PIB gagnés par l'industrie depuis le départ
  */
-export function majCommerce(e, effets = {}, gainIndustrie = 0) {
+export function majCommerce(e, effets = {}, gainIndustrie = 0, decision = null) {
   const c = e.commerce;
   if (!c) return;
   const prix = e.macro.niveauPrix / c.prix0;
@@ -98,12 +100,16 @@ export function majCommerce(e, effets = {}, gainIndustrie = 0) {
   const annees = Math.max(0, e.tour - 1) / 4;
   const x0 = c.exportations0 * demande * prix * (1 - C.erosionPartsDeMarche) ** annees;
   const m0 = c.importations0 * activite ** C.elasticiteImportations * prix;
-  c.exportations = x0 * (1 + gainExport);
-  c.importations = m0 * Math.max(0.5, 1 + gainImport) + (effets.importationsMd ?? 0);
   // Moins d'émissions, c'est moins de pétrole et de gaz importés
   const volumeFossiles = Math.max(0.2, (e.climat?.emissions ?? c.emissions0) / c.emissions0);
   const facture = factureBrute(e) * volumeFossiles + (effets.energieMd ?? 0);
   c.energie = Math.max(0, facture - (effets.soldeEnergie ?? 0));
+  // Détail par secteur et par partenaire (France) : chocs, politique commerciale, compétitivité-prix
+  const detail = majDetail(e, { exportations: x0 * (1 + gainExport), importations: m0 * Math.max(0.5, 1 + gainImport) }, decision);
+  c.exportations = detail.exportations;
+  c.importations = detail.importations + (effets.importationsMd ?? 0);
+  // Uranium et métaux critiques : écart de facture avec le départ (prix, stocks), compté hors du détail par secteur
+  c.importationsMatieres = effets.importationsMd ?? 0;
   c.solde = c.exportations - c.importations - c.energie;
   // Ce que les décisions apportent au solde (Md€ par an, positif = amélioration)
   c.apports = {
@@ -112,6 +118,12 @@ export function majCommerce(e, effets = {}, gainIndustrie = 0) {
     energie: facture - c.energie,
     industrie: gainIndustrie * (x0 * C.exportsParPointIndustrie - m0 * C.importsParPointIndustrie),
   };
+  // Prix et volumes échangés (base 100 au départ)
+  if (c.detail) {
+    const ind = e.matieres ? indicesPetroleGaz(e) : null;
+    const prixEnergie = (ind ? 0.7 * ind.petrole + 0.3 * ind.gaz : (e.monde?.energie ?? 100) / 100) * (e.international?.facteurEnergie ?? 1);
+    enregistrerPrixVolumes(e, { prixImportations: detail.prixImportations, prixEnergie, volumeEnergie: volumeFossiles });
+  }
 
   // Cumul par année civile, à partir de la première année complète simulée
   const { annee, t } = e.trimestre;
@@ -148,5 +160,6 @@ export function resumeCommerce(e) {
     anneeEnCours: c.annee && c.annee.trimestres > 0 ? { ...c.annee } : null,
     serie: serieCommerce(e),
     depart: C.solde,
+    detail: resumeDetail(e),
   };
 }
