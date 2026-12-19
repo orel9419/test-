@@ -26,3 +26,11 @@ export function classeVariation(x, favorableSiPositif = true) {
   if (!x || Math.abs(x) < 1e-9) return '';
   return (x > 0) === favorableSiPositif ? 'positif' : 'negatif';
 }
+/** Date et heure lisibles : « 19 décembre 2026 à 14:05 » (null si la date est inconnue). */
+export function dateHeure(iso) {
+  const t = typeof iso === 'string' ? Date.parse(iso) : Number.NaN;
+  if (Number.isNaN(t)) return null;
+  try { return new Date(t).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }); } catch { return new Date(t).toLocaleDateString('fr-FR'); }
+}
+/** Taille d'un enregistrement : « 312 Ko », « 1,2 Mo ». */
+export const taille = (caracteres) => (caracteres >= 1e6 ? `${nombre(caracteres / 1e6, 1)} Mo` : `${nombre(Math.max(1, caracteres / 1e3), 0)} Ko`);

@@ -176,6 +176,8 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     pays,
     mode,
     graine,
+    // Graine du départ : le « code de partie » à partager (la graine courante évolue à chaque trimestre)
+    graineDepart: graine,
     tour: 1,
     trimestre: { ...p.calendrier.debut },
     nbTours: p.calendrier.nbTours,

@@ -3,7 +3,8 @@ import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils a
 import { libelleTrimestre } from '../engine/calendrier.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
-import { sauvegarderLocal, chargerLocal, effacerLocal, importerJSON, lirePreference, ecrirePreference } from './sauvegarde.js';
+import { sauvegarderLocal, chargerLocal, effacerLocal, importerJSON, lirePreference, ecrirePreference, lienValide, telechargerTexte, exporterJSON } from './sauvegarde.js';
+import { ouvrirBibliotheque, demanderConservation, TAILLE_MAX_BIBLIOTHEQUE, ErreurBibliotheque } from './bibliotheque.js';
 import { pct, nombre, md, definirDevise } from './format.js';
 import Nombre from './composants/Nombre.jsx';
 import Jauge from './composants/Jauge.jsx';
@@ -12,6 +13,8 @@ import Confettis from './composants/Confettis.jsx';
 import Conseiller from './composants/Conseiller.jsx';
 import VisiteGuidee from './composants/VisiteGuidee.jsx';
 import ModaleSauvegarde from './composants/ModaleSauvegarde.jsx';
+import EnregistrerPartie from './composants/EnregistrerPartie.jsx';
+import MesParties from './composants/MesParties.jsx';
 import Modale from './composants/Modale.jsx';
 import Options from './composants/Options.jsx';
 import APropos from './composants/APropos.jsx';
@@ -169,7 +172,28 @@ export default function App() {
   const [visite, setVisite] = useState(false);
   const [sauvegarde, setSauvegarde] = useState(null); // 'export' | 'import' | null
   const [quitter, setQuitter] = useState(false);
-  const sauvegardeExistante = useMemo(() => chargerLocal(), []);
+  // Dernière partie jouée (enregistrement automatique), relue à chaque retour à l'accueil
+  const [sauvegardeExistante, setSauvegardeExistante] = useState(chargerLocal);
+  const premierAffichage = useRef(true);
+  useEffect(() => {
+    if (premierAffichage.current) { premierAffichage.current = false; return; }
+    if (!partie) setSauvegardeExistante(chargerLocal());
+  }, [partie]);
+  // « Mes parties » : parties enregistrées sous un nom ; « lien » : celle que la partie en cours met à jour
+  const [biblio, setBiblio] = useState(null);
+  const [fiches, setFiches] = useState([]);
+  const [lien, setLien] = useState(null);
+  const [mesParties, setMesParties] = useState(false);
+  const [enregistrement, setEnregistrement] = useState(null); // 'courante' | 'accueil' | null
+  const [garde, setGarde] = useState(null); // { type: 'reprendre', fiche, note } | { type: 'demarrer', params }
+  useEffect(() => {
+    let actif = true;
+    ouvrirBibliotheque()
+      .then(async (b) => { const l = await b.lister().catch(() => []); if (actif) { setBiblio(b); setFiches(l); } })
+      .catch(() => { /* aucun stockage : la bibliothèque reste vide */ });
+    return () => { actif = false; };
+  }, []);
+  const ranger = useCallback((f) => setFiches((l) => [f, ...l.filter((x) => x.id !== f.id)].sort((a, b) => (b.modifie ?? '').localeCompare(a.modifie ?? ''))), []);
   // Arrivée depuis le bouton « Reprendre ma partie » du site (?reprendre) : la partie reprend directement
   const repriseDemandee = useRef(false);
   useEffect(() => {
@@ -179,7 +203,7 @@ export default function App() {
       const q = new URLSearchParams(window.location.search);
       if (!q.has('reprendre')) return;
       window.history.replaceState(null, '', window.location.pathname);
-      if (sauvegardeExistante && !partie) reprendre(sauvegardeExistante);
+      if (sauvegardeExistante && !partie) reprendre(sauvegardeExistante, sauvegardeExistante.lien);
     } catch { /* pas de fenêtre */ }
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const minuterie = useRef(null);
@@ -236,18 +260,58 @@ export default function App() {
     setDecisions(decisionsInitiales(p));
     setOnglet('tableau');
     setPrecedent(null);
-    sauvegarderLocal(p, decisionsInitiales(p));
+    setLien(null);
+    sauvegarderLocal(p, decisionsInitiales(p), null);
     if (p.mode === 'facile' && !lirePreference('cdg:visite')) setVisite(true);
     notifier([{ type: 'info', duree: 9000, icone: p.statique.drapeau, titre: `Vous prenez vos fonctions : ${p.statique.chefGouvernement.titre}`, texte: `${libelleTrimestre(p.trimestre)} · mode ${MODES[p.mode].nom}. ${p.evenements.enAttente.length ? `${p.evenements.enAttente.length} dossier(s) vous attendent déjà.` : ''}` }]);
   }, [notifier]);
 
-  const reprendre = useCallback((s) => {
+  /** Reprend une sauvegarde ; « l » : la partie de « Mes parties » qu'elle mettra à jour, s'il y en a une. */
+  const reprendre = useCallback((s, l = null) => {
     enregistrerTrophees(stockageNavigateur(), s.partie?.succes ?? [], { mode: s.partie?.mode, role: s.partie?.role });
+    const d = { ...DECISIONS_VIDES, ...(s.decisions ?? decisionsInitiales(s.partie)) };
+    const lienRepris = lienValide(l);
     setPartie(s.partie);
-    setDecisions({ ...DECISIONS_VIDES, ...(s.decisions ?? decisionsInitiales(s.partie)) });
+    setDecisions(d);
+    setLien(lienRepris);
     setOnglet('tableau');
     setPrecedent(null);
+    sauvegarderLocal(s.partie, d, lienRepris);
   }, []);
+
+  /** Après chaque trimestre : la partie enregistrée sous un nom suit la partie en cours. */
+  const suivreLien = useCallback((p, d, l) => {
+    if (!l || !biblio) return;
+    biblio.enregistrer({ id: l.id, partie: p, decisions: d })
+      .then((f) => { ranger(f); setLien((x) => (x && x.id === f.id && x.nom !== f.nom ? { id: f.id, nom: f.nom } : x)); })
+      .catch((err) => setMessage(`La partie « ${l.nom} » n'a pas pu être mise à jour dans Mes parties : ${err.message}`));
+  }, [biblio, ranger]);
+
+  const exigerBiblio = useCallback(() => {
+    if (!biblio) throw new ErreurBibliotheque('« Mes parties » est en cours d\'ouverture : réessayez dans un instant.');
+    return biblio;
+  }, [biblio]);
+
+  /** Reprend une partie de « Mes parties » ; une copie figée reste intacte (la suite n'est pas liée). */
+  const reprendreFiche = useCallback(async (fiche, note = '') => {
+    try {
+      const s = await exigerBiblio().charger(fiche.id);
+      reprendre(s, fiche.fige ? null : { id: fiche.id, nom: fiche.nom });
+      setMesParties(false);
+      setMessage(`${note}${fiche.fige ? `Vous repartez de la copie figée « ${fiche.nom} », qui restera intacte. Pour garder la suite, enregistrez-la sous un nouveau nom (💾 en haut).` : `Partie « ${fiche.nom} » reprise : elle continue d'être enregistrée à chaque trimestre.`}`);
+    } catch (err) {
+      setMessage(err.message);
+    }
+  }, [exigerBiblio, reprendre]);
+
+  /** Une partie en cours avec des trimestres joués, qui n'est enregistrée sous aucun nom ? */
+  const progresNonEnregistre = partie
+    ? partie.tour > 1 && !lien
+    : !!sauvegardeExistante && sauvegardeExistante.partie.tour > 1 && !(sauvegardeExistante.lien && fiches.some((f) => f.id === sauvegardeExistante.lien.id));
+  const demanderReprise = useCallback((fiche, note = '') => {
+    if (progresNonEnregistre) setGarde({ type: 'reprendre', fiche, note });
+    else reprendreFiche(fiche, note);
+  }, [progresNonEnregistre, reprendreFiche]);
 
   /** Événements encore sans réponse (le premier choix s'appliquerait par défaut). */
   const evenementsSansReponse = partie && !partie.termine ? partie.evenements.enAttente.filter((ev) => !decisions.evenements?.[ev.id]).length : 0;
@@ -275,7 +339,8 @@ export default function App() {
     setPartie(apres);
     setDecisions(suivantes);
     setBilan({ avant, apres });
-    sauvegarderLocal(apres, suivantes);
+    sauvegarderLocal(apres, suivantes, lien);
+    suivreLien(apres, suivantes, lien);
     // Salle des trophées : les succès du tour restent acquis d'une partie à l'autre
     enregistrerTrophees(stockageNavigateur(), apres.resultatsTour?.succes ?? [], { mode: apres.mode, role: apres.role });
     // Les notifications s'affichent à la fermeture du bilan, pour ne pas le masquer
@@ -283,7 +348,7 @@ export default function App() {
     attente.current = liste;
     if (celebrer || (apres.termine && apres.issue?.type !== 'defaite')) setFete((k) => k + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [partie, decisions, notifier]);
+  }, [partie, decisions, notifier, lien, suivreLien]);
   validerTourRef.current = validerTour;
 
   const fermerBilan = useCallback(() => { setBilan(null); notifier(attente.current); attente.current = []; }, [notifier]);
@@ -292,34 +357,165 @@ export default function App() {
     if (!precedent) return;
     setPartie(precedent.partie);
     setDecisions(precedent.decisions);
-    sauvegarderLocal(precedent.partie, precedent.decisions);
+    sauvegarderLocal(precedent.partie, precedent.decisions, lien);
+    suivreLien(precedent.partie, precedent.decisions, lien);
     setPrecedent(null);
     setBilan(null);
     attente.current = [];
     notifier([{ type: 'info', icone: '↩️', titre: 'Trimestre annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
-  }, [precedent, notifier]);
+  }, [precedent, notifier, lien, suivreLien]);
 
   // Raccourci clavier : Ctrl + Entrée (ou Cmd + Entrée) pour valider le trimestre
   useEffect(() => {
     const touche = (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !bilan && !fenetre) { ev.preventDefault(); demanderValidation(); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !bilan && !fenetre && !mesParties && !enregistrement && !garde) { ev.preventDefault(); demanderValidation(); }
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, [demanderValidation, bilan, fenetre]);
+  }, [demanderValidation, bilan, fenetre, mesParties, enregistrement, garde]);
 
+  /** Importe un fichier : il rejoint « Mes parties » (une partie seule est aussitôt reprise). */
   const importer = useCallback(async (ev) => {
-    const f = ev.target.files?.[0];
+    const cible = ev.target;
+    const f = cible.files?.[0];
     if (!f) return;
     try {
-      reprendre(await importerJSON(f));
-      setSauvegarde(null);
-      setMessage('Partie importée.');
+      if (!biblio) {
+        reprendre(await importerJSON(f));
+        setSauvegarde(null);
+        setMessage('Partie importée.');
+      } else {
+        if (f.size > TAILLE_MAX_BIBLIOTHEQUE) throw new ErreurBibliotheque('Fichier trop volumineux (50 Mo au plus).');
+        const r = await biblio.importer(await f.text());
+        r.fiches.forEach(ranger);
+        setSauvegarde(null);
+        const ignorees = r.ignorees ? ` ${r.ignorees} partie${r.ignorees > 1 ? 's' : ''} illisible${r.ignorees > 1 ? 's' : ''} ignorée${r.ignorees > 1 ? 's' : ''}.` : '';
+        if (r.fiches.length === 1) {
+          demanderReprise(r.fiches[0], `Partie importée dans Mes parties sous « ${r.fiches[0].nom} ».${ignorees} `);
+        } else {
+          setMesParties(true);
+          setMessage(`${r.fiches.length} parties importées dans Mes parties.${ignorees}`);
+        }
+      }
     } catch (err) {
       setMessage(err.message);
     }
-    ev.target.value = '';
-  }, [reprendre]);
+    cible.value = '';
+  }, [biblio, reprendre, ranger, demanderReprise]);
+
+  /* --- Mes parties : enregistrer, renommer, supprimer, télécharger ------------------------ */
+  // Partie visée par la fenêtre « Enregistrer » : celle en cours, ou à l'accueil la dernière jouée
+  const sourceEnregistrement = enregistrement === 'accueil'
+    ? (sauvegardeExistante ? { partie: sauvegardeExistante.partie, decisions: sauvegardeExistante.decisions ?? null, lien: sauvegardeExistante.lien && fiches.some((x) => x.id === sauvegardeExistante.lien.id) ? sauvegardeExistante.lien : null } : null)
+    : (partie ? { partie, decisions, lien } : null);
+  const enregistrerSous = useCallback(async (nom) => {
+    const src = sourceEnregistrement;
+    const f = await exigerBiblio().enregistrer({ nom, partie: src.partie, decisions: src.decisions });
+    ranger(f);
+    const l = { id: f.id, nom: f.nom };
+    if (enregistrement === 'accueil') { sauvegarderLocal(src.partie, src.decisions, l); setSauvegardeExistante(chargerLocal()); }
+    else { setLien(l); sauvegarderLocal(src.partie, src.decisions, l); }
+    demanderConservation();
+    return f;
+  }, [sourceEnregistrement, enregistrement, exigerBiblio, ranger]);
+  const renommerFiche = useCallback(async (id, nom) => {
+    const f = await exigerBiblio().renommer(id, nom);
+    ranger(f);
+    const l = { id, nom: f.nom };
+    if (partie && lien?.id === id) { setLien(l); sauvegarderLocal(partie, decisions, l); }
+    if (!partie && sauvegardeExistante?.lien?.id === id) { sauvegarderLocal(sauvegardeExistante.partie, sauvegardeExistante.decisions, l); setSauvegardeExistante(chargerLocal()); }
+    return f;
+  }, [exigerBiblio, ranger, partie, lien, decisions, sauvegardeExistante]);
+  const figerCopie = useCallback(async (nom) => {
+    const src = sourceEnregistrement;
+    const f = await exigerBiblio().enregistrer({ nom, partie: src.partie, decisions: src.decisions, fige: true, origine: { id: src.lien?.id ?? null, nom: src.lien?.nom ?? null, trimestre: src.partie.historique?.at(-1)?.trimestre ?? 'Départ' } });
+    ranger(f);
+    return f;
+  }, [sourceEnregistrement, exigerBiblio, ranger]);
+  const supprimerFiche = useCallback(async (id) => {
+    await exigerBiblio().supprimer(id);
+    setFiches((l) => l.filter((f) => f.id !== id));
+    if (partie && lien?.id === id) { setLien(null); sauvegarderLocal(partie, decisions, null); }
+    if (!partie && sauvegardeExistante?.lien?.id === id) { sauvegarderLocal(sauvegardeExistante.partie, sauvegardeExistante.decisions, null); setSauvegardeExistante(chargerLocal()); }
+  }, [exigerBiblio, partie, lien, decisions, sauvegardeExistante]);
+  const telechargerFiche = useCallback(async (id) => {
+    const x = await exigerBiblio().exporterUne(id);
+    telechargerTexte(x.texte, x.nomFichier);
+  }, [exigerBiblio]);
+  const toutTelecharger = useCallback(async () => {
+    const x = await exigerBiblio().exporter();
+    telechargerTexte(x.texte, x.nomFichier);
+    return x.nombre;
+  }, [exigerBiblio]);
+  /** Partie en cours non enregistrée : l'enregistrer (nom par défaut) avant de reprendre ou de commencer autre chose. */
+  const executerGarde = useCallback(async (enregistrer) => {
+    const g = garde;
+    setGarde(null);
+    if (!g) return;
+    let note = g.note ?? '';
+    if (enregistrer) {
+      const src = partie ? { partie, decisions } : sauvegardeExistante;
+      try {
+        const f = await exigerBiblio().enregistrer({ partie: src.partie, decisions: src.decisions ?? null });
+        ranger(f);
+        note = `Votre partie précédente est enregistrée sous « ${f.nom} ». ${note}`;
+      } catch (err) {
+        setMessage(`Enregistrement impossible : ${err.message}`);
+        return;
+      }
+    }
+    if (g.type === 'reprendre') await reprendreFiche(g.fiche, note);
+    else { demarrer(g.params); if (note) setMessage(note.trim()); }
+  }, [garde, partie, decisions, sauvegardeExistante, exigerBiblio, ranger, reprendreFiche, demarrer]);
+
+  const fenetresParties = (
+    <>
+      {mesParties && (
+        <MesParties
+          fiches={fiches}
+          stockage={biblio?.type ?? null}
+          enCours={partie ? { partie, lien } : sauvegardeExistante ? { partie: sauvegardeExistante.partie, lien: sauvegardeExistante.lien, accueil: true } : null}
+          onReprendre={(f) => demanderReprise(f)}
+          onReprendreEnCours={!partie && sauvegardeExistante ? () => { setMesParties(false); reprendre(sauvegardeExistante, sauvegardeExistante.lien); } : null}
+          onEnregistrerEnCours={() => setEnregistrement(partie ? 'courante' : 'accueil')}
+          onRenommer={renommerFiche}
+          onSupprimer={supprimerFiche}
+          onTelecharger={telechargerFiche}
+          onToutTelecharger={toutTelecharger}
+          onImporterFichier={importer}
+          onColler={() => { setMesParties(false); setSauvegarde('import'); }}
+          onFermer={() => setMesParties(false)}
+        />
+      )}
+      {enregistrement && sourceEnregistrement && (
+        <EnregistrerPartie
+          partie={sourceEnregistrement.partie}
+          lien={sourceEnregistrement.lien}
+          fiche={sourceEnregistrement.lien ? fiches.find((f) => f.id === sourceEnregistrement.lien.id) : null}
+          stockage={biblio?.type ?? null}
+          onEnregistrer={enregistrerSous}
+          onRenommer={(nom) => renommerFiche(sourceEnregistrement.lien.id, nom)}
+          onFiger={figerCopie}
+          onMesParties={() => { setEnregistrement(null); setMesParties(true); }}
+          onTelecharger={() => exporterJSON(sourceEnregistrement.partie, sourceEnregistrement.decisions, sourceEnregistrement.lien?.nom ?? null)}
+          onCopierTexte={partie ? () => { setEnregistrement(null); setSauvegarde('export'); } : null}
+          onFermer={() => setEnregistrement(null)}
+        />
+      )}
+      {garde && (
+        <Modale titre={garde.type === 'demarrer' ? 'Commencer une nouvelle partie ?' : 'Reprendre une autre partie ?'} onFermer={() => setGarde(null)} largeur={480}>
+          <p className="petit" style={{ margin: 0 }}>
+            {partie ? 'La partie en cours' : 'Votre dernière partie'} ({(partie ?? sauvegardeExistante?.partie)?.statique?.nom}, tour {(partie ?? sauvegardeExistante?.partie)?.tour}) n'est enregistrée sous aucun nom. {garde.type === 'demarrer' ? 'La nouvelle partie la remplacera.' : `Si vous reprenez « ${garde.fiche.nom} », elle sera remplacée.`}
+          </p>
+          <div className="ligne">
+            <button type="button" className="bouton principal" onClick={() => executerGarde(true)}>💾 L'enregistrer, puis {garde.type === 'demarrer' ? 'commencer' : 'reprendre'}</button>
+            <button type="button" className="bouton" onClick={() => executerGarde(false)}>{garde.type === 'demarrer' ? 'Commencer sans l\'enregistrer' : 'Reprendre sans l\'enregistrer'}</button>
+            <button type="button" className="bouton" onClick={() => setGarde(null)}>Annuler</button>
+          </div>
+        </Modale>
+      )}
+    </>
+  );
 
   const majDecisions = useCallback((modif) => setDecisions((d) => ({ ...d, ...(typeof modif === 'function' ? modif(d) : modif) })), []);
   const fermerVisite = useCallback(() => { setVisite(false); ecrirePreference('cdg:visite', '1'); }, []);
@@ -332,9 +528,12 @@ export default function App() {
     return (
       <>
         <Accueil
-          onDemarrer={demarrer}
+          onDemarrer={(params) => (progresNonEnregistre ? setGarde({ type: 'demarrer', params }) : demarrer(params))}
           sauvegarde={sauvegardeExistante}
-          onReprendre={() => reprendre(sauvegardeExistante)}
+          onReprendre={() => reprendre(sauvegardeExistante, sauvegardeExistante.lien)}
+          fiches={fiches}
+          onMesParties={() => setMesParties(true)}
+          onReprendreFiche={(f) => demanderReprise(f)}
           onImporter={importer}
           onColler={() => setSauvegarde('import')}
           onOptions={() => setFenetre('options')}
@@ -346,8 +545,9 @@ export default function App() {
         {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
         {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} />}
         {hangar && <Hangar onFermer={() => setHangar(false)} partie={hangar.partie} />}
-        <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(fenetre || hangar || sauvegarde)} />
+        <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(fenetre || hangar || sauvegarde || mesParties || enregistrement || garde)} />
         {sauvegarde && <ModaleSauvegarde mode="import" onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage(null); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
+        {fenetresParties}
       </>
     );
   }
@@ -404,6 +604,9 @@ export default function App() {
           <div title={parlant.chomage}>Chômage<strong><Nombre valeur={partie.macro.chomage} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
         </div>
         <div className="ligne actions-entete">
+          <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque trimestre` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
+            <span aria-hidden="true">💾</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
+          </button>
           <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
           <button type="button" className="bouton" onClick={() => setFenetre('menu')} aria-haspopup="dialog">☰ Menu</button>
         </div>
@@ -412,7 +615,7 @@ export default function App() {
       {message && <div className="alerte bonne" style={{ margin: '0.6rem 1.2rem' }} role="status">{message} <button type="button" className="bouton petit" onClick={() => setMessage(null)}>OK</button></div>}
 
       {partie.termine ? (
-        <FinDePartie partie={partie} codePartie={codeDePartie(partie.graine)} onNouvelle={() => { effacerLocal(); setPartie(null); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(continuerPartie(partie)) : null} />
+        <FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); setLien(null); setPartie(null); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(continuerPartie(partie)) : null} />
       ) : (
         <div className="mise-en-page">
           <nav className="navigation" aria-label="Rubriques">
@@ -507,14 +710,14 @@ export default function App() {
       )}
       {bilan && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
       {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} />}
-      {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
+      {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
         <Modale titre="Menu" onFermer={() => setFenetre(null)} largeur={440}>
           <div className="menu-jeu">
             <button type="button" className="bouton principal" onClick={() => { setFenetre(null); setExpress({ quotidien: false }); }}>⚡ Mode Express (3 minutes)</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setExpress({ quotidien: true }); }}>📅 Défi du jour</button>
-            <button type="button" className="bouton" onClick={() => { setFenetre(null); setSauvegarde('export'); }}>💾 Sauvegarder la partie</button>
-            <button type="button" className="bouton" onClick={() => { setFenetre(null); setSauvegarde('import'); }}>📂 Charger une partie</button>
+            <button type="button" className="bouton" onClick={() => { setFenetre(null); setEnregistrement('courante'); }}>💾 Enregistrer la partie… <span className="tres-petit muet">{lien ? `(« ${lien.nom} », mise à jour à chaque trimestre)` : '(lui donner un nom)'}</span></button>
+            <button type="button" className="bouton" onClick={() => { setFenetre(null); setMesParties(true); }}>📂 Mes parties{fiches.length ? ` (${fiches.length})` : ''} <span className="tres-petit muet">reprendre, comparer, importer</span></button>
             <button type="button" className="bouton" onClick={() => setFenetre('options')}>⚙️ Options <span className="tres-petit muet">(interface {essentielle ? 'essentielle' : 'complète'}, thème, texte…)</span></button>
             <button type="button" className="bouton" onClick={() => setOptions((o) => ({ ...o, interface: essentielle ? 'complete' : 'essentielle' }))}>{essentielle ? '➕ Afficher toutes les rubriques' : '➖ Revenir à l\'interface essentielle'}</button>
             <button type="button" className="bouton" onClick={() => setFenetre('trophees')}>🏆 Salle des trophées</button>
@@ -523,11 +726,11 @@ export default function App() {
             <button type="button" className="bouton" onClick={() => setFenetre('apropos')}>ℹ️ À propos, données et vie privée</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setQuitter(true); }}>🏠 Revenir à l'accueil</button>
           </div>
-          <p className="tres-petit muet" style={{ margin: 0 }}>Code de cette partie : <strong>{codeDePartie(partie.graine)}</strong>. Partagez-le : avec les mêmes décisions, un ami vivra les mêmes événements.</p>
+          <p className="tres-petit muet" style={{ margin: 0 }}>Code de cette partie : <strong>{codeDePartie(partie.graineDepart ?? partie.graine)}</strong>. Partagez-le : avec les mêmes décisions, un ami vivra les mêmes événements.</p>
         </Modale>
       )}
       {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
-      {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graine)} />}
+      {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} />}
       {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
       {fenetre === 'confirmer' && (
         <Modale titre="Valider le trimestre ?" onFermer={() => setFenetre(null)} largeur={460}>
@@ -542,16 +745,21 @@ export default function App() {
         <div className="voile" role="dialog" aria-modal="true" aria-labelledby="titre-quitter" onKeyDown={(ev) => ev.key === 'Escape' && setQuitter(false)}>
           <div className="modale pile entree-modale" style={{ maxWidth: 460 }}>
             <h2 id="titre-quitter">Revenir au menu ?</h2>
-            <p className="petit">La partie reste enregistrée dans ce navigateur quand c'est possible. Pour la garder à coup sûr, sauvegardez-la d'abord (téléchargement ou copie du texte).</p>
+            {lien ? (
+              <p className="petit">La partie est enregistrée sous <strong>« {lien.nom} »</strong> : vous la retrouverez dans « Mes parties » pour la reprendre ou la comparer.</p>
+            ) : (
+              <p className="petit">Cette partie n'est enregistrée sous aucun nom. Elle reste reprenable depuis l'accueil (enregistrement automatique) tant que vous n'en commencez pas une autre. Pour la garder à coup sûr, donnez-lui un nom.</p>
+            )}
             <div className="ligne">
-              <button type="button" className="bouton principal" onClick={() => { setQuitter(false); setPartie(null); }}>Revenir au menu</button>
-              <button type="button" className="bouton" onClick={() => { setQuitter(false); setSauvegarde('export'); }}>Sauvegarder d'abord</button>
+              {!lien && <button type="button" className="bouton principal" onClick={() => { setQuitter(false); setEnregistrement('courante'); }}>💾 L'enregistrer d'abord</button>}
+              <button type="button" className={`bouton ${lien ? 'principal' : ''}`} onClick={() => { setQuitter(false); setLien(null); setPartie(null); }}>Revenir au menu</button>
               <button type="button" className="bouton" onClick={() => setQuitter(false)}>Annuler</button>
             </div>
           </div>
         </div>
       )}
-      <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(bilan || fenetre || sauvegarde || quitter || visite)} />
+      {fenetresParties}
+      <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(bilan || fenetre || sauvegarde || quitter || visite || mesParties || enregistrement || garde)} />
       <Confettis declencheur={fete} />
     </div>
   );

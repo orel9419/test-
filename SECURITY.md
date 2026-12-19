@@ -22,6 +22,12 @@ et son impact. Seule la dernière version publiée est corrigée.
   retirées, liens limités à `http` et `https`, structure minimale vérifiée,
   nombres non finis neutralisés. Une partie qui ne peut pas être calculée
   affiche un message au lieu de bloquer le jeu.
+- **Parties enregistrées (« Mes parties »)** (`src/ui/bibliotheque.js`) :
+  chaque partie relue depuis le navigateur ou importée d'un fichier de
+  bibliothèque (50 Mo au plus) repasse par les mêmes contrôles ; les fiches
+  (nom, dates, résumé) sont nettoyées champ par champ (types, longueurs,
+  caractères de contrôle) et une partie illisible est écartée sans bloquer
+  les autres. Les noms sont affichés comme du texte, jamais comme du HTML.
 - **Liens externes** ouverts avec `rel="noreferrer"` (pas d'accès à la page
   d'origine) ; politique de référent `strict-origin-when-cross-origin`.
 - **Service worker** limité à la même origine, ne met en cache que des

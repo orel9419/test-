@@ -6,8 +6,8 @@ import { texteSauvegarde, exporterJSON, lireSauvegardeTexte } from '../sauvegard
  * fichier, copier le texte, ou coller un texte copié plus tôt. Le copier-
  * coller sert quand le navigateur bloque les téléchargements (page intégrée).
  */
-export default function ModaleSauvegarde({ mode, partie, decisions, onCharger, onImporterFichier, onFermer }) {
-  const [texte, setTexte] = useState(mode === 'export' ? texteSauvegarde(partie, decisions) : '');
+export default function ModaleSauvegarde({ mode, partie, decisions, nom = null, onCharger, onImporterFichier, onFermer }) {
+  const [texte, setTexte] = useState(mode === 'export' ? texteSauvegarde(partie, decisions, { nom }) : '');
   const [etat, setEtat] = useState(null);
   const copier = async () => {
     try { await navigator.clipboard.writeText(texte); setEtat({ ok: true, texte: 'Copié dans le presse-papiers : collez-le dans un fichier ou une note pour le garder.' }); }
@@ -22,15 +22,15 @@ export default function ModaleSauvegarde({ mode, partie, decisions, onCharger, o
         <div className="ligne espace"><h2 id="titre-sauvegarde">{mode === 'export' ? 'Sauvegarder la partie' : 'Charger une partie'}</h2><button type="button" className="fermer" onClick={onFermer} aria-label="Fermer">×</button></div>
         {mode === 'export' ? (
           <>
-            <p className="petit">La partie est enregistrée automatiquement dans ce navigateur quand c'est possible. Pour la garder ailleurs ou la reprendre sur un autre appareil, téléchargez-la ou copiez son texte.</p>
+            <p className="petit">La partie est enregistrée automatiquement dans ce navigateur quand c'est possible. Pour la garder ailleurs ou la reprendre sur un autre appareil, téléchargez-la ou copiez son texte{nom ? ` (son nom, « ${nom} », est inclus)` : ''}.</p>
             <div className="ligne">
-              <button type="button" className="bouton principal" onClick={() => exporterJSON(partie, decisions)}>Télécharger le fichier JSON</button>
+              <button type="button" className="bouton principal" onClick={() => exporterJSON(partie, decisions, nom)}>Télécharger le fichier JSON</button>
               <button type="button" className="bouton" onClick={copier}>Copier le texte</button>
             </div>
           </>
         ) : (
           <>
-            <p className="petit">Choisissez un fichier exporté, ou collez le texte d'une sauvegarde copiée plus tôt.</p>
+            <p className="petit">Choisissez un fichier exporté (une partie, ou toutes celles de « Mes parties »), ou collez le texte d'une sauvegarde copiée plus tôt.</p>
             <label className="bouton" style={{ alignSelf: 'flex-start' }}>Choisir un fichier JSON<input type="file" accept="application/json" onChange={onImporterFichier} hidden /></label>
           </>
         )}

@@ -8,6 +8,7 @@ import { pct } from '../format.js';
 import SalleTrophees from '../composants/SalleTrophees.jsx';
 import { lireTrophees, progressionTrophees, stockageNavigateur } from '../trophees.js';
 import { lirePreference, ecrirePreference } from '../sauvegarde.js';
+import { avancementCourt } from '../parties.js';
 
 /** Partie rapide : réglages conseillés pour découvrir le jeu. */
 const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement' };
@@ -35,7 +36,7 @@ function choixMemorise() {
 }
 
 /** Écran d'accueil : démarrage rapide, ou partie personnalisée (pays, mode, calendrier, rôle, code). */
-export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message }) {
+export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message, fiches = [], onMesParties, onReprendreFiche }) {
   const [perso, setPerso] = useState(false);
   const [salle, setSalle] = useState(false);
   const [roleRapide, setRoleRapide] = useState(() => choixMemorise().role);
@@ -67,8 +68,18 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
           {sauvegarde && (
             <>
               <button type="button" className="bouton principal grand" onClick={onReprendre}>▶ Reprendre ma partie</button>
-              <span className="tres-petit muet">{PAYS[sauvegarde.partie.pays]?.donnees.meta.nom}, {sauvegarde.partie.tour > 1 ? `tour ${sauvegarde.partie.tour}` : 'début de partie'} · sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</span>
+              <span className="tres-petit muet">{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} » · ` : ''}{PAYS[sauvegarde.partie.pays]?.donnees.meta.nom}, {sauvegarde.partie.tour > 1 ? `tour ${sauvegarde.partie.tour}` : 'début de partie'} · sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</span>
             </>
+          )}
+          {onMesParties && fiches.length > 0 && (
+            <div className="accueil-parties pile">
+              <button type="button" className="bouton" onClick={onMesParties}>📂 Mes parties ({fiches.length}) : reprendre, comparer</button>
+              {fiches.filter((f) => f.id !== sauvegarde?.lien?.id).slice(0, 3).map((f) => (
+                <button key={f.id} type="button" className="bouton petit partie-recente" onClick={() => onReprendreFiche(f)} title={f.fige ? 'Repartir de cette copie figée' : 'Reprendre cette partie'}>
+                  <span aria-hidden="true">{f.fige ? '📌' : '▶'}</span> <span className="nom-partie">{f.nom}</span> <span className="tres-petit muet">{avancementCourt(f.resume)}</span>
+                </button>
+              ))}
+            </div>
           )}
           <div className="choix-rapide" role="group" aria-labelledby="titre-choix-rapide">
             <p id="titre-choix-rapide" className="choix-rapide-titre">{sauvegarde ? 'Ou une nouvelle partie : votre rôle' : 'Votre rôle'}</p>
@@ -204,7 +215,8 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
         <strong>Comment jouer.</strong> Un tour = un trimestre. Proposez des réformes, ajustez le budget et les impôts, communiquez, tranchez les événements, puis validez. Le jeu chiffre chaque décision avant que vous la preniez : coût, chances de vote, effet sur l'opinion. Votre objectif : améliorer le pays sans perdre le pouvoir.
       </div>
       <div className="ligne pied-accueil">
-        <label className="bouton">📂 Importer une partie<input type="file" accept="application/json" onChange={onImporter} hidden /></label>
+        {onMesParties && <button type="button" className="bouton" onClick={onMesParties}>📂 Mes parties{fiches.length ? ` (${fiches.length})` : ''}</button>}
+        <label className="bouton">⬆️ Importer une partie<input type="file" accept="application/json,.json" onChange={onImporter} hidden /></label>
         {onColler && <button type="button" className="bouton" onClick={onColler}>Coller une sauvegarde</button>}
         <button type="button" className="bouton" onClick={onOptions}>⚙️ Options</button>
         <button type="button" className="bouton" onClick={onAPropos}>ℹ️ À propos et vie privée</button>

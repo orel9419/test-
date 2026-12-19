@@ -36,12 +36,13 @@ export function urlSure(url) {
 export class SauvegardeInvalide extends Error {}
 
 /**
- * Lit un texte JSON non fiable : taille bornée, clés dangereuses retirées.
+ * Lit un texte JSON non fiable : taille bornée (5 Mo par défaut ; davantage
+ * pour un fichier qui regroupe plusieurs parties), clés dangereuses retirées.
  * @throws {SauvegardeInvalide}
  */
-export function lireJSONNonFiable(texte) {
+export function lireJSONNonFiable(texte, tailleMax = TAILLE_MAX_SAUVEGARDE) {
   if (typeof texte !== 'string') throw new SauvegardeInvalide('Sauvegarde illisible.');
-  if (texte.length > TAILLE_MAX_SAUVEGARDE) throw new SauvegardeInvalide('Sauvegarde trop volumineuse (5 Mo au plus).');
+  if (texte.length > tailleMax) throw new SauvegardeInvalide(`Sauvegarde trop volumineuse (${Math.round(tailleMax / 1e6)} Mo au plus).`);
   try {
     return JSON.parse(texte, (cle, valeur) => (CLES_INTERDITES.has(cle) ? undefined : valeur));
   } catch {

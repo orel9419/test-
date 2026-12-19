@@ -2,7 +2,7 @@
 
 Jeu de simulation en français : vous dirigez le gouvernement d'un pays réel (France, Allemagne, États-Unis) à partir de sa **situation réelle au 2 décembre 2026** pour la France (1er novembre 2026 pour l'Allemagne et les États-Unis). Vous gérez le budget ministère par ministère, la fiscalité, la dette, les réformes structurelles et leurs compensations, le Parlement ou le Congrès, les entreprises et les participations de l'État, l'opinion et les élections, l'Europe, la diplomatie et les grands rendez-vous internationaux (sommets, Jeux olympiques). Les effets sur la population sont visibles en euros (ou en dollars) par mois pour des ménages types.
 
-Application 100 % front-end (React + Vite), sans serveur, sans compte et sans mesure d'audience. Sauvegarde automatique dans le navigateur, export et import en JSON.
+Application 100 % front-end (React + Vite), sans serveur, sans compte et sans mesure d'audience. Sauvegarde automatique dans le navigateur, parties nommées à reprendre et à comparer, export et import en JSON.
 
 **Jouer en ligne** : https://orel9419.github.io/test-/ · **Mode Express** : https://orel9419.github.io/test-/?express · **Défi du jour** : https://orel9419.github.io/test-/?defi (une fois GitHub Pages activé, voir « Publier le jeu »). Le bouton « Jouer maintenant » lance une partie en France, comme Premier ministre, en mode Facile avec visite guidée ; « Personnaliser la partie » donne accès à tous les réglages.
 
@@ -114,7 +114,7 @@ Le partage d'un lien affiche un aperçu (titre, description, image `public/aperc
 
 ## Sécurité
 
-Le jeu n'a ni serveur ni compte : rien ne quitte le navigateur du joueur. La page publiée applique une politique de sécurité du contenu (seuls les scripts du site s'exécutent, aucune ressource extérieure), les sauvegardes importées sont contrôlées avant d'être chargées (taille, structure, liens, pollution de prototype) et la publication automatique est verrouillée (actions épinglées, droits minimaux, audit des dépendances). Détails, limites et signalement d'une faille : [SECURITY.md](SECURITY.md).
+Le jeu n'a ni serveur ni compte : rien ne quitte le navigateur du joueur. La page publiée applique une politique de sécurité du contenu (seuls les scripts du site s'exécutent, aucune ressource extérieure), les sauvegardes importées, comme les parties relues dans « Mes parties », sont contrôlées avant d'être chargées (taille, structure, liens, pollution de prototype) et la publication automatique est verrouillée (actions épinglées, droits minimaux, audit des dépendances). Détails, limites et signalement d'une faille : [SECURITY.md](SECURITY.md).
 
 ## Comment jouer
 
@@ -195,6 +195,7 @@ Un tour = un trimestre. Par défaut, la partie dure **jusqu'en 2050** (97 trimes
     **Chantiers et partenaires** : pour les Jeux d'hiver 2030, le sommet du G7 2033 sous présidence française et la **Coupe du monde de football 2038** (candidature : scénario de jeu), chaque lot (sites, sécurité, énergie, hébergement et restauration, numérique, stades) reçoit des offres de grandes entreprises, dont des membres du CAC 40 (Vinci, Bouygues, Eiffage, Capgemini, Orange, Engie, Accor, Veolia…), de Thales, EDF, Sodexo, ou de concurrents étrangers moins chers. Prix, qualité, risque de retard et emplois locaux diffèrent ; la qualité d'ensemble pèse sur la réussite de l'événement, une offre étrangère réduit la souveraineté. Dans la réalité, les marchés sont attribués par les acheteurs publics après mise en concurrence ; l'État fixe le cahier des charges.
 11. **Trancher les événements**, avec 2 à 4 choix chacun : escalade dans le golfe Persique, dégradation de la note, mouvement social, blocages agricoles, sécheresse, crise de coalition, recours à Karlsruhe…
 12. **Valider le trimestre** (bouton ou **Ctrl + Entrée**) et lire le bilan chiffré.
+13. **Enregistrer, comparer, reprendre** : donnez un nom à la partie (bouton 💾 en haut de l'écran), gardez une copie figée avant un grand choix, puis comparez vos stratégies et reprenez-les plus tard dans « 📂 Mes parties » (voir plus bas).
 
 ### Réalisme institutionnel
 
@@ -509,6 +510,28 @@ Les grands nombres sont traduits en équivalents concrets, à côté du chiffre 
 
 Populations : 69,1 millions d'habitants en France au 1er janvier 2026 (Insee), 83,5 millions en Allemagne fin 2025 (Destatis), 341,8 millions aux États-Unis au 1er juillet 2025 (Census Bureau).
 
+### Mes parties : enregistrer, nommer, comparer, reprendre
+
+Chaque partie peut porter un nom et rejoindre la bibliothèque **« 📂 Mes parties »** (à l'accueil ou dans ☰ Menu), pour la reprendre plus tard ou la comparer à d'autres.
+
+- **Enregistrer sous un nom** : bouton **💾** en haut de l'écran, ou ☰ Menu → « Enregistrer la partie… ». Le jeu propose un nom (par exemple « France, Premier ministre (Facile) »), que vous pouvez changer (60 caractères au plus). Ensuite, comme un document, la partie enregistrée **se met à jour toute seule** à chaque trimestre validé (et quand vous annulez un tour).
+- **Copie figée** : « 📌 Garder une copie figée de ce moment » photographie la partie à la fin du dernier trimestre joué (« Rigueur 2027 — fin T4 2026 »). Une copie figée ne change jamais : la reprendre, c'est repartir de ce moment sans l'abîmer ; pour garder la suite, on l'enregistre sous un nouveau nom. C'est l'outil du « et si… ? » : figer la partie avant une réforme risquée, puis jouer deux suites différentes et les comparer.
+- **La liste** (les parties jouées le plus récemment en tête ; recherche et tri par nom, score ou avancement à partir de quatre parties) montre pour chacune le pays, le rôle, le mode, l'avancement (« jouée jusqu'à la fin du T1 2027 · tour 3 sur 97 »), le score, la popularité, la dette, le déficit et le chômage, la date du dernier enregistrement et la taille. Actions : **Reprendre**, Renommer, Télécharger, Supprimer (avec confirmation). L'accueil affiche aussi les trois dernières parties jouées.
+- **Rien ne se perd par mégarde** : si la partie en cours n'est pas enregistrée (au-delà du premier trimestre) et que vous en commencez ou en reprenez une autre, ou que vous la quittez, le jeu propose de l'enregistrer d'abord.
+
+**Comparer** : cochez de deux à quatre parties, puis « ⚖️ Comparer ». Chaque partie reçoit une lettre (A à D) et une couleur, dans l'ordre où vous l'avez cochée.
+- **Au même trimestre** (par défaut) : toutes les parties sont prises au dernier trimestre qu'elles ont toutes atteint. C'est la comparaison équitable : même durée au pouvoir, même conjoncture mondiale. **Au dernier trimestre joué** : chacune est prise à son dernier trimestre ; la plus avancée a eu plus de temps pour que ses réformes agissent, ou pour que les crises s'accumulent, et le jeu le signale.
+- **15 indicateurs** en quatre groupes (politique et société, économie, finances publiques, climat et monde). Une ★ marque la meilleure valeur sur 13 d'entre eux : la plus haute ou la plus basse selon l'indicateur et, pour l'inflation, la plus proche de 2 % (la cible de la BCE et de la Fed). La dépense et les recettes publiques ne sont pas classées : leur niveau est un choix politique, pas une performance. Avec deux parties, une colonne donne l'écart B − A.
+- **Une courbe par partie** pour l'indicateur de votre choix, depuis le départ, avec un repère à 2 % pour l'inflation ; un tableau donne les mêmes chiffres.
+- **Les réformes en vigueur** à la date comparée : communes à toutes les parties, propres à l'une d'elles, ou communes mais avec des options différentes.
+- **Une note de lecture** dit ce que la comparaison permet de conclure. Avec le même code de partie et les mêmes réglages, les parties partent de la même situation et du même tirage du hasard : les écarts viennent de vos décisions et des événements qu'elles ont déclenchés (le hasard diverge dès que les choix diffèrent). Avec des codes ou des réglages différents (mode de jeu, rôle, effets des réformes, durée de la partie), une partie des écarts vient du hasard ou des règles du jeu. Une copie figée comparée à sa partie d'origine leur est identique jusqu'à la date de la copie : tout écart vient des décisions prises depuis. Le score reste provisoire tant que la partie n'est pas finie.
+
+**Le code de partie ne change plus** : le code affiché (menu, « À propos », écran de fin) est celui du départ. Avant cette version, il changeait à chaque trimestre, ce qui empêchait de rejouer une partie à l'identique. Pour comparer deux stratégies « toutes choses égales par ailleurs », lancez une partie personnalisée avec le même code et les mêmes réglages.
+
+**Où sont les parties ?** Seulement dans le navigateur de l'appareil : rien n'est envoyé nulle part. Le jeu les range dans IndexedDB (base « chef-de-gouvernement ») ; à défaut, dans le stockage local du navigateur (quelques mégaoctets, soit une dizaine de parties) ; à défaut encore, dans la mémoire de l'onglet, avec un avertissement, car tout est alors perdu à la fermeture. Une partie pèse environ 70 Ko au départ et 500 Ko jouée jusqu'en 2050 ; la bibliothèque en garde 60 au plus.
+
+Le navigateur peut effacer ces données : quand on vide les données de navigation, quand l'appareil manque de place, ou, dans Safari, après sept jours d'utilisation du navigateur sans visite du site (une application installée sur l'écran d'accueil a son propre compteur). Le jeu demande au navigateur de conserver ses données (`navigator.storage.persist()`), ce que celui-ci peut refuser. **Téléchargez donc les parties qui comptent** : « Télécharger » (une partie) ou « Tout télécharger » (un seul fichier, `chef-de-gouvernement-mes-parties-AAAA-MM-JJ.json`), puis « Importer un fichier » pour les retrouver, sur le même appareil ou sur un autre. L'import accepte un fichier de bibliothèque (50 Mo au plus) ou une sauvegarde simple ; chaque partie y est contrôlée comme une sauvegarde importée, et une partie illisible est écartée sans bloquer les autres.
+
 ### Jouer jusqu'en 2050
 
 - **Élections à leur date** (théorique au-delà du mandat en cours) :
@@ -529,8 +552,8 @@ Populations : 69,1 millions d'habitants en France au 1er janvier 2026 (Insee), 8
 
 - un écran d'accueil avec **partie rapide** (un bouton) ou **partie personnalisée** (pays, mode, durée, effets, rôle) ;
 - un onglet Entreprises avec les **40 valeurs du CAC 40** (composition inchangée depuis le 22 décembre 2025 selon Euronext et la presse : entrée d'Euronext en septembre 2025, d'Eiffage en décembre 2025), des fleurons non cotés (EDF, Naval Group) et Dassault Aviation, avec un filtre « CAC 40 » ;
-- un **code de partie** : avec le même code et les mêmes décisions, on vit les mêmes événements, ce qui permet de se lancer des défis ; le résultat final se **partage** en un geste (feuille de partage du téléphone ou copie) ;
-- un **menu unique** (☰) : sauvegarder, charger, options, visite guidée, partager le jeu, à propos ;
+- un **code de partie** (celui du départ : il ne change pas en cours de partie) : avec le même code, les mêmes réglages et les mêmes décisions, on vit les mêmes événements, ce qui permet de se lancer des défis ; le résultat final se **partage** en un geste (feuille de partage du téléphone ou copie) ;
+- un **menu unique** (☰) : enregistrer la partie sous un nom, Mes parties, sauvegarder, charger, options, visite guidée, partager le jeu, à propos ;
 - des **options** enregistrées dans le navigateur : interface essentielle (par défaut) ou complète, thème clair, sombre (bleu nuit, appliqué dès le chargement, contrastes vérifiés, y compris quand le jeu est affiché dans une autre page) ou comme l'appareil, taille du texte, animations réduites, confirmation avant de valider un trimestre s'il reste des événements à trancher ;
 - une page **« À propos »** : ce que le jeu est et n'est pas, vie privée, sources ; sur le site complet, liens vers la politique de confidentialité et la page Contact ;
 - une navigation simplifiée en rubriques (Tableau de bord, Gouverner, Régalien, Politique et opinion avec les institutions, Économie avec « Produire en France » et les entreprises, Monde avec la géopolitique, les classements internationaux et les grands rendez-vous, Journal et sources ; les ménages types et les sources détaillées en interface complète), avec des sous-onglets ; le jeu retient le dernier sous-onglet ouvert dans chaque rubrique ;
@@ -634,6 +657,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   opinion.js            baromètre de satisfaction et intentions de vote
   elections.js          élections du calendrier, législatives, municipales, Länder, mi-mandat, Congrès, référendum
   horizon.js            partie jusqu'en 2050 : scrutins récurrents, recalage après une élection anticipée
+  comparaison.js        comparer des parties : fiche légère de chaque partie, 2 à 4 parties au même trimestre ou au dernier trimestre joué, réformes communes, courbes
   classements.js        classements internationaux : PIB mondial, zone euro, dette et déficit des pays de l'euro, comparatif (chômage, R&D, natalité, dépenses sociales)
   presse.js             revue de presse : médias fictifs, regards sur les réformes et l'actualité (dont l'électricité), Une, baromètre, attitude des titres
   electricite.js        électricité : mix par filière, 57 réacteurs (visites décennales, ASNR, EPR2), échanges, prix, marge d'hiver, aléas, projections à 2050
@@ -650,6 +674,9 @@ src/data/               catalogues : réformes (dont reformesFrance.js, reformes
                         événements, partis, entreprises et programmes, grands rendez-vous
 src/express/            mode Express : cartes de décision et moteur (déterministe, testé)
 src/ui/                 interface React (écrans, composants, sauvegarde, options, partage, installation)
+  bibliotheque.js       « Mes parties » : parties nommées (IndexedDB, repli sur le stockage local puis la mémoire), copies figées, export et import contrôlés
+  parties.js            présentation des parties : lettres et couleurs des comparaisons, avancement, dates
+  composants/           dont MesParties.jsx, EnregistrerPartie.jsx et ComparaisonParties.jsx (bibliothèque et comparaison)
 src/ui/3d/              modèles 3D (three.js, chargés à la demande par famille : modeles.js, avions.js, aeronefs.js, materiels.js, palais.js, marine.js pour les bâtiments de la Marine) et visionneuse
 src/ui/express/         interface du mode Express et image de score à partager
 public/                 manifeste de l'application, service worker (hors connexion), icônes
@@ -768,4 +795,5 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Électricité : les facteurs de charge, les capacités de fin 2026 (estimées à partir de celles de fin 2025), les rythmes de référence, les probabilités d'autorisation de l'ASNR, les indemnités de fermeture, la marge d'hiver, les coûts des aides à l'électrification et le partage des revenus du nucléaire au-delà de 78 €/MWh (versement nucléaire universel) sont des hypothèses de jeu. Le modèle raisonne par filière et par trimestre (en rythme annuel) : il ne simule ni le réseau heure par heure, ni les interconnexions pays par pays. Les capacités de l'Allemagne et des États-Unis sont des ordres de grandeur (sauf le nucléaire américain) ; le calendrier des EPR2 suit EDF, sans garantie qu'il soit tenu.
 - Allocution : le classement de départ des préoccupations s'inspire d'enquêtes (Cofidis/CSA, L'ObSoCo/CEVIPOF), mais les poids, les groupes concernés par chaque thème, la crédibilité et le risque de petite phrase sont des hypothèses de jeu. Les préoccupations de l'Allemagne et des États-Unis sont des estimations.
 - Chiffres parlants : les montants par habitant divisent un total national par la population entière, bébés compris ; la dette par habitant n'est pas une facture individuelle, et le déficit couvre toutes les administrations publiques (État, sécurité sociale, collectivités) en France et en Allemagne, mais seulement l'État fédéral aux États-Unis. Le nombre d'adultes par point de popularité s'appuie sur une population adulte arrondie (55 millions en France, 70 en Allemagne, 268 aux États-Unis).
+- Mes parties : les parties restent dans le navigateur qui les a créées, sans synchronisation entre appareils (il faut les télécharger puis les importer), et le navigateur peut les effacer. Si la même partie enregistrée est ouverte dans deux onglets, chaque trimestre validé écrase la version de l'autre onglet. La ★ ne pondère pas les indicateurs : être « seule en tête sur 4 indicateurs » ne fait pas la meilleure partie ; le score, lui, les pondère. Les sauvegardes antérieures à cette version n'ont pas gardé leur code de départ : le code affiché reste celui du trimestre en cours, et la comparaison ne peut pas dire si elles partent du même tirage.
 - Pays jouables : France, Allemagne, États-Unis. La Suède, le Danemark, le Royaume-Uni, l'Italie, l'Espagne, les Pays-Bas, le Canada et le Japon sont à ajouter selon la procédure ci-dessus.

@@ -6,7 +6,7 @@ import { LIBELLES_COMPOSANTES } from '../../engine/score.js';
 import { nombre, pct, signe, classeVariation, euros, devise } from '../format.js';
 
 /** Écran de fin de partie : score pondéré, objectifs, trajectoires. */
-export default function FinDePartie({ partie, codePartie, onNouvelle, onExporter, onContinuer }) {
+export default function FinDePartie({ partie, codePartie, nomEnregistrement = null, onEnregistrer, onMesParties, onNouvelle, onExporter, onContinuer }) {
   const [messagePartage, setMessagePartage] = useState(null);
   const sc = partie.score;
   const h = partie.historique;
@@ -78,9 +78,12 @@ export default function FinDePartie({ partie, codePartie, onNouvelle, onExporter
           const texte = `J'ai gouverné ${partie.statique.nom === 'États-Unis' ? 'les États-Unis' : partie.statique.nom === 'Allemagne' ? 'l\'Allemagne' : 'la France'} jusqu'en ${fin.trimestre.replace(/^T\d /, '')} dans « Chef de gouvernement »${partie.score ? ` : score ${partie.score.total}/100 (${partie.score.mention})` : ''}, dette ${fin.dette.toFixed(0)} % du PIB, chômage ${fin.chomage.toFixed(1).replace('.', ',')} %. Code de partie : ${codePartie}. À toi de faire mieux !`;
           setMessagePartage(await partager({ titre: 'Mon bilan dans Chef de gouvernement', texte }));
         }}>🔗 Partager mon résultat</button>
+        {onEnregistrer && !nomEnregistrement && <button type="button" className="bouton" onClick={onEnregistrer}>💾 Enregistrer dans Mes parties</button>}
+        {onMesParties && <button type="button" className="bouton" onClick={onMesParties}>⚖️ Comparer avec mes autres parties</button>}
         <button type="button" className="bouton" onClick={onExporter}>Exporter la partie (JSON)</button>
         {messagePartage && <span className="petit" role="status">{messagePartage}</span>}
       </div>
+      {nomEnregistrement && <p className="petit muet" style={{ margin: 0 }}>💾 Cette partie est enregistrée sous « {nomEnregistrement} » dans Mes parties : comparez-la à vos autres tentatives pour voir ce qui a fait la différence.</p>}
     </div>
   );
 }

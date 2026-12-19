@@ -1098,3 +1098,63 @@ fieldset.choix-energie { border: 1px solid var(--bordure); border-radius: var(--
 /* Nouvelle édition de la revue de presse : point discret sur la rubrique */
 .point-nouveau { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 0.4rem; vertical-align: middle; flex-shrink: 0; }
 @media (max-width: 760px) { .onglet .point-nouveau { position: absolute; top: 5px; right: 7px; margin: 0; } }
+
+/* --- Mes parties : enregistrer, reprendre, comparer --------------------------------- */
+.champ-texte { width: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--axe); border-radius: 8px; padding: 0.45rem 0.6rem; }
+:root[data-theme="dark"] .champ-texte { background: var(--surface-2); }
+.bouton.petit { padding: 0.3rem 0.65rem; }
+.bouton-enregistrer { display: inline-flex; align-items: center; gap: 0.35rem; max-width: 15rem; }
+.bouton-enregistrer .nom-enregistrement { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bouton-enregistrer.enregistree { border-color: color-mix(in srgb, var(--bon) 55%, var(--bordure)); }
+@media (max-width: 760px) { .bouton-enregistrer .nom-enregistrement { display: none; } }
+.liste-parties { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.carte-partie { box-shadow: none; border-left: 4px solid var(--bordure); display: grid; gap: 0.45rem; }
+.carte-partie.cochee { border-left-color: var(--couleur-partie, var(--accent)); background: color-mix(in srgb, var(--couleur-partie, var(--accent)) 5%, var(--surface)); }
+.carte-partie.en-cours { border-left-color: var(--grave); }
+.carte-partie-texte { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.15rem; }
+.nom-partie { overflow-wrap: anywhere; }
+.case-comparer { display: inline-flex; flex-direction: column; align-items: center; gap: 0.2rem; padding-top: 0.15rem; cursor: pointer; flex-shrink: 0; }
+.case-comparer input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); margin: 0; }
+.actions-partie { gap: 0.4rem; }
+.lettre-partie { flex-shrink: 0; display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; font-weight: 700; font-size: 0.85rem; color: var(--encre); background: var(--surface); box-shadow: inset 0 0 0 3px var(--couleur-partie, var(--accent)); }
+.lettre-partie.petite { width: 1.35rem; height: 1.35rem; font-size: 0.72rem; box-shadow: inset 0 0 0 2px var(--couleur-partie, var(--accent)); }
+.pastille-partie { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.3rem; vertical-align: baseline; }
+.barre-comparer { position: sticky; bottom: 0; z-index: 2; background: var(--surface); border-top: 1px solid var(--bordure); padding: 0.6rem 0; }
+.comparaison-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 0.6rem; }
+.carte-comparee { box-shadow: none; border-top: 4px solid var(--couleur-partie, var(--accent)); }
+.carte-comparee > * + * { margin-top: 0.35rem; }
+/* Boutons accolés : l'écart d'un pixel laisse voir le fond, qui dessine les séparations (même quand ils passent à la ligne) */
+.choix-segment { display: inline-flex; flex-wrap: wrap; gap: 1px; background: var(--axe); border: 1px solid var(--axe); border-radius: 8px; overflow: hidden; max-width: 100%; }
+.choix-segment button { flex: 1 1 auto; border: 0; background: var(--surface); padding: 0.4rem 0.75rem; cursor: pointer; font-size: 0.85rem; text-align: center; }
+.choix-segment button.actif { background: var(--accent-fond); color: var(--accent-encre); font-weight: 600; }
+.choix-segment button:disabled { opacity: 0.5; cursor: not-allowed; }
+.choix-segment button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tableau-comparaison { min-width: 30rem; }
+.tableau-comparaison th.nom-indicateur { color: var(--encre); font-size: inherit; font-weight: 400; }
+.tableau-comparaison td.meilleur { font-weight: 700; }
+.tableau-comparaison tr.groupe-comparaison th { background: var(--surface-2); color: var(--encre); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.tableau-comparaison td { overflow-wrap: break-word; }
+.tableau-comparaison .unite-ligne, .aide-defilement { display: none; }
+.tableau-comparaison th.entete-partie { white-space: normal; vertical-align: bottom; min-width: 6.5rem; }
+.tableau-comparaison .nom-colonne { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.alerte.note-lecture { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.legende-parties { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
+.accueil-parties { border-top: 1px solid var(--bordure); padding-top: 0.5rem; }
+.accueil-parties > * + * { margin-top: 0.35rem; }
+.partie-recente { display: flex; align-items: baseline; gap: 0.35rem; text-align: left; }
+.partie-recente .nom-partie { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) {
+  .tableau-comparaison { min-width: 0; font-size: 0.8rem; }
+  .tableau-comparaison th, .tableau-comparaison td { padding: 0.35rem 0.3rem; }
+  .tableau-comparaison .nom-colonne, .tableau-comparaison .complement-unite { display: none; }
+  .tableau-comparaison .unite-ligne, .aide-defilement { display: inline; }
+  .tableau-comparaison th.entete-partie { min-width: 0; }
+  /* Réformes : une carte par réforme, une ligne par partie (A : option, date) */
+  .tableau-reformes thead { display: none; }
+  .tableau-reformes, .tableau-reformes tbody, .tableau-reformes tr, .tableau-reformes th, .tableau-reformes td { display: block; width: 100%; }
+  .tableau-reformes tr { border-bottom: 1px solid var(--grille); padding: 0.35rem 0; }
+  .tableau-reformes th, .tableau-reformes td { border: 0; padding: 0.12rem 0; }
+  .tableau-reformes th.nom-indicateur { font-weight: 600; }
+  .tableau-reformes td::before { content: attr(data-lettre) " : "; font-weight: 700; color: var(--encre); }
+  .tableau-reformes td .tres-petit { display: inline; margin-left: 0.3rem; }
+}
