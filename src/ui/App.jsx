@@ -54,6 +54,7 @@ import FondsSouverain from './ecrans/FondsSouverain.jsx';
 import Institutions from './ecrans/Institutions.jsx';
 import CommerceExterieur from './ecrans/CommerceExterieur.jsx';
 import Energie, { nombreDecisionsEnergie } from './ecrans/Energie.jsx';
+import Ressources, { nombreDecisionsRessources } from './ecrans/Ressources.jsx';
 
 const ONGLETS = [
   { id: 'tableau', nom: 'Tableau de bord', court: 'Accueil', icone: '📊' },
@@ -81,6 +82,7 @@ const ONGLETS = [
   { id: 'fonds', nom: 'Fonds souverain', court: 'Fonds', icone: '💰' },
   { id: 'commerce', nom: 'Commerce extérieur', court: 'Commerce', icone: '🚢' },
   { id: 'energie', nom: 'Énergie et électricité', court: 'Énergie', icone: '🔌' },
+  { id: 'ressources', nom: 'Ressources et matières premières', court: 'Ressources', icone: '🛢️' },
   { id: 'institutions', nom: 'Institutions', court: 'Institutions', icone: '⚖️' },
 ];
 
@@ -90,13 +92,13 @@ const RUBRIQUES = [
   { id: 'gouverner', nom: 'Gouverner', court: 'Gouverner', icone: '📜', onglets: ['reformes', 'budget', 'fiscalite'] },
   { id: 'regalien', nom: 'Régalien', court: 'Régalien', icone: '🎖️', onglets: ['armees', 'gan', 'dissuasion', 'securite'] },
   { id: 'politique', nom: 'Politique et opinion', court: 'Opinion', icone: '📣', onglets: ['institutions', 'communication', 'opinion', 'parlement', 'evenements'] },
-  { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['energie', 'commerce', 'relocalisation', 'entreprises', 'fonds', 'menages'] },
+  { id: 'economie', nom: 'Économie', court: 'Économie', icone: '🏭', onglets: ['energie', 'ressources', 'commerce', 'relocalisation', 'entreprises', 'fonds', 'menages'] },
   { id: 'monde', nom: 'Monde', court: 'Monde', icone: '🌍', onglets: ['geopolitique', 'diplomatie', 'classements', 'rendezvous'] },
   { id: 'journal', nom: 'Presse et journal', court: 'Presse', icone: '📰', onglets: ['presse', 'journal', 'sources'] },
 ];
 const rubriqueDe = (onglet) => RUBRIQUES.find((r) => r.onglets.includes(onglet)) ?? RUBRIQUES[0];
 
-const DECISIONS_VIDES = { budget: {}, impots: {}, reformes: [], diplomatie: [], evenements: {}, entreprises: [], programmes: [], procedureBudget: 'auto', procedureReformes: 'vote', referendum: null, dissolution: false, questionConfiance: false, nominationPM: null, g7: null, g7Preparation: false, communication: null, defense: null, chantiers: [], gan: null, gan2: null, deploiements: {}, fondsAllocation: null, relocalisations: [], congres: false, cohabitation: null, securite: null, antiterrorisme: null, guerreEconomique: [], plans: {}, ciblesPIB: {}, ciblesMd: {}, energie: null };
+const DECISIONS_VIDES = { budget: {}, impots: {}, reformes: [], diplomatie: [], evenements: {}, entreprises: [], programmes: [], procedureBudget: 'auto', procedureReformes: 'vote', referendum: null, dissolution: false, questionConfiance: false, nominationPM: null, g7: null, g7Preparation: false, communication: null, defense: null, chantiers: [], gan: null, gan2: null, deploiements: {}, fondsAllocation: null, relocalisations: [], congres: false, cohabitation: null, securite: null, antiterrorisme: null, guerreEconomique: [], plans: {}, ciblesPIB: {}, ciblesMd: {}, energie: null, matieres: null };
 
 /** Décisions par défaut d'un tour : on conserve les curseurs et les taux en vigueur. */
 function decisionsInitiales(partie) {
@@ -584,6 +586,7 @@ export default function App() {
     relocalisation: decisions.relocalisations?.length ?? 0,
     fonds: decisions.fondsAllocation ? 1 : 0,
     energie: nombreDecisionsEnergie(decisions.energie),
+    ressources: nombreDecisionsRessources(decisions.matieres),
     armees: decisions.defense ? Object.values(decisions.defense.programmes ?? {}).filter((o) => o !== 'nominal').length + Object.keys(decisions.defense.operations ?? {}).length + (decisions.defense.exports?.length ?? 0) + (decisions.defense.commandes?.length ?? 0) : 0,
     dissuasion: decisions.defense?.dissuasion ? 1 : 0,
     parlement: trimestreBudget ? 'budget' : null,
@@ -667,6 +670,7 @@ export default function App() {
             {onglet === 'fonds' && <FondsSouverain {...props} allerA={setOnglet} />}
             {onglet === 'commerce' && <CommerceExterieur {...props} allerA={setOnglet} />}
             {onglet === 'energie' && <Energie {...props} allerA={setOnglet} />}
+            {onglet === 'ressources' && <Ressources {...props} allerA={setOnglet} />}
             {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} />}
             {onglet === 'budget' && <Budget {...props} />}
             {onglet === 'fiscalite' && <Fiscalite {...props} />}

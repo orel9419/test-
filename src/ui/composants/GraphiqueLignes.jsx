@@ -81,7 +81,7 @@ export default function GraphiqueLignes({ titre, series, etiquettes, unite = '',
         <button type="button" className="bouton petit" style={{ padding: '0.15rem 0.5rem' }} onClick={() => setTableau((t) => !t)}>{tableau ? 'Graphique' : 'Tableau'}</button>
       </div>
       {n < 2 ? (
-        <p className="petit muet" style={{ padding: '2.5rem 0', textAlign: 'center' }}>La courbe s'affichera après le premier trimestre.</p>
+        <p className="petit muet" style={{ padding: '2.5rem 0', textAlign: 'center' }}>La courbe s'affichera après le premier tour joué.</p>
       ) : tableau ? (
         <div style={{ overflowX: 'auto', maxHeight: 260 }}>
           <table className="petit">

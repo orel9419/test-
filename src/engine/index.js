@@ -70,6 +70,7 @@ import { initialiserEntreprises, effetsEntreprises, majEntreprises, executerActi
 import { referendum } from './elections.js';
 import { initialiserPresse, majPresse } from './presse.js';
 import { initialiserElectricite, majElectricite } from './electricite.js';
+import { initialiserMatieres, majPrixMatieres, majApprovisionnement, injecterChocsMatieres } from './matieres.js';
 import { trouverReforme } from './reformes.js';
 import { MINISTERES } from '../model/ministeres.js';
 import { IMPOTS } from '../model/impots.js';
@@ -106,6 +107,8 @@ export { previsionG7, prochainSommet, peutNegocier, membreG7 } from './g7.js';
 export { intentions as intentionsDeVote, THEMES } from './opinion.js';
 export { resumeElectricite, reacteursFrance, chantiersEPR2, projeterElectricite, leviersElectricite, rythmeReference, calendrierEPR2, apercuFermeture, RYTHMES_ELECTRICITE } from './electricite.js';
 export { REACTEURS_FRANCE, SITES_NUCLEAIRES, PALIERS, FILIERES, OBJECTIFS_PPE3, DEPART_ELECTRICITE, SOURCES_ENERGIE, EPR2, REPERES_ELECTRICITE } from '../data/energie.js';
+export { resumeMatieres, prixCourants, indicesPetroleGaz, partsCibles, ENERGIES_IMPORTEES } from './matieres.js';
+export { RESSOURCES, ORDRE_RESSOURCES, STRATEGIES as STRATEGIES_APPRO, STOCKS as STOCKS_STRATEGIQUES, SOURCES_MATIERES, APPROVISIONNEMENT } from '../data/matieres.js';
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
 
 /**
@@ -161,6 +164,8 @@ export function creerPartie(options) {
   }
   initialiserEntreprises(e);
   e.politiqueIndustrielle = etatIndustrieInitial(e.pays);
+  // Ressources : prix mondiaux, fournisseurs et stocks (avant le commerce extérieur, dont la facture énergétique en dépend)
+  e.matieres = initialiserMatieres(e);
   e.commerce = initialiserCommerce(e);
   e.electricite = initialiserElectricite(e);
   e.capitalisation = etatCapitalisationInitial();
@@ -341,6 +346,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const mode = MODES[e.mode];
   const lib = libelleTrimestre(e.trimestre);
   e.resultatsTour = { reformes: [], diplomatie: [], alertes: [] };
+  // Ressources : parties sauvegardées avant le module (initialisé avant les événements, qui peuvent toucher les marchés)
+  if (e.matieres === undefined) e.matieres = initialiserMatieres(e);
 
   // Référence pour mesurer l'impulsion budgétaire : dépenses pondérées / PIB potentiel nominal
   const potNomAvant = e.reference.pibNominal * (e.macro.pibPotentiel / 100) * (e.macro.niveauPrix / 100);
@@ -512,6 +519,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     contributionEcartPays: e.statique.poidsZoneEuro * (e.macro.ecartProduction - (etat.historique.at(-2)?.ecart ?? e.macro.ecartProduction)) * 0.5,
   });
   e.graineMonde = aleaMonde.etat();
+  // Prix de l'énergie et des matières premières : écart gaz/pétrole, métaux, chocs de marché du trimestre
+  majPrixMatieres(e);
   echeancesLegales(e);
 
   // --- 3. Réformes et sous-modèles ----------------------------------------------
@@ -535,6 +544,9 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const kReformes = e.intensiteReformes ?? 1; // effets accentués : le temps de travail est une réforme
   const effRet = majRetraites(e, effR);
   const effI = majInternational(e);
+  // Approvisionnement (France) : fournisseurs, surcoûts, perturbations, stocks stratégiques ; le surcoût passe dans le facteur d'énergie
+  const effM = majApprovisionnement(e, decisions.matieres);
+  if (effM.faits.length) e.resultatsTour.matieres = effM.faits;
   const effEnt = effetsEntreprises(e);
   majPolitiques(e, e.macro.historiquePrix.at(-1) / e.macro.historiquePrix.at(-2));
 
@@ -542,6 +554,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   for (const [poste, v] of Object.entries(effI.depenses)) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
   for (const [poste, v] of Object.entries(depensesTemporairesActives(e))) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
   for (const [poste, v] of Object.entries(effEnt.depenses)) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
+  for (const [poste, v] of Object.entries(effM.depenses)) ajustDepenses[poste] = (ajustDepenses[poste] ?? 0) + v;
   ajustDepenses.protectionSociale = (ajustDepenses.protectionSociale ?? 0) + effRet.autresPrestations;
 
   // --- 4. Dépenses ------------------------------------------------------------------
@@ -567,7 +580,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const chocPrix = (e.macro.chocsPrixEnAttente.shift() ?? 0) + effR.chocPrix;
   // Shutdown fédéral en cours : environ −0,15 point de PIB par trimestre (ordre de grandeur des estimations de la CBO)
   const chocShutdown = e.politique?.shutdown ? -0.15 : 0;
-  majMacro(e, { budget: impulsion, chocs: (options.chocs ?? 0) + effEv.chocPIB + chocShutdown + (effR.chocDemande ?? 0) + effElec.chocPIB }, {
+  majMacro(e, { budget: impulsion, chocs: (options.chocs ?? 0) + effEv.chocPIB + chocShutdown + (effR.chocDemande ?? 0) + effElec.chocPIB + effM.chocPIB }, {
     offreTravail: effR.offreTravail + kReformes * effT.offreTravail + effRet.offreTravail,
     actifsSupplementaires: (effRet.actifsSupplementaires ?? 0) + (effR.offreTravail / 100) * e.macro.populationActiveBase / 0.75,
     chomageStructurel: effR.chomageStructurel + kReformes * effT.chomageStructurel + e.macro.effetCotisations,
@@ -582,7 +595,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const recettes = calculerRecettes(e, ajustRecettes);
 
   // --- 8. Finances publiques ----------------------------------------------------
-  majFinances(e, recettes, totalDepensesPrimaires(e), { cessions: effR.cessions + operationsCapital + (effEv.cessions ?? 0), economieInterets: effI.economieInterets, depensesExceptionnelles: effEv.depensesExceptionnelles });
+  majFinances(e, recettes, totalDepensesPrimaires(e), { cessions: effR.cessions + operationsCapital + (effEv.cessions ?? 0), economieInterets: effI.economieInterets, depensesExceptionnelles: effEv.depensesExceptionnelles + effM.depensesExceptionnelles });
   majEntreprises(e, etat);
   majDefense(e, options.sansPolitique ? null : alea);
   majChantiers(e, options.sansPolitique ? null : alea);
@@ -609,7 +622,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   // Commerce extérieur (France) : exportations, importations, facture énergétique ; parties anciennes : initialisé au vol
   if (e.commerce === undefined) e.commerce = initialiserCommerce(e);
   // Les décisions diplomatiques (demande des partenaires) s'ajoutent aux effets des réformes sur les exportations
-  majCommerce(e, { ...effR, exportations: (effR.exportations ?? 0) + (e.international?.partExport ?? 0) }, gainIndustrieTotal(e));
+  majCommerce(e, { ...effR, exportations: (effR.exportations ?? 0) + (e.international?.partExport ?? 0), importationsMd: effM.importationsMd, energieMd: effM.energieMd }, gainIndustrieTotal(e));
   majMenages(e, effR);
   const mobilisation = majSocial(e, alea);
   if (mobilisation) {
@@ -687,7 +700,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     genererEvenements(e, alea, mode.frequenceEvenements * nSuivant, { max: mode.maxEvenements ?? 3 });
     if (nSuivant > 1) evenementsDuSecondTrimestre(e);
     // Crises géopolitiques et pénuries (France), tirées avec leur propre aléa
-    if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); }
+    if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); injecterChocsMatieres(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); }
   }
   if (e.statique.devise === '$') {
     e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? adapterDevise(j) : j));

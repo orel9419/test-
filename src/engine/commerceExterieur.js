@@ -30,6 +30,7 @@
  * elles-mêmes (demande, PIB potentiel) : ce module tient la comptabilité.
  */
 import { libelleTrimestre } from './calendrier.js';
+import { factureEnergieBrute } from './matieres.js';
 
 /** Soldes annuels réels de la balance des biens (Md€, Douanes et Trésor ; 2026 : douze mois à fin octobre). */
 export const HISTORIQUE_COMMERCE = [
@@ -61,7 +62,8 @@ export const COMMERCE_DEPART = {
 };
 const C = COMMERCE_DEPART;
 
-const factureBrute = (e) => C.factureEnergie2025 * (1 + C.repercussionEnergie * ((e.monde?.energie ?? 100) * (e.international?.facteurEnergie ?? 1) / 100 - 1));
+// Avec le module Ressources : facture décomposée en pétrole (Brent) et gaz (TTF), plus le charbon et le solde électrique
+const factureBrute = (e) => (e.matieres ? factureEnergieBrute(e) : C.factureEnergie2025 * (1 + C.repercussionEnergie * ((e.monde?.energie ?? 100) * (e.international?.facteurEnergie ?? 1) / 100 - 1)));
 
 /** État initial (France uniquement). */
 export function initialiserCommerce(e) {
@@ -81,7 +83,8 @@ export function initialiserCommerce(e) {
 /**
  * Mise à jour trimestrielle.
  * @param {object} e état
- * @param {object} effets effets agrégés des réformes { exportations (%), importations (%), soldeEnergie (Md€) }
+ * @param {object} effets effets agrégés des réformes { exportations (%), importations (%), soldeEnergie (Md€) },
+ *   et du module Ressources { importationsMd : uranium, métaux et leurs stocks ; energieMd : stocks de pétrole et de gaz (Md€ par an) }
  * @param {number} gainIndustrie points de PIB gagnés par l'industrie depuis le départ
  */
 export function majCommerce(e, effets = {}, gainIndustrie = 0) {
@@ -96,10 +99,10 @@ export function majCommerce(e, effets = {}, gainIndustrie = 0) {
   const x0 = c.exportations0 * demande * prix * (1 - C.erosionPartsDeMarche) ** annees;
   const m0 = c.importations0 * activite ** C.elasticiteImportations * prix;
   c.exportations = x0 * (1 + gainExport);
-  c.importations = m0 * Math.max(0.5, 1 + gainImport);
+  c.importations = m0 * Math.max(0.5, 1 + gainImport) + (effets.importationsMd ?? 0);
   // Moins d'émissions, c'est moins de pétrole et de gaz importés
   const volumeFossiles = Math.max(0.2, (e.climat?.emissions ?? c.emissions0) / c.emissions0);
-  const facture = factureBrute(e) * volumeFossiles;
+  const facture = factureBrute(e) * volumeFossiles + (effets.energieMd ?? 0);
   c.energie = Math.max(0, facture - (effets.soldeEnergie ?? 0));
   c.solde = c.exportations - c.importations - c.energie;
   // Ce que les décisions apportent au solde (Md€ par an, positif = amélioration)

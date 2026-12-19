@@ -14,9 +14,10 @@ import { EVENEMENTS_SOUVERAINETE, appliquerEffetsSouverainete } from './souverai
 import { EVENEMENTS_TOURISME_INVESTISSEMENT } from '../data/reformesTourismeInvestissement.js';
 import { EVENEMENTS_COMPETITIVITE } from '../data/reformesCompetitivite.js';
 import { EVENEMENTS_TRAVAIL_SANTE_EUROPE } from '../data/reformesTravailSanteEurope.js';
+import { EVENEMENTS_MATIERES, appliquerEffetsMatieres, appliquerLiensMatieres, CLES_EFFETS_MATIERES } from './matieres.js';
 
 /** Catalogue complet : événements aléatoires, dossiers d'entreprises et grands rendez-vous à date fixe. */
-export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE];
+export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES];
 import { appliquerChocs } from './social.js';
 import { trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';
@@ -100,6 +101,12 @@ function appliquerEffets(e, eff, alea) {
   if (eff.tensionCommerciale || eff.mesureGuerre || eff.treve) appliquerEffetsGuerre(e, eff);
   // Souveraineté et puissance économique : aléas des plans, TVA « origine France »
   if (eff.plan || eff.tva || eff.fonds) appliquerEffetsSouverainete(e, eff);
+  // Ressources (France) : chocs de marché, stocks stratégiques, fournisseurs, contrats
+  if (CLES_EFFETS_MATIERES.some((k) => eff[k] !== undefined)) {
+    const rm = appliquerEffetsMatieres(e, eff);
+    r.depensesExceptionnelles += rm.depensesExceptionnelles;
+    r.chocPIB += rm.chocPIB;
+  }
   if (eff.reduireGrief) {
     for (const ref of e.reformes.actives) if (ref.grief?.[eff.reduireGrief.groupe]) ref.grief[eff.reduireGrief.groupe] *= 1 - eff.reduireGrief.part;
   }
@@ -134,8 +141,10 @@ export function resoudreEvenements(e, choix = {}, alea) {
     const c = def.choix.find((x) => x.id === choix[ev.id]) ?? def.choix[0];
     const eff = c.effets(e, alea) ?? {};
     const r = appliquerEffets(e, eff, alea);
-    total.depensesExceptionnelles += r.depensesExceptionnelles;
-    total.chocPIB += r.chocPIB;
+    // Crises déjà présentes (Ormuz, mer Rouge, terres rares) : les marchés réagissent aussi
+    const lien = appliquerLiensMatieres(e, ev.id, c.id);
+    total.depensesExceptionnelles += r.depensesExceptionnelles + lien.depensesExceptionnelles;
+    total.chocPIB += r.chocPIB + lien.chocPIB;
     total.cessions += r.cessions;
     e.evenements.historique.push({ id: ev.id, titre: ev.titre, choix: c.id, texteChoix: c.texte, tour: e.tour });
     e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'evenement', texte: `${ev.titre} — ${c.texte}. ${eff.texte ?? ''}`.trim() });
