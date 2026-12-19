@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants } from '../engine/index.js';
-import { libelleTrimestre } from '../engine/calendrier.js';
+import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, voteBudgetPendantLeTour } from '../engine/calendrier.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
 import { sauvegarderLocal, chargerLocal, effacerLocal, importerJSON, lirePreference, ecrirePreference, lienValide, telechargerTexte, exporterJSON } from './sauvegarde.js';
@@ -254,7 +254,7 @@ export default function App() {
 
   const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, code }) => {
     const graine = graineDepuisCode(code) ?? Math.floor(Math.random() * 2 ** 31);
-    const p = creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: m, graine, calendrier, role, intensite });
+    const p = creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: m, graine, calendrier, role, intensite, rythme: 'semestre' });
     try { window.scrollTo({ top: 0 }); } catch { /* environnement sans fenêtre */ }
     setPartie(p);
     setDecisions(decisionsInitiales(p));
@@ -263,7 +263,7 @@ export default function App() {
     setLien(null);
     sauvegarderLocal(p, decisionsInitiales(p), null);
     if (p.mode === 'facile' && !lirePreference('cdg:visite')) setVisite(true);
-    notifier([{ type: 'info', duree: 9000, icone: p.statique.drapeau, titre: `Vous prenez vos fonctions : ${p.statique.chefGouvernement.titre}`, texte: `${libelleTrimestre(p.trimestre)} · mode ${MODES[p.mode].nom}. ${p.evenements.enAttente.length ? `${p.evenements.enAttente.length} dossier(s) vous attendent déjà.` : ''}` }]);
+    notifier([{ type: 'info', duree: 9000, icone: p.statique.drapeau, titre: `Vous prenez vos fonctions : ${p.statique.chefGouvernement.titre}`, texte: `${libellePeriodePartie(p)} · mode ${MODES[p.mode].nom}. Un tour de jeu dure ${nomPeriode(p) === 'semestre' ? 'six mois' : 'trois mois'}. ${p.evenements.enAttente.length ? `${p.evenements.enAttente.length} dossier(s) vous attendent déjà.` : ''}` }]);
   }, [notifier]);
 
   /** Reprend une sauvegarde ; « l » : la partie de « Mes parties » qu'elle mettra à jour, s'il y en a une. */
@@ -279,7 +279,7 @@ export default function App() {
     sauvegarderLocal(s.partie, d, lienRepris);
   }, []);
 
-  /** Après chaque trimestre : la partie enregistrée sous un nom suit la partie en cours. */
+  /** Après chaque tour : la partie enregistrée sous un nom suit la partie en cours. */
   const suivreLien = useCallback((p, d, l) => {
     if (!l || !biblio) return;
     biblio.enregistrer({ id: l.id, partie: p, decisions: d })
@@ -298,13 +298,13 @@ export default function App() {
       const s = await exigerBiblio().charger(fiche.id);
       reprendre(s, fiche.fige ? null : { id: fiche.id, nom: fiche.nom });
       setMesParties(false);
-      setMessage(`${note}${fiche.fige ? `Vous repartez de la copie figée « ${fiche.nom} », qui restera intacte. Pour garder la suite, enregistrez-la sous un nouveau nom (💾 en haut).` : `Partie « ${fiche.nom} » reprise : elle continue d'être enregistrée à chaque trimestre.`}`);
+      setMessage(`${note}${fiche.fige ? `Vous repartez de la copie figée « ${fiche.nom} », qui restera intacte. Pour garder la suite, enregistrez-la sous un nouveau nom (💾 en haut).` : `Partie « ${fiche.nom} » reprise : elle continue d'être enregistrée à chaque tour.`}`);
     } catch (err) {
       setMessage(err.message);
     }
   }, [exigerBiblio, reprendre]);
 
-  /** Une partie en cours avec des trimestres joués, qui n'est enregistrée sous aucun nom ? */
+  /** Une partie en cours avec des tours joués, qui n'est enregistrée sous aucun nom ? */
   const progresNonEnregistre = partie
     ? partie.tour > 1 && !lien
     : !!sauvegardeExistante && sauvegardeExistante.partie.tour > 1 && !(sauvegardeExistante.lien && fiches.some((f) => f.id === sauvegardeExistante.lien.id));
@@ -331,7 +331,7 @@ export default function App() {
     } catch (err) {
       // Partie endommagée (sauvegarde modifiée à la main, par exemple) : le jeu reste utilisable
       console.error(err);
-      setMessage('Ce trimestre n\'a pas pu être calculé : la partie semble endommagée. Chargez une autre sauvegarde ou commencez une nouvelle partie.');
+      setMessage('Ce tour n\'a pas pu être calculé : la partie semble endommagée. Chargez une autre sauvegarde ou commencez une nouvelle partie.');
       return;
     }
     const suivantes = decisionsInitiales(apres);
@@ -362,10 +362,10 @@ export default function App() {
     setPrecedent(null);
     setBilan(null);
     attente.current = [];
-    notifier([{ type: 'info', icone: '↩️', titre: 'Trimestre annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
+    notifier([{ type: 'info', icone: '↩️', titre: 'Tour annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
   }, [precedent, notifier, lien, suivreLien]);
 
-  // Raccourci clavier : Ctrl + Entrée (ou Cmd + Entrée) pour valider le trimestre
+  // Raccourci clavier : Ctrl + Entrée (ou Cmd + Entrée) pour valider le tour
   useEffect(() => {
     const touche = (ev) => {
       if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !bilan && !fenetre && !mesParties && !enregistrement && !garde) { ev.preventDefault(); demanderValidation(); }
@@ -558,7 +558,9 @@ export default function App() {
   const us = partie.pays === 'etatsUnis';
   const nbEvenements = partie.evenements.enAttente.length;
   const props = { partie, decisions, majDecisions, apercu, prevision };
-  const trimestreBudget = us ? (partie.trimestre.t === 3 || partie.tour === 1) : partie.trimestre.t === 4;
+  // Le vote du budget tombe-t-il pendant ce tour (un tour semestriel couvre deux trimestres) ?
+  const trimestreBudget = voteBudgetPendantLeTour(partie);
+  const periode = nomPeriode(partie);
   const nomOnglet = (o) => (o.id === 'parlement' ? (us ? 'Congrès' : partie.pays === 'allemagne' ? 'Bundestag et coalition' : 'Parlement') : o.nom);
   const nbActionsEntreprises = (decisions.entreprises?.length ?? 0) + (decisions.programmes?.length ?? 0);
   const rubrique = rubriqueDe(onglet);
@@ -593,9 +595,9 @@ export default function App() {
       <header className="entete">
         <span className="titre">{s.drapeau} {s.nom}</span>
         <span className="muet petit">
-          {partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : `${libelleTrimestre(partie.trimestre)} · tour ${partie.tour}/${partie.nbTours}`} · {s.chefGouvernement.titre} · <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>{partie.bacASable && <> <span className="etiquette">bac à sable</span></>}
+          {partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : `${libellePeriodePartie(partie)} · tour ${tourDeJeu(partie)}/${nbToursDeJeu(partie)}`} · {s.chefGouvernement.titre} · <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>{partie.bacASable && <> <span className="etiquette">bac à sable</span></>}
         </span>
-        <div className="progression-mandat" title={partie.horizon ? `Partie jusqu'en ${partie.horizon} : ${partie.tour} trimestre(s) sur ${partie.nbTours}` : `Mandat : ${partie.tour} trimestre(s) sur ${partie.nbTours}`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
+        <div className="progression-mandat" title={partie.horizon ? `Partie jusqu'en ${partie.horizon} : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})` : `Mandat : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
         <div className="indicateurs" aria-label="Indicateurs clés">
           <div title={parlant.popularite}>Popularité<strong><Nombre valeur={partie.social.popularite} format={(v) => pct(v, 0)} favorableSiHausse /></strong></div>
           <div title={parlant.deficit}>Déficit<strong><Nombre valeur={f.deficitRatio} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
@@ -604,7 +606,7 @@ export default function App() {
           <div title={parlant.chomage}>Chômage<strong><Nombre valeur={partie.macro.chomage} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
         </div>
         <div className="ligne actions-entete">
-          <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque trimestre` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
+          <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque tour` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
             <span aria-hidden="true">💾</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
           </button>
           <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
@@ -683,19 +685,19 @@ export default function App() {
           </main>
           <aside className="colonne-droite">
             <div className="carte">
-              <h3>Ce trimestre</h3>
+              <h3>Ce {periode} <span className="tres-petit muet" style={{ fontWeight: 'normal' }}>({moisDuTour(partie)})</span></h3>
               <ul className="petit" style={{ margin: '0 0 0.7rem', paddingLeft: '1.1rem' }}>
                 <li>{decisions.reformes.length} réforme(s) proposée(s){decisions.referendum ? ' + 1 référendum' : ''}</li>
                 <li>{decisions.diplomatie.length} action(s) diplomatique(s) · capital : {partie.international.capitalDiplomatique} point(s)</li>
                 <li>{nbActionsEntreprises} décision(s) sur les entreprises</li>
                 <li>{nbEvenements} événement(s) à trancher</li>
-                {trimestreBudget && <li><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> ce trimestre</li>}
+                {trimestreBudget && <li><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> {periode === 'semestre' ? (us ? 'en septembre' : 'en décembre') : 'ce trimestre'}</li>}
               </ul>
               {apercu && (
                 <p className="petit muet">Effet estimé de vos décisions à un an : solde {apercu.unAn.soldeMd >= 0 ? '+' : '−'}{md(Math.abs(apercu.unAn.soldeMd), 1)}, croissance {apercu.unAn.croissance >= 0 ? '+' : '−'}{nombre(Math.abs(apercu.unAn.croissance), 2)} pt, popularité {apercu.unAn.popularite >= 0 ? '+' : '−'}{nombre(Math.abs(apercu.unAn.popularite), 1)} pt.</p>
               )}
-              <button type="button" className="bouton principal grand bouton-valider" onClick={demanderValidation} title="Raccourci : Ctrl + Entrée">Valider le trimestre</button>
-              {precedent && <button type="button" className="bouton" style={{ width: '100%', marginTop: '0.5rem' }} onClick={annulerTour}>↩ Annuler le dernier trimestre</button>}
+              <button type="button" className="bouton principal grand bouton-valider" onClick={demanderValidation} title="Raccourci : Ctrl + Entrée">Valider le {periode}</button>
+              {precedent && <button type="button" className="bouton" style={{ width: '100%', marginTop: '0.5rem' }} onClick={annulerTour}>↩ Annuler le dernier {periode}</button>}
             </div>
             {mode.conseiller && onglet !== 'tableau' && <Conseiller conseils={conseils} allerA={setOnglet} compact />}
             <Objectifs partie={partie} />
@@ -704,8 +706,8 @@ export default function App() {
       )}
       {!partie.termine && (
         <div className="barre-validation-mobile">
-          <span className="petit">{libelleTrimestre(partie.trimestre)}{decisions.reformes.length ? ` · ${decisions.reformes.length} réforme(s)` : ''}{nbEvenements ? ` · ${nbEvenements} événement(s)` : ''}</span>
-          <button type="button" className="bouton principal" onClick={demanderValidation}>Valider le trimestre</button>
+          <span className="petit">{libellePeriodePartie(partie)}{decisions.reformes.length ? ` · ${decisions.reformes.length} réforme(s)` : ''}{nbEvenements ? ` · ${nbEvenements} événement(s)` : ''}</span>
+          <button type="button" className="bouton principal" onClick={demanderValidation}>Valider le {periode}</button>
         </div>
       )}
       {bilan && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
@@ -716,7 +718,7 @@ export default function App() {
           <div className="menu-jeu">
             <button type="button" className="bouton principal" onClick={() => { setFenetre(null); setExpress({ quotidien: false }); }}>⚡ Mode Express (3 minutes)</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setExpress({ quotidien: true }); }}>📅 Défi du jour</button>
-            <button type="button" className="bouton" onClick={() => { setFenetre(null); setEnregistrement('courante'); }}>💾 Enregistrer la partie… <span className="tres-petit muet">{lien ? `(« ${lien.nom} », mise à jour à chaque trimestre)` : '(lui donner un nom)'}</span></button>
+            <button type="button" className="bouton" onClick={() => { setFenetre(null); setEnregistrement('courante'); }}>💾 Enregistrer la partie… <span className="tres-petit muet">{lien ? `(« ${lien.nom} », mise à jour à chaque tour)` : '(lui donner un nom)'}</span></button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setMesParties(true); }}>📂 Mes parties{fiches.length ? ` (${fiches.length})` : ''} <span className="tres-petit muet">reprendre, comparer, importer</span></button>
             <button type="button" className="bouton" onClick={() => setFenetre('options')}>⚙️ Options <span className="tres-petit muet">(interface {essentielle ? 'essentielle' : 'complète'}, thème, texte…)</span></button>
             <button type="button" className="bouton" onClick={() => setOptions((o) => ({ ...o, interface: essentielle ? 'complete' : 'essentielle' }))}>{essentielle ? '➕ Afficher toutes les rubriques' : '➖ Revenir à l\'interface essentielle'}</button>
@@ -733,7 +735,7 @@ export default function App() {
       {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} />}
       {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
       {fenetre === 'confirmer' && (
-        <Modale titre="Valider le trimestre ?" onFermer={() => setFenetre(null)} largeur={460}>
+        <Modale titre={`Valider le ${periode} ?`} onFermer={() => setFenetre(null)} largeur={460}>
           <p className="petit" style={{ margin: 0 }}>{evenementsSansReponse} événement{evenementsSansReponse > 1 ? 's attendent' : ' attend'} encore votre décision. Sans réponse, le premier choix proposé s'appliquera.</p>
           <div className="ligne">
             <button type="button" className="bouton principal" onClick={() => { setFenetre(null); setOnglet('evenements'); }}>Voir les événements</button>

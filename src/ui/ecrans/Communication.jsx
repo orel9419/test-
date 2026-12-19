@@ -3,6 +3,7 @@ import Info from '../composants/Info.jsx';
 import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, personnesPourPoints, effectif } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import { nombre, pct, signe } from '../format.js';
+import { nomPeriode, dureeTrimestres } from '../../engine/calendrier.js';
 
 /** Composantes de la popularité : libellé, explication et onglet où agir. */
 const COMPOSANTES = {
@@ -85,7 +86,7 @@ function PreparationAllocution({ partie, decisions, choix, majDecisions }) {
           {ap.sujet !== 'general' && <li>Surtout auprès de : {ap.groupes.map((g) => (GROUPES[g]?.nom ?? g).toLowerCase()).join(' et ')}.</li>}
           {ap.sujet !== 'general' && <li>{ap.rang <= 2 ? `Sujet n° ${ap.rang} des préoccupations : le pays attend ce discours.` : ap.rang >= 7 ? `Sujet n° ${ap.rang} des préoccupations : un choix décalé, qui porte moins.` : `Sujet n° ${ap.rang} des préoccupations.`}</li>}
           {ap.sujet !== 'general' && <li>{ap.credibilite >= 0.35 ? `Votre bilan sur ce thème (${signe(ap.bilan, 0, ' pt')} de satisfaction depuis votre arrivée) rend le message crédible.` : ap.credibilite <= -0.35 ? `Attention : la satisfaction sur ce thème a reculé de ${nombre(-ap.bilan, 0)} pts depuis votre arrivée. Le message sonnera creux et la presse parlera de décalage.` : 'Bilan encore neutre sur ce thème : le message est jugé sur pièces.'}</li>}
-          {ap.reformes.length > 0 && <li>Service après-vente : la colère liée à {ap.reformes.map((r) => `« ${r.nom} »${r.proposee ? ' (si elle est adoptée ce trimestre)' : ''}`).join(', ')} sera apaisée d'environ un quart.</li>}
+          {ap.reformes.length > 0 && <li>Service après-vente : la colère liée à {ap.reformes.map((r) => `« ${r.nom} »${r.proposee ? ` (si elle est adoptée ce ${nomPeriode(partie)})` : ''}`).join(', ')} sera apaisée d'environ un quart.</li>}
           <li>Risque de petite phrase malheureuse : {pct(ap.risqueGaffe * 100, 0)}{ap.risqueGaffe > 0.08 ? ' (vous parlez beaucoup, ou d\'un sujet difficile)' : ''}.</li>
         </ul>
       </div>
@@ -121,13 +122,13 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
   return (
     <div className="pile">
       <h2>Communication et opinion</h2>
-      <p className="petit muet">Garder le pouvoir, c'est garder l'opinion. Trois leviers : comprendre ce qui fait bouger votre popularité, agir chaque trimestre par une action de communication, et proposer des mesures populaires pour compenser les réformes difficiles.</p>
+      <p className="petit muet">Garder le pouvoir, c'est garder l'opinion. Trois leviers : comprendre ce qui fait bouger votre popularité, agir à chaque tour par une action de communication, et proposer des mesures populaires pour compenser les réformes difficiles.</p>
 
       <div className="grille-2">
         <div className="carte pile">
           <h3>Pourquoi votre popularité bouge <Info texte="Chaque groupe juge l'exécutif selon l'économie, son pouvoir d'achat, les services publics, les impôts et les réformes. Les valeurs sont des écarts par rapport au départ, en points de popularité, pondérés par le poids électoral des groupes." /></h3>
           <div className="ligne espace"><span>Popularité de l'exécutif</span><strong className="chiffres" style={{ fontSize: '1.4rem' }}>{pct(s.popularite, 0)}</strong></div>
-          {composantes.length === 0 && <p className="petit muet">Le détail s'affichera après votre premier trimestre : il compare la situation à celle de votre prise de fonctions.</p>}
+          {composantes.length === 0 && <p className="petit muet">Le détail s'affichera après votre premier tour : il compare la situation à celle de votre prise de fonctions.</p>}
           {composantes.map(([k, v]) => (
             <div key={k} className="composante">
               <span className="petit">{COMPOSANTES[k]?.nom ?? k} <Info texte={COMPOSANTES[k]?.aide ?? ''} /></span>
@@ -160,7 +161,7 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
       </div>
 
       <div className="carte pile">
-        <h3>Votre action de communication du trimestre <Info texte="Une action par trimestre. Une partie de l'effet est immédiate et s'estompe ; une autre laisse une opinion durable. Parler trop souvent use l'opinion (efficacité réduite) et augmente le risque de petite phrase malheureuse." /></h3>
+        <h3>Votre action de communication du {nomPeriode(partie)} <Info texte="Une action par tour. Une partie de l'effet est immédiate et s'estompe ; une autre laisse une opinion durable. Parler trop souvent use l'opinion (efficacité réduite) et augmente le risque de petite phrase malheureuse." /></h3>
         <div className="ligne espace petit">
           <span>Efficacité actuelle : <strong>{pct((actions[0]?.efficacite ?? 1) * 100, 0)}</strong>{usure > 0.4 ? ' : vous saturez l\'opinion, espacez vos prises de parole.' : '.'}</span>
           {choix && <button type="button" className="lien" onClick={() => majDecisions({ communication: null })}>Annuler le choix</button>}
@@ -182,7 +183,7 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
                 {a.sujets && choisie && <span className="tres-petit">Sujet : <strong>{SUJETS_ALLOCUTION[choix.sujet ?? 'general']?.nom}</strong>{choix.titre ? <> · « {nettoyerTitre(choix.titre)} »</> : null}</span>}
                 {a.disponible
                   ? <button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => majDecisions({ communication: a.sujets ? { id: a.id, sujet: choisie ? choix.sujet : 'general', titre: choisie ? choix.titre : '' } : { id: a.id, option: choisie ? choix.option : a.options ? Object.keys(a.options)[0] : undefined } })} aria-pressed={choisie}>{choisie ? '✓ Choisie' : 'Choisir'}</button>
-                  : <span className="tres-petit muet">Possible dans {a.disponibleDans} trimestre(s)</span>}
+                  : <span className="tres-petit muet">Possible dans {dureeTrimestres(a.disponibleDans)}</span>}
               </div>
             );
           })}

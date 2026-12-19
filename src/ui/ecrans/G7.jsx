@@ -4,6 +4,7 @@ import { MEMBRES_G7, DOSSIERS_G7, CONCESSIONS_G7 } from '../../data/g7.js';
 import { MODES, normaliserMode } from '../../model/parametres.js';
 import Info from '../composants/Info.jsx';
 import { pct } from '../format.js';
+import { dureeTrimestres } from '../../engine/calendrier.js';
 
 const LIBELLE_ISSUE = { ambitieux: 'Accord ambitieux', compromis: 'Compromis', echec: 'Échec' };
 
@@ -41,14 +42,14 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
   const bilaterales = g.bilaterales ?? [];
   const capitalApres = capitalRestant - bilaterales.length - (decisions.g7Preparation ? 1 : 0);
   const historique = partie.g7?.historique ?? [];
-  const agendaLibre = s.presidence && s.ceTrimestre && negocie;
+  const agendaLibre = s.presidence && s.ceTour && negocie;
 
   return (
     <div className="carte pile">
       <h3>Sommet du G7 {s.annee} <Info texte="Le G7 réunit chaque année les États-Unis, l'Allemagne, le Japon, le Royaume-Uni, l'Italie, le Canada et la France, avec l'Union européenne. La présidence tourne (France en 2026 à Évian, États-Unis en 2027, puis Royaume-Uni, Allemagne, Japon, Italie, Canada) et fixe l'agenda. Les décisions se prennent par consensus : un membre très hostile suffit à bloquer, d'où l'intérêt des bilatérales et des concessions." /></h3>
       <p className="petit" style={{ margin: 0 }}>
         {s.presidence ? <strong>Vous présidez le G7 cette année : vous fixez l'agenda. </strong> : <>Présidence : <strong>{MEMBRES_G7[s.hote].drapeau} {s.hoteNom}</strong>. </>}
-        {s.ceTrimestre ? <strong>Le sommet a lieu ce trimestre.</strong> : <>Sommet au T2 {s.annee}, dans {s.trimestresAvant} trimestre{s.trimestresAvant > 1 ? 's' : ''}.</>}
+        {s.ceTrimestre ? <strong>Le sommet a lieu ce trimestre.</strong> : s.ceTour ? <strong>Le sommet a lieu pendant ce semestre (en juin) : vos priorités s'y appliqueront.</strong> : <>Sommet en juin {s.annee}, dans {dureeTrimestres(s.trimestresAvant)}.</>}
       </p>
       {!negocie && (
         <div className="alerte petit">Domaine réservé : c'est le président de la République qui représente la France au G7 et y négocie. Le sommet se déroule avec les priorités de l'Élysée (Ukraine, énergie). Choisissez le rôle de président à l'accueil pour négocier vous-même.</div>
@@ -78,7 +79,7 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
           <thead>
             <tr>
               <th>Dossier</th>
-              {negocie && s.ceTrimestre && <th>Priorité</th>}
+              {negocie && s.ceTour && <th>Priorité</th>}
               {membres.map((m) => <th key={m} className="nombre" title={MEMBRES_G7[m].nom}><span aria-label={MEMBRES_G7[m].nom}>{MEMBRES_G7[m].drapeau}</span></th>)}
               <th>Prévision</th>
             </tr>
@@ -87,7 +88,7 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
             {prevision.agenda.map((d) => (
               <tr key={d.id}>
                 <td><strong>{d.nom}</strong> <Info texte={`${DOSSIERS_G7[d.id].description} ${DOSSIERS_G7[d.id].pedagogie}`} /></td>
-                {negocie && s.ceTrimestre && (
+                {negocie && s.ceTour && (
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <input type="checkbox" checked={(g.priorites ?? []).includes(d.id)} disabled={!(g.priorites ?? []).includes(d.id) && (g.priorites ?? []).length >= 2} onChange={() => basculer('priorites', d.id, 2)} aria-label={`Priorité : ${d.nom}`} />
                     {(g.priorites ?? []).includes(d.id) && (
@@ -107,7 +108,7 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
       </div>
       <p className="tres-petit muet" style={{ margin: 0 }}>✓ favorable · ~ réservé · ✗ opposé. Les positions tiennent compte de vos relations, de votre influence, de la préparation, de vos concessions et de vos bilatérales. Viser un accord ambitieux rend chaque membre plus exigeant. Les dossiers qui ne sont pas vos priorités sont tranchés sans votre appui.</p>
 
-      {negocie && s.ceTrimestre && (
+      {negocie && s.ceTour && (
         <div className="grille-2">
           <div className="pile">
             <strong className="petit">Concessions à mettre sur la table</strong>

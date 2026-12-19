@@ -4,6 +4,7 @@ import Info from '../composants/Info.jsx';
 import { nombre, pct } from '../format.js';
 import { exerciceBudgetaire, PROFILS_PREMIER_MINISTRE } from '../../engine/politique.js';
 import { resumeInstitutions } from '../../engine/index.js';
+import { voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
 
 const POSTURES = { gouvernement: 'Gouvernement', soutien: 'Soutien', pivot: 'Pivot', opposition: 'Opposition' };
 
@@ -40,7 +41,8 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
   const pol = partie.politique;
   const f = partie.finances;
   const tr = partie.trimestre;
-  const trimestreBudget = tr.t === 3 || partie.tour === 1;
+  const trimestreBudget = voteBudgetPendantLeTour(partie);
+  const septembre = trimestresCouverts(partie).some((q) => q.t === 3);
   const vb = prevision?.budget;
   const incertitude = prevision?.incertitude ?? 0;
   const fy = exerciceBudgetaire(partie);
@@ -74,7 +76,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
           </div>
           {trimestreBudget && vb && (
             <div className={`alerte ${vb.adopte && (vb.senat ?? 0) >= 60 ? 'bonne' : 'critique'}`}>
-              <strong>Crédits de l'exercice {tr.t === 3 ? fy + 1 : fy} ce trimestre</strong>{incertitude ? ' (pointage incertain, ± 25 voix)' : ''} : Chambre {incertitude ? '≈ ' : ''}{vb.pour} pour, {vb.contre} contre ; Sénat {incertitude ? '≈ ' : ''}{vb.senat} voix. {vb.adopte && (vb.senat ?? 0) >= 60 ? 'Le budget complet passerait.' : 'Le budget complet ne passerait pas : une loi de financement provisoire (CR) est plus facile à faire voter.'}
+              <strong>Crédits de l'exercice {septembre ? fy + 1 : fy} {nomPeriode(partie) === 'semestre' ? (septembre ? 'en septembre' : 'ce semestre') : 'ce trimestre'}</strong>{incertitude ? ' (pointage incertain, ± 25 voix)' : ''} : Chambre {incertitude ? '≈ ' : ''}{vb.pour} pour, {vb.contre} contre ; Sénat {incertitude ? '≈ ' : ''}{vb.senat} voix. {vb.adopte && (vb.senat ?? 0) >= 60 ? 'Le budget complet passerait.' : 'Le budget complet ne passerait pas : une loi de financement provisoire (CR) est plus facile à faire voter.'}
             </div>
           )}
           {trimestreBudget && (
@@ -122,7 +124,7 @@ export default function Parlement(props) {
   const fr = partie.pays === 'france';
   const groupes = prevision?.satisfactions ?? pol.groupes;
   const voteBudget = prevision?.budget;
-  const t4 = partie.trimestre.t === 4;
+  const t4 = voteBudgetPendantLeTour(partie);
   const institutions = fr ? resumeInstitutions(partie) : null;
   const senatPrevu = prevision?.texte?.senatFrance;
   return (
@@ -151,7 +153,7 @@ export default function Parlement(props) {
           )}
           {voteBudget && (
             <div className={`alerte ${voteBudget.adopte ? 'bonne' : ''}`}>
-              <strong>{t4 ? `Vote du budget ${partie.trimestre.annee + 1} ce trimestre` : 'Si le budget était voté maintenant'}{prevision?.incertitude ? ' (pointage incertain, ± 25 voix)' : ''} :</strong> {prevision?.incertitude ? '≈ ' : ''}{voteBudget.pour} pour, {voteBudget.contre} contre, {voteBudget.abstention} abstentions → {voteBudget.adopte ? 'adopté' : 'rejeté'}.
+              <strong>{t4 ? `Vote du budget ${partie.trimestre.annee + 1} ${nomPeriode(partie) === 'semestre' ? 'en décembre' : 'ce trimestre'}` : 'Si le budget était voté maintenant'}{prevision?.incertitude ? ' (pointage incertain, ± 25 voix)' : ''} :</strong> {prevision?.incertitude ? '≈ ' : ''}{voteBudget.pour} pour, {voteBudget.contre} contre, {voteBudget.abstention} abstentions → {voteBudget.adopte ? 'adopté' : 'rejeté'}.
             </div>
           )}
           {t4 && (

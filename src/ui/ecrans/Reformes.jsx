@@ -9,6 +9,7 @@ import Info from '../composants/Info.jsx';
 import { THINK_TANKS } from '../../data/reformesThinkTanks.js';
 import { SOURCE_LFI } from '../../data/reformesLFI.js';
 import { signe, classeVariation, devise } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 /** Sources des propositions : deux think tanks et un programme présidentiel. */
 const SOURCES = { ...THINK_TANKS, ...SOURCE_LFI };
@@ -135,7 +136,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
 
       {proposees.length > 0 && (
         <div className="carte pile">
-          <h3>Programme du trimestre</h3>
+          <h3>Programme du {nomPeriode(partie)}</h3>
           {proposees.map((p) => {
             const r = liste.find((x) => x.id === p.id);
             return (
@@ -211,7 +212,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
                   <span className="ligne">
                     <button type="button" className="bouton petit" onClick={() => montrer(r)}>Voir le détail</button>
                     {dejaProposee
-                      ? <span className="etiquette">proposée ce trimestre</span>
+                      ? <span className="etiquette">proposée ce {nomPeriode(partie)}</span>
                       : <button type="button" className="bouton petit principal" onClick={() => { setOptions((x) => ({ ...x, [r.id]: o.id })); majDecisions((d) => ({ reformes: [...d.reformes.filter((x) => x.id !== r.id), { id: r.id, option: o.id }] })); }}>Ajouter au programme</button>}
                   </span>
                 </div>
@@ -372,11 +373,11 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
                 <div className="ligne">
                   <button type="button" className="bouton" onClick={() => chiffrer(r)} disabled={enCours === r.id}>{enCours === r.id ? 'Simulation…' : 'Chiffrer sur 3 ans'}</button>
                   {r.disponible
-                    ? <button type="button" className="bouton principal" onClick={() => proposer(r)}>{proposee ? 'Mettre à jour la proposition' : 'Ajouter au programme du trimestre'}</button>
+                    ? <button type="button" className="bouton principal" onClick={() => proposer(r)}>{proposee ? 'Mettre à jour la proposition' : `Ajouter au programme du ${nomPeriode(partie)}`}</button>
                     : <span className="petit muet">Mesure déjà réalisée.</span>}
                   {fr && r.disponible && r.vote && (
                     decisions.referendum?.id === r.id
-                      ? <span className="etiquette">soumise au référendum ce trimestre</span>
+                      ? <span className="etiquette">soumise au référendum ce {nomPeriode(partie)}</span>
                       : <button type="button" className="bouton" title={`Article 11 : ${partie.role === 'president' ? 'vous décidez, sur proposition du Gouvernement' : 'vous proposez, le président décide'} (un référendum par an).${r.majoriteRenforcee || ['immigration', 'securite'].includes(r.categorie) ? ' Le recours à l\'article 11 pour ce sujet est contesté par une partie des juristes (précédent de 1962).' : ''}`} onClick={() => majDecisions({ referendum: { id: r.id, option } })}>Soumettre au référendum</button>
                   )}
                 </div>

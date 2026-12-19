@@ -25,7 +25,7 @@
  */
 import { creerEtatInitial } from './etatInitial.js';
 import { creerAleatoire } from './aleatoire.js';
-import { libelleTrimestre, trimestreSuivant } from './calendrier.js';
+import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie } from './calendrier.js';
 import { majMonde, tauxDirecteur } from './monde.js';
 import { majReformes, adopterReforme, reformesDisponibles } from './reformes.js';
 import { majTempsTravail } from './travail.js';
@@ -140,6 +140,8 @@ export function creerPartie(options) {
     e.statique.calendrier = calendrierJusqua2050(e.statique.calendrier, e.pays);
     e.nbTours = nbToursJusqua(e.trimestre, ANNEE_FIN);
   }
+  // Rythme de jeu : un tour = un semestre (deux trimestres simulés) pour les nouvelles parties
+  if (options.rythme === 'semestre') { e.rythme = 'semestre'; e.tourJeu = 1; }
   e.politiqueSociale = { indicePrestations: 1, gel: null, surplusBaremeGele: 0, rendementPatrimoine: 0, bloquerCotisation2028: false };
   e.politiqueSalariale = { indicePoint: 1, gel: null, indiceSmic: 1 };
   e.macro.chocsPrixEnAttente = [];
@@ -281,7 +283,53 @@ function instantane(e) {
  * @param {object} options { evenementsActifs: true }
  * @returns {object} nouvel état
  */
+/**
+ * Joue un tour de jeu. Rythme semestriel (nouvelles parties) : le tour couvre
+ * six mois, simulés trimestre par trimestre (deux trimestres), ce qui garde
+ * tous les calculs du moteur (calibrés au trimestre) exacts. Les décisions du
+ * joueur s'appliquent au premier trimestre ; au second ne passent que les
+ * choix qui tombent à cette date (événements du second trimestre, procédure
+ * du vote du budget en décembre, sommet du G7 en juin). Rythme trimestriel
+ * (parties sauvegardées avant le passage aux semestres) : un tour = un trimestre.
+ */
 export function jouerTour(etat, decisions = {}, options = {}) {
+  if (etat.termine) return structuredClone(etat);
+  const n = trimestresDuTourPartie(etat);
+  const base = { ...options, trimestresTour: n, sansPresse: true };
+  let e;
+  if (n <= 1) {
+    e = jouerTrimestre(etat, decisions, base);
+  } else {
+    const e1 = jouerTrimestre(etat, decisions, { ...base, finDeTour: false });
+    if (e1.termine) {
+      e = e1;
+    } else {
+      const r1 = e1.resultatsTour;
+      const suite = { evenements: decisions.evenements, procedureBudget: decisions.procedureBudget, g7: decisions.g7 };
+      e = jouerTrimestre(e1, suite, { ...base, suiteDeTour: true });
+      e.resultatsTour = fusionnerResultats(r1, e.resultatsTour);
+    }
+  }
+  e.tourJeu = (etat.tourJeu ?? etat.tour) + 1;
+  e.resultatsTour.trimestres = n;
+  // Revue de presse du tour : elle lit l'état sans le modifier et tire ses formulations
+  // avec son propre aléa (aucun effet sur la partie) ; inutile dans les simulations d'aperçu
+  if (!options.sansPolitique && !options.sansPresse) majPresse(e, etat, decisions);
+  return e;
+}
+
+/** Résultats d'un tour de deux trimestres : listes mises bout à bout, le reste du dernier trimestre qui en a. */
+function fusionnerResultats(a = {}, b = {}) {
+  const r = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    if (Array.isArray(v) && Array.isArray(a[k])) r[k] = [...a[k], ...v];
+    else if (v !== undefined && v !== null) r[k] = v;
+  }
+  return r;
+}
+
+/** Un trimestre de simulation (le moteur, inchangé, raisonne au trimestre). */
+function jouerTrimestre(etat, decisions = {}, options = {}) {
   const e = structuredClone(etat);
   if (e.termine) return e;
   // France : institutions (sauvegardes antérieures au module), puis décisions qui relèvent du Gouvernement
@@ -435,8 +483,9 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   e.resultatsTour.entreprises = [];
   let actionsLourdes = 0;
   for (const a of decisions.entreprises ?? []) {
-    if (a.action !== 'rencontre' && ++actionsLourdes > ACTIONS_PAR_TRIMESTRE) {
-      e.resultatsTour.entreprises.push({ ...a, erreur: `Au plus ${ACTIONS_PAR_TRIMESTRE} opérations sur le capital par trimestre.` });
+    const plafondActions = ACTIONS_PAR_TRIMESTRE * (options.trimestresTour ?? 1);
+    if (a.action !== 'rencontre' && ++actionsLourdes > plafondActions) {
+      e.resultatsTour.entreprises.push({ ...a, erreur: `Au plus ${plafondActions} opérations sur le capital par ${(options.trimestresTour ?? 1) > 1 ? 'semestre' : 'trimestre'}.` });
       continue;
     }
     const r = executerActionEntreprise(e, a.id, a.action, alea);
@@ -631,8 +680,12 @@ export function jouerTour(etat, decisions = {}, options = {}) {
   if (e.termine) {
     cloturerObjectifs(e);
     e.score = calculerScore(e);
-  } else if (options.evenementsActifs !== false) {
-    genererEvenements(e, alea, mode.frequenceEvenements, { max: mode.maxEvenements ?? 3 });
+  } else if (options.evenementsActifs !== false && options.finDeTour !== false) {
+    // Dossiers du tour suivant : en rythme semestriel, le tour suivant couvre deux trimestres
+    // (événements aléatoires deux fois plus probables, rendez-vous à date fixe des deux trimestres)
+    const nSuivant = trimestresDuTourPartie(e);
+    genererEvenements(e, alea, mode.frequenceEvenements * nSuivant, { max: mode.maxEvenements ?? 3 });
+    if (nSuivant > 1) evenementsDuSecondTrimestre(e);
     // Crises géopolitiques et pénuries (France), tirées avec leur propre aléa
     if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); }
   }
@@ -640,11 +693,28 @@ export function jouerTour(etat, decisions = {}, options = {}) {
     e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? adapterDevise(j) : j));
     e.evenements.enAttente = adapterDevise(e.evenements.enAttente);
   }
-  // Revue de presse du trimestre : elle lit l'état sans le modifier et tire ses formulations
-  // avec son propre aléa (aucun effet sur la partie) ; inutile dans les simulations d'aperçu
+  // Revue de presse : publiée une fois par tour, par jouerTour
   if (!options.sansPolitique && !options.sansPresse) majPresse(e, etat, decisions);
   e.graine = alea.etat();
   return e;
+}
+
+/**
+ * Rendez-vous à date fixe du second trimestre d'un tour semestriel (sommets,
+ * élections, grands événements) : tirés avec un aléa séparé, ils restent en
+ * attente jusqu'à leur trimestre, où le choix du joueur s'applique.
+ */
+function evenementsDuSecondTrimestre(e) {
+  const trimestre = e.trimestre;
+  const tour = e.tour;
+  e.trimestre = trimestreSuivant(trimestre);
+  e.tour = tour + 1;
+  try {
+    genererEvenements(e, creerAleatoire(((e.graine ?? 1) ^ 0x85ebca6b) >>> 0), 1, { calendrierSeulement: true, ajouter: true });
+  } finally {
+    e.trimestre = trimestre;
+    e.tour = tour;
+  }
 }
 
 /**
@@ -675,7 +745,8 @@ export function apercuDecisions(etat, decisions, horizon = 4) {
   const options = { evenementsActifs: false, sansPolitique: true, forcerReformes: true };
   let avec = etat, sans = etat;
   const res = [];
-  for (let k = 0; k < horizon; k++) {
+  // horizon : en trimestres (4 = un an), quel que soit le rythme de la partie (un tour = un ou deux trimestres)
+  for (let k = 0; k < horizon && avec.tour - etat.tour < horizon; k++) {
     avec = jouerTour(avec, k === 0 ? decisions : { budget: decisions.budget }, options);
     sans = jouerTour(sans, {}, options);
     res.push(ecarts(avec, sans));
@@ -708,13 +779,14 @@ function ecarts(a, b) {
  * entre une trajectoire avec la réforme et une trajectoire sans.
  */
 export function chiffrerReforme(etat, id, option, horizon = 12) {
+  // Simulation trimestre par trimestre, quel que soit le rythme de la partie (points annuels exacts)
   const options = { evenementsActifs: false, sansPolitique: true };
-  let avec = jouerTour(etat, { reformes: [{ id, option }] }, { ...options, forcerReformes: true });
-  let sans = jouerTour(etat, {}, options);
+  let avec = jouerTrimestre(etat, { reformes: [{ id, option }] }, { ...options, forcerReformes: true });
+  let sans = jouerTrimestre(etat, {}, options);
   const parAn = [];
   for (let k = 1; k < horizon && !avec.termine && !sans.termine; k++) {
-    avec = jouerTour(avec, {}, options);
-    sans = jouerTour(sans, {}, options);
+    avec = jouerTrimestre(avec, {}, options);
+    sans = jouerTrimestre(sans, {}, options);
     if (k % 4 === 3) parAn.push(ecarts(avec, sans));
   }
   return { final: ecarts(avec, sans), parAn };

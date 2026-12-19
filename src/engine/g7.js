@@ -20,7 +20,7 @@
 import { MEMBRES_G7, ROTATION_G7, ANNEE_REFERENCE_G7, AGENDA_HOTE, DOSSIERS_G7, CONCESSIONS_G7 } from '../data/g7.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
-import { libelleTrimestre } from './calendrier.js';
+import { libelleTrimestre, trimestresDuTourPartie } from './calendrier.js';
 import { appliquerChocs } from './social.js';
 
 export const T_SOMMET = 2;
@@ -50,7 +50,8 @@ export function prochainSommet(e) {
   const annee = tr.t <= T_SOMMET ? tr.annee : tr.annee + 1;
   const hote = hoteG7(annee);
   const trimestresAvant = (annee - tr.annee) * 4 + (T_SOMMET - tr.t);
-  return { annee, hote, hoteNom: MEMBRES_G7[hote].nom, trimestresAvant, ceTrimestre: trimestresAvant === 0, presidence: hote === e.pays };
+  // ceTour : le sommet tombe pendant le tour (un tour semestriel couvre deux trimestres)
+  return { annee, hote, hoteNom: MEMBRES_G7[hote].nom, trimestresAvant, ceTrimestre: trimestresAvant === 0, ceTour: trimestresAvant < trimestresDuTourPartie(e), presidence: hote === e.pays };
 }
 
 /** Agenda du sommet : choisi par la présidence (par le joueur s'il préside). */

@@ -4,7 +4,7 @@
  * agir. Il s'appuie sur les mêmes prévisions que l'interface (votes, censure).
  * Disponible en modes Facile et Intermédiaire.
  */
-import { libelleTrimestre } from './calendrier.js';
+import { libellePeriodePartie, nomPeriode, voteBudgetPendantLeTour, dureeTrimestres } from './calendrier.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { prochainSommet, peutNegocier } from './g7.js';
 import { GROUPES } from '../model/ministeres.js';
@@ -14,6 +14,11 @@ import { trouverReforme } from './reformes.js';
 import { apercuAllocution, SUJETS_ALLOCUTION, actionsCommunication } from './communication.js';
 
 const NIVEAUX = { alerte: 3, attention: 2, idee: 1 };
+
+/** Vrai si une échéance située `n` trimestres plus tard tombe pendant le tour en cours. */
+function echeanceDansLeTour(e, n) {
+  return n >= 0 && n < (nomPeriode(e) === 'semestre' && e.trimestre.t % 2 === 1 ? 2 : 1);
+}
 
 function trimestresAvant(e, ech) {
   return (ech.annee - e.trimestre.annee) * 4 + (ech.t - e.trimestre.t);
@@ -31,7 +36,8 @@ export function conseils(e, prevision = null, decisions = null) {
   const tr = e.trimestre;
 
   // --- Budget à voter ce trimestre ----------------------------------------------------
-  const trimestreBudget = e.pays === 'etatsUnis' ? (tr.t === 3 || e.tour === 1) : tr.t === 4;
+  const trimestreBudget = voteBudgetPendantLeTour(e);
+  const periode = nomPeriode(e);
   if (trimestreBudget && prevision?.budget) {
     const b = prevision.budget;
     const passe = e.pays === 'etatsUnis' ? b.adopte && (b.senat ?? 0) >= 60 : b.adopte;
@@ -39,13 +45,13 @@ export function conseils(e, prevision = null, decisions = null) {
       const piste = { france: 'Un compromis avec les socialistes (onglet Parlement) ou le 49.3, au risque d\'une censure.', allemagne: 'Des concessions au SPD (compromis) ou des économies moins douloureuses pour ses électeurs.', etatsUnis: 'Une loi de financement provisoire (CR) ou un compromis avec les démocrates, sinon c\'est le shutdown.' }[e.pays];
       c.push({ niveau: 'alerte', titre: 'Le budget ne passe pas en l\'état', texte: `Prévision : ${b.pour} pour, ${b.contre} contre${b.senat !== null && b.senat !== undefined ? `, ${b.senat} sénateurs (60 nécessaires)` : ''}. ${piste}`, onglet: 'parlement' });
     } else {
-      c.push({ niveau: 'idee', titre: 'Le budget devrait être adopté', texte: 'Vos arbitrages réunissent une majorité ce trimestre. Attention aux réformes qui pourraient la faire basculer.', onglet: 'parlement' });
+      c.push({ niveau: 'idee', titre: 'Le budget devrait être adopté', texte: `Vos arbitrages réunissent une majorité ce ${periode}. Attention aux réformes qui pourraient la faire basculer.`, onglet: 'parlement' });
     }
   }
   // --- Censure (France) ---------------------------------------------------------------
   if (e.pays === 'france' && prevision?.censure) {
     const { voix, majorite } = prevision.censure;
-    if (voix >= majorite - 20) c.push({ niveau: voix >= majorite ? 'alerte' : 'attention', titre: 'Menace de censure', texte: `Une motion de censure réunirait environ ${voix} voix (${majorite} nécessaires). Ménagez le PS et LIOT, ou évitez le 49.3 ce trimestre.`, onglet: 'parlement' });
+    if (voix >= majorite - 20) c.push({ niveau: voix >= majorite ? 'alerte' : 'attention', titre: 'Menace de censure', texte: `Une motion de censure réunirait environ ${voix} voix (${majorite} nécessaires). Ménagez le PS et LIOT, ou évitez le 49.3 ce ${periode}.`, onglet: 'parlement' });
   }
   // --- Coalition (Allemagne) ----------------------------------------------------------
   if (pol.coalition && !pol.coalition.rompue && pol.coalition.satisfaction < 35) {
@@ -77,9 +83,9 @@ export function conseils(e, prevision = null, decisions = null) {
     if (n < 0 || n > 2) continue;
     if (ech.type === 'presidentielle') {
       const p = e.pays === 'etatsUnis' ? projectionPresidentielleEtatsUnis(e) : projectionPresidentielle(e);
-      c.push({ niveau: p < 50 ? 'alerte' : 'attention', titre: `${ech.nom} ${n === 0 ? 'ce trimestre' : `dans ${n} trimestre(s)`}`, texte: `Projection pour votre camp : ${p.toFixed(1)} %. La popularité, le chômage et l'inflation pèsent le plus.`, onglet: 'opinion' });
+      c.push({ niveau: p < 50 ? 'alerte' : 'attention', titre: `${ech.nom} ${echeanceDansLeTour(e, n) ? `ce ${periode}` : `dans ${dureeTrimestres(n)}`}`, texte: `Projection pour votre camp : ${p.toFixed(1)} %. La popularité, le chômage et l'inflation pèsent le plus.`, onglet: 'opinion' });
     } else if (['legislatives', 'mi_mandat', 'regionales', 'landtag', 'europeennes'].includes(ech.type)) {
-      c.push({ niveau: 'attention', titre: `${ech.nom} ${n === 0 ? 'ce trimestre' : `dans ${n} trimestre(s)`}`, texte: 'Le résultat découlera des intentions de vote du baromètre : évitez les mesures impopulaires juste avant le scrutin.', onglet: 'opinion' });
+      c.push({ niveau: 'attention', titre: `${ech.nom} ${echeanceDansLeTour(e, n) ? `ce ${periode}` : `dans ${dureeTrimestres(n)}`}`, texte: 'Le résultat découlera des intentions de vote du baromètre : évitez les mesures impopulaires juste avant le scrutin.', onglet: 'opinion' });
     }
   }
   // --- Climat social ------------------------------------------------------------------
@@ -93,15 +99,15 @@ export function conseils(e, prevision = null, decisions = null) {
   // Sommet du G7 : préparer, puis négocier
   if (e.g7 && peutNegocier(e)) {
     const s = prochainSommet(e);
-    if (s.ceTrimestre) c.push({ niveau: 'idee', titre: `Sommet du G7 ce trimestre${s.presidence ? ' : vous présidez' : ` (${s.hoteNom})`}`, texte: 'Choisissez deux priorités et votre niveau d\'ambition. Face à un membre hostile, une bilatérale ou une concession peut débloquer le consensus.', onglet: 'diplomatie' });
-    else if (s.trimestresAvant <= 2 && (e.g7.preparation ?? 0) < 3) c.push({ niveau: 'idee', titre: `G7 ${s.annee} dans ${s.trimestresAvant} trimestre(s)`, texte: 'Mobiliser vos sherpas (1 point de capital diplomatique) facilitera vos priorités au sommet.', onglet: 'diplomatie' });
+    if (s.ceTour) c.push({ niveau: 'idee', titre: `Sommet du G7 ce ${periode}${s.presidence ? ' : vous présidez' : ` (${s.hoteNom})`}`, texte: 'Choisissez deux priorités et votre niveau d\'ambition. Face à un membre hostile, une bilatérale ou une concession peut débloquer le consensus.', onglet: 'diplomatie' });
+    else if (s.trimestresAvant <= 2 && (e.g7.preparation ?? 0) < 3) c.push({ niveau: 'idee', titre: `G7 ${s.annee} dans ${dureeTrimestres(s.trimestresAvant)}`, texte: 'Mobiliser vos sherpas (1 point de capital diplomatique) facilitera vos priorités au sommet.', onglet: 'diplomatie' });
   }
   if (x && x.climatAffaires < 93) c.push({ niveau: 'attention', titre: 'Les entreprises hésitent à investir', texte: `Climat des affaires : ${x.climatAffaires.toFixed(0)} (100 = moyenne). Stabilité fiscale, rencontres avec les dirigeants et programmes industriels peuvent l'améliorer.`, onglet: 'entreprises' });
   const fragile = x?.fleurons.filter((fl) => fl.sante < 35);
   if (fragile?.length) c.push({ niveau: 'attention', titre: 'Un fleuron national en difficulté', texte: `Santé financière basse : ${fragile.map((fl) => fl.id).join(', ')}. Une prise de participation ou une action spécifique peut le protéger d'un rachat.`, onglet: 'entreprises' });
   // --- Événements et grands rendez-vous -------------------------------------------
   const rdv = e.evenements.enAttente.filter((ev) => ev.grandRendezVous);
-  if (rdv.length) c.push({ niveau: 'idee', titre: 'Grand rendez-vous ce trimestre', texte: `${rdv.map((ev) => ev.titre).join(' ; ')}. Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
+  if (rdv.length) c.push({ niveau: 'idee', titre: `Grand rendez-vous ce ${periode}`, texte: `${rdv.map((ev) => ev.titre).join(' ; ')}. Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
   const autres = e.evenements.enAttente.length - rdv.length;
   if (autres > 0) c.push({ niveau: 'attention', titre: `${autres} dossier(s) en attente de décision`, texte: 'Sans choix de votre part, la première option s\'appliquera.', onglet: 'evenements' });
   // --- Électricité : l'hiver approche avec une marge faible ------------------------------
@@ -123,5 +129,5 @@ export function conseils(e, prevision = null, decisions = null) {
     if (x && !x.programmes.some((p) => p.fin === null)) c.push({ niveau: 'idee', titre: 'Mettre l\'État stratège en marche', texte: 'Aucun programme d\'investissement stratégique n\'est lancé : nucléaire, semi-conducteurs, défense, IA... Les effets sont lents, mieux vaut commencer tôt.', onglet: 'entreprises' });
     if (m.inflation > 3) c.push({ niveau: 'idee', titre: 'Inflation élevée', texte: `L'inflation atteint ${m.inflation.toFixed(1)} %. Protéger les ménages modestes coûte moins cher avec un chèque ciblé qu'avec un bouclier général.`, onglet: 'reformes' });
   }
-  return c.sort((a, b) => NIVEAUX[b.niveau] - NIVEAUX[a.niveau]).slice(0, 6).map((k) => ({ ...k, texte: devise === '$' ? k.texte.replace(/Md€/g, 'Md$') : k.texte, trimestre: libelleTrimestre(tr) }));
+  return c.sort((a, b) => NIVEAUX[b.niveau] - NIVEAUX[a.niveau]).slice(0, 6).map((k) => ({ ...k, texte: devise === '$' ? k.texte.replace(/Md€/g, 'Md$') : k.texte, trimestre: libellePeriodePartie(e) }));
 }

@@ -11,7 +11,7 @@
  *
  * Module pur : il lit l'état sans le modifier.
  */
-import { libelleTrimestre } from './calendrier.js';
+import { libelleTrimestre, tourDeJeu, nbToursDeJeu, rythmePartie } from './calendrier.js';
 import { calculerScore } from './score.js';
 import { soliditePouvoir } from './pouvoir.js';
 import { trouverReforme } from './reformes.js';
@@ -100,8 +100,10 @@ export function resumerPartie(e) {
     intensite: e.intensiteReformes === 2 ? 'accentuee' : 'realiste',
     horizon: e.horizon ?? null,
     bacASable: !!e.bacASable,
-    tour: e.tour,
-    nbTours: e.nbTours,
+    // Tours de jeu (un tour = un semestre pour les nouvelles parties, un trimestre pour les anciennes)
+    tour: tourDeJeu(e),
+    nbTours: nbToursDeJeu(e),
+    rythme: rythmePartie(e),
     trimestre: e.trimestre ? libelleTrimestre(e.trimestre) : null,
     dernierTrimestre: series.trimestres.at(-1) ?? null,
     termine: !!e.termine,

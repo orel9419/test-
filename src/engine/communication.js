@@ -15,7 +15,7 @@
  */
 import { borner } from '../model/outils.js';
 import { appliquerChocs } from './social.js';
-import { libelleTrimestre } from './calendrier.js';
+import { libelleTrimestre, dureeTrimestres } from './calendrier.js';
 import { THEMES } from './opinion.js';
 import { trouverReforme } from './reformes.js';
 
@@ -198,7 +198,7 @@ export function communiquer(e, decision, alea) {
   const c = (e.communication ??= etatCommunicationInitial());
   const a = ACTIONS_COMMUNICATION[decision.id];
   const dispo = actionsCommunication(e).find((x) => x.id === decision.id);
-  if (!dispo?.disponible) return { erreur: `${a.nom} : pas encore possible (encore ${dispo?.disponibleDans} trimestre(s)).` };
+  if (!dispo?.disponible) return { erreur: `${a.nom} : pas encore possible (encore ${dureeTrimestres(dispo?.disponibleDans ?? 0)}).` };
   const sujet = a.sujets && SUJETS_ALLOCUTION[decision.sujet] && decision.sujet !== 'general' ? decision.sujet : null;
   if (sujet) return allocutionSurSujet(e, decision, sujet, alea);
   const cible = a.options ? (a.options[decision.option] ? decision.option : Object.keys(a.options)[0]) : null;

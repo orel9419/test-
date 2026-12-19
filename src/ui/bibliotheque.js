@@ -122,6 +122,7 @@ export function lireResume(r) {
     bacASable: !!r.bacASable,
     tour: num(r.tour),
     nbTours: num(r.nbTours),
+    rythme: r.rythme === 'semestre' ? 'semestre' : 'trimestre',
     trimestre: texte(r.trimestre, 12),
     dernierTrimestre: texte(r.dernierTrimestre, 12),
     termine: !!r.termine,
@@ -354,7 +355,7 @@ export async function ouvrirBibliotheque({ stockage = null, maintenant = () => n
     const nomFinal = existante && !voulu ? existante.nom : nomUnique(voulu || nomParDefaut(partie), autres);
     let resume;
     try { resume = lireResume(resumerPartie(partie)); } catch { resume = null; }
-    resume ??= lireResume({ pays: partie.pays, nomPays: partie.statique?.nom, tour: partie.tour, nbTours: partie.nbTours, mode: partie.mode });
+    resume ??= lireResume({ pays: partie.pays, nomPays: partie.statique?.nom, tour: partie.tourJeu ?? partie.tour, nbTours: partie.nbTours, mode: partie.mode });
     const texte = texteSauvegarde(partie, decisions);
     const instant = maintenant().toISOString();
     const fiche = {

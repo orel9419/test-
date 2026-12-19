@@ -127,7 +127,7 @@ export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
       </div>
 
       {h.length < 2 && (
-        <p className="petit muet carte" style={{ margin: 0 }}>Les courbes (dette, déficit, conjoncture, taux, popularité par groupe, émissions) apparaîtront ici après votre premier trimestre.</p>
+        <p className="petit muet carte" style={{ margin: 0 }}>Les courbes (dette, déficit, conjoncture, taux, popularité par groupe, émissions) apparaîtront ici après votre premier tour.</p>
       )}
       {h.length >= 2 && <div className="grille-2">
         <div className="carte"><GraphiqueLignes titre="Dette publique" unite="% du PIB" series={[{ id: 'dette', nom: 'Dette', valeurs: serie('dette') }]} etiquettes={etiquettes} /></div>

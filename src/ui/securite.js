@@ -93,6 +93,9 @@ export function validerSauvegarde(s, version) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) throw new SauvegardeInvalide('Sauvegarde incomplète.');
   if (!PAYS_AUTORISES.includes(p.pays)) throw new SauvegardeInvalide('Pays inconnu dans la sauvegarde.');
   if (!Number.isInteger(p.tour) || p.tour < 0 || p.tour > 1000) throw new SauvegardeInvalide('Tour de jeu invalide.');
+  // Rythme semestriel (nouvelles parties) : compteur de tours de jeu et rythme reconnu, sinon partie trimestrielle
+  if (p.tourJeu !== undefined && (!Number.isInteger(p.tourJeu) || p.tourJeu < 1 || p.tourJeu > 1000)) throw new SauvegardeInvalide('Tour de jeu invalide.');
+  if (p.rythme !== undefined && p.rythme !== 'semestre') delete p.rythme;
   for (const bloc of ['macro', 'finances', 'budget', 'statique']) {
     if (!p[bloc] || typeof p[bloc] !== 'object' || Array.isArray(p[bloc])) throw new SauvegardeInvalide('Sauvegarde incomplète.');
   }

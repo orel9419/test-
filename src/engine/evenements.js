@@ -24,7 +24,7 @@ import { libelleTrimestre } from './calendrier.js';
 import { appliquerEffetsEntreprise } from './entreprises.js';
 import { engagerForces, appliquerTensions } from './opex.js';
 
-/** Tire les événements du prochain trimestre (au plus deux, plus un mouvement social éventuel). */
+/** Tire les événements du prochain tour (au plus deux, plus un mouvement social éventuel). */
 export function genererEvenements(e, alea, frequence = 1, options = {}) {
   const deja = new Set(e.evenements.historique.map((h) => h.id));
   const candidats = EVENEMENTS.filter((ev) => (ev.pays === 'tous' || ev.pays.includes(e.pays)) && !(ev.unique && deja.has(ev.id))
@@ -40,7 +40,9 @@ export function genererEvenements(e, alea, frequence = 1, options = {}) {
   }
   // Les rendez-vous à date fixe et les événements certains passent en premier
   tires.sort((a, b) => (b.calendrier ? 1 : 0) - (a.calendrier ? 1 : 0) || b.probabilite(e) - a.probabilite(e));
-  e.evenements.enAttente = tires.slice(0, options.max ?? 3).map((ev) => ({
+  // Mode « ajouter » (second trimestre d'un tour semestriel) : les dossiers s'ajoutent à ceux déjà en attente
+  const presents = new Set(options.ajouter ? e.evenements.enAttente.map((x) => x.id) : []);
+  const nouveaux = tires.filter((ev) => !presents.has(ev.id)).slice(0, options.max ?? 3).map((ev) => ({
     id: ev.id,
     titre: ev.titre,
     description: ev.description(e),
@@ -48,6 +50,7 @@ export function genererEvenements(e, alea, frequence = 1, options = {}) {
     tour: e.tour,
     grandRendezVous: !!ev.calendrier,
   }));
+  e.evenements.enAttente = options.ajouter ? [...e.evenements.enAttente, ...nouveaux] : nouveaux;
 }
 
 /** Applique les effets d'un choix. */
@@ -122,7 +125,10 @@ function appliquerEffets(e, eff, alea) {
  */
 export function resoudreEvenements(e, choix = {}, alea) {
   const total = { depensesExceptionnelles: 0, chocPIB: 0, cessions: 0 };
+  // Un tour semestriel couvre deux trimestres : les dossiers du second trimestre attendent leur date
+  const plusTard = e.evenements.enAttente.filter((ev) => (ev.tour ?? e.tour) > e.tour);
   for (const ev of e.evenements.enAttente) {
+    if ((ev.tour ?? e.tour) > e.tour) continue;
     const def = EVENEMENTS.find((x) => x.id === ev.id);
     if (!def) continue;
     const c = def.choix.find((x) => x.id === choix[ev.id]) ?? def.choix[0];
@@ -134,7 +140,7 @@ export function resoudreEvenements(e, choix = {}, alea) {
     e.evenements.historique.push({ id: ev.id, titre: ev.titre, choix: c.id, texteChoix: c.texte, tour: e.tour });
     e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'evenement', texte: `${ev.titre} — ${c.texte}. ${eff.texte ?? ''}`.trim() });
   }
-  e.evenements.enAttente = [];
+  e.evenements.enAttente = plusTard;
   return total;
 }
 

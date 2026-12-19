@@ -3,6 +3,7 @@ import { apercuDecisions, voterTexte } from '../../engine/index.js';
 import { PROGRAMMES, STATUTS_MESURE } from '../../data/programmes.js';
 import Info from '../composants/Info.jsx';
 import { nombre, signe, classeVariation, devise } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 /**
  * Programmes de personnalités politiques : mesures emblématiques reliées au
@@ -72,7 +73,7 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
               )}
               <div className="ligne">
                 <button type="button" className="bouton" onClick={() => chiffrer(p)} disabled={ch === 'calcul'}>{ch === 'calcul' ? 'Calcul…' : 'Chiffrer sur deux ans'}</button>
-                <button type="button" className="bouton principal" onClick={() => proposer(p)}>{proposees === mesures.length && mesures.length ? 'Programme proposé' : 'Proposer ce programme ce trimestre'}</button>
+                <button type="button" className="bouton principal" onClick={() => proposer(p)}>{proposees === mesures.length && mesures.length ? 'Programme proposé' : `Proposer ce programme ce ${nomPeriode(partie)}`}</button>
               </div>
               <p className="tres-petit muet" style={{ margin: 0 }}>Sources : {p.sources.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>{s.texte}</a>)}</p>
             </div>

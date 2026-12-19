@@ -7,6 +7,7 @@ import Jauge from '../composants/Jauge.jsx';
 import { programmesDisponibles, valeurPortefeuille, fleuron } from '../../engine/index.js';
 import { FLEURONS, AGENCES, ACTIONS_ENTREPRISES } from '../../data/entreprises.js';
 import { nombre, md, pct, signe, classeVariation } from '../format.js';
+import { nomPeriode, dureeTrimestres, trimestresDuTourPartie } from '../../engine/calendrier.js';
 
 const ACTIONS_LOURDES_MAX = 2;
 
@@ -79,7 +80,7 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
               <button key={id} type="button" className={`puce ${filtre === id ? 'active' : ''}`} aria-pressed={filtre === id} onClick={() => setFiltre(id)}>{nom}</button>
             ))}
           </div>
-          <span className="petit muet">Opérations sur le capital ce trimestre : {lourdes}/{ACTIONS_LOURDES_MAX} · rencontres illimitées</span>
+          <span className="petit muet">Opérations sur le capital ce {nomPeriode(partie)} : {lourdes}/{ACTIONS_LOURDES_MAX * trimestresDuTourPartie(partie)} · rencontres illimitées</span>
         </div>
         <table className="petit">
           <thead><tr><th>Entreprise</th><th className="nombre">Part de l'État</th><th className="nombre">Valeur</th><th>Santé</th><th>Relation</th><th>Action</th></tr></thead>
@@ -104,7 +105,7 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
                       <select defaultValue="" aria-label={`Action sur ${d.nom}`} onChange={(ev) => { if (ev.target.value) ajouterAction(d.id, ev.target.value); ev.target.value = ''; }}>
                         <option value="">Choisir…</option>
                         {Object.entries(ACTIONS_ENTREPRISES).map(([id, a]) => {
-                          const interdit = (id !== 'rencontre' && lourdes >= ACTIONS_LOURDES_MAX)
+                          const interdit = (id !== 'rencontre' && lourdes >= ACTIONS_LOURDES_MAX * trimestresDuTourPartie(partie))
                             || (id === 'ceder' && f.partEtat <= 0) || ((id === 'participation' || id === 'nationaliser') && f.partEtat >= 100)
                             || (id === 'action_specifique' && (f.actionSpecifique || d.strategique < 0.5));
                           return <option key={id} value={id} disabled={interdit}>{a.nom}</option>;
@@ -134,12 +135,12 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
               <div key={p.id} className={`carte compacte pile ${actif || prevu ? 'programme-actif' : ''}`}>
                 <div className="ligne espace"><strong>{p.nom}</strong>{p.actif && <span className="etiquette">en cours</span>}</div>
                 <p className="petit">{p.description}</p>
-                <p className="tres-petit muet">Coût : {md(p.cout, 1)} par an · premiers effets après {p.delai} trimestres · croissance potentielle +{nombre(p.effets.potentiel, 3)} pt/an · souveraineté +{p.effets.souverainete}</p>
+                <p className="tres-petit muet">Coût : {md(p.cout, 1)} par an · premiers effets après {dureeTrimestres(p.delai)} · croissance potentielle +{nombre(p.effets.potentiel, 3)} pt/an · souveraineté +{p.effets.souverainete}</p>
                 <div className="ligne">
                   {!p.actif && !prevu && <button type="button" className="bouton principal petit" onClick={() => commander(p.id, 'lancer')}>Lancer</button>}
-                  {prevu && <><span className="etiquette">lancement ce trimestre</span><button type="button" className="bouton petit" onClick={() => commander(p.id, null)}>Annuler</button></>}
+                  {prevu && <><span className="etiquette">lancement ce {nomPeriode(partie)}</span><button type="button" className="bouton petit" onClick={() => commander(p.id, null)}>Annuler</button></>}
                   {p.actif && commande !== 'arreter' && <button type="button" className="bouton petit danger" onClick={() => commander(p.id, 'arreter')}>Arrêter</button>}
-                  {p.actif && commande === 'arreter' && <><span className="etiquette">arrêt ce trimestre</span><button type="button" className="bouton petit" onClick={() => commander(p.id, null)}>Annuler</button></>}
+                  {p.actif && commande === 'arreter' && <><span className="etiquette">arrêt ce {nomPeriode(partie)}</span><button type="button" className="bouton petit" onClick={() => commander(p.id, null)}>Annuler</button></>}
                 </div>
               </div>
             );

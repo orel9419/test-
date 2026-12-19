@@ -4,11 +4,12 @@ import Nombre from '../composants/Nombre.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
 import { mediasDuPays, variationsParlantes } from '../../engine/index.js';
 import { Ton, Climat, regardsContrastes } from '../composants/Presse.jsx';
+import { libellePeriodePartie, nomPeriode, dureeTrimestres } from '../../engine/calendrier.js';
 
-/** Étoiles de la note du trimestre. */
-function Etoiles({ n }) {
+/** Étoiles de la note du tour. */
+function Etoiles({ n, periode = 'trimestre' }) {
   return (
-    <div className="bilan-etoiles" role="img" aria-label={`Note du trimestre : ${n} étoile${n > 1 ? 's' : ''} sur 5`}>
+    <div className="bilan-etoiles" role="img" aria-label={`Note du ${periode} : ${n} étoile${n > 1 ? 's' : ''} sur 5`}>
       {[1, 2, 3, 4, 5].map((k) => <span key={k} className={k <= n ? 'allumee' : ''} style={{ animationDelay: `${0.25 + k * 0.12}s` }} aria-hidden="true">★</span>)}
     </div>
   );
@@ -21,7 +22,7 @@ function NombreDepuis({ depart, valeur, format }) {
   return <Nombre valeur={v} format={format} duree={900} />;
 }
 
-/** Bilan du trimestre écoulé, affiché après validation : la Une, la note, la stature, les chiffres. */
+/** Bilan du tour écoulé (semestre ou trimestre), affiché après validation : la Une, la note, la stature, les chiffres. */
 export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePresse }) {
   const bouton = useRef(null);
   useEffect(() => { bouton.current?.focus(); }, []);
@@ -31,9 +32,13 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
   // Réponses des entreprises (« Produire en France ») : mises en avant, donc retirées de la liste
   const relocalisations = (r.relocalisations ?? []).filter((x) => x.texte);
   const misEnAvant = [r.cohabitation?.texte, r.navette && r.navette.issue !== 'accord' ? `Navette — ${r.navette.texte}` : null].filter(Boolean);
-  const entrees = apres.journal.filter((j) => j.tour === avant.tour && !j.texte.startsWith('Notation — ') && !j.texte.startsWith('Institutions — Article 49') && !misEnAvant.includes(j.texte) && !(apres.resultatsTour?.constitution ?? []).some((c) => c.texte === j.texte) && !relocalisations.some((x) => j.texte === `Produire en France — ${x.texte}`));
+  // Un tour semestriel couvre deux trimestres simulés : le journal des deux
+  const duTour = (t) => t >= avant.tour && t < Math.max(avant.tour + 1, apres.tour);
+  const periode = nomPeriode(avant);
+  const libelle = libellePeriodePartie(avant);
+  const entrees = apres.journal.filter((j) => duTour(j.tour) && !j.texte.startsWith('Notation — ') && !j.texte.startsWith('Institutions — Article 49') && !misEnAvant.includes(j.texte) && !(apres.resultatsTour?.constitution ?? []).some((c) => c.texte === j.texte) && !relocalisations.some((x) => j.texte === `Produire en France — ${x.texte}`));
   const note = noteTrimestre(h0, h1, r);
-  // La Une est celle de la revue de presse du trimestre (à défaut : la Une calculée sur les indicateurs)
+  // La Une est celle de la revue de presse du tour (à défaut : la Une calculée sur les indicateurs)
   const edition = apres.presse?.editions?.at(-1);
   const presse = edition && !edition.depart && edition.tour === avant.tour ? edition : null;
   const une = presse ? { titre: presse.une.titre, sousTitre: presse.une.chapo } : uneDuTrimestre(h0, h1, r, apres);
@@ -62,13 +67,13 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
     <div className="voile" role="dialog" aria-modal="true" aria-labelledby="titre-bilan" onKeyDown={(ev) => ev.key === 'Escape' && onFermer()}>
       <div className="modale pile entree-modale">
         <div className="calendrier-transition" aria-hidden="true">
-          <span className="ancien">{h0.trimestre === 'Départ' ? 'Départ' : h0.trimestre}</span>
+          <span className="ancien">{periode === 'semestre' ? libelle : (h0.trimestre === 'Départ' ? 'Départ' : h0.trimestre)}</span>
           <span className="fleche">→</span>
-          <span className="nouveau">{apres.termine ? (apres.horizon ? 'Fin de la partie' : 'Fin du mandat') : `${h1.trimestre} terminé`}</span>
+          <span className="nouveau">{apres.termine ? (apres.horizon ? 'Fin de la partie' : 'Fin du mandat') : periode === 'semestre' ? libellePeriodePartie(apres) : `${h1.trimestre} terminé`}</span>
         </div>
-        <h2 id="titre-bilan" className="visuellement-cache">Bilan du trimestre {h1.trimestre}</h2>
-        <article className={`bilan-une ton-${note.etoiles >= 4 ? 'bon' : note.etoiles <= 2 ? 'mauvais' : 'neutre'}`} aria-label="La Une du trimestre">
-          <p className="bilan-une-journal"><span>{presse ? 'La revue de presse' : 'La Gazette du trimestre'}</span><span>{h1.trimestre}</span></p>
+        <h2 id="titre-bilan" className="visuellement-cache">Bilan du {periode} : {periode === 'semestre' ? libelle : h1.trimestre}</h2>
+        <article className={`bilan-une ton-${note.etoiles >= 4 ? 'bon' : note.etoiles <= 2 ? 'mauvais' : 'neutre'}`} aria-label={`La Une du ${periode}`}>
+          <p className="bilan-une-journal"><span>{presse ? 'La revue de presse' : `La Gazette du ${periode}`}</span><span>{periode === 'semestre' ? libelle : h1.trimestre}</span></p>
           <p className="bilan-une-titre">{une.titre}</p>
           {une.sousTitre && <p className="bilan-une-sous-titre">{une.sousTitre}</p>}
           {presse && (
@@ -90,12 +95,12 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
         </article>
         <div className="bilan-recompense">
           <div className="bilan-note">
-            <Etoiles n={note.etoiles} />
-            <strong>{note.libelle}</strong>
+            <Etoiles n={note.etoiles} periode={periode} />
+            <strong>{periode === 'semestre' ? note.libelle.replace('Trimestre', 'Semestre').replace('trimestre', 'semestre') : note.libelle}</strong>
             <span className="petit muet">{note.meilleur ? `Point fort : ${note.meilleur.nom}` : ''}{note.meilleur && note.pire ? ' · ' : ''}{note.pire ? `Point faible : ${note.pire.nom}` : ''}</span>
           </div>
           <div className="bilan-progression">
-            {serie >= 2 && <span className="bilan-serie">🔥 {serie} trimestres réussis d'affilée</span>}
+            {serie >= 2 && <span className="bilan-serie">🔥 {periode === 'semestre' ? `Bons résultats depuis ${dureeTrimestres(serie)}` : `${serie} trimestres réussis d'affilée`}</span>}
             <div className="bilan-stature">
               <div className="ligne espace petit">
                 <span>Stature : <strong>{statureApres.titre}</strong>{promotion && <span className="bilan-promotion"> · nouveau titre !</span>}</span>
@@ -134,7 +139,7 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
           <div key={x.id} className={`alerte ${x.accepte ? 'bonne' : ''}`}><strong>🇫🇷 Produire en France :</strong> {x.texte}</div>
         ))}
         {(r.alertes ?? []).map((a, i) => <div key={i} className="alerte">{a.texte ?? (a.type === 'mobilisation' ? 'Un mouvement social a éclaté.' : a.type)}</div>)}
-        <div className="bilan-indicateurs" role="table" aria-label="Indicateurs du trimestre">
+        <div className="bilan-indicateurs" role="table" aria-label={`Indicateurs du ${periode}`}>
           <div role="row" className="visuellement-cache"><span role="columnheader">Indicateur</span><span role="columnheader">Niveau</span><span role="columnheader">Variation</span></div>
           {lignes.map(([nom, v, d, f, fav, cle]) => (
             <div key={nom} role="row" className={`bilan-tuile ${note.meilleur?.cle === cle ? 'meilleur' : ''} ${note.pire?.cle === cle ? 'pire' : ''}`}>
@@ -150,10 +155,10 @@ export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePre
             <ul className="petit" style={{ paddingLeft: '1.1rem' }}>{entrees.map((j, i) => <li key={i}>{j.texte}</li>)}</ul>
           </div>
         )}
-        {apres.evenements.enAttente.length > 0 && !apres.termine && <p className="petit"><strong>{apres.evenements.enAttente.length} nouvel(s) événement(s)</strong> vous attendent pour le prochain trimestre.</p>}
+        {apres.evenements.enAttente.length > 0 && !apres.termine && <p className="petit"><strong>{apres.evenements.enAttente.length} nouvel(s) événement(s)</strong> vous attendent pour le prochain {periode}.</p>}
         <div className="ligne">
           <button ref={bouton} type="button" className="bouton principal" onClick={onFermer}>Continuer</button>
-          {onAnnuler && !apres.termine && <button type="button" className="bouton" onClick={onAnnuler}>↩ Annuler ce trimestre (mode Facile)</button>}
+          {onAnnuler && !apres.termine && <button type="button" className="bouton" onClick={onAnnuler}>↩ Annuler ce {periode} (mode Facile)</button>}
         </div>
       </div>
     </div>

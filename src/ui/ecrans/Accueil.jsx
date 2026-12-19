@@ -9,6 +9,7 @@ import SalleTrophees from '../composants/SalleTrophees.jsx';
 import { lireTrophees, progressionTrophees, stockageNavigateur } from '../trophees.js';
 import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 import { avancementCourt } from '../parties.js';
+import { tourDeJeu } from '../../engine/calendrier.js';
 
 /** Partie rapide : réglages conseillés pour découvrir le jeu. */
 const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement' };
@@ -68,7 +69,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
           {sauvegarde && (
             <>
               <button type="button" className="bouton principal grand" onClick={onReprendre}>▶ Reprendre ma partie</button>
-              <span className="tres-petit muet">{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} » · ` : ''}{PAYS[sauvegarde.partie.pays]?.donnees.meta.nom}, {sauvegarde.partie.tour > 1 ? `tour ${sauvegarde.partie.tour}` : 'début de partie'} · sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</span>
+              <span className="tres-petit muet">{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} » · ` : ''}{PAYS[sauvegarde.partie.pays]?.donnees.meta.nom}, {sauvegarde.partie.tour > 1 ? `tour ${tourDeJeu(sauvegarde.partie)}` : 'début de partie'} · sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</span>
             </>
           )}
           {onMesParties && fiches.length > 0 && (
@@ -160,11 +161,11 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
       <div className="choix-pays">
         <button type="button" className={`carte carte-pays ${calendrier === 'horizon2050' ? 'choisie' : ''}`} onClick={() => setCalendrier('horizon2050')} aria-pressed={calendrier === 'horizon2050'}>
           <strong>Jusqu'en 2050</strong>
-          <p className="petit muet">97 trimestres. Toutes les élections ont lieu à leur date ({pays === 'france' ? 'présidentielles 2027, 2032, 2037, 2042 et 2047' : pays === 'etatsUnis' ? 'présidentielles tous les 4 ans, mi-mandat entre deux' : 'Bundestag tous les 4 ans à partir de 2029'}) : perdre le pouvoir arrête la partie, mais vous pourrez continuer en bac à sable.{pays === 'france' ? ' Un gouvernement renversé est remplacé par un autre de votre camp.' : ''} Objectifs de long terme : dette, climat, retraites. C'est là que les réformes lentes (âge de départ, capitalisation, transition) montrent leurs effets.</p>
+          <p className="petit muet">49 tours de six mois (fin 2026, puis deux semestres par an). Toutes les élections ont lieu à leur date ({pays === 'france' ? 'présidentielles 2027, 2032, 2037, 2042 et 2047' : pays === 'etatsUnis' ? 'présidentielles tous les 4 ans, mi-mandat entre deux' : 'Bundestag tous les 4 ans à partir de 2029'}) : perdre le pouvoir arrête la partie, mais vous pourrez continuer en bac à sable.{pays === 'france' ? ' Un gouvernement renversé est remplacé par un autre de votre camp.' : ''} Objectifs de long terme : dette, climat, retraites. C'est là que les réformes lentes (âge de départ, capitalisation, transition) montrent leurs effets.</p>
         </button>
         <button type="button" className={`carte carte-pays ${calendrier === 'reel' ? 'choisie' : ''}`} onClick={() => setCalendrier('reel')} aria-pressed={calendrier === 'reel'}>
           <strong>Un mandat, calendrier réel</strong>
-          <p className="petit muet">{pays === 'france' ? 'La présidentielle a lieu en avril 2027 (3ᵉ tour). Si votre camp la perd, la partie s\'arrête.' : pays === 'etatsUnis' ? 'Mi-mandat le 3 novembre 2026, présidentielle le 7 novembre 2028 : le président sortant ne peut pas se représenter, le scrutin juge votre bilan.' : 'Les élections fédérales ont lieu au début de 2029.'}</p>
+          <p className="petit muet">{pays === 'france' ? 'La présidentielle a lieu en avril 2027 (2ᵉ tour de jeu : 1er semestre 2027). Si votre camp la perd, la partie s\'arrête.' : pays === 'etatsUnis' ? 'Mi-mandat le 3 novembre 2026, présidentielle le 7 novembre 2028 : le président sortant ne peut pas se représenter, le scrutin juge votre bilan.' : 'Les élections fédérales ont lieu au début de 2029.'}</p>
         </button>
         <button type="button" className={`carte carte-pays ${calendrier === 'mandat_complet' ? 'choisie' : ''}`} onClick={() => setCalendrier('mandat_complet')} aria-pressed={calendrier === 'mandat_complet'}>
           <strong>Un mandat complet</strong>
@@ -212,7 +213,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
       </>)}
 
       <div className="carte petit">
-        <strong>Comment jouer.</strong> Un tour = un trimestre. Proposez des réformes, ajustez le budget et les impôts, communiquez, tranchez les événements, puis validez. Le jeu chiffre chaque décision avant que vous la preniez : coût, chances de vote, effet sur l'opinion. Votre objectif : améliorer le pays sans perdre le pouvoir.
+        <strong>Comment jouer.</strong> Un tour = un semestre (six mois ; le premier tour couvre la fin de 2026). Proposez des réformes, ajustez le budget et les impôts, communiquez, tranchez les événements, puis validez. Le jeu chiffre chaque décision avant que vous la preniez : coût, chances de vote, effet sur l'opinion. Votre objectif : améliorer le pays sans perdre le pouvoir.
       </div>
       <div className="ligne pied-accueil">
         {onMesParties && <button type="button" className="bouton" onClick={onMesParties}>📂 Mes parties{fiches.length ? ` (${fiches.length})` : ''}</button>}

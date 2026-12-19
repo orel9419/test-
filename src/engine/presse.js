@@ -27,6 +27,12 @@ import { intentions as intentionsCourantes, FAMILLES, THEMES } from './opinion.j
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { borner } from '../model/outils.js';
 import { variationsParlantes } from './concret.js';
+import { libellePeriodePartie } from './calendrier.js';
+
+/** Vrai si le trimestre simulé t appartient au tour qui commençait au trimestre `debut` (un tour semestriel en couvre deux). */
+const duTour = (t, debut, e) => t >= debut && t < Math.max(debut + 1, e.tour);
+/** Instantané du début du tour (état avant le tour), à défaut l'avant-dernier trimestre. */
+const debutDuTour = (red) => red.etat?.historique?.at(-1) ?? red.e.historique.at(-2);
 
 /** Éditions complètes gardées dans la sauvegarde ; les Unes sont toutes gardées (format compact). */
 export const ARCHIVES_PRESSE = 8;
@@ -580,7 +586,8 @@ function sujetsParlement(red) {
 /** Économie : indicateurs qui ont bougé (deux cadrages opposés), notation, banque centrale, comptes annuels. */
 function sujetsEconomie(red, etat) {
   const { e, ctx } = red;
-  const h0 = e.historique.at(-2), h1 = e.historique.at(-1);
+  // Du début à la fin du tour (un tour semestriel couvre deux trimestres)
+  const h0 = debutDuTour(red), h1 = e.historique.at(-1);
   if (h0 && h1) {
     const candidats = [];
     for (const [cle, d] of Object.entries(INDICATEURS)) {
@@ -699,7 +706,7 @@ function sujetsMonde(red, etat) {
   const tour = etat.tour;
   for (const ev of etat.evenements?.enAttente ?? []) {
     if (!(ev.geopolitique || ev.menace || ev.opex || ev.guerreEconomique)) continue;
-    const h = (e.evenements?.historique ?? []).find((x) => x.id === ev.id && x.tour === tour);
+    const h = (e.evenements?.historique ?? []).find((x) => x.id === ev.id && duTour(x.tour, tour, e));
     if (!h) continue;
     // Les titres les plus concernés par ce type de crise, en variant d'une crise à l'autre
     const type = ev.menace ? 'menace' : ev.opex ? 'opex' : ev.guerreEconomique ? 'guerreEconomique' : 'geopolitique';
@@ -739,7 +746,7 @@ export function classerTexte(t = '') {
 function sujetsElections(red, etat) {
   const { e } = red;
   const tour = etat.tour;
-  const tenues = (e.elections?.historique ?? []).filter((x) => x.tour === tour && x.type !== 'referendum');
+  const tenues = (e.elections?.historique ?? []).filter((x) => duTour(x.tour, tour, e) && x.type !== 'referendum');
   const textes = new Set(tenues.map((x) => `${x.nom} : ${x.resume}`));
   for (const x of tenues) {
     const issue = x.victoireCamp === true ? 'victoire' : x.victoireCamp === false ? 'defaite' : 'neutre';
@@ -751,7 +758,7 @@ function sujetsElections(red, etat) {
     });
   }
   // Scrutins écrits seulement au journal (présidentielle française, élections fédérales allemandes)
-  for (const j of e.journal.filter((x) => x.tour === tour && x.type === 'election' && !textes.has(x.texte))) {
+  for (const j of e.journal.filter((x) => duTour(x.tour, tour, e) && x.type === 'election' && !textes.has(x.texte))) {
     const [avant, ...reste] = j.texte.split(' : ');
     const texte = reste.join(' : ') || j.texte;
     const victoire = /votre camp l'emporte|vous restez|reste en tête|conserve/i.test(texte);
@@ -806,10 +813,10 @@ function nomFamille(e, id) {
 }
 
 /** Encadré « sondage » : popularité, deux instituts fictifs (marge d'erreur), intentions de vote, thèmes. */
-function sondage(e, alea) {
+function sondage(e, alea, etat = null) {
   const pop = e.social?.popularite;
   if (!fini(pop)) return null;
-  const avant = e.historique.at(-2)?.popularite ?? pop;
+  const avant = (etat?.historique?.at(-1) ?? e.historique.at(-2))?.popularite ?? pop;
   // Deux instituts interrogent chacun 1 000 personnes : leurs chiffres s'écartent de la « vraie » valeur
   // du baromètre selon l'erreur d'échantillonnage (écart-type √(p(1−p)/n))
   const n = 1000;
@@ -861,7 +868,7 @@ function sujetsSociete(red) {
       regards: choix.map((m) => regard(red, m, angles[m.archetype][0], angles[m.archetype][1])),
     });
   }
-  const h0 = e.historique.at(-2), h1 = e.historique.at(-1);
+  const h0 = debutDuTour(red), h1 = e.historique.at(-1);
   if (h0 && h1 && fini(h0.cohesion) && fini(h1.cohesion) && Math.abs(h1.cohesion - h0.cohesion) >= 3 && !mob) {
     const hausse = h1.cohesion > h0.cohesion;
     ajouter(red, { id: 'cohesion', rubrique: 'societe', importance: 4, notion: 'cohesion', titre: hausse ? 'Le climat social s\'apaise' : 'Le pays se crispe', chapo: `L'indice de cohésion sociale passe de ${nombrePresse(h0.cohesion, 0)} à ${nombrePresse(h1.cohesion, 0)} sur 100.` });
@@ -951,7 +958,7 @@ function breves(e, tour, sujets) {
   const exclus = /^(Réforme adoptée|Texte rejeté|Budget \d|Crédits de l'exercice|Notation — |Communication — |Mouvement social|Prise de fonctions|Bilan \d|Sommet du G7|Cohabitation — |Révision constitutionnelle)/;
   const titresCrises = sujets.filter((s) => s.id?.startsWith('crise-')).map((s) => s.journal);
   return e.journal
-    .filter((j) => j.tour === tour && j.type !== 'election' && !exclus.test(j.texte) && !deja.has(j.texte) && !titresCrises.some((t) => t && j.texte.startsWith(t)))
+    .filter((j) => duTour(j.tour, tour, e) && j.type !== 'election' && !exclus.test(j.texte) && !deja.has(j.texte) && !titresCrises.some((t) => t && j.texte.startsWith(t)))
     .map((j) => ({ rubrique: rubriqueBreve(j), texte: couper(j.texte, 220) }))
     .slice(0, BREVES_MAX);
 }
@@ -1075,19 +1082,20 @@ export function majPresse(e, etat, decisions = {}) {
   if (!e.presse) e.presse = structure(e);
   const alea = creerAleatoire(e.presse.graine);
   const red = nouvelleRedaction(e, alea);
+  red.etat = etat;
   sujetsFin(red);
   sujetsReformes(red, decisions);
   sujetsParlement(red);
   sujetsEconomie(red, etat);
   sujetsMonde(red, etat);
   sujetsElections(red, etat);
-  const s = sondage(e, alea);
+  const s = sondage(e, alea, etat);
   sujetsSondages(red, s);
   sujetsSociete(red);
   sujetsEnergie(red);
   const tour = etat.tour;
   const edition = boucler(red, {
-    tour, trimestre: e.historique.at(-1)?.trimestre ?? `Tour ${tour}`, sondage: s, chiffres: chiffresCles(e),
+    tour, trimestre: etat.trimestre ? libellePeriodePartie(etat) : (e.historique.at(-1)?.trimestre ?? `Tour ${tour}`), sondage: s, chiffres: chiffresCles(e),
   });
   edition.breves = breves(e, tour, edition.sujets);
   for (const x of edition.sujets) delete x.journal;
