@@ -29,6 +29,7 @@ import { borner } from '../model/outils.js';
 import { variationsParlantes } from './concret.js';
 import { libellePeriodePartie, dureeTrimestres } from './calendrier.js';
 import { decalagePresse, adversairePresidentielle, campDe, CAMP_DEFAUT } from './camps.js';
+import { DOSSIERS_G7 } from '../data/g7.js';
 
 /** Attitude de départ d'un titre envers l'exécutif, selon la coalition au pouvoir (France). */
 function departMedia(e, m) {
@@ -349,35 +350,55 @@ const TITRES_POSTURE = {
   election_victoire: { ami: [['Une victoire méritée', 'eloge'], ['Le cap validé par les électeurs', 'favorable']], neutre: [['Un sursis pour {executif}', 'favorable'], ['Une victoire qui oblige', 'favorable']], hostile: [['Une victoire par défaut', 'critique'], ['Un répit qui ne règle rien', 'critique']] },
   election_defaite: { ami: [['Un avertissement à entendre', 'mitige'], ['Une défaite, pas une déroute', 'mitige']], neutre: [['Un désaveu cinglant', 'critique'], ['Le message des urnes', 'critique']], hostile: [['Le pays a dit stop', 'charge'], ['Le vent tourne', 'charge']] },
   election_neutre: { ami: [['Un scrutin encourageant', 'favorable'], ['Rien n\'est perdu', 'mitige']], neutre: [['Un scrutin à méditer', 'mitige'], ['Le paysage se recompose', 'mitige']], hostile: [['L\'abstention, premier parti', 'critique'], ['Le divorce avec les électeurs', 'critique']] },
-  budget_493: { ami: [['L\'essentiel : le pays a un budget', 'favorable'], ['La stabilité d\'abord', 'favorable']], neutre: [['Un budget adopté, une majorité introuvable', 'mitige'], ['Un budget sans vote', 'mitige']], hostile: [['Un passage en force', 'charge'], ['Un déni de démocratie', 'charge']] },
+  budget_493: { ami: [['L\'essentiel : le pays a un budget', 'favorable'], ['La stabilité d\'abord', 'favorable'], ['Un budget, enfin', 'favorable'], ['La continuité de l\'État assurée', 'favorable']], neutre: [['Un budget adopté, une majorité introuvable', 'mitige'], ['Un budget sans vote', 'mitige'], ['Le 49.3, faute de mieux', 'mitige'], ['Une adoption sans majorité', 'mitige'], ['L\'Assemblée contournée, une fois de plus', 'mitige']], hostile: [['Un passage en force', 'charge'], ['Un déni de démocratie', 'charge'], ['Le Parlement bâillonné', 'charge'], ['Le 49.3 comme méthode', 'charge'], ['Gouverner sans majorité', 'charge']] },
   budget_adopte: { ami: [['Un budget responsable', 'favorable'], ['Le pays tient son cap', 'favorable']], neutre: [['Un compromis qui tient', 'mitige'], ['Un budget de compromis', 'mitige']], hostile: [['Un budget sans souffle', 'critique'], ['Rien pour le pouvoir d\'achat', 'critique', GAUCHE_POP], ['Toujours pas d\'économies sérieuses', 'critique', ORTHODOXES], ['Un budget de renoncements', 'critique']] },
   budget_rejete: { ami: [['Une crise dont le pays se serait passé', 'mitige'], ['L\'irresponsabilité des oppositions', 'mitige']], neutre: [['Le pays sans budget', 'critique'], ['L\'impasse', 'critique']], hostile: [['Le désaveu', 'charge'], ['Une majorité introuvable', 'critique']] },
   budget_censure: { ami: [['Un gâchis politique', 'mitige'], ['Le saut dans l\'inconnu', 'mitige']], neutre: [['Le gouvernement tombe', 'critique'], ['La crise politique', 'critique']], hostile: [['La sanction', 'charge'], ['La fin d\'un gouvernement', 'charge']] },
-  sondage_hausse: { ami: [['{Executif} reprend des couleurs', 'favorable'], ['Les efforts commencent à payer', 'favorable']], neutre: [['Une embellie dans les sondages', 'favorable'], ['Un frémissement dans l\'opinion', 'favorable']], hostile: [['Une embellie sans lendemain', 'critique'], ['Un sursaut en trompe-l\'œil', 'critique']] },
-  sondage_baisse: { ami: [['Un trou d\'air passager ?', 'mitige'], ['Le prix des réformes', 'mitige']], neutre: [['La popularité s\'effrite', 'critique'], ['L\'opinion décroche', 'critique']], hostile: [['La chute', 'charge'], ['Le désamour', 'charge']] },
-  sondage_stable: { ami: [['La confiance tient', 'favorable'], ['Un socle solide', 'favorable']], neutre: [['L\'opinion attend des résultats', 'mitige'], ['L\'opinion reste sur sa réserve', 'mitige']], hostile: [['L\'impopularité s\'installe', 'critique'], ['Le pays ne suit pas', 'critique']] },
-  notation_degradation: { ami: [['Une sanction excessive', 'mitige'], ['Un coup dur, pas un drame', 'mitige']], neutre: [['Un avertissement à prendre au sérieux', 'critique'], ['La sanction des marchés', 'critique']], hostile: [['Le prix de l\'impéritie', 'charge'], ['Le déclassement', 'charge']] },
+  sondage_hausse: { ami: [['{Executif} reprend des couleurs', 'favorable'], ['Les efforts commencent à payer', 'favorable'], ['L\'opinion se remet à écouter', 'favorable']], neutre: [['Une embellie dans les sondages', 'favorable'], ['Un frémissement dans l\'opinion', 'favorable'], ['Une éclaircie à confirmer', 'favorable']], hostile: [['Une embellie sans lendemain', 'critique'], ['Un sursaut en trompe-l\'œil', 'critique'], ['Un rebond qui ne trompe personne', 'critique']] },
+  sondage_baisse: { ami: [['Un trou d\'air passager ?', 'mitige'], ['Le prix des réformes', 'mitige'], ['Le temps des réformes n\'est pas celui des sondages', 'mitige']], neutre: [['La popularité s\'effrite', 'critique'], ['L\'opinion décroche', 'critique'], ['La défiance gagne du terrain', 'critique']], hostile: [['La chute', 'charge'], ['Le désamour', 'charge'], ['Le divorce', 'charge']] },
+  sondage_stable: { ami: [['La confiance tient', 'favorable'], ['Un socle solide', 'favorable'], ['Le socle résiste', 'favorable'], ['Pas de décrochage', 'favorable']], neutre: [['L\'opinion attend des résultats', 'mitige'], ['L\'opinion reste sur sa réserve', 'mitige'], ['Une opinion figée', 'mitige'], ['Le statu quo dans l\'opinion', 'mitige']], hostile: [['L\'impopularité s\'installe', 'critique'], ['Le pays ne suit pas', 'critique'], ['Le plafond de verre', 'critique'], ['Toujours pas d\'état de grâce', 'critique'], ['Un pouvoir qui ne convainc pas', 'critique']] },
+  notation_degradation: { ami: [['Une sanction excessive', 'mitige'], ['Un coup dur, pas un drame', 'mitige'], ['Une décision sévère', 'mitige']], neutre: [['Un avertissement à prendre au sérieux', 'critique'], ['La sanction des marchés', 'critique'], ['Une note de plus en moins', 'critique'], ['Le coût de la défiance', 'critique']], hostile: [['Le prix de l\'impéritie', 'charge'], ['Le déclassement', 'charge'], ['La France rétrogradée', 'charge'], ['Encore un cran de moins', 'charge']] },
   notation_relevement: { ami: [['La crédibilité retrouvée', 'eloge'], ['Le sérieux récompensé', 'eloge']], neutre: [['Un satisfecit bienvenu', 'favorable'], ['Une bonne nouvelle pour la dette', 'favorable']], hostile: [['Une bonne note qui ne change rien au quotidien', 'mitige', GAUCHE_POP], ['Les agences applaudissent, les ménages attendent', 'mitige', GAUCHE_POP], ['Un répit à ne pas gâcher', 'mitige', ORTHODOXES], ['Une bonne note, des réformes qui attendent', 'mitige', ORTHODOXES]] },
-  notation_perspective_negative: { ami: [['Un simple avertissement', 'mitige'], ['Rien d\'irréversible', 'mitige']], neutre: [['Sous surveillance', 'critique'], ['Un carton jaune', 'critique']], hostile: [['La dégradation se prépare', 'charge'], ['Le compte à rebours', 'charge']] },
+  notation_perspective_negative: { ami: [['Un simple avertissement', 'mitige'], ['Rien d\'irréversible', 'mitige'], ['Un signal à prendre au mot', 'mitige']], neutre: [['Sous surveillance', 'critique'], ['Un carton jaune', 'critique'], ['Sous la menace d\'une dégradation', 'critique']], hostile: [['La dégradation se prépare', 'charge'], ['Le compte à rebours', 'charge'], ['L\'épée de Damoclès', 'charge']] },
   notation_perspective_positive: { ami: [['Les efforts paient', 'favorable'], ['La confiance revient', 'favorable']], neutre: [['L\'horizon s\'éclaircit', 'favorable'], ['Un signal encourageant', 'favorable']], hostile: [['Un satisfecit trompeur', 'mitige'], ['Des notes, pas des salaires', 'mitige', GAUCHE_POP], ['Le plus dur reste à faire', 'mitige', ORTHODOXES]] },
-  crise: { ami: [['Une réponse à la hauteur', 'favorable'], ['Sang-froid', 'favorable'], ['L\'État tient la barre', 'favorable']], neutre: [['Une réponse prudente', 'mitige'], ['Un choix sous contrainte', 'mitige'], ['Une décision attendue', 'mitige']], hostile: [['Trop peu, trop tard', 'critique'], ['L\'improvisation', 'critique'], ['Un pari risqué', 'critique']] },
+  crise: { ami: [['Une réponse à la hauteur', 'favorable'], ['Sang-froid', 'favorable'], ['L\'État tient la barre', 'favorable'], ['Une décision assumée', 'favorable']], neutre: [['Une réponse prudente', 'mitige'], ['Un choix sous contrainte', 'mitige'], ['Une décision attendue', 'mitige'], ['Un arbitrage délicat', 'mitige']], hostile: [['Trop peu, trop tard', 'critique'], ['L\'improvisation', 'critique'], ['Un pari risqué', 'critique'], ['Une réponse à contretemps', 'critique']] },
   communication: { ami: [['Le ton juste', 'favorable'], ['Un exercice réussi', 'favorable']], neutre: [['Un exercice de pédagogie', 'mitige'], ['Des mots, il faudra des actes', 'mitige']], hostile: [['Du vent', 'critique'], ['Opération séduction', 'critique']] },
   decision_energie: { ami: [['Un choix d\'avenir', 'favorable'], ['Le bon cap énergétique', 'favorable']], neutre: [['Un pari sur l\'avenir', 'mitige'], ['Une décision qui engage pour des décennies', 'mitige']], hostile: [['Un choix idéologique', 'critique'], ['La facture viendra plus tard', 'critique']] },
   allocution_bilan: { ami: [['Le bilan comme argument', 'eloge'], ['Des résultats à faire valoir', 'favorable']], neutre: [['Un message appuyé sur des résultats', 'favorable'], ['Le bon sujet, au bon moment', 'favorable']], hostile: [['L\'autosatisfaction', 'critique'], ['Un satisfecit un peu rapide', 'mitige']] },
   allocution_decalage: { ami: [['Un exercice difficile', 'mitige'], ['Le courage d\'affronter le sujet', 'mitige']], neutre: [['Le décalage', 'critique'], ['Un discours qui bute sur les faits', 'critique']], hostile: [['Hors-sol', 'charge'], ['Le déni', 'charge']] },
   g7: { ami: [['Un succès diplomatique', 'favorable'], ['La voix du pays a porté', 'favorable']], neutre: [['La diplomatie des petits pas', 'mitige'], ['Des compromis, peu de percées', 'mitige']], hostile: [['Des sommets pour rien', 'critique'], ['Beaucoup de photos, peu de résultats', 'critique']] },
-  comptes_respectes: { ami: [['La parole tenue', 'eloge'], ['Le cap est tenu', 'favorable']], neutre: [['Le cap budgétaire est tenu', 'favorable'], ['Un objectif atteint', 'favorable']], hostile: [['Des comptes tenus, un pays à l\'os', 'critique', GAUCHE_POP], ['L\'austérité comptable', 'critique', GAUCHE_POP], ['Un effort encore timide', 'critique', ORTHODOXES], ['Le plus dur reste à faire', 'critique', ORTHODOXES]] },
-  comptes_rates: { ami: [['Un écart à corriger vite', 'mitige'], ['Un dérapage sous contrôle ?', 'mitige']], neutre: [['La trajectoire dérape', 'critique'], ['L\'objectif manqué', 'critique']], hostile: [['La parole non tenue', 'charge'], ['Le dérapage', 'charge']] },
+  comptes_respectes: { ami: [['La parole tenue', 'eloge'], ['Le cap est tenu', 'favorable'], ['Le sérieux paie', 'favorable']], neutre: [['Le cap budgétaire est tenu', 'favorable'], ['Un objectif atteint', 'favorable'], ['La trajectoire respectée', 'favorable']], hostile: [['Des comptes tenus, un pays à l\'os', 'critique', GAUCHE_POP], ['L\'austérité comptable', 'critique', GAUCHE_POP], ['Un effort encore timide', 'critique', ORTHODOXES], ['Le plus dur reste à faire', 'critique', ORTHODOXES]] },
+  comptes_rates: { ami: [['Un écart à corriger vite', 'mitige'], ['Un dérapage sous contrôle ?', 'mitige'], ['Un retard à rattraper', 'mitige']], neutre: [['La trajectoire dérape', 'critique'], ['L\'objectif manqué', 'critique'], ['L\'objectif s\'éloigne', 'critique'], ['Les comptes ne suivent pas', 'critique']], hostile: [['La parole non tenue', 'charge'], ['Le dérapage', 'charge'], ['L\'aveu d\'échec', 'charge'], ['Des engagements envolés', 'charge']] },
   fin_mandat: { ami: [['Un bilan solide', 'favorable'], ['Le pays a changé', 'favorable']], neutre: [['Un bilan contrasté', 'mitige'], ['L\'heure des comptes', 'mitige']], hostile: [['Un mandat pour rien', 'charge'], ['Des promesses non tenues', 'charge']] },
   fin_defaite: { ami: [['Un immense gâchis', 'mitige'], ['La fin d\'une ambition', 'mitige']], neutre: [['La chute', 'critique'], ['Un exécutif à terre', 'critique']], hostile: [['La sanction', 'charge'], ['La fin de l\'aventure', 'charge']] },
 };
 
 /** Cadrage d'une nouvelle économique : bonne nouvelle saluée ou nuancée, mauvaise nouvelle déplorée ou imputée à l'exécutif. */
 const CADRAGES = {
-  salue: { ton: 'favorable', titres: ['Le cap est le bon', 'La preuve par les chiffres', '{Executif} peut souffler'] },
-  nuance: { ton: 'mitige', titres: ['Rien n\'est réglé', 'Une embellie en trompe-l\'œil ?', 'Le quotidien ne change pas'] },
-  inquiet: { ton: 'mitige', titres: ['Un signal d\'alerte', 'Un trou d\'air à surveiller', 'L\'inquiétude monte'] },
-  accuse: { ton: 'critique', titres: ['L\'échec de {executif}', 'Le bilan s\'assombrit', 'À qui la faute ?'] },
+  salue: { ton: 'favorable', titres: ['Le cap est le bon', 'La preuve par les chiffres', '{Executif} peut souffler'],
+    familles: {
+      finances: ['Les comptes se redressent', 'Le sérieux budgétaire paie', 'Les marchés reprennent confiance', 'Une trajectoire enfin tenue'],
+      activite: ['L\'économie reprend des couleurs', 'La reprise se confirme', 'Les entreprises reprennent confiance', 'Le pays se remet en marche'],
+      prix: ['Le pouvoir d\'achat respire', 'Les prix se calment enfin', 'Les ménages soufflent', 'La vie chère recule'],
+    } },
+  nuance: { ton: 'mitige', titres: ['Rien n\'est réglé', 'Une embellie en trompe-l\'œil ?', 'Le quotidien ne change pas'],
+    familles: {
+      finances: ['Une éclaircie fragile', 'Le plus dur reste à faire', 'Un répit, pas une victoire', 'Des économies, mais à quel prix ?'],
+      activite: ['Une reprise qui ne profite pas à tous', 'Des chiffres flatteurs, une réalité contrastée', 'Une embellie à confirmer', 'Les territoires oubliés de la reprise'],
+      prix: ['La hausse ralentit, les fins de mois restent dures', 'Une accalmie qui ne rattrape rien', 'Les salaires toujours à la traîne', 'Le rattrapage n\'est pas pour demain'],
+    } },
+  inquiet: { ton: 'mitige', titres: ['Un signal d\'alerte', 'Un trou d\'air à surveiller', 'L\'inquiétude monte'],
+    familles: {
+      finances: ['La facture s\'alourdit', 'Les marges de manœuvre fondent', 'Un coup de semonce', 'Le chantier des comptes s\'impose'],
+      activite: ['L\'économie marque le pas', 'Le moteur tousse', 'Un ralentissement à prendre au sérieux', 'Les carnets de commandes se vident'],
+      prix: ['Le pouvoir d\'achat sous pression', 'Un regain d\'inflation à surveiller', 'Les prix repartent : prudence', 'Le panier de courses s\'alourdit'],
+    } },
+  accuse: { ton: 'critique', titres: ['L\'échec de {executif}', 'Le bilan s\'assombrit', 'À qui la faute ?'],
+    familles: {
+      finances: ['La dérive des comptes', 'L\'impasse budgétaire', 'La dette, angle mort du pouvoir', 'Les comptes dans le rouge'],
+      activite: ['La panne', 'Le pays décroche', 'Les promesses envolées', 'L\'activité en berne'],
+      prix: ['Les ménages paient l\'addition', 'Le pouvoir d\'achat sacrifié', 'La vie chère s\'installe', 'L\'inflation, l\'autre échec'],
+    } },
 };
 
 /** Angle de chaque archétype sur les grandes familles d'indicateurs. */
@@ -393,13 +414,20 @@ const ANGLES = {
 
 /** Indicateurs économiques suivis : seuil de variation notable (sur un trimestre), sens favorable, famille. */
 const INDICATEURS = {
-  croissanceA: { nom: 'La croissance sur un an', unite: '%', d: 1, seuil: 0.3, sens: 1, poids: 1, famille: 'activite', notion: 'croissance', hausse: 'La croissance accélère à {v} % sur un an', baisse: 'La croissance ralentit à {v} % sur un an' },
-  chomage: { nom: 'Le taux de chômage', unite: '%', d: 1, seuil: 0.15, sens: -1, poids: 1.2, famille: 'activite', notion: 'chomage', hausse: 'Le chômage grimpe à {v} %', baisse: 'Le chômage recule à {v} %' },
-  inflation: { nom: 'L\'inflation', unite: '%', d: 1, seuil: 0.3, sens: -1, poids: 0.8, famille: 'prix', notion: 'inflation', hausse: 'L\'inflation repart à {v} %', baisse: 'L\'inflation reflue à {v} %' },
-  deficit: { nom: 'Le déficit public', unite: '% du PIB', d: 1, seuil: 0.25, sens: -1, poids: 1, famille: 'finances', notion: 'deficit', hausse: 'Le déficit se creuse à {v} % du PIB', baisse: 'Le déficit se réduit à {v} % du PIB' },
-  dette: { nom: 'La dette publique', unite: '% du PIB', d: 1, seuil: 1.2, sens: -1, poids: 0.6, famille: 'finances', notion: 'dette', hausse: 'La dette atteint {v} % du PIB', baisse: 'La dette reflue à {v} % du PIB' },
-  taux10: { nom: 'Le taux d\'emprunt à 10 ans', unite: '%', d: 2, seuil: 0.15, sens: -1, poids: 0.8, famille: 'finances', notion: 'taux', hausse: 'L\'État emprunte plus cher : {v} % à 10 ans', baisse: 'Détente sur les taux : {v} % à 10 ans' },
-  spread: { nom: 'L\'écart de taux avec l\'Allemagne', unite: 'points de base', d: 0, seuil: 15, sens: -1, poids: 0.7, famille: 'finances', notion: 'spread', zoneEuroSeulement: true, hausse: 'L\'écart de taux avec l\'Allemagne grimpe à {v} points', baisse: 'L\'écart de taux avec l\'Allemagne se resserre à {v} points' },
+  croissanceA: { nom: 'La croissance sur un an', unite: '%', d: 1, seuil: 0.3, sens: 1, poids: 1, famille: 'activite', notion: 'croissance', hausse: 'La croissance accélère à {v} % sur un an', baisse: 'La croissance ralentit à {v} % sur un an',
+    hausseEncore: ['La croissance accélère encore : {v} % sur un an', 'Croissance : nouvelle accélération, à {v} % sur un an'], baisseEncore: ['La croissance ralentit encore : {v} % sur un an', 'Croissance : le ralentissement se poursuit, à {v} % sur un an'] },
+  chomage: { nom: 'Le taux de chômage', unite: '%', d: 1, seuil: 0.15, sens: -1, poids: 1.2, famille: 'activite', notion: 'chomage', hausse: 'Le chômage grimpe à {v} %', baisse: 'Le chômage recule à {v} %',
+    hausseEncore: ['Le chômage poursuit sa hausse : {v} %', 'Chômage : nouvelle hausse, à {v} %'], baisseEncore: ['Le chômage recule encore : {v} %', 'Chômage : la décrue se poursuit, à {v} %'] },
+  inflation: { nom: 'L\'inflation', unite: '%', d: 1, seuil: 0.3, sens: -1, poids: 0.8, famille: 'prix', notion: 'inflation', hausse: 'L\'inflation repart à {v} %', baisse: 'L\'inflation reflue à {v} %',
+    hausseEncore: ['L\'inflation accélère encore : {v} %', 'Prix : la hausse s\'accélère, à {v} %'], baisseEncore: ['L\'inflation continue de refluer : {v} %', 'Prix : la détente se poursuit, à {v} %'] },
+  deficit: { nom: 'Le déficit public', unite: '% du PIB', d: 1, seuil: 0.25, sens: -1, poids: 1, famille: 'finances', notion: 'deficit', hausse: 'Le déficit se creuse à {v} % du PIB', baisse: 'Le déficit se réduit à {v} % du PIB',
+    hausseEncore: ['Le déficit se creuse encore : {v} % du PIB', 'Déficit : nouveau dérapage, à {v} % du PIB'], baisseEncore: ['Le déficit continue de se réduire : {v} % du PIB', 'Déficit : la décrue se poursuit, à {v} % du PIB'] },
+  dette: { nom: 'La dette publique', unite: '% du PIB', d: 1, seuil: 1.2, sens: -1, poids: 0.6, famille: 'finances', notion: 'dette', hausse: 'La dette atteint {v} % du PIB', baisse: 'La dette reflue à {v} % du PIB',
+    hausseEncore: ['La dette poursuit sa hausse : {v} % du PIB', 'Dette publique : la hausse continue, à {v} % du PIB'], baisseEncore: ['La dette continue de refluer : {v} % du PIB', 'Dette publique : la décrue se poursuit, à {v} % du PIB'] },
+  taux10: { nom: 'Le taux d\'emprunt à 10 ans', unite: '%', d: 2, seuil: 0.15, sens: -1, poids: 0.8, famille: 'finances', notion: 'taux', hausse: 'L\'État emprunte plus cher : {v} % à 10 ans', baisse: 'Détente sur les taux : {v} % à 10 ans',
+    hausseEncore: ['Les taux montent encore : {v} % à 10 ans', 'Emprunt d\'État : nouvelle hausse, à {v} % à 10 ans'], baisseEncore: ['Les taux continuent de baisser : {v} % à 10 ans', 'Emprunt d\'État : la détente se poursuit, à {v} % à 10 ans'] },
+  spread: { nom: 'L\'écart de taux avec l\'Allemagne', unite: 'points de base', d: 0, seuil: 15, sens: -1, poids: 0.7, famille: 'finances', notion: 'spread', zoneEuroSeulement: true, hausse: 'L\'écart de taux avec l\'Allemagne grimpe à {v} points', baisse: 'L\'écart de taux avec l\'Allemagne se resserre à {v} points',
+    hausseEncore: ['L\'écart de taux avec l\'Allemagne se creuse encore : {v} points', 'Prime de risque : nouvelle hausse face à l\'Allemagne, à {v} points'], baisseEncore: ['L\'écart de taux avec l\'Allemagne continue de se resserrer : {v} points', 'Prime de risque : la détente se poursuit, à {v} points'] },
 };
 
 // ---------------------------------------------------------------------------
@@ -410,7 +438,31 @@ const INDICATEURS = {
 function nouvelleRedaction(e, alea) {
   const medias = mediasDuPays(e.pays);
   const ton = (m) => e.presse?.tonalites?.[m.id] ?? departMedia(e, m);
-  return { e, alea, ctx: contexte(e), medias, ton, sujets: [], positions: {}, titresPris: new Set(), mediasCrises: new Set() };
+  // Les deux éditions précédentes : les titres des médias qu'elles ont déjà utilisés sont évités
+  const precedentes = (e.presse?.editions ?? []).slice(-2);
+  const recents = new Set(precedentes.flatMap((ed) => (ed.sujets ?? []).flatMap((x) => (x.regards ?? []).map((r) => r.titre))));
+  return { e, alea, ctx: contexte(e), medias, ton, sujets: [], positions: {}, titresPris: new Set(), mediasCrises: new Set(), precedente: precedentes.at(-1) ?? null, recents };
+}
+
+/** Forme d'un titre, chiffres mis à part : « La dette atteint # % du PIB ». */
+const formeTitre = (t) => String(t ?? '').replace(/[−-]?\d+(?:[.,]\d+)?/g, '#');
+
+/**
+ * Titre d'un sujet qui revient d'une édition à l'autre : la formule suivante de la liste
+ * si l'édition précédente a déjà employé l'une d'elles (les chiffres changent, pas les mots).
+ */
+function titreVarie(red, id, variantes) {
+  const liste = variantes.filter(Boolean);
+  const precedent = red.precedente?.sujets?.find((x) => x.id === id)?.titre;
+  if (!precedent || liste.length < 2) return liste[0];
+  const i = liste.findIndex((t) => formeTitre(remplir(t, red.ctx)) === formeTitre(precedent));
+  return liste[(i + 1) % liste.length];
+}
+
+/** Choix au hasard en évitant, si possible, les titres des deux éditions précédentes. */
+function choisirFrais(red, liste) {
+  const frais = liste.filter((t) => !red.recents.has(remplir(t, red.ctx)) && !red.titresPris.has(t));
+  return choisir(red.alea, frais.length ? frais : liste);
 }
 
 function regard(red, media, titre, ton, texte = null, position = null) {
@@ -424,9 +476,10 @@ function regardPosture(red, media, cle, texte = null, deja = null) {
   const toutes = TITRES_POSTURE[cle][posture(red.ton(media))];
   const adaptees = toutes.filter(([, , pour]) => !pour || pour.includes(media.archetype));
   const liste = adaptees.length ? adaptees : toutes;
-  // Pas deux fois le même titre dans un article, et si possible dans toute l'édition
+  // Pas deux fois le même titre dans un article, et si possible ni dans toute l'édition ni dans les deux précédentes
   const inedits = liste.filter(([t]) => !deja?.has(t) && !red.titresPris.has(t));
-  const libres = inedits.length ? inedits : liste.filter(([t]) => !deja?.has(t));
+  const neufs = inedits.filter(([t]) => !red.recents.has(remplir(t, red.ctx)));
+  const libres = neufs.length ? neufs : inedits.length ? inedits : liste.filter(([t]) => !deja?.has(t));
   const [titre, ton] = choisir(red.alea, libres.length ? libres : liste);
   deja?.add(titre);
   red.titresPris.add(titre);
@@ -533,7 +586,15 @@ function sujetsParlement(red) {
     else if (!b.adopte) {
       cle = 'budget_rejete'; importance = 9;
       titre = e.pays === 'etatsUnis' && e.politique?.shutdown ? 'Shutdown : l\'État fédéral à l\'arrêt' : 'Coup de tonnerre : le budget rejeté';
-    } else if (b.procedure === '49.3') { cle = 'budget_493'; titre = 'Budget : {executif} passe en force avec le 49.3'; importance = 7; }
+    } else if (b.procedure === '49.3') {
+      cle = 'budget_493'; importance = 7;
+      // Budgets successifs au 49.3 : la série se compte (le premier fait la Une, les suivants s'installent)
+      const serie = e.presse.serie493;
+      const n = serie && Number(annee) - serie.annee === 1 ? serie.n + 1 : 1;
+      if (Number.isFinite(Number(annee))) e.presse.serie493 = { annee: Number(annee), n };
+      titre = n === 1 ? `Budget ${annee} : {executif} passe en force avec le 49.3` : n === 2 ? `Budget ${annee} : nouveau 49.3, deuxième passage en force d'affilée` : `Budget ${annee} : le 49.3, pour la ${n}e année de suite`;
+      if (n >= 3) importance = 6;
+    }
     else if (b.procedure === 'ordonnances') { cle = 'budget_493'; titre = 'Budget par ordonnances : une première sous la Ve République'; importance = 8; }
     else if (b.procedure === 'cr') { cle = 'budget_adopte'; titre = 'Financement provisoire : le shutdown évité, pour l\'instant'; importance = 6; }
     else { cle = 'budget_adopte'; titre = e.pays === 'etatsUnis' ? 'Les crédits fédéraux adoptés' : `Le budget ${annee} adopté`; importance = 6; }
@@ -612,15 +673,19 @@ function sujetsEconomie(red, etat) {
     const retenus = candidats.filter((c, i) => i < 3 && c.force >= 1);
     if (!retenus.length && candidats[0]?.force >= 0.5) retenus.push(candidats[0]);
     for (const c of retenus) {
-      const fait = remplir(c.delta > 0 ? c.d.hausse : c.d.baisse, { v: nombrePresse(c.v1, c.d.d) });
+      // Même indicateur, même sens qu'à l'édition précédente : « la hausse continue » plutôt que le même titre
+      const sens = c.delta > 0 ? 'hausse' : 'baisse';
+      const avant = red.precedente?.sujets?.find((x) => x.id === `eco-${c.cle}`);
+      const formules = avant?.sens === sens ? c.d[`${sens}Encore`] : [c.d[sens]];
+      const fait = remplir(titreVarie(red, `eco-${c.cle}`, formules.map((f) => remplir(f, { v: nombrePresse(c.v1, c.d.d) }))), {});
       // Deux titres, deux cadrages : le plus favorable à l'exécutif et le plus hostile parmi ceux qui suivent l'indicateur
       const suiveurs = red.medias.filter((m) => ARCHETYPES[m.archetype].focus.includes(c.cle));
       const liste = parAttitude(red, suiveurs.length >= 2 ? suiveurs : red.medias);
       const ami = liste[0], hostile = liste.at(-1);
       const cadres = c.bon ? [['salue', ami], ['nuance', hostile]] : [['inquiet', ami], ['accuse', hostile]];
-      const regards = cadres.filter(([, m], i) => i === 0 || m !== ami).map(([k, m]) => regard(red, m, choisir(red.alea, CADRAGES[k].titres), CADRAGES[k].ton, ANGLES[m.archetype][c.d.famille]));
+      const regards = cadres.filter(([, m], i) => i === 0 || m !== ami).map(([k, m]) => { const t = choisirFrais(red, [...CADRAGES[k].titres, ...(CADRAGES[k].familles?.[c.d.famille] ?? [])]); red.titresPris.add(t); return regard(red, m, t, CADRAGES[k].ton, ANGLES[m.archetype][c.d.famille]); });
       ajouter(red, {
-        id: `eco-${c.cle}`, rubrique: 'economie', importance: 3 + Math.min(4, c.force * c.d.poids), notion: c.d.notion, cadrage: true,
+        id: `eco-${c.cle}`, rubrique: 'economie', importance: 3 + Math.min(4, c.force * c.d.poids), notion: c.d.notion, cadrage: true, sens,
         titre: fait, chapo: `${c.d.nom} passe de ${nombrePresse(c.v0, c.d.d)} à ${nombrePresse(c.v1, c.d.d)} ${c.d.unite} en ${dureeDuTour(red)}.${parlant[c.cle] ? ` Concrètement : ${parlant[c.cle]}.` : ''}`, regards,
       });
     }
@@ -696,9 +761,15 @@ function sujetsMonde(red, etat) {
   // Sommet du G7
   const g7 = e.resultatsTour?.g7;
   if (g7?.resultats?.length) {
-    const succes = g7.resultats.filter((x) => x.niveau === 'ambitieux').length;
-    const echecs = g7.resultats.filter((x) => x.niveau === 'echec').length;
-    const titre = succes ? `G7 ${g7.annee} : ${succes} avancée${succes > 1 ? 's' : ''} majeure${succes > 1 ? 's' : ''}` : echecs === g7.resultats.length ? `G7 ${g7.annee} : un sommet pour rien` : `G7 ${g7.annee} : des compromis a minima`;
+    const court = (x) => DOSSIERS_G7[x.id]?.court ?? x.nom;
+    const liste = (xs) => (xs.length <= 1 ? xs.map(court).join('') : `${xs.slice(0, -1).map(court).join(', ')} et ${court(xs.at(-1))}`);
+    const amb = g7.resultats.filter((x) => x.niveau === 'ambitieux');
+    const comp = g7.resultats.filter((x) => x.niveau === 'compromis');
+    const ech = g7.resultats.filter((x) => x.niveau === 'echec');
+    const titre = amb.length
+      ? `G7 ${g7.annee} : percée${amb.length > 1 ? 's' : ''} sur ${liste(amb)}${ech.length ? `, échec sur ${liste(ech)}` : ''}`
+      : !comp.length ? `G7 ${g7.annee} : un sommet pour rien`
+        : ech.length ? `G7 ${g7.annee} : compromis sur ${liste(comp)}, échec sur ${liste(ech)}` : `G7 ${g7.annee} : des compromis a minima sur ${liste(comp)}`;
     ajouter(red, {
       id: 'g7', rubrique: 'monde', importance: 5, notion: 'g7', titre,
       chapo: point(`${g7.presidence ? 'Sous votre présidence' : `Présidence : ${g7.hoteNom}`}. ${g7.resultats.map((x) => `${x.nom} : ${{ ambitieux: 'accord ambitieux', compromis: 'compromis', echec: 'échec' }[x.niveau] ?? x.niveau}`).join(' ; ')}`),
@@ -732,7 +803,7 @@ function sujetsMonde(red, etat) {
   // Crises qui arrivent : à trancher au prochain trimestre
   if (!e.termine) {
     for (const ev of e.evenements?.enAttente ?? []) {
-      if (/notation/i.test(ev.titre) && red.sujets.some((x) => x.id.startsWith('notation-'))) continue;
+      if ((ev.id === 'degradation_note' || /notation/i.test(ev.titre)) && red.sujets.some((x) => x.id.startsWith('notation-'))) continue;
       const rubrique = ev.guerreEconomique ? 'economie' : ev.institutionnel ? 'politique' : (ev.geopolitique || ev.menace || ev.opex) ? 'monde' : classerTexte(`${ev.titre} ${ev.description ?? ''}`);
       ajouter(red, {
         id: `alerte-${ev.id}`, rubrique, importance: (ev.geopolitique || ev.menace || ev.opex) ? 5 : ev.grandRendezVous ? 3 : 4, notion: null, aTrancher: true,
@@ -851,12 +922,19 @@ function sujetsSondages(red, s) {
   const pop = red.medias.find((m) => m.archetype === 'populaire') ?? red.medias[0];
   const ref = red.medias.find((m) => m.archetype === 'reference');
   const sens = s.variation >= 1.5 ? 'hausse' : s.variation <= -1.5 ? 'baisse' : 'stable';
-  const titre = sens === 'hausse' ? `Sondage : la popularité de l'exécutif remonte à ${nombrePresse(s.popularite, 0)} %` : sens === 'baisse' ? `Sondage : la popularité de l'exécutif chute à ${nombrePresse(s.popularite, 0)} %` : `Sondage : la popularité de l'exécutif stable à ${nombrePresse(s.popularite, 0)} %`;
   const tete = s.intentions[0];
+  const p = nombrePresse(s.popularite, 0);
+  const titre = sens === 'hausse' ? `Sondage : la popularité de l'exécutif remonte à ${p} %` : sens === 'baisse' ? `Sondage : la popularité de l'exécutif chute à ${p} %`
+    : titreVarie(red, 'sondage', [
+      `Sondage : la popularité de l'exécutif stable à ${p} %`,
+      `Baromètre : l'exécutif toujours à ${p} % d'opinions favorables`,
+      tete ? `Sondage : ${tete.nom} en tête des intentions de vote, l'exécutif à ${p} %` : null,
+      s.themes?.pire && s.themes.pire.variation <= -2 ? `Sondage : l'exécutif à ${p} %, en recul sur « ${s.themes.pire.nom} »` : null,
+    ]);
   ajouter(red, {
     id: 'sondage', rubrique: 'sondages', importance: Math.abs(s.variation) >= 3 ? 6 : Math.abs(s.variation) >= 1.5 ? 4 : 2, notion: 'sondage', titre,
     chapo: `${Math.abs(s.variation) < 0.05 ? `Stable sur ${dureeDuTour(red)}.` : `${s.variation > 0 ? '+' : '−'}${nombrePresse(Math.abs(s.variation), 1)} point${Math.abs(s.variation) >= 2 ? 's' : ''} en ${dureeDuTour(red)}.`} ${tete ? `Intentions de vote : ${tete.nom} en tête (${nombrePresse(tete.valeur, 0)} %).` : ''}${s.secondTour ? ` ${s.secondTour.libelle} : votre camp à ${nombrePresse(s.secondTour.camp, 0)} %.` : ''}`,
-    regards: [regardPosture(red, pop, `sondage_${sens}`), ...(ref && Math.abs(s.variation) >= 1 && Math.abs(s.variation) < 3 ? [regard(red, ref, 'Prudence : une variation dans la marge d\'erreur', 'info', `Avec ${s.echantillon === 1000 ? '1\u00a0000' : s.echantillon} personnes interrogées, la marge d'erreur est d'environ ± ${nombrePresse(s.marge, 1)} points.`)] : [])],
+    regards: [regardPosture(red, pop, `sondage_${sens}`), ...(ref && Math.abs(s.variation) >= 1 && Math.abs(s.variation) < 3 ? [regard(red, ref, choisirFrais(red, ['Prudence : une variation dans la marge d\'erreur', 'Dans la marge d\'erreur', 'Un mouvement à confirmer', 'Gare aux petites variations']), 'info', `Avec ${s.echantillon === 1000 ? '1\u00a0000' : s.echantillon} personnes interrogées, la marge d'erreur est d'environ ± ${nombrePresse(s.marge, 1)} points.`)] : [])],
   });
 }
 
@@ -970,7 +1048,8 @@ function breves(e, tour, sujets) {
   const exclus = /^(Réforme adoptée|Texte rejeté|Budget \d|Crédits de l'exercice|Notation — |Communication — |Mouvement social|Prise de fonctions|Bilan \d|Sommet du G7|Cohabitation — |Révision constitutionnelle)/;
   const titresCrises = sujets.filter((s) => s.id?.startsWith('crise-')).map((s) => s.journal);
   return e.journal
-    .filter((j) => duTour(j.tour, tour, e) && j.type !== 'election' && !exclus.test(j.texte) && !deja.has(j.texte) && !titresCrises.some((t) => t && j.texte.startsWith(t)))
+    // Les rendez-vous annuels reconduits (Choose France, OTAN) restent au journal, sans brève chaque année
+    .filter((j) => duTour(j.tour, tour, e) && j.type !== 'election' && !exclus.test(j.texte) && !deja.has(j.texte) && !titresCrises.some((t) => t && j.texte.startsWith(t)) && !/^[^—]*\(choix reconduit\) — /.test(j.texte))
     .map((j) => ({ rubrique: rubriqueBreve(j), texte: couper(j.texte, 220) }))
     .slice(0, BREVES_MAX);
 }

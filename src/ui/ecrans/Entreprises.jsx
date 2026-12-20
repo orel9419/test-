@@ -4,10 +4,10 @@ import Info from '../composants/Info.jsx';
 import Badge from '../composants/Badge.jsx';
 import Nombre from '../composants/Nombre.jsx';
 import Jauge from '../composants/Jauge.jsx';
-import { programmesDisponibles, valeurPortefeuille, fleuron } from '../../engine/index.js';
+import { programmesDisponibles, valeurPortefeuille, fleuron, reconductionDe } from '../../engine/index.js';
 import { FLEURONS, AGENCES, ACTIONS_ENTREPRISES } from '../../data/entreprises.js';
 import { nombre, md, pct, signe, classeVariation } from '../format.js';
-import { nomPeriode, dureeTrimestres, trimestresDuTourPartie } from '../../engine/calendrier.js';
+import { nomPeriode, dureeTrimestres, trimestresDuTourPartie, dateDuTour } from '../../engine/calendrier.js';
 
 const ACTIONS_LOURDES_MAX = 2;
 
@@ -24,6 +24,8 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
   const tousDefs = FLEURONS[partie.pays] ?? [];
   const defs = tousDefs.filter((d) => filtre === 'tous' || (filtre === 'cac40' && d.cac40) || (filtre === 'etat' && d.partEtat > 0) || (filtre === 'strategiques' && d.strategique >= 0.8));
   const actions = decisions.entreprises ?? [];
+  // Sommet Choose France : format en vigueur (reconduit d'année en année)
+  const chooseFrance = partie.pays === 'france' ? reconductionDe(partie, 'choose_france') : null;
   const lourdes = actions.filter((a) => a.action !== 'rencontre').length;
   const programmes = programmesDisponibles(partie);
   const commandes = decisions.programmes ?? [];
@@ -154,10 +156,11 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
         <button type="button" className="bouton petit" onClick={() => allerA('reformes')}>Voir les réformes</button>
       </div>
 
-      {x.engagements.length > 0 && (
+      {(x.engagements.length > 0 || chooseFrance) && (
         <div className="carte petit">
           <h3>Engagements d'investissement en cours</h3>
-          <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>{x.engagements.map((g, i) => <li key={i}>{defs.find((d) => d.id === g.id)?.nom ?? (g.id === 'choose_france' ? 'Sommet Choose France' : g.id)} : {md(g.montant, 1)} (jusqu'au tour {g.fin})</li>)}</ul>
+          {x.engagements.length > 0 && <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>{x.engagements.map((g, i) => <li key={i}>{tousDefs.find((d) => d.id === g.id)?.nom ?? (g.id === 'choose_france' ? 'Sommet Choose France' : g.id)} : {md(g.montant, 1)} (jusqu'à {dateDuTour(partie, g.fin)})</li>)}</ul>}
+          {chooseFrance && <p className="tres-petit muet" style={{ margin: '0.4rem 0 0' }}>Sommet Choose France : « {chooseFrance.texte} », choisi en {chooseFrance.annee} et reconduit chaque année sans nouvelle décision. Vous pouvez en changer au moment du sommet (onglet Événements, en mai-juin) ; la question vous sera reposée en {chooseFrance.revision}.</p>}
         </div>
       )}
     </div>

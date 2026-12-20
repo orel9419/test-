@@ -241,6 +241,15 @@ details > summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
 .decision-attente { display: flex; width: 100%; align-items: center; gap: 0.4rem; font: inherit; font-size: 0.85rem; text-align: left; padding: 0.4rem 0.6rem; margin-bottom: 0.3rem; border-radius: 8px; border: 1px solid var(--bordure); border-left: 3px solid var(--grave); background: color-mix(in srgb, var(--grave) 10%, transparent); color: var(--encre); cursor: pointer; }
 .decision-attente:hover, .decision-attente:focus-visible { border-color: var(--grave); }
 .decision-attente .fleche { margin-left: auto; color: var(--encre-attenuee); }
+/* Événements déjà tranchés : rappel discret, sans l'alerte orange */
+.decision-attente:not(.urgente) { border-left-color: var(--bon); background: transparent; color: var(--encre-attenuee); }
+.decision-attente:not(.urgente):hover, .decision-attente:not(.urgente):focus-visible { border-color: var(--bon); }
+/* Rendez-vous annuels reconduits (onglet Événements) */
+.reconduits details { border-top: 1px solid var(--bordure); padding: 0.45rem 0; }
+.reconduits details:first-of-type { border-top: none; }
+.reconduits summary { cursor: pointer; list-style-position: outside; }
+.reconduits summary .choix-reconduit { color: var(--encre-attenuee); }
+.reconduits .options-reconduction { margin-top: 0.45rem; }
 .bouton { transition: background 0.15s, transform 0.1s; }
 .bouton:active:not(:disabled) { transform: scale(0.97); }
 .tuile { transition: transform 0.15s, box-shadow 0.15s; }

@@ -65,7 +65,7 @@ export function conseils(e, prevision = null, decisions = null) {
   }
   // --- Marchés -----------------------------------------------------------------------
   if (f.spread > 120 || f.crise) {
-    c.push({ niveau: f.spread > 200 ? 'alerte' : 'attention', titre: 'Les marchés s\'inquiètent', texte: `Écart de taux : ${Math.round(f.spread)} points de base. Annoncer une trajectoire crédible de déficit (onglet Impôts et dette) et la tenir rassure les investisseurs.`, onglet: 'fiscalite' });
+    c.push({ cle: 'marches', niveau: f.spread > 200 ? 'alerte' : 'attention', titre: 'Les marchés s\'inquiètent', texte: `Écart de taux : ${Math.round(f.spread)} points de base. Annoncer une trajectoire crédible de déficit (onglet Impôts et dette) et la tenir rassure les investisseurs.`, onglet: 'fiscalite' });
   }
   // --- Agences de notation ------------------------------------------------------------
   const notes = resumeNotation(e);
@@ -106,10 +106,12 @@ export function conseils(e, prevision = null, decisions = null) {
   const fragile = x?.fleurons.filter((fl) => fl.sante < 35);
   if (fragile?.length) c.push({ niveau: 'attention', titre: 'Un fleuron national en difficulté', texte: `Santé financière basse : ${fragile.map((fl) => fl.id).join(', ')}. Une prise de participation ou une action spécifique peut le protéger d'un rachat.`, onglet: 'entreprises' });
   // --- Événements et grands rendez-vous -------------------------------------------
-  const rdv = e.evenements.enAttente.filter((ev) => ev.grandRendezVous);
-  if (rdv.length) c.push({ niveau: 'idee', titre: `Grand rendez-vous ce ${periode}`, texte: `${rdv.map((ev) => ev.titre).join(' ; ')}. Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
-  const autres = e.evenements.enAttente.length - rdv.length;
-  if (autres > 0) c.push({ niveau: 'attention', titre: `${autres} dossier(s) en attente de décision`, texte: 'Sans choix de votre part, la première option s\'appliquera.', onglet: 'evenements' });
+  // Seuls les dossiers encore sans réponse : une fois tranchés, le rappel disparaît
+  const sansReponse = e.evenements.enAttente.filter((ev) => !decisions?.evenements?.[ev.id]);
+  const rdv = sansReponse.filter((ev) => ev.grandRendezVous);
+  if (rdv.length) c.push({ cle: 'rendezvous', niveau: 'idee', titre: `Grand rendez-vous ce ${periode}`, texte: `${rdv.map((ev) => ev.titre).join(' ; ')}. Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
+  const autres = sansReponse.length - rdv.length;
+  if (autres > 0) c.push({ cle: 'evenements', niveau: 'attention', titre: `${autres} dossier${autres > 1 ? 's' : ''} en attente de décision`, texte: 'Sans choix de votre part, la première option s\'appliquera.', onglet: 'evenements' });
   // --- Électricité : l'hiver approche avec une marge faible ------------------------------
   const elec = e.electricite?.dernier?.reel;
   if (elec && Number.isFinite(elec.marge) && (tr.t === 4 || tr.t === 1) && elec.marge < 3) {
@@ -117,7 +119,11 @@ export function conseils(e, prevision = null, decisions = null) {
   }
   // --- Objectifs en retard ------------------------------------------------------------
   const retard = (e.objectifs ?? []).filter((o) => o.type === 'principal' && o.statut === 'en_cours' && o.progression < 0.2 && e.tour >= 2);
-  if (retard.length) c.push({ niveau: 'attention', titre: 'Objectif principal en retard', texte: `${retard[0].nom} : ${Math.round(retard[0].progression * 100)} % du chemin parcouru.`, onglet: 'tableau' });
+  // Plusieurs objectifs en retard : un différent à chaque tour, plutôt que toujours le même
+  if (retard.length) {
+    const o = retard[(e.tourJeu ?? e.tour) % retard.length];
+    c.push({ niveau: 'attention', titre: retard.length > 1 ? `Objectifs principaux en retard (${retard.length})` : 'Objectif principal en retard', texte: `${o.nom} : ${Math.round(o.progression * 100)} % du chemin parcouru.`, onglet: 'tableau' });
+  }
   // Allocution du 20 h : le sujet le plus porteur du moment (préoccupations et bilan)
   const allocution = actionsCommunication(e).find((x) => x.id === 'allocution');
   if (!decisions?.communication && allocution?.disponible && (e.communication?.usure ?? 0) < 0.4 && e.opinion) {

@@ -22,6 +22,9 @@ const FR = ['france'];
 const DE = ['allemagne'];
 const US = ['etatsUnis'];
 const md = (x) => (Math.round(x * 10) / 10).toLocaleString('fr-FR');
+/** Dépenses de défense en % du PIB, et cible « cœur de défense » de l'OTAN (sommet de La Haye, 2025). */
+const partDefense = (e) => e.budget.defense.montant / e.macro.pibNominal * 100;
+const OBJECTIF_OTAN = 3.5;
 
 export const EVENEMENTS = [
   // --- Énergie et géopolitique ------------------------------------------------
@@ -186,10 +189,12 @@ export const EVENEMENTS = [
   // --- Finances et marchés ------------------------------------------------------
   {
     id: 'degradation_note',
-    titre: 'Une agence de notation dégrade la note du pays',
+    titre: (e) => (e.notation?.degradationRecente ? `Notation : ${e.notation.degradationRecente.agence} abaisse la note à ${e.notation.degradationRecente.note}` : 'Une agence de notation dégrade la note du pays'),
     pays: 'tous',
-    // Déclenché par une dégradation réelle du modèle de notation (module notation.js)
-    condition: (e) => !!e.notation?.degradationRecente,
+    // Déclenché par une dégradation réelle du modèle de notation (module notation.js). Une réponse
+    // (plan ou contestation) vaut pour l'année : une nouvelle dégradation dans les douze mois est
+    // rapportée par la presse et le journal sans redemander de trancher.
+    condition: (e) => !!e.notation?.degradationRecente && !(e.evenements?.historique ?? []).some((h) => h.id === 'degradation_note' && e.tour - h.tour < 4),
     probabilite: () => 1,
     description: (e) => `${e.notation.degradationRecente.agence} abaisse la note du pays à ${e.notation.degradationRecente.note}, avec une dette de ${e.finances.detteRatio.toFixed(0)} % du PIB et un déficit de ${e.finances.deficitRatio.toFixed(1).replace('.', ',')} %. Comment réagir ?`,
     choix: [
@@ -284,7 +289,8 @@ export const EVENEMENTS = [
   // --- Climat et santé ----------------------------------------------------------
   {
     id: 'secheresse',
-    titre: 'Canicule et sécheresse historiques',
+    // Le premier épisode est « historique » ; les suivants rappellent que les étés extrêmes se répètent
+    titre: (e) => ((e.evenements?.historique ?? []).some((h) => h.id === 'secheresse') ? 'Nouvel été de canicule et de sécheresse' : 'Canicule et sécheresse historiques'),
     pays: 'tous',
     condition: (e) => e.trimestre.t === 3,
     probabilite: () => 0.3,
@@ -355,12 +361,19 @@ export const EVENEMENTS = [
     titre: 'Sommet de l\'OTAN',
     pays: 'tous',
     calendrier: true,
+    // Position reconduite d'un sommet à l'autre ; la question est reposée tous les cinq ans
+    reconduction: { annees: 5, nom: 'sommet' },
     condition: (e) => e.trimestre.t === 3 && e.trimestre.annee >= 2027,
     // 2027 : sommet de Tirana (Albanie), date à confirmer ; ensuite, sommet annuel supposé
+    // (une demande à trancher six années sur dix)
     probabilite: (e) => (e.trimestre.annee === 2027 ? 1 : 0.6),
-    description: (e) => `${e.trimestre.annee === 2027 ? 'Sommet de Tirana, le premier organisé en Albanie (date à confirmer). ' : ''}${e.pays === 'etatsUnis' ? 'Vous exigez des alliés européens une accélération vers 3,5 % du PIB de dépenses de défense ; ils attendent en retour un engagement américain clair.' : 'Washington exige une accélération vers 3,5 % du PIB de dépenses de défense.'} Votre pays est à ${(e.budget.defense.montant / e.macro.pibNominal * 100).toFixed(1).replace('.', ',')} %.`,
+    description: (e) => `${e.trimestre.annee === 2027 ? 'Sommet de Tirana, le premier organisé en Albanie (date à confirmer). ' : ''}${partDefense(e) >= OBJECTIF_OTAN ? 'Votre pays tient déjà l\'objectif de 3,5 % du PIB de dépenses de défense : un nouvel engagement ne lui demanderait pas de hausse supplémentaire.' : e.pays === 'etatsUnis' ? 'Vous exigez des alliés européens une accélération vers 3,5 % du PIB de dépenses de défense ; ils attendent en retour un engagement américain clair.' : 'Washington exige une accélération vers 3,5 % du PIB de dépenses de défense.'} Votre pays est à ${partDefense(e).toFixed(1).replace('.', ',')} %.`,
     choix: [
-      { id: 'engager', texte: 'S\'engager sur une hausse supplémentaire de 5 % du budget de défense', effets: (e) => { e.budget.defense.variationVolume = (e.budget.defense.variationVolume ?? 0) + 5; if (e.ciblesPIB?.defense) e.ciblesPIB = { ...e.ciblesPIB, defense: e.ciblesPIB.defense * 1.05 }; return { relations: { etatsUnis: 8, pologne: 5 }, influence: 2, texte: 'Les alliés saluent l\'effort.' }; } },
+      { id: 'engager', texte: 'S\'engager sur une hausse supplémentaire de 5 % du budget de défense', effets: (e) => {
+        // Objectif déjà atteint : l'engagement est salué sans nouvelle hausse (un engagement reconduit ne s'empile pas sans fin)
+        if (partDefense(e) >= OBJECTIF_OTAN) return { relations: { etatsUnis: 3, pologne: 2 }, influence: 1, texte: `Avec ${partDefense(e).toFixed(1).replace('.', ',')} % du PIB, l'objectif de 3,5 % est tenu : les alliés saluent l'effort, sans hausse supplémentaire.` };
+        e.budget.defense.variationVolume = (e.budget.defense.variationVolume ?? 0) + 5; if (e.ciblesPIB?.defense) e.ciblesPIB = { ...e.ciblesPIB, defense: e.ciblesPIB.defense * 1.05 }; return { relations: { etatsUnis: 8, pologne: 5 }, influence: 2, texte: 'Les alliés saluent l\'effort.' };
+      } },
       { id: 'temporiser', texte: 'Temporiser au nom des contraintes budgétaires', effets: () => ({ relations: { etatsUnis: -8 }, influence: -1, texte: 'Washington menace de réduire sa présence en Europe.' }) },
     ],
   },

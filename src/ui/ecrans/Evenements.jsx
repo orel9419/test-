@@ -21,10 +21,55 @@ function ForcesPrevues({ partie, opex, unites }) {
   );
 }
 
+/**
+ * Rendez-vous annuels (sommet Choose France, sommet de l'OTAN...) : le dernier choix est
+ * reconduit sans nouvelle décision ; on peut en changer ici, ce qui relance le délai de
+ * cinq ans avant que la question ne soit reposée.
+ */
+function Reconduits({ partie, reconduits, decisions, majDecisions }) {
+  return (
+    <div className="carte pile reconduits">
+      <h3>Rendez-vous annuels reconduits</h3>
+      <p className="petit muet" style={{ margin: 0 }}>Ces rendez-vous reviennent chaque année. Votre dernier choix s'applique de nouveau, sans nouvelle décision ; vous pouvez en changer ci-dessous.</p>
+      {reconduits.map((r) => {
+        const choix = decisions.evenements?.[r.id] ?? r.choixReconduit;
+        const change = choix !== r.choixReconduit;
+        const texte = r.choix.find((c) => c.id === choix)?.texte ?? r.texteReconduit;
+        return (
+          <details key={r.id} open={change || undefined}>
+            <summary>
+              <strong>{r.titre}</strong>{' '}
+              <span className="tres-petit muet">({moisDuTrimestre(trimestreDuTour(partie, r.tour))} {trimestreDuTour(partie, r.tour).annee})</span>
+              <br /><span className="petit choix-reconduit">{change ? 'Nouveau choix' : `Reconduit (choisi en ${r.depuis})`} : {texte}</span>
+            </summary>
+            <div className="options-reconduction">
+              <p className="tres-petit muet" style={{ margin: '0 0 0.3rem' }}>{r.description}</p>
+              <div role="radiogroup" aria-label={r.titre}>
+                {r.choix.map((c) => (
+                  <label key={c.id} className={`option ${choix === c.id ? 'choisie' : ''}`}>
+                    <input type="radio" name={`rec-${r.id}`} checked={choix === c.id} onChange={() => majDecisions((d) => {
+                      const evenements = { ...d.evenements };
+                      if (c.id === r.choixReconduit) delete evenements[r.id]; else evenements[r.id] = c.id;
+                      return { evenements };
+                    })} />
+                    <span>{c.texte}{c.id === r.choixReconduit && <span className="tres-petit muet"> (choix en vigueur)</span>}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="tres-petit muet" style={{ margin: '0.3rem 0 0' }}>La question vous sera reposée en {change ? trimestreDuTour(partie, r.tour).annee + (r.revision - r.depuis) : r.revision}{change ? ' (cinq ans après ce nouveau choix)' : ''}.</p>
+            </div>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Événements à trancher ce tour. Sans choix explicite, la première option s'applique. Un tour semestriel
  * couvre deux trimestres : les rendez-vous du second trimestre se décident maintenant et s'appliquent à leur date. */
 export default function Evenements({ partie, decisions, majDecisions }) {
   const ev = partie.evenements.enAttente;
+  const reconduits = partie.evenements.reconduits ?? [];
   const historique = partie.evenements.historique;
   return (
     <div className="pile">
@@ -53,11 +98,12 @@ export default function Evenements({ partie, decisions, majDecisions }) {
           </div>
         );
       })}
+      {reconduits.length > 0 && <Reconduits partie={partie} reconduits={reconduits} decisions={decisions} majDecisions={majDecisions} />}
       {historique.length > 0 && (
         <div className="carte">
           <h3>Événements passés</h3>
           <ul className="petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-            {historique.slice().reverse().map((h, i) => <li key={i}>{dateDuTour(partie, h.tour)} · {h.titre} — {h.texteChoix}</li>)}
+            {historique.slice().reverse().map((h, i) => <li key={i}>{dateDuTour(partie, h.tour)} · {h.titre} — {h.texteChoix}{h.reconduit && <span className="muet"> (reconduit)</span>}</li>)}
           </ul>
         </div>
       )}

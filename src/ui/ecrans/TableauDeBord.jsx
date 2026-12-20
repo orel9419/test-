@@ -30,7 +30,7 @@ export const EXPLICATIONS = {
   commerce: 'Exportations moins importations de biens, au rythme du dernier trimestre (ramené à un an). Déficitaire depuis le début des années 2000 : −69,2 Md€ en 2025 (Douanes). Détail année après année : rubrique Économie, onglet « Commerce extérieur ».',
 };
 
-export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
+export default function TableauDeBord({ partie, decisions, apercu, allerA, conseils }) {
   const h = partie.historique;
   const fonds = partie.reformes.actives.find((x) => x.id === 'fonds_souverain')?.pilotage;
   const derniereAnneeCommerce = partie.commerce?.historique?.[partie.commerce.historique.length - 1];
@@ -52,12 +52,15 @@ export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
   const elec = resumeElectricite(partie);
 
   const alertes = [];
-  if (f.spread > 200) alertes.push({ niveau: f.spread > 260 ? 'critique' : '', texte: `Les marchés s'inquiètent : écart de taux de ${Math.round(f.spread)} pb (crise au-delà de 300 pb).` });
+  if (f.spread > 200) alertes.push({ cle: 'marches', niveau: f.spread > 260 ? 'critique' : '', texte: `Les marchés s'inquiètent : écart de taux de ${Math.round(f.spread)} pb (crise au-delà de 300 pb).` });
   if (s.mobilisation) alertes.push({ niveau: 'critique', texte: `Mouvement social en cours (${GROUPES[s.mobilisation.groupe]?.nom}).` });
   if (fr && (pol.siegesCenseurs ?? 0) >= pol.majorite - 15) alertes.push({ niveau: 'critique', texte: `Censure imminente : ${pol.siegesCenseurs} députés hostiles pour ${pol.majorite} nécessaires.` });
   if (pol.coalition && pol.coalition.satisfaction < 30) alertes.push({ niveau: 'critique', texte: `La coalition vacille : satisfaction du SPD à ${nombre(pol.coalition.satisfaction, 0)}/100.` });
   for (const [id, g] of Object.entries(s.groupes)) if (g.risque > 45) alertes.push({ niveau: '', texte: `Risque de mobilisation élevé chez les ${GROUPES[id].nom.toLowerCase()} (${nombre(g.risque, 0)}/100).` });
-  if (partie.evenements.enAttente.length) alertes.push({ niveau: '', texte: `${partie.evenements.enAttente.length} événement(s) à trancher.`, lien: 'evenements' });
+  const sansReponse = partie.evenements.enAttente.filter((ev) => !decisions?.evenements?.[ev.id]).length;
+  if (sansReponse) alertes.push({ cle: 'evenements', niveau: '', texte: `${sansReponse} événement${sansReponse > 1 ? 's' : ''} à trancher.`, lien: 'evenements' });
+  // Une alerte déjà portée par le conseiller (même sujet) n'est pas répétée
+  const alertesAffichees = alertes.filter((a) => !a.cle || !conseils?.some((c) => c.cle === a.cle));
 
   const monde = partie.monde;
   const conflit = { actif: 'conflit en cours', escalade: 'escalade', desescalade: 'désescalade', apaise: 'apaisement' }[monde.conflit];
@@ -76,9 +79,9 @@ export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
         </div>
       )}
       {conseils?.length > 0 && <Conseiller conseils={conseils} allerA={allerA} />}
-      {alertes.length > 0 && (
+      {alertesAffichees.length > 0 && (
         <div className="pile">
-          {alertes.map((a, i) => (
+          {alertesAffichees.map((a, i) => (
             <div key={i} className={`alerte ${a.niveau}`} role="status">
               ⚠ {a.texte} {a.lien && <button type="button" className="bouton petit" onClick={() => allerA(a.lien)}>Voir</button>}
             </div>

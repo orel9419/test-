@@ -25,7 +25,7 @@
  */
 import { creerEtatInitial } from './etatInitial.js';
 import { creerAleatoire } from './aleatoire.js';
-import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie } from './calendrier.js';
+import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres } from './calendrier.js';
 import { majMonde, tauxDirecteur } from './monde.js';
 import { majReformes, adopterReforme, reformesDisponibles } from './reformes.js';
 import { majTempsTravail } from './travail.js';
@@ -120,6 +120,7 @@ export { PROLONGATIONS, EPR2_FICHE, DECISIONS_CYCLE, SOURCES_NUCLEAIRE, NOUVEAUX
 export { resumeMatieres, prixCourants, indicesPetroleGaz, partsCibles, ENERGIES_IMPORTEES } from './matieres.js';
 export { RESSOURCES, ORDRE_RESSOURCES, STRATEGIES as STRATEGIES_APPRO, STOCKS as STOCKS_STRATEGIQUES, SOURCES_MATIERES, APPROVISIONNEMENT } from '../data/matieres.js';
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
+export { reconductionDe, ANNEES_RECONDUCTION } from './evenements.js';
 
 /**
  * Prévision des votes avec les décisions envisagées (curseurs, taux, réformes),
@@ -702,8 +703,17 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
       e.termine = true;
       e.issue = { type: 'defaite', ...defaite };
     } else {
-      e.journal.push({ tour: e.tour, trimestre: lib, type: 'alerte', texte: `${defaite.texte} (Mode bac à sable : la partie continue.)` });
-      e.resultatsTour.alertes.push({ type: 'defaite_evitee', texte: defaite.texte });
+      // Bac à sable : une défaite qui dure (crise de la dette...) est notée quand elle survient,
+      // puis rappelée une fois par an, au lieu de revenir à chaque trimestre
+      const prec = e.defaiteBacASable;
+      const cause = defaite.cause ?? defaite.texte;
+      const nouvelle = !prec || prec.cause !== cause || e.tour - prec.tour > 1;
+      const depuis = nouvelle ? e.tour : prec.depuis;
+      if (nouvelle || (e.tour - depuis) % 4 === 0) {
+        e.journal.push({ tour: e.tour, trimestre: lib, type: 'alerte', texte: nouvelle ? `${defaite.texte} (Mode bac à sable : la partie continue.)` : `${defaite.texte} La situation dure depuis ${dureeTrimestres(e.tour - depuis)} (mode bac à sable).` });
+        e.resultatsTour.alertes.push({ type: 'defaite_evitee', texte: defaite.texte });
+      }
+      e.defaiteBacASable = { cause, tour: e.tour, depuis };
     }
   }
   majObjectifs(e);
@@ -723,9 +733,10 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     e.score = calculerScore(e);
   } else if (options.evenementsActifs !== false && options.finDeTour !== false) {
     // Dossiers du tour suivant : en rythme semestriel, le tour suivant couvre deux trimestres
-    // (événements aléatoires deux fois plus probables, rendez-vous à date fixe des deux trimestres)
+    // (événements possibles aux deux trimestres deux fois plus probables, événements saisonniers
+    // tirés une fois, rendez-vous à date fixe des deux trimestres)
     const nSuivant = trimestresDuTourPartie(e);
-    genererEvenements(e, alea, mode.frequenceEvenements * nSuivant, { max: mode.maxEvenements ?? 3 });
+    genererEvenements(e, alea, mode.frequenceEvenements, { max: mode.maxEvenements ?? 3, trimestres: nSuivant });
     if (nSuivant > 1) evenementsDuSecondTrimestre(e);
     // Crises géopolitiques et pénuries (France), tirées avec leur propre aléa
     if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); injecterChocsMatieres(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); injecterEvenementsCommerce(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); }

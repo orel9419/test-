@@ -49,6 +49,7 @@ export const AGENDA_HOTE = {
 export const DOSSIERS_G7 = {
   commerce: {
     nom: 'Commerce et droits de douane',
+    court: 'le commerce', // pour les titres de presse
     description: 'Obtenir une baisse des droits de douane américains sur les exportations européennes et une trêve commerciale.',
     pedagogie: 'Depuis 2025, les États-Unis utilisent les droits de douane comme levier de négociation. L\'Allemagne, très exportatrice, et le Canada y sont les plus exposés. Un accord se paie souvent de concessions : achats d\'énergie et d\'armement américains, ouverture agricole.',
     positions: { etatsUnis: -0.6, allemagne: 0.6, france: 0.4, japon: 0.4, royaumeUni: 0.3, italie: 0.4, canada: 0.6, ue: 0.5 },
@@ -60,6 +61,7 @@ export const DOSSIERS_G7 = {
   },
   ukraine: {
     nom: 'Ukraine : soutien et avoirs russes gelés',
+    court: 'l\'Ukraine', // pour les titres de presse
     description: 'Financer l\'Ukraine en mobilisant les avoirs russes gelés plutôt que les budgets nationaux.',
     pedagogie: 'Environ 210 Md€ d\'avoirs de la banque centrale russe sont gelés dans l\'Union, dont la majorité chez Euroclear en Belgique. En décembre 2025, faute d\'accord sur ces avoirs, l\'Union a prêté 90 Md€ à l\'Ukraine par un emprunt commun. Le Royaume-Uni et le Canada poussent à une mobilisation des avoirs ; Washington oscille.',
     positions: { etatsUnis: -0.2, allemagne: 0.5, france: 0.5, japon: 0.4, royaumeUni: 0.9, italie: 0.3, canada: 0.8, ue: 0.6 },
@@ -71,6 +73,7 @@ export const DOSSIERS_G7 = {
   },
   energie: {
     nom: 'Énergie : stocks stratégiques et détroit d\'Ormuz',
+    court: 'l\'énergie', // pour les titres de presse
     description: 'Libérer des stocks stratégiques de façon coordonnée et sécuriser le détroit d\'Ormuz pour faire baisser les prix.',
     pedagogie: 'Les pays importateurs (Japon, Europe) ont le plus à gagner d\'une action coordonnée ; les producteurs (États-Unis, Canada) moins. Une libération coordonnée de stocks, comme celles de l\'Agence internationale de l\'énergie en 2022, fait baisser les prix pendant quelques mois.',
     positions: { etatsUnis: 0.3, allemagne: 0.7, france: 0.7, japon: 0.9, royaumeUni: 0.5, italie: 0.7, canada: 0.1, ue: 0.8 },
@@ -82,6 +85,7 @@ export const DOSSIERS_G7 = {
   },
   fiscalite: {
     nom: 'Taxation des multinationales et du numérique',
+    court: 'la taxation des multinationales', // pour les titres de presse
     description: 'Appliquer l\'impôt minimum mondial de 15 % aux grands groupes, y compris américains, et préserver les taxes sur les services numériques.',
     pedagogie: 'L\'accord de l\'OCDE de 2021 prévoit un impôt minimum de 15 % sur les bénéfices des multinationales. En juin 2025, le G7 a accepté que les groupes américains en soient exemptés en échange de l\'abandon d\'une mesure de rétorsion fiscale américaine. Le Canada a renoncé à sa taxe sur le numérique la même année sous la pression de Washington. La France applique depuis 2019 une taxe de 3 % sur certains services numériques.',
     positions: { etatsUnis: -0.9, allemagne: 0.3, france: 0.7, japon: 0.3, royaumeUni: 0.2, italie: 0.4, canada: 0.1, ue: 0.6 },
@@ -95,6 +99,7 @@ export const DOSSIERS_G7 = {
   },
   mineraux: {
     nom: 'Minerais critiques et chaînes d\'approvisionnement',
+    court: 'les minerais critiques', // pour les titres de presse
     description: 'Réduire la dépendance à la Chine pour le lithium, les terres rares et le graphite : achats groupés, stocks, projets miniers.',
     pedagogie: 'Au sommet de Kananaskis (2025), le G7 a adopté un plan d\'action sur les minerais critiques ; le sujet est revenu à Évian en 2026. C\'est un dossier consensuel : les gains sont modestes mais faciles à obtenir.',
     positions: { etatsUnis: 0.8, allemagne: 0.7, france: 0.7, japon: 0.9, royaumeUni: 0.6, italie: 0.6, canada: 0.9, ue: 0.8 },
@@ -106,6 +111,7 @@ export const DOSSIERS_G7 = {
   },
   ia: {
     nom: 'Intelligence artificielle et protection des mineurs en ligne',
+    court: 'l\'intelligence artificielle', // pour les titres de presse
     description: 'Des règles communes pour l\'IA et la protection des enfants sur les réseaux sociaux.',
     pedagogie: 'L\'Europe a adopté l\'AI Act ; les États-Unis privilégient la déréglementation pour soutenir leurs champions. Le Japon porte le « processus d\'Hiroshima » sur l\'IA depuis 2023. La protection des mineurs en ligne a fait l\'objet d\'une déclaration à Évian.',
     positions: { etatsUnis: -0.3, allemagne: 0.5, france: 0.7, japon: 0.6, royaumeUni: 0.3, italie: 0.4, canada: 0.5, ue: 0.8 },
@@ -117,6 +123,7 @@ export const DOSSIERS_G7 = {
   },
   climat: {
     nom: 'Climat et financement de la transition',
+    court: 'le climat', // pour les titres de presse
     description: 'Réaffirmer la sortie des énergies fossiles et financer la transition des pays du Sud.',
     pedagogie: 'Les États-Unis sont sortis de l\'accord de Paris en 2025 : un texte climat ambitieux au G7 suppose de les isoler ou de les faire céder. Les Européens et le Royaume-Uni y tiennent ; le Japon et l\'Italie sont plus prudents.',
     positions: { etatsUnis: -0.9, allemagne: 0.6, france: 0.8, japon: 0.3, royaumeUni: 0.6, italie: 0.3, canada: 0.4, ue: 0.9 },
@@ -128,6 +135,7 @@ export const DOSSIERS_G7 = {
   },
   afrique: {
     nom: 'Afrique, dette et santé mondiale',
+    court: 'l\'Afrique', // pour les titres de presse
     description: 'Restructurer la dette des pays pauvres et financer la santé mondiale (Ebola, vaccins).',
     pedagogie: 'Les coupes dans l\'aide américaine (démantèlement de l\'USAID en 2025) et britannique ont réduit les financements ; l\'Italie porte un « plan Mattei » pour l\'Afrique. À Évian, le G7 a annoncé plus d\'un milliard de dollars contre Ebola. Le coût budgétaire est faible, le gain d\'influence réel.',
     positions: { etatsUnis: -0.4, allemagne: 0.3, france: 0.7, japon: 0.4, royaumeUni: 0, italie: 0.6, canada: 0.4, ue: 0.6 },
@@ -139,6 +147,7 @@ export const DOSSIERS_G7 = {
   },
   chine: {
     nom: 'Surcapacités chinoises et sécurité économique',
+    court: 'les surcapacités chinoises', // pour les titres de presse
     description: 'Une réponse commune aux exportations chinoises subventionnées (voitures électriques, acier) et au contrôle des exportations de technologies.',
     pedagogie: 'Washington pousse à un front commun contre Pékin ; l\'Allemagne, dont l\'industrie automobile dépend du marché chinois, freine. Le sommet d\'Évian n\'a pas adopté de déclaration commune sur la Chine. Pékin répond par des représailles ciblées (cognac, porc, produits laitiers en 2024-2025).',
     positions: { etatsUnis: 0.8, allemagne: -0.3, france: 0.2, japon: 0.5, royaumeUni: 0.1, italie: 0.1, canada: 0.6, ue: 0.4 },

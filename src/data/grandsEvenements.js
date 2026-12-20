@@ -139,6 +139,8 @@ export const GRANDS_EVENEMENTS = [
   // --- Choose France (chaque année) -----------------------------------------------
   {
     id: 'choose_france', titre: 'Sommet Choose France à Versailles', pays: FR, calendrier: true,
+    // Rendez-vous annuel : le format choisi est reconduit chaque année, la question est reposée tous les cinq ans
+    reconduction: { annees: 5, nom: 'sommet' },
     condition: (e) => e.trimestre.t === 2 && e.trimestre.annee >= 2027, probabilite: () => 1,
     description: (e) => {
       const c = e.entreprises?.climatAffaires ?? 100;

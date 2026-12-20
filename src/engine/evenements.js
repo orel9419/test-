@@ -23,37 +23,128 @@ export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES
 import { appliquerChocs } from './social.js';
 import { trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';
-import { libelleTrimestre } from './calendrier.js';
+import { libelleTrimestre, trimestreDuTour, trimestreSuivant } from './calendrier.js';
 import { appliquerEffetsEntreprise } from './entreprises.js';
 import { engagerForces, appliquerTensions } from './opex.js';
 
-/** Tire les événements du prochain tour (au plus deux, plus un mouvement social éventuel). */
+/** Rendez-vous annuels reconduits : années au bout desquelles la question est de nouveau posée (par défaut). */
+export const ANNEES_RECONDUCTION = 5;
+
+/** Évalue `fn` comme si la partie était `decalage` trimestres plus loin (second trimestre d'un tour semestriel). */
+function auTrimestre(e, decalage, fn) {
+  if (!decalage) return fn();
+  const { trimestre, tour } = e;
+  let t = trimestre;
+  for (let i = 0; i < decalage; i++) t = trimestreSuivant(t);
+  e.trimestre = t;
+  e.tour = tour + decalage;
+  try { return fn(); } finally { e.trimestre = trimestre; e.tour = tour; }
+}
+
+function conditionRemplie(ev, e) {
+  try { return !!ev.condition(e); } catch { return false; }
+}
+
+const titreDe = (ev, e) => (typeof ev.titre === 'function' ? ev.titre(e) : ev.titre);
+
+/**
+ * Rendez-vous annuel reconduit (sommet Choose France, sommet de l'OTAN...) :
+ * le dernier choix appliqué et l'année où le joueur l'a arrêté (une
+ * reconduction ne compte pas comme une décision).
+ * @returns {null|{ id, choix, texte, tour, annee, revision }} revision : année où la question est reposée
+ */
+export function reconductionDe(e, id) {
+  const def = EVENEMENTS.find((x) => x.id === id);
+  if (!def?.reconduction) return null;
+  const h = e.evenements?.historique ?? [];
+  let dernier = null;
+  let decision = null;
+  for (let i = h.length - 1; i >= 0 && !decision; i--) {
+    if (h[i].id !== id) continue;
+    dernier ??= h[i];
+    if (!h[i].reconduit) decision = h[i];
+  }
+  if (!dernier) return null;
+  decision ??= dernier;
+  const c = def.choix.find((x) => x.id === dernier.choix) ?? def.choix[0];
+  const annee = trimestreDuTour(e, decision.tour).annee;
+  return { id, choix: c.id, texte: c.texte, tour: decision.tour, annee, revision: annee + (def.reconduction.annees ?? ANNEES_RECONDUCTION) };
+}
+
+/** Le rendez-vous reprend-il le dernier choix sans le soumettre au joueur ? (null : il faut décider) */
+function aReconduire(e, ev) {
+  if (!ev.reconduction) return null;
+  const r = reconductionDe(e, ev.id);
+  if (!r) return null;
+  if (e.tour - r.tour >= 4 * (ev.reconduction.annees ?? ANNEES_RECONDUCTION)) return null;
+  if (ev.reconduction.redemander?.(e, r)) return null;
+  return r;
+}
+
+/** Description d'un rendez-vous reconductible : rappelle le choix en vigueur et la règle de reconduction. */
+function descriptionDe(ev, e) {
+  const base = ev.description(e);
+  if (!ev.reconduction) return base;
+  const r = reconductionDe(e, ev.id);
+  const nom = ev.reconduction.nom ?? 'rendez-vous';
+  const annees = ev.reconduction.annees ?? ANNEES_RECONDUCTION;
+  const avant = r ? `Votre choix de ${r.annee} (« ${r.texte} ») a été reconduit chaque année ; ${annees} ans plus tard, la question se pose de nouveau. ` : '';
+  return `${avant}${base} Votre choix sera ensuite reconduit d'année en année sans nouvelle décision : vous pourrez en changer à chaque ${nom} (onglet Événements), et la question vous sera reposée dans ${annees} ans.`;
+}
+
+/**
+ * Tire les événements du prochain tour (au plus `max`, plus les dossiers injectés par les autres modules).
+ * Un tour semestriel couvre deux trimestres (`options.trimestres`) : un événement possible aux deux
+ * trimestres a deux fois plus de chances de survenir ; un événement saisonnier (canicule de l'été,
+ * sommet annuel...) n'en a qu'une, au trimestre où il peut se produire. Les rendez-vous annuels
+ * reconductibles déjà tranchés reprennent le dernier choix sans occuper de place parmi les dossiers.
+ */
 export function genererEvenements(e, alea, frequence = 1, options = {}) {
   const deja = new Set(e.evenements.historique.map((h) => h.id));
   const candidats = EVENEMENTS.filter((ev) => (ev.pays === 'tous' || ev.pays.includes(e.pays)) && !(ev.unique && deja.has(ev.id))
     && !(e.g7 && ev.id.startsWith('g7_')) // les sommets du G7 relèvent du module de négociation
     && (!options.calendrierSeulement || ev.calendrier));
+  const n = Math.max(1, options.trimestres ?? 1);
   const tires = [];
   for (const ev of candidats) {
-    let ok = false;
-    try { ok = ev.condition(e); } catch { ok = false; }
-    if (!ok) continue;
-    const p = Math.min(1, ev.probabilite(e) * (ev.probabilite(e) >= 1 ? 1 : frequence));
-    if (alea.tirage(p)) tires.push(ev);
+    // Trimestres du tour où l'événement peut survenir ; les rendez-vous à date fixe du second
+    // trimestre sont tirés à part, à leur date (evenementsDuSecondTrimestre)
+    const quand = [];
+    if (conditionRemplie(ev, e)) quand.push(0);
+    if (n > 1 && !ev.calendrier && auTrimestre(e, 1, () => conditionRemplie(ev, e))) quand.push(1);
+    if (!quand.length) continue;
+    const decalage = quand[0];
+    const p0 = auTrimestre(e, decalage, () => ev.probabilite(e));
+    const p = p0 >= 1 ? 1 : Math.min(1, p0 * frequence * quand.length);
+    if (alea.tirage(p)) tires.push({ ev, decalage });
   }
   // Les rendez-vous à date fixe et les événements certains passent en premier
-  tires.sort((a, b) => (b.calendrier ? 1 : 0) - (a.calendrier ? 1 : 0) || b.probabilite(e) - a.probabilite(e));
+  tires.sort((a, b) => (b.ev.calendrier ? 1 : 0) - (a.ev.calendrier ? 1 : 0) || b.ev.probabilite(e) - a.ev.probabilite(e));
   // Mode « ajouter » (second trimestre d'un tour semestriel) : les dossiers s'ajoutent à ceux déjà en attente
-  const presents = new Set(options.ajouter ? e.evenements.enAttente.map((x) => x.id) : []);
-  const nouveaux = tires.filter((ev) => !presents.has(ev.id)).slice(0, options.max ?? 3).map((ev) => ({
+  const presents = new Set(options.ajouter ? [...e.evenements.enAttente, ...(e.evenements.reconduits ?? [])].map((x) => x.id) : []);
+  const fiche = (ev, decalage) => auTrimestre(e, decalage, () => ({
     id: ev.id,
-    titre: ev.titre,
-    description: ev.description(e),
+    titre: titreDe(ev, e),
+    description: descriptionDe(ev, e),
     choix: ev.choix.map((c) => ({ id: c.id, texte: c.texte })),
     tour: e.tour,
     grandRendezVous: !!ev.calendrier,
   }));
+  const aDecider = [];
+  const reconduits = [];
+  for (const { ev, decalage } of tires) {
+    if (presents.has(ev.id)) continue;
+    const r = auTrimestre(e, decalage, () => aReconduire(e, ev));
+    if (!r) { aDecider.push({ ev, decalage }); continue; }
+    reconduits.push(auTrimestre(e, decalage, () => ({
+      id: ev.id, titre: titreDe(ev, e), description: ev.description(e),
+      choix: ev.choix.map((c) => ({ id: c.id, texte: c.texte })), tour: e.tour,
+      choixReconduit: r.choix, texteReconduit: r.texte, depuis: r.annee, revision: r.revision,
+    })));
+  }
+  const nouveaux = aDecider.slice(0, options.max ?? 3).map(({ ev, decalage }) => fiche(ev, decalage));
   e.evenements.enAttente = options.ajouter ? [...e.evenements.enAttente, ...nouveaux] : nouveaux;
+  e.evenements.reconduits = options.ajouter ? [...(e.evenements.reconduits ?? []), ...reconduits] : reconduits;
 }
 
 /** Applique les effets d'un choix. */
@@ -137,12 +228,10 @@ function appliquerEffets(e, eff, alea) {
 export function resoudreEvenements(e, choix = {}, alea) {
   const total = { depensesExceptionnelles: 0, chocPIB: 0, cessions: 0 };
   // Un tour semestriel couvre deux trimestres : les dossiers du second trimestre attendent leur date
-  const plusTard = e.evenements.enAttente.filter((ev) => (ev.tour ?? e.tour) > e.tour);
-  for (const ev of e.evenements.enAttente) {
-    if ((ev.tour ?? e.tour) > e.tour) continue;
-    const def = EVENEMENTS.find((x) => x.id === ev.id);
-    if (!def) continue;
-    const c = def.choix.find((x) => x.id === choix[ev.id]) ?? def.choix[0];
+  const aSaDate = (ev) => (ev.tour ?? e.tour) <= e.tour;
+  const plusTard = e.evenements.enAttente.filter((ev) => !aSaDate(ev));
+  const reconduits = e.evenements.reconduits ?? [];
+  const appliquer = (ev, def, c, reconduit) => {
     const eff = c.effets(e, alea) ?? {};
     const r = appliquerEffets(e, eff, alea);
     // Crises déjà présentes (Ormuz, mer Rouge, terres rares) : les marchés réagissent aussi
@@ -152,10 +241,26 @@ export function resoudreEvenements(e, choix = {}, alea) {
     total.depensesExceptionnelles += r.depensesExceptionnelles + lien.depensesExceptionnelles;
     total.chocPIB += r.chocPIB + lien.chocPIB;
     total.cessions += r.cessions;
-    e.evenements.historique.push({ id: ev.id, titre: ev.titre, choix: c.id, texteChoix: c.texte, tour: e.tour });
-    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'evenement', texte: `${ev.titre} — ${c.texte}. ${eff.texte ?? ''}`.trim() });
+    e.evenements.historique.push({ id: ev.id, titre: ev.titre, choix: c.id, texteChoix: c.texte, tour: e.tour, ...(reconduit ? { reconduit: true } : {}) });
+    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'evenement', texte: `${ev.titre}${reconduit ? ' (choix reconduit)' : ''} — ${c.texte}. ${eff.texte ?? ''}`.trim() });
+  };
+  for (const ev of e.evenements.enAttente) {
+    if (!aSaDate(ev)) continue;
+    const def = EVENEMENTS.find((x) => x.id === ev.id);
+    if (!def) continue;
+    appliquer(ev, def, def.choix.find((x) => x.id === choix[ev.id]) ?? def.choix[0], false);
+  }
+  // Rendez-vous annuels reconduits : le dernier choix s'applique, sauf si le joueur en change
+  for (const ev of reconduits) {
+    if (!aSaDate(ev)) continue;
+    const def = EVENEMENTS.find((x) => x.id === ev.id);
+    if (!def) continue;
+    const demande = def.choix.find((x) => x.id === choix[ev.id]);
+    const c = demande ?? def.choix.find((x) => x.id === ev.choixReconduit) ?? def.choix[0];
+    appliquer(ev, def, c, c.id === ev.choixReconduit);
   }
   e.evenements.enAttente = plusTard;
+  if (reconduits.length) e.evenements.reconduits = reconduits.filter((ev) => !aSaDate(ev));
   return total;
 }
 

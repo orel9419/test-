@@ -732,11 +732,29 @@ export default function App() {
           <aside className="colonne-droite">
             <div className="carte">
               <h3>Ce {periode} <span className="tres-petit muet" style={{ fontWeight: 'normal' }}>({moisDuTour(partie)})</span></h3>
-              {nbEvenements > 0 && (
+              {evenementsSansReponse > 0 ? (
                 <button type="button" className="decision-attente urgente" onClick={() => setOnglet('evenements')}>
-                  <span aria-hidden="true">⚡</span> {nbEvenements} événement{nbEvenements > 1 ? 's' : ''} à trancher <span className="fleche" aria-hidden="true">›</span>
+                  <span aria-hidden="true">⚡</span> {evenementsSansReponse} événement{evenementsSansReponse > 1 ? 's' : ''} à trancher <span className="fleche" aria-hidden="true">›</span>
+                </button>
+              ) : nbEvenements > 0 && (
+                <button type="button" className="decision-attente" onClick={() => setOnglet('evenements')}>
+                  <span aria-hidden="true">✓</span> {nbEvenements > 1 ? `${nbEvenements} événements tranchés` : 'Événement tranché'} <span className="fleche" aria-hidden="true">›</span>
                 </button>
               )}
+              {(() => {
+                // Rendez-vous reconduits : ceux dont le joueur a changé le choix ne sont plus « sans nouvelle décision »
+                const rec = partie.evenements.reconduits ?? [];
+                const change = (r) => (decisions.evenements?.[r.id] ?? r.choixReconduit) !== r.choixReconduit;
+                const tels = rec.filter((r) => !change(r));
+                const changes = rec.filter(change);
+                return rec.length > 0 && (
+                  <p className="tres-petit muet" style={{ margin: '0.3rem 0' }}>
+                    {tels.length > 0 && <>Reconduit{tels.length > 1 ? 's' : ''} sans nouvelle décision : {tels.map((r) => r.titre).join(', ')}. </>}
+                    {changes.length > 0 && <>Nouveau choix pour : {changes.map((r) => r.titre).join(', ')}. </>}
+                    <button type="button" className="lien tres-petit" onClick={() => setOnglet('evenements')}>{tels.length > 0 ? 'Changer' : 'Revoir'}</button>
+                  </p>
+                );
+              })()}
               {trimestreBudget && <p className="petit" style={{ margin: '0.3rem 0' }}><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> {periode === 'semestre' ? (us ? 'en septembre' : 'en décembre') : 'ce trimestre'}</p>}
               {(() => {
                 const enPreparation = ONGLETS.filter((o) => o.id !== 'evenements' && !reserveFrance(o.id) && typeof badge(o.id) === 'number' && badge(o.id) > 0);

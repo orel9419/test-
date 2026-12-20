@@ -641,6 +641,19 @@ Le navigateur peut effacer ces données : quand on vide les données de navigati
 - 16 **succès** à débloquer (premier budget, sous les 3 %, la dette recule, le peuple a tranché, des Jeux réussis…) ;
 - les animations respectent le réglage système « réduire les animations ».
 
+### Moins de répétitions
+
+Sur 12 parties simulées jusqu'en 2050 sans décision du joueur (le cas le plus répétitif), le nombre de cartes à trancher passe de 168 à 122 par partie.
+- **Rendez-vous annuels reconduits.** Le sommet Choose France (mai-juin) et le sommet de l'OTAN (juillet) ne reposent plus la même question chaque année : le choix fait une première fois s'applique de nouveau d'année en année (reconduction tacite), et la question revient au bout de cinq ans. On peut en changer à chaque rendez-vous dans l'onglet Événements (encadré « Rendez-vous annuels reconduits ») ; un nouveau choix relance le délai de cinq ans. Le journal note « (choix reconduit) », l'encadré « Ce semestre » liste les rendez-vous reconduits et l'onglet Entreprises rappelle le format de Choose France en vigueur. Choose France passe de 24 questions par partie à 5, l'OTAN de 23 à 4,5.
+- **OTAN : un objectif tenu n'est plus redemandé.** Quand les dépenses de défense atteignent 3,5 % du PIB, « s'engager » ne relève plus le budget de 5 % : les alliés saluent l'effort. Un engagement reconduit ne s'empile donc pas sans fin.
+- **Probabilités saisonnières corrigées.** La probabilité d'un événement s'entend par trimestre. En rythme semestriel, le jeu la doublait pour tous les événements, même ceux qui ne peuvent arriver qu'en un trimestre précis : le sommet de l'OTAN (60 % par an) était devenu certain, la sécheresse d'été passait de 30 % à 60 % par an. La probabilité n'est désormais doublée que si l'événement peut survenir dans chacun des deux trimestres du tour ; un événement propre au second trimestre (le jugement de Karlsruhe, en Allemagne) peut de nouveau arriver. Sécheresse : 13 cartes par partie, puis 7,6.
+- **Notation** : la carte « dégradation » ne revient pas avant un an et nomme l'agence et la note (« Notation : Moody's abaisse la note à A2 ») ; 20 cartes par partie, puis 12.
+- **Des titres qui varient** : « Nouvel été de canicule » quand la sécheresse revient ; dans la presse, quatre formulations du sondage stable qui tournent, le 49.3 compté d'une année sur l'autre (« deuxième passage en force d'affilée »), le G7 raconté dossier par dossier (« percée sur le climat, échec sur l'Ukraine »), « Les taux montent encore » quand un chiffre poursuit sa hausse, et des titres de journaux qui évitent ceux des deux éditions précédentes (22 % de reprises sur une partie type, 6 % désormais).
+- **Moins d'alertes en double** : une alerte déjà portée par le conseiller (marchés, événements) n'est plus répétée au tableau de bord ; le conseiller ne compte que les événements pas encore tranchés et fait tourner l'objectif en retard qu'il met en avant ; une fois tout tranché, l'encadré « Ce semestre » affiche « ✓ 3 événements tranchés » en vert au lieu de l'appel orange.
+- **Mode bac à sable** : une défaite évitée n'est plus réécrite au journal chaque trimestre ; elle est rappelée une fois par an (« La situation dure depuis 2 ans »).
+
+Effet sur l'équilibre (10 parties sans décision du joueur) : en 2050, popularité de 26,7 % à 28,5 %, dette de 238 % à 205 % du PIB, défense de 3,35 % à 2,6 % du PIB. La cause principale : l'engagement OTAN par défaut ne relève plus le budget de défense chaque année, mais six années sur dix environ.
+
 ### Régimes politiques modélisés
 
 | | France (semi-présidentiel) | Allemagne (coalition) | États-Unis (présidentiel) |
@@ -808,6 +821,11 @@ Ajouter une entrée au tableau `EVENEMENTS` de `src/data/evenements.js` :
 }
 ```
 
+La probabilité s'entend **par trimestre** : en rythme semestriel, elle n'est doublée que si la condition est remplie dans les deux trimestres du tour (un événement de juillet garde sa probabilité annuelle). Autres champs utiles :
+- `calendrier: true` pour un rendez-vous daté (sommet, élection) : en rythme semestriel, il est annoncé dès le tour qui couvre sa date et se décide à l'avance ;
+- `titre` peut être une fonction de l'état (`(e) => …`), pour un titre qui change quand l'événement revient ;
+- `reconduction: { annees: 5, nom: 'sommet' }` pour un rendez-vous annuel : le dernier choix est reconduit sans nouvelle question, le joueur peut en changer dans l'onglet Événements, et la question est reposée au bout de `annees` ans (ou plus tôt si `redemander(e, r)` renvoie vrai). `reconductionDe(partie, id)` donne le choix en vigueur.
+
 Effets disponibles :
 - **budget et économie** : `depensesExceptionnelles`, `depensesTemporaires`, `chocPIB`, `chocTaux`, `energie` ;
 - **opinion** : `chocs`, `opinion`, `grief`, `reduireGrief`, `retirerReforme` ;
@@ -886,4 +904,5 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Commerce extérieur : le tableau croisé secteurs × partenaires est reconstruit par ajustement biproportionnel (RAS) à partir de totaux publiés ; il ne reproduit pas chaque flux réel. Les élasticités, les effets des crises et des mesures de défense commerciale sont des hypothèses de jeu.
 - Nucléaire : l'état de chaque réacteur, les coûts et les durées des prolongations, l'effet de série des EPR2, les probabilités de retard et de surcoût, et les capacités des piscines sont des hypothèses de jeu calées sur les chiffres d'EDF, de la CRE, de l'ASNR et d'Orano. Le prêt de la Caisse des dépôts est compté dans la dette publique du jeu, alors qu'en comptabilité nationale il n'entre pas directement dans la dette « de Maastricht ». Les modèles 3D de l'EPR et de l'EPR2 sont simplifiés : les plans détaillés ne sont pas publics, et la disposition de l'EPR2 reprend celle de l'EPR avec les différences connues (enceinte unique à peau métallique, trois trains de sauvegarde, maintenance des circuits à l'arrêt). L'arrêt de Flamanville 3 pour sa première visite complète (du 26 septembre 2026 à l'automne 2027 environ) est montré dans sa fiche et sa 3D ; le moteur le compte, comme les autres arrêts programmés, dans la disponibilité moyenne du parc, calée sur la production réelle et les prévisions d'EDF.
 - Grands défis : montants, délais, montée en charge, effets sur les échanges, la dépendance aux métaux, les émissions et les dégâts climatiques sont des hypothèses de jeu, chiffrées dans chaque fiche. Les crédits de recherche publique passent par le stock de connaissances du moteur : au bout de huit à dix ans, la croissance supplémentaire peut y couvrir la dépense, une hypothèse favorable, car les retombées réelles de la recherche sont lentes et incertaines.
+- Rendez-vous reconduits : la reconduction tacite est une simplification de jeu (un gouvernement redécide en réalité chaque année du format d'un sommet). Les effets d'un choix reconduit se répètent à l'identique chaque année, y compris ceux de « ne pas organiser le sommet » (climat des affaires en baisse de 2 points par an), et le délai de cinq ans est une hypothèse de jeu. La carte « dégradation de la note » ne voit que les dégradations du second trimestre d'un tour semestriel ; celles du premier trimestre sont signalées par les notifications et la presse.
 - Pays jouables : France, Allemagne, États-Unis. La Suède, le Danemark, le Royaume-Uni, l'Italie, l'Espagne, les Pays-Bas, le Canada et le Japon sont à ajouter selon la procédure ci-dessus.
