@@ -20,9 +20,50 @@ const soldeMd = (x, d = 1) => signe(x, d, ' Md€');
 const LEVIERS = [
   { id: 'exportations', nom: 'Exportations gagnées par vos décisions', aide: 'Assurance-crédit et prêts à l\'export, diplomatie économique, baisse des impôts de production et des charges, partenariats industriels. Les efforts budgétaires obtenus de partenaires européens jouent en sens inverse : leur demande ralentit.' },
   { id: 'importations', nom: 'Importations évitées', aide: 'Production rapatriée en France (zones industrielles, investissements, relocalisations).' },
-  { id: 'energie', nom: 'Facture énergétique allégée', aide: 'Moins de pétrole et de gaz importés : nucléaire prolongé, stockage, électrification.' },
+  { id: 'energie', nom: 'Facture énergétique allégée', aide: 'Électricité vendue en plus (interconnexions, parc nucléaire), pétrole et gaz évités (électrification, réformes), stockage et autres décisions énergétiques.' },
   { id: 'industrie', nom: 'Poids de l\'industrie', aide: 'Chaque point de PIB gagné par l\'industrie relève les exportations d\'environ 2,5 % et réduit les importations de 1,5 % (hypothèse de jeu).' },
 ];
+
+/** Sous-lignes de l'apport énergétique (Md€ par an). */
+const SOUS_LEVIERS_ENERGIE = [
+  { id: 'electricite', nom: 'dont électricité vendue à l\'étranger', aide: 'Réformes (EPR2, prolongation, interconnexions) et vos choix de l\'onglet Énergie. Consommer en France plutôt qu\'exporter la réduit, mais évite du pétrole et du gaz.' },
+  { id: 'fossiles', nom: 'dont pétrole et gaz évités', aide: 'Émissions évitées par vos décisions (électrification, réformes, industrie), converties en fossiles importés en moins.' },
+  { id: 'autres', nom: 'dont autres décisions énergétiques', aide: 'Stockage, biogaz, sobriété et autres réformes qui allègent la facture.' },
+];
+
+/** La facture énergétique poste par poste (Md€ par an ; l'électricité, vendue, vient en déduction). */
+function FactureEnergie({ r }) {
+  const d = r.energieDetail;
+  if (!d) return null;
+  const lignes = [
+    { nom: 'Pétrole brut et produits raffinés', valeur: d.petrole },
+    { nom: 'Gaz naturel', valeur: d.gaz },
+    { nom: 'Charbon et autres produits', valeur: d.charbon },
+    { nom: `Électricité vendue à l'étranger${Number.isFinite(d.electriciteTWh) ? ` (${nombre(d.electriciteTWh, 0)} TWh nets)` : ''}`, valeur: d.electricite },
+  ];
+  if (Math.abs(d.stocks ?? 0) >= 0.05) lignes.push({ nom: 'Stocks stratégiques (achats ou ventes)', valeur: d.stocks });
+  if (Math.abs(d.autres ?? 0) >= 0.05) lignes.push({ nom: 'Décisions énergétiques (stockage, biogaz, sobriété…)', valeur: d.autres });
+  return (
+    <div className="carte pile">
+      <h3 style={{ margin: 0 }}>La facture énergétique, poste par poste <Info texte="Rythme du dernier trimestre, ramené à un an. Pétrole et gaz suivent les prix mondiaux (onglet Ressources) et les volumes consommés, qui baissent avec les émissions. L'électricité exportée vient en déduction : 5,5 Md€ en 2025 pour 92,3 TWh (SDES). Ses volumes sortent du bilan électrique (onglet Énergie), plafonnés par les lignes vers les voisins." /></h3>
+      <table className="petit tableau-croissance">
+        <tbody>
+          {lignes.map((l) => (
+            <tr key={l.nom}>
+              <td>{l.nom}</td>
+              <td className={`nombre chiffres ${l.valeur < 0 ? 'positif' : ''}`}>{l.valeur < 0 ? `−${md(-l.valeur, 1)}` : md(l.valeur, 1)}</td>
+            </tr>
+          ))}
+          <tr><td><strong>Facture énergétique nette</strong></td><td className="nombre chiffres"><strong>{md(r.energie, 1)}</strong></td></tr>
+        </tbody>
+      </table>
+      <p className="tres-petit muet" style={{ margin: 0 }}>
+        L'électricité est le seul poste énergétique où la France vend plus qu'elle n'achète. Mais au-delà de la capacité des lignes, une production en plus ne trouve pas d'acheteur :
+        pour alléger la facture, électrifier les usages (moins de pétrole et de gaz) rapporte souvent plus qu'exporter.
+      </p>
+    </div>
+  );
+}
 
 /**
  * Commerce extérieur (France) : solde de la balance des biens année après
@@ -90,9 +131,9 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
           <span className="variation muet">par an</span>
         </div>
         <div className="tuile">
-          <span className="libelle">Facture énergétique <Info texte="Achats nets de pétrole, de gaz et d'électricité. 45,8 Md€ en 2025, 127 Md€ en 2022 au plus fort de la crise du gaz (SDES). Le nucléaire, qui produit l'essentiel de l'électricité française, la limite." /></span>
+          <span className="libelle">Facture énergétique <Info texte="Achats de pétrole, de gaz et de charbon, moins l'électricité vendue à l'étranger. 45,8 Md€ en 2025, 127 Md€ en 2022 au plus fort de la crise du gaz (SDES). Le nucléaire, qui produit l'essentiel de l'électricité française, la limite." /></span>
           <span className="valeur chiffres">{md(r.energie, 0)}</span>
-          <span className="variation muet">par an</span>
+          <span className="variation muet">{r.energieDetail ? `par an · dont ${md(-r.energieDetail.electricite, 1)} d'électricité vendue` : 'par an'}</span>
         </div>
         <div className="tuile">
           <span className="libelle">Taux de couverture <Info texte="Exportations divisées par les importations (énergie comprise). 100 % : le commerce est équilibré. Repère : environ 90 % pour la France, plus de 110 % pour l'Allemagne." /></span>
@@ -113,6 +154,7 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
         </p>
       </div>
 
+      <FactureEnergie r={r} />
       {detail && <EffetsCommerce r={r} allerPolitique={() => setVue('politique')} />}
       {detail && <PrixVolumes r={r} />}
       {detail && <ChocsEnCours r={r} />}
@@ -123,10 +165,18 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
           <table className="petit tableau-croissance">
             <tbody>
               {LEVIERS.map((l) => (
-                <tr key={l.id}>
-                  <td>{l.nom}<div className="tres-petit muet">{l.aide}</div></td>
-                  <td className={`nombre chiffres ${classeVariation(r.apports[l.id])}`}>{soldeMd(r.apports[l.id], 1)}</td>
-                </tr>
+                <React.Fragment key={l.id}>
+                  <tr>
+                    <td>{l.nom}<div className="tres-petit muet">{l.aide}</div></td>
+                    <td className={`nombre chiffres ${classeVariation(r.apports[l.id])}`}>{soldeMd(r.apports[l.id], 1)}</td>
+                  </tr>
+                  {l.id === 'energie' && SOUS_LEVIERS_ENERGIE.filter((x) => Math.abs(r.apportsEnergie[x.id] ?? 0) >= 0.05).map((x) => (
+                    <tr key={x.id} className="sous-ligne">
+                      <td style={{ paddingLeft: '1.2rem' }}>{x.nom}<div className="tres-petit muet">{x.aide}</div></td>
+                      <td className={`nombre chiffres ${classeVariation(r.apportsEnergie[x.id])}`}>{soldeMd(r.apportsEnergie[x.id], 1)}</td>
+                    </tr>
+                  ))}
+                </React.Fragment>
               ))}
               {detail && (
                 <tr>
@@ -154,6 +204,8 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
             <li>Une croissance plus forte creuse souvent le déficit à court terme : on importe davantage quand on consomme et investit plus.</li>
             <li>La France est excédentaire dans l'aéronautique, les parfums et cosmétiques, les vins et spiritueux et le luxe ; déficitaire dans l'énergie, l'automobile, l'électronique et le textile.</li>
             <li>Les réformes de compétitivité (impôts de production, charges sociales) mettent plusieurs années à se traduire dans les exportations.</li>
+            <li>Quatre produits font à eux seuls 49 des 69 Md€ de déficit de 2025 : voitures, ordinateurs, téléphones et vêtements. Les faire durer (réparation) ou les produire en Europe réduit les importations.</li>
+            <li>Les petits colis du commerce en ligne (826 millions d'articles en 2025, 97 % venus de Chine) ne figurent pas dans les statistiques des Douanes : les compter aurait creusé le déficit de 2024 d'au moins 4,2 Md€. Depuis juillet 2026, l'Union européenne taxe chaque article à 3 €.</li>
           </ul>
         </div>
       </div>
@@ -162,7 +214,7 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
         <h3 style={{ margin: 0 }}>Année après année</h3>
         <div style={{ overflowX: 'auto' }}>
           <table className="petit tableau-croissance">
-            <thead><tr><th>Année</th><th className="nombre">Exportations</th><th className="nombre">Importations hors énergie</th><th className="nombre">Facture énergétique</th><th className="nombre">Solde</th><th>Source</th></tr></thead>
+            <thead><tr><th>Année</th><th className="nombre">Exportations</th><th className="nombre">Importations hors énergie</th><th className="nombre">Facture énergétique</th><th className="nombre">dont électricité vendue</th><th className="nombre">Solde</th><th>Source</th></tr></thead>
             <tbody>
               {serie.map((x) => (
                 <tr key={x.annee} className={x.reel ? '' : 'ligne-simulee'}>
@@ -170,6 +222,7 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
                   <td className="nombre chiffres">{x.exportations ? nombre(x.exportations, 1) : '—'}</td>
                   <td className="nombre chiffres">{x.importations ? nombre(x.importations, 1) : '—'}</td>
                   <td className="nombre chiffres">{x.energie ? nombre(x.energie, 1) : '—'}</td>
+                  <td className="nombre chiffres">{Number.isFinite(x.electricite) ? nombre(x.electricite, 1) : '—'}</td>
                   <td className={`nombre chiffres ${classeVariation(x.solde)}`}>{signe(x.solde, 1)}</td>
                   <td className="tres-petit muet">{x.reel ? x.source : 'Simulation'}</td>
                 </tr>

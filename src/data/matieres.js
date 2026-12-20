@@ -112,12 +112,17 @@ export const IMPORTATIONS_METAUX = { cuivre: 7, nickel: 1.5, lithium: 0.6, cobal
 /** Poids des métaux dans le coût des équipements de la transition (réseaux, batteries, éoliennes ; hypothèse de jeu). */
 export const POIDS_TRANSITION = { cuivre: 0.4, lithium: 0.2, nickel: 0.15, cobalt: 0.1, terresRares: 0.15 };
 
-/** Facture énergétique avant la guerre (Md€ par an, base 2025) et répercussion des prix mondiaux (hypothèses de jeu calées sur 45,8 Md€ en 2025). */
+/**
+ * Facture énergétique avant la guerre (Md€ par an, base 2025) et répercussion des prix mondiaux (hypothèses de jeu
+ * calées sur 45,8 Md€ en 2025). L'électricité n'est plus une constante : le jeu valorise chaque trimestre les
+ * exportations nettes de la trajectoire de référence au prix de gros (5,5 Md€ en 2025, SDES) ; ce montant ne sert
+ * plus que de repli pour une partie sans module électrique.
+ */
 export const FACTURE_BASE = {
   petrole: { montant: 37, repercussion: 0.9 },  // brut et produits raffinés
   gaz: { montant: 13, repercussion: 0.6 },      // contrats indexés en partie sur le pétrole, gaz réexporté
-  charbon: 0.8,                                  // charbon et coke : 37 + 13 + 0,8 − 5 = 45,8 Md€ (2025)
-  electricite: -5,                              // la France exporte de l'électricité
+  charbon: 1.3,                                  // charbon, coke et autres produits : 37 + 13 + 1,3 − 5,5 = 45,8 Md€ (2025)
+  electricite: -5.5,                            // solde exportateur d'électricité de 2025 (SDES), valeur de repli
 };
 
 /** Taux de change pour convertir les prix en dollars (hypothèse : constant). */

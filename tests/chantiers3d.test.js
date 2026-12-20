@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { creerPartie, reacteursFrance, resumeNucleaire } from '../src/engine/index.js';
-import { sceneSiteEPR2, vueDepuisEau, arretConnu } from '../src/ui/ecrans/PolitiqueNucleaire.jsx';
+import { sceneSiteEPR2, vueDepuisEau, arretConnu, unitesEPR2ParSite, STATUTS_EPR2 } from '../src/ui/ecrans/PolitiqueNucleaire.jsx';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const contexte = lire('_contexte-mondial');
@@ -84,3 +84,43 @@ describe('Flamanville 3 : arrêt réel au début de la partie', () => {
     expect(arretConnu(reacteursFrance(e).find((r) => r.id === 'flamanville-1'), maintenant(e))).toBeNull();
   });
 });
+
+describe('Grille du parc : les nouveaux réacteurs sous leur site', () => {
+  const grille = (e, decisions = null, quand = maintenant(e)) => unitesEPR2ParSite({ n: resumeNucleaire(e, decisions), reacteurs: reacteursFrance(e), maintenant: quand });
+
+  it('sans décision : aucun nouveau réacteur dans la grille', () => {
+    expect(grille(nouvelle())).toEqual({});
+  });
+
+  it('programme voté : Penly 3 et 4, Gravelines 7 et 8, Bugey 6 et 7, du projet au chantier puis au service', () => {
+    const e = nouvelle();
+    e.reformes.actives.push({ id: 'nucleaire_epr2', option: 'six', appliquee: true, tourAdoption: 1, tourEffet: 1, pilotage: {} });
+    const g = grille(e);
+    expect(g.penly.map((u) => u.nom)).toEqual(['Penly 3', 'Penly 4']);
+    expect(g.gravelines.map((u) => u.nom)).toEqual(['Gravelines 7', 'Gravelines 8']);
+    expect(g.bugey.map((u) => u.nom)).toEqual(['Bugey 6', 'Bugey 7']);
+    for (const u of Object.values(g).flat()) {
+      expect(u.origine).toBe('programme');
+      expect(Object.keys(STATUTS_EPR2)).toContain(u.statut);
+      expect(u.cout).toBeGreaterThan(5);
+    }
+    // Fin 2026 : Penly en projet (premier béton en 2029) ; en 2027-2028, préparation du site ; en 2033, chantier ; en 2047, service
+    const penly = (quand) => grille(e, null, quand).penly[0];
+    expect(penly(2026.9).statut).toBe('projet');
+    expect(penly(penly(2026.9).beton - 1).statut).toBe('preparation');
+    const enChantier = penly(2033);
+    expect(enChantier.statut).toBe('chantier');
+    expect(enChantier.avancement).toBeGreaterThan(0.2);
+    expect(enChantier.avancement).toBeLessThan(0.9);
+  });
+
+  it('réacteur commandé un par un : il apparaît tout de suite sous son site, même sur un nouveau site', () => {
+    const e = nouvelle();
+    const g = grille(e, { construire: ['creys'] });
+    expect(g.creys).toHaveLength(1);
+    expect(g.creys[0]).toMatchObject({ nom: 'Creys-Mépieu 1', origine: 'commande', statut: 'preparation', avancement: 0 });
+    const gv = grille(e, { construire: ['gravelines'] });
+    expect(gv.gravelines[0]).toMatchObject({ nom: 'Gravelines 7', origine: 'commande' });
+  });
+});
+

@@ -3,10 +3,10 @@ import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
 import PolitiqueNucleaire from './PolitiqueNucleaire.jsx';
 import {
-  resumeElectricite, reacteursFrance, projeterElectricite, leviersElectricite, nombreDecisionsNucleaire,
+  resumeElectricite, reacteursFrance, projeterElectricite, leviersElectricite, nombreDecisionsNucleaire, resumeCommerce,
   OBJECTIFS_PPE3, DEPART_ELECTRICITE, SOURCES_ENERGIE, SOURCES_NUCLEAIRE, REPERES_ELECTRICITE,
 } from '../../engine/index.js';
-import { nombre, pct, signe, classeVariation, devise } from '../format.js';
+import { nombre, pct, signe, classeVariation, devise, md } from '../format.js';
 
 /** Six familles pour la barre du mix (couleurs validées pour le daltonisme, en clair et en sombre). */
 const GROUPES = [
@@ -79,6 +79,7 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
 
       <Indicateurs partie={partie} r={r} reel={reel} reference={ref} />
       <Actualite st={st} />
+      {france && <Impact partie={partie} allerA={allerA} />}
 
       <div className="grille-2">
         <div className="carte pile">
@@ -126,12 +127,79 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
 }
 
 // ======================================================================
+// CE QUE VOS DÉCISIONS CHANGENT (France)
+// ======================================================================
+/**
+ * Bilan de vos décisions énergétiques sur le commerce extérieur, l'activité, le climat et le budget :
+ * électricité vendue à l'étranger (et perdue faute de débouché), apport des réformes électriques, pétrole et
+ * gaz évités, chantiers d'EPR2. Les réformes (EPR2, prolongation, interconnexions) sont comparées à un parc
+ * « sans ces réformes » ; vos choix de l'onglet (rythmes, fermetures) à la trajectoire de référence.
+ */
+function Impact({ partie, allerA }) {
+  const st = partie.electricite;
+  const ech = st?.echanges;
+  const c = resumeCommerce(partie);
+  if (!ech || !c) return null;
+  const ef = st.effets ?? {};
+  const nu = st.nucleaire?.effets ?? {};
+  const ae = c.apportsEnergie;
+  const valeurPerdue = ech.ecretement * DEPART_ELECTRICITE.france.valeurExportations * ech.prix / 1000;
+  const depenseChantiers = (nu.depenseChantiers ?? 0) + (nu.depenseProgramme ?? 0);
+  const evitees = -(ef.emissions ?? 0);
+  const total = c.apports.energie;
+  const sature = ech.ecretement > 0.5;
+  return (
+    <div className="carte pile impact-energie">
+      <div className="ligne espace">
+        <h3 style={{ margin: 0 }}>Ce que vos décisions changent <Info texte="Effets de vos décisions énergétiques (onglet Énergie et réformes : EPR2, prolongation, interconnexions, électrification) au rythme du dernier trimestre, ramené à un an. Le commerce extérieur reprend ces montants dans la facture énergétique." /></h3>
+        {allerA && <button type="button" className="lien petit" onClick={() => allerA('commerce')}>Voir le commerce extérieur</button>}
+      </div>
+      <div className="grille-tuiles">
+        <div className={`tuile ${sature ? 'tuile-alerte' : ''}`}>
+          <span className="libelle">Électricité vendue à l'étranger <Info texte="Exportations nettes, limitées par la capacité des lignes vers les voisins (plafond). Au-delà, l'électricité ne trouve pas d'acheteur : les réacteurs modulent, des éoliennes s'arrêtent, et le prix de gros baisse." /></span>
+          <span className="valeur chiffres">{md(ech.valeur, 1)} par an</span>
+          <span className="variation muet">{twh(ech.twh)} sur un plafond de {twh(ech.plafond)}{sature ? ` · ⚠ ${twh(ech.ecretement)} perdus faute de débouché (≈ ${md(valeurPerdue, 1)})` : ''}</span>
+        </div>
+        <div className="tuile">
+          <span className="libelle">Apport de vos réformes électriques <Info texte="Ce que les EPR2 du programme, la prolongation du parc, les SMR et les interconnexions changent aux ventes d'électricité, par rapport au même parc sans ces réformes. Une production en plus sans débouché fait baisser les prix sans rien vendre de plus : l'apport peut être négatif." /></span>
+          <span className={`valeur chiffres ${classeVariation(ef.apportReformes ?? 0)}`}>{signe(ef.apportReformes ?? 0, 2, ' Md€')}</span>
+          <span className="variation muet">{signe(ef.twhReformes ?? 0, 1, ' TWh exportés')}{ech.gwInterconnexions > 0.05 ? ` · ${nombre(ech.gwInterconnexions, 1)} GW de lignes nouvelles` : ''}</span>
+        </div>
+        <div className="tuile">
+          <span className="libelle">Pétrole et gaz importés en moins <Info texte="Émissions évitées par vos décisions (électrification, réformes, politique industrielle) converties en pétrole et en gaz que la France n'achète plus. Électrifier une voiture ou un chauffage remplace environ 2,5 MWh de fossiles par MWh d'électricité." /></span>
+          <span className={`valeur chiffres ${classeVariation(ae.fossiles)}`}>{signe(ae.fossiles, 2, ' Md€')}</span>
+          <span className="variation muet">{evitees > 0.05 ? `${nombre(evitees, 1)} Mt de CO2 évitées par vos choix d'électricité` : 'électrification au rythme de référence'}</span>
+        </div>
+        <div className="tuile">
+          <span className="libelle">Chantiers d'EPR2 <Info texte="Dépenses des chantiers (programme voté et réacteurs lancés un par un) : préparation des sites puis génie civil et montage. Environ 4 000 emplois par milliard dépensé chaque année ; au plus fort, le chantier de la paire de Penly doit mobiliser jusqu'à 10 000 personnes." /></span>
+          <span className="valeur chiffres">{depenseChantiers > 0.05 ? `${md(depenseChantiers, 1)} par an` : 'aucun'}</span>
+          <span className="variation muet">{depenseChantiers > 0.05 ? `≈ ${nombre(Math.round((nu.emplois ?? 0) / 100) * 100, 0)} emplois · ${signe(nu.effetPIB ?? 0, 2, ' point')} de PIB à terme` : 'votez le programme ou lancez un réacteur'}</span>
+        </div>
+        <div className="tuile">
+          <span className="libelle">Budget de l'État <Info texte="Aides à l'électrification au-delà du rythme de référence, soutien aux renouvelables et à la sécurité d'approvisionnement, indemnités de fermeture, bonification des prêts nucléaires. Le prêt aux réacteurs lancés un par un augmente la dette, pas le déficit." /></span>
+          <span className="valeur chiffres">{md(ef.depenses ?? 0, 1)} par an</span>
+          <span className="variation muet">{(nu.encours ?? 0) > 0.05 ? `prêt aux réacteurs lancés un par un : ${md(nu.encours, 1)}` : 'dépenses de vos décisions énergétiques'}</span>
+        </div>
+      </div>
+      <p className="petit" style={{ margin: 0 }}>
+        Au total, l'énergie apporte <strong className={`chiffres ${classeVariation(total)}`}>{signe(total, 1, ' Md€')}</strong> par an au solde commercial
+        {' '}(électricité {signe(ae.electricite, 1, ' Md€')}, pétrole et gaz {signe(ae.fossiles, 1, ' Md€')}, autres décisions {signe(ae.autres, 1, ' Md€')}).
+        {sature
+          ? " La France produit plus qu'elle ne peut vendre : sans débouché, un réacteur de plus ne rapporte rien. Deux leviers : électrifier les usages (rythme d'électrification ci-dessous), ce qui remplace du pétrole et du gaz importés, ou construire des lignes vers les voisins (réforme « Interconnexions électriques »)."
+          : " Électrifier remplace du pétrole et du gaz importés ; chaque TWh consommé en France plutôt qu'exporté rapporte davantage au solde commercial quand il évite des fossiles."}
+      </p>
+    </div>
+  );
+}
+
+// ======================================================================
 // INDICATEURS
 // ======================================================================
 function Indicateurs({ partie, r, reel, reference: ref }) {
   const france = partie.pays === 'france';
   const d = DEPART_ELECTRICITE[partie.pays];
-  const recetteExport = reel.exportations * (reel.prixGrosAnnuel ?? 0) / 1000;
+  // Valeur des exportations (France) : celle que retient le commerce extérieur (prix de gros, heures creuses)
+  const recetteExport = partie.electricite?.echanges?.valeur ?? reel.exportations * (reel.prixGrosAnnuel ?? 0) / 1000;
   const parcs = france ? reacteursFrance(partie) : [];
   const nb = (s) => parcs.filter((x) => x.statut === s).length;
   const tarif = r.tarif;
@@ -184,9 +252,9 @@ function Indicateurs({ partie, r, reel, reference: ref }) {
       </div>
       {france && (
         <div className="tuile">
-          <span className="libelle">Réacteurs <Info texte="Réacteurs en service sur les 57 du parc (plus l'EPR de Flamanville, compté parmi eux). Les visites décennales immobilisent plusieurs mois les réacteurs qui atteignent 40, 50 ou 60 ans." /></span>
-          <span className="valeur chiffres">{r.reacteurs}</span>
-          <span className="variation muet">{nb('vd')} en visite décennale · {nb('arret')} à l'arrêt · {nb('ferme')} fermé{nb('ferme') > 1 ? 's' : ''}</span>
+          <span className="libelle">Réacteurs <Info texte="Réacteurs en service sur les 57 du parc (plus l'EPR de Flamanville, compté parmi eux), et les EPR2 neufs une fois raccordés au réseau. Les visites décennales immobilisent plusieurs mois les réacteurs qui atteignent 40, 50 ou 60 ans." /></span>
+          <span className="valeur chiffres">{r.reacteurs + (r.epr2 ?? 0)}</span>
+          <span className="variation muet">{r.epr2 > 0 ? `dont ${r.epr2} EPR2 neuf${r.epr2 > 1 ? 's' : ''} · ` : ''}{nb('vd')} en visite décennale · {nb('arret')} à l'arrêt · {nb('ferme')} fermé{nb('ferme') > 1 ? 's' : ''}</span>
         </div>
       )}
     </div>

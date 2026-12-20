@@ -128,6 +128,10 @@ export const DEPART_ELECTRICITE = {
     tarif: 0.199,              // €/kWh TTC, tarif réglementé option base (0,1940 € en février 2026, +2,6 % en août)
     seuilVNU: 78,              // €/MWh : au-delà, une partie des revenus du nucléaire historique revient aux consommateurs (hypothèse)
     exportMax: 105,            // TWh par an : capacité d'échange aux frontières (hypothèse de jeu)
+    // Électricité dans la balance commerciale : 5,5 Md€ de solde exportateur pour 92,3 TWh en 2025 (SDES), soit
+    // environ 60 € par MWh exporté pour un prix spot moyen de 61 €/MWh : la valeur d'un MWh exporté suit le prix de gros
+    soldeElectrique2025: 5.5,  // Md€
+    valeurExportations: 5.5 / (92.3 * 61 / 1000),
     pointe: 96,                // GW : pointe de consommation lors d'un froid décennal (hypothèse de jeu)
     partElecEnergieMenages: 0.35, // part de l'électricité dans les dépenses d'énergie des ménages (ordre de grandeur)
   },
@@ -175,6 +179,38 @@ export const OBJECTIFS_PPE3 = [
   { filiere: 'eolienMer', annee: 2035, min: 15, max: 15, unite: 'GW', texte: '15 GW d\'éolien en mer raccordés en 2035' },
 ];
 
+/**
+ * Réforme « Interconnexions électriques » : lignes nouvelles au-delà des projets déjà décidés (golfe de Gascogne,
+ * mer Celtique, comptés dans la trajectoire de référence). Hypothèses de jeu :
+ * - gw : capacité d'échange ajoutée ; debut et duree : années entre l'entrée en vigueur et la première ligne, puis
+ *   jusqu'à la dernière (études, débat public, autorisations, chantiers : sept à dix ans pour une ligne) ;
+ * - twhParGW : exportations possibles en plus chaque année par GW (lignes utilisées à l'export environ 40 % du temps) ;
+ * - margeParGW : GW d'importations mobilisables à la pointe d'hiver (les voisins ont aussi froid) ;
+ * - coutParGW : Md€ de 2026 payés par RTE (tarif de réseau) et les fonds européens, en partie remboursés par les
+ *   recettes de congestion ; ce n'est pas une dépense de l'État.
+ */
+export const INTERCONNEXIONS = {
+  securiser: { gw: 1.5, debut: 2, duree: 3, twhParGW: 3.5, margeParGW: 0.5, coutParGW: 0.9 },
+  accelerer: { gw: 3, debut: 3, duree: 5, twhParGW: 3.5, margeParGW: 0.5, coutParGW: 1 },
+  doubler: { gw: 8, debut: 4, duree: 9, twhParGW: 3.5, margeParGW: 0.5, coutParGW: 1.1 },
+};
+/** GW d'interconnexion ajoutés par la réforme, à un âge donné (années depuis l'entrée en vigueur). */
+export function gwInterconnexions(option, annees) {
+  const p = INTERCONNEXIONS[option];
+  if (!p) return 0;
+  return p.gw * Math.min(1, Math.max(0, (annees - p.debut) / p.duree));
+}
+/**
+ * Ce que rapportent les interconnexions nouvelles, d'après les échanges du trimestre (module électrique) :
+ * GW en service, TWh vendus en plus (seulement si, sans elles, le plafond aurait été atteint) et Md€ par an.
+ */
+export function apportInterconnexions(ech) {
+  if (!ech || !(ech.gwInterconnexions > 0)) return { gw: 0, twh: 0, md: 0 };
+  const bonus = ech.bonusTWh ?? 0;
+  const twh = Math.max(0, Math.min(bonus, ech.twh - (ech.plafond - bonus)));
+  return { gw: ech.gwInterconnexions, twh, md: twh * DEPART_ELECTRICITE.france.valeurExportations * (ech.prix ?? 0) / 1000 };
+}
+
 /** Grands repères pour les « chiffres parlants » de l'électricité (ordres de grandeur). */
 export const REPERES_ELECTRICITE = {
   mwhParFoyer: 4.7,  // consommation résidentielle annuelle moyenne d'un foyer (MWh, ordre de grandeur)
@@ -193,6 +229,9 @@ export const SOURCES_ENERGIE = {
     { texte: 'Agence ORE : panorama de l\'électricité renouvelable au 31 décembre 2025 (solaire 30,4 GW, éolien en mer 1,9 GW, hydraulique 25,7 GW, batteries 1,6 GW)', url: 'https://www.agenceore.fr/sites/default/files/medias/fichiers/2026/07/Comit%C3%A9%20de%20Presse-Panorama-electricite-renouvelable-au-31-decembre-2025.pdf' },
     { texte: 'SDES : tableau de bord de l\'éolien, quatrième trimestre 2025', url: 'https://www.statistiques.developpement-durable.gouv.fr/tableau-de-bord-eolien-quatrieme-trimestre-2025' },
     { texte: 'RTE : bilan 2025, prix spot moyen de 61 €/MWh', url: 'https://analysesetdonnees.rte-france.com/en/annual-review-2025/prices' },
+    { texte: 'SDES : bilan énergétique de la France en 2025 (facture énergétique de 45,8 Md€, solde exportateur d\'électricité de 5,5 Md€)', url: 'https://www.statistiques.developpement-durable.gouv.fr/bilan-energetique-de-la-france-en-2025-donnees-provisoires' },
+    { texte: 'Direction générale du Trésor : 37 interconnexions aux frontières françaises, environ 20 GW de capacité d\'échange en 2024', url: 'https://www.tresor.economie.gouv.fr/Articles/8d260ce2-a4da-4272-9ea6-f7856824bacf/files/60778887-4aff-4152-87fc-19a3e96e62b2' },
+    { texte: 'RTE : schéma décennal de développement du réseau 2025, fiche 11 « Interconnexions » (golfe de Gascogne, mer Celtique)', url: 'https://assets.rte-france.com/prod/public/2025-02/2025-02-28-sddr-fiche-11-interconnexion.pdf' },
     { texte: 'Connaissance des énergies (AFP) : décret de la PPE3 publié au Journal officiel le 13 février 2026', url: 'https://www.connaissancedesenergies.org/afp/ppe-3-le-decret-sur-la-feuille-de-route-energetique-publie-au-jo-260213' },
     { texte: 'Maire-info : la programmation pluriannuelle de l\'énergie enfin publiée (objectifs solaire et éolien)', url: 'https://www.maire-info.com/anergie/la-programmation-pluriannuelle-de-lenergie-enfin-publiee-le-soutien-aux-energies-renouvelables-maintenu-article-30480' },
     { texte: 'RTE : Bilan prévisionnel 2025, principaux résultats (trajectoires de consommation à 2030 et 2035)', url: 'https://assets.rte-france.com/prod/public/2025-12/2025-12-16-bilan-previsionnel-principaux-resultats-2025.pdf' },

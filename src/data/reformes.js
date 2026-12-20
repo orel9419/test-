@@ -34,6 +34,7 @@ import { REFORMES_EMPLOI_CROISSANCE } from './reformesEmploiCroissance.js';
 import { REFORMES_SOUVERAINETE } from './reformesSouverainete.js';
 import { REFORMES_TOURISME_INVESTISSEMENT } from './reformesTourismeInvestissement.js';
 import { REFORMES_COMPETITIVITE } from './reformesCompetitivite.js';
+import { REFORMES_COMMERCE } from './reformesCommerce.js';
 import { REFORMES_TRAVAIL_SANTE_EUROPE } from './reformesTravailSanteEurope.js';
 import { REFORMES_DEFIS } from './reformesDefis.js';
 
@@ -884,7 +885,7 @@ const ORIENTATIONS = {
 };
 for (const [orientation, ids] of Object.entries(ORIENTATIONS)) for (const r of [...REFORMES_COMMUNES, ...REFORMES_FRANCE]) if (ids.includes(r.id)) r.orientation = orientation;
 
-export const REFORMES = [...REFORMES_COMMUNES, ...REFORMES_FRANCE, ...REFORMES_LIBERALES, ...REFORMES_SOCIALES, ...REFORMES_CONCRETES, ...REFORMES_PROGRAMMES, ...REFORMES_ETAT, ...REFORMES_THINK_TANKS, ...REFORMES_LFI, ...REFORMES_EMPLOI_CROISSANCE, ...REFORMES_SOUVERAINETE, ...REFORMES_TOURISME_INVESTISSEMENT, ...REFORMES_COMPETITIVITE, ...REFORMES_TRAVAIL_SANTE_EUROPE, ...REFORMES_DEFIS];
+export const REFORMES = [...REFORMES_COMMUNES, ...REFORMES_FRANCE, ...REFORMES_LIBERALES, ...REFORMES_SOCIALES, ...REFORMES_CONCRETES, ...REFORMES_PROGRAMMES, ...REFORMES_ETAT, ...REFORMES_THINK_TANKS, ...REFORMES_LFI, ...REFORMES_EMPLOI_CROISSANCE, ...REFORMES_SOUVERAINETE, ...REFORMES_TOURISME_INVESTISSEMENT, ...REFORMES_COMPETITIVITE, ...REFORMES_TRAVAIL_SANTE_EUROPE, ...REFORMES_DEFIS, ...REFORMES_COMMERCE];
 
 /** Réformes existantes qui reprennent une proposition de l'IFRAP, du Shift Project ou de LFI : étiquette et précision. */
 for (const [source, notes] of Object.entries({ ...INSPIRATIONS_EXISTANTES, lfi: INSPIRATIONS_LFI })) {

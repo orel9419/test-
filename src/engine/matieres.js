@@ -36,6 +36,7 @@ import {
   LITRES_CARBURANTS, DEPENDANCES_METAUX, CHOCS_MARCHE, INTERDICTION_GNL_RUSSE, LIENS_EVENEMENTS, SOURCES_MATIERES,
 } from '../data/matieres.js';
 import { dependancesDefis } from '../data/reformesDefis.js';
+import { DEPART_ELECTRICITE } from '../data/energie.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre, trimestreSuivant, ecartTrimestres, memeTrimestre, trimestresDuTourPartie } from './calendrier.js';
@@ -101,14 +102,38 @@ function pointHistorique(e, libelle) {
   return { libelle, tour: e.tour, prix: Object.fromEntries(ORDRE_RESSOURCES.map((id) => [id, Math.round(P[id] * 100) / 100])) };
 }
 
-/** Facture énergétique « marché » (Md€ par an, avant l'effet des volumes consommés), avec le facteur d'énergie en vigueur. */
-export function factureEnergieBrute(e) {
+/**
+ * Électricité dans la facture énergétique (Md€ par an, négatif : la France exporte) : exportations nettes de la
+ * trajectoire de référence (politique en vigueur et réformes adoptées), valorisées au prix de gros comme en 2025
+ * (5,5 Md€ pour 92,3 TWh, SDES). L'écart de votre trajectoire (décisions de l'onglet Énergie, aléas) s'y ajoute par
+ * la clé « soldeEnergie ». Sans module électrique : valeur de 2025.
+ */
+export function electriciteFacture(e) {
+  const ref = e.pays === 'france' ? e.electricite?.dernier?.ref : null;
+  if (!ref || !Number.isFinite(ref.prixGrosAnnuel)) return FACTURE_BASE.electricite;
+  return -ref.exportations * DEPART_ELECTRICITE.france.valeurExportations * ref.prixGrosAnnuel / 1000;
+}
+
+/**
+ * Facture énergétique « marché » par poste (Md€ par an, avant l'effet des volumes de fossiles consommés), avec le
+ * facteur d'énergie en vigueur : pétrole, gaz, charbon (fossiles, qui suivent les volumes) et électricité.
+ */
+export function detailFactureEnergieBrute(e) {
   const { petrole, gaz } = indicesPetroleGaz(e);
   const f = e.international?.facteurEnergie ?? 1;
   const B = FACTURE_BASE;
-  return B.petrole.montant * (1 + B.petrole.repercussion * (petrole * f - 1))
-    + B.gaz.montant * (1 + B.gaz.repercussion * (gaz * f - 1))
-    + B.charbon + B.electricite;
+  return {
+    petrole: B.petrole.montant * (1 + B.petrole.repercussion * (petrole * f - 1)),
+    gaz: B.gaz.montant * (1 + B.gaz.repercussion * (gaz * f - 1)),
+    charbon: B.charbon,
+    electricite: electriciteFacture(e),
+  };
+}
+
+/** Facture énergétique « marché » (Md€ par an, avant l'effet des volumes consommés), avec le facteur d'énergie en vigueur. */
+export function factureEnergieBrute(e) {
+  const d = detailFactureEnergieBrute(e);
+  return d.petrole + d.gaz + d.charbon + d.electricite;
 }
 
 /** Volume de fossiles consommés (1 = départ) : il baisse avec les émissions (même règle que le commerce extérieur). */
@@ -443,10 +468,11 @@ function bilanApprovisionnement(e) {
   const securite = { petrole: detail.petrole.note, gaz: detail.gaz.note, uranium: detail.uranium.note, metaux: securiteMetaux(st) };
   securite.globale = Object.entries(POIDS_SECURITE).reduce((t, [id, w]) => t + w * securite[id], 0);
   return {
-    P, factures: { petrole: factures.petrole, gaz: factures.gaz, autres: (B.charbon + B.electricite) * vol, uranium: factureUranium, metaux: factureMetaux },
+    // Charbon : suit les volumes de fossiles ; électricité : exportations nettes de la trajectoire de référence
+    P, factures: { petrole: factures.petrole, gaz: factures.gaz, autres: B.charbon * vol + electriciteFacture(e), charbon: B.charbon * vol, electricite: electriciteFacture(e), uranium: factureUranium, metaux: factureMetaux },
     primes: { energie: primeEnergie, uranium: primeUranium, stocksConsommateurs: stocks.consommateurs, sobriete },
     stocks, detail, securite, chocPIB, surcout, sensibiliteFacture,
-    factureEnergie: factures.petrole + factures.gaz + (B.charbon + B.electricite) * vol + surcout,
+    factureEnergie: factures.petrole + factures.gaz + B.charbon * vol + electriciteFacture(e) + surcout,
     centimesLitre: (stocks.consommateurs + (detail.petrole.prime ?? 0)) / LITRES_CARBURANTS * 100,
   };
 }

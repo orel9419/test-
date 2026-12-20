@@ -179,11 +179,12 @@ export function creerPartie(options) {
   }
   initialiserEntreprises(e);
   e.politiqueIndustrielle = etatIndustrieInitial(e.pays);
-  // Ressources : prix mondiaux, fournisseurs et stocks (avant le commerce extérieur, dont la facture énergétique en dépend)
+  // Électricité, puis ressources (prix mondiaux, fournisseurs, stocks) : la facture énergétique du commerce extérieur
+  // dépend des deux (pétrole et gaz importés, électricité exportée)
+  e.electricite = initialiserElectricite(e);
   e.matieres = initialiserMatieres(e);
   e.commerce = initialiserCommerce(e);
   fixerDepartCommerce(e, e.commerce);
-  e.electricite = initialiserElectricite(e);
   e.capitalisation = etatCapitalisationInitial();
   e.elections = { historique: [] };
   initialiserOpinion(e);

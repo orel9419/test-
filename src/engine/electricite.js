@@ -22,10 +22,11 @@
 import { creerAleatoire } from './aleatoire.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
-import { REACTEURS_FRANCE, PALIERS, EPR2, DEPART_ELECTRICITE, FILIERES } from '../data/energie.js';
+import { REACTEURS_FRANCE, PALIERS, EPR2, DEPART_ELECTRICITE, FILIERES, INTERCONNEXIONS, gwInterconnexions } from '../data/energie.js';
 import {
   initialiserNucleaire, appliquerDecisionsNucleaire, avancerNucleaire, slotsLances, probabiliteAvecProgramme,
   bonusDisponibilite, perteSaturation, unitesHorsProgramme, etatReacteurScore, coutReacteur, possibiliteProlongation,
+  serviceEPR2,
 } from './nucleaire.js';
 import { PROLONGATIONS } from '../data/nucleaire.js';
 import { rythmesDefis } from '../data/reformesDefis.js';
@@ -102,7 +103,7 @@ export function initialiserElectricite(e) {
     nucleaire: initialiserNucleaire(e), // France : prolongations, EPR2 hors programme, cycle du combustible
     indemnites: [],          // indemnités de fermeture en cours de versement
     capacites: { reel: { ...d.capacites }, ref: { ...d.capacites } },
-    aleas: { hydraulicite: 1, vent: 1, canicule: false, froid: false, defaut: null, retardEPR2: 0 },
+    aleas: { hydraulicite: 1, vent: 1, canicule: false, froid: false, defaut: null, retardEPR2: 0, retardsEPR2: [] },
     prix: null,
     dernier: null,
     effets: { soldeEnergie: 0, emissions: 0, facteurPrix: 1, depenses: 0, chocPIB: 0 },
@@ -129,6 +130,14 @@ export function initialiserElectricite(e) {
   completerPrix(e, st, reel, ref, true);
   st.dernier = { reel, ref, trimestre: libelleTrimestre(e.trimestre) };
   st.trimestres = [];
+  if (e.pays === 'france') {
+    st.echanges = {
+      twh: reel.exportations, valeur: valeurExportationsElectricite(reel), prix: reel.prixGrosAnnuel,
+      twhRef: ref.exportations, valeurRef: valeurExportationsElectricite(ref),
+      plafond: plafondExportations(e, ctx), ecretement: reel.ecretement, gwInterconnexions: ctx.gwInterconnexions ?? 0,
+      bonusTWh: ctx.exportBonus ?? 0,
+    };
+  }
   return st;
 }
 
@@ -192,8 +201,34 @@ function contexte(e, st) {
     ctx.epr2 = calendrierEPR2(e);
     const smr = entree(e, 'smr');
     ctx.smr = (smr?.option === 'prototype' || (plan?.stocks?.smr ?? 0) > 5) && an >= 2036 ? 0.2 : 0;
+    // Interconnexions nouvelles (réforme) : plus d'exportations possibles, un peu plus de marge à la pointe d'hiver
+    const inter = entree(e, 'interconnexions');
+    const gw = inter ? gwInterconnexions(inter.option, age(inter) / 4) : 0;
+    ctx.gwInterconnexions = gw;
+    ctx.exportBonus = gw * (INTERCONNEXIONS[inter?.option]?.twhParGW ?? 0);
+    ctx.margeInterconnexions = gw * (INTERCONNEXIONS[inter?.option]?.margeParGW ?? 0);
   }
   return ctx;
+}
+
+/**
+ * Contexte « sans vos réformes électriques » (France) : ni EPR2 du programme, ni SMR, ni interconnexions
+ * nouvelles, disponibilité de base du parc. Sert seulement à chiffrer ce que ces réformes apportent.
+ */
+function contexteSansReformes(ctx) {
+  return { ...ctx, kd: P.kdBase, epr2: [], smr: 0, exportBonus: 0, margeInterconnexions: 0, gwInterconnexions: 0 };
+}
+
+/** Plafond des exportations nettes (TWh par an) : capacité d'échange aux frontières, projets décidés, réforme. */
+export function plafondExportations(e, ctx) {
+  const d = DEPART_ELECTRICITE[e.pays];
+  // Nouvelles interconnexions décidées (golfe de Gascogne, mer Celtique), puis un lent renforcement
+  return d.exportMax + 2.5 * Math.min(4, Math.max(0, ctx.an - 2027)) + Math.max(0, ctx.an - 2031) + (ctx.exportBonus ?? 0);
+}
+
+/** Valeur des exportations nettes d'électricité d'une trajectoire (Md€ par an ; France) : volume × prix de gros × 0,98 (2025 : 5,5 Md€). */
+export function valeurExportationsElectricite(b) {
+  return b.exportations * DEPART_ELECTRICITE.france.valeurExportations * b.prixGrosAnnuel / 1000;
 }
 
 /** Consommation de départ (TWh par an, y compris pompage et pertes de stockage). */
@@ -286,10 +321,9 @@ function parcNucleaire(e, st, traj, quand, ctx) {
   }
   // EPR2 : montée en charge la première année
   const date = dateDe(quand);
-  const retard = traj === 'reel' ? st.aleas.retardEPR2 : 0;
   let epr2 = 0;
   for (const u of ctx.epr2 ?? []) {
-    const service = u.service + retard;
+    const service = traj === 'reel' ? serviceEPR2(u, st.aleas) : u.service;
     if (date < service) continue;
     epr2++;
     const k = date - service < 1 ? 0.5 : P.kdEPR2;
@@ -350,8 +384,7 @@ export function bilanPhysique(e, st, traj, quand, ctx) {
     charbon = cap.charbon > 0.5 ? Math.min(0.3, fossile) : 0;
     gaz = fossile - charbon;
     exportations = basCarbone + fossile - demande;
-    // Nouvelles interconnexions (golfe de Gascogne, mer Celtique), puis un lent renforcement
-    const max = d.exportMax + 2.5 * Math.min(4, Math.max(0, ctx.an - 2027)) + Math.max(0, ctx.an - 2031);
+    const max = plafondExportations(e, ctx);
     if (exportations > max) {
       ecretement = exportations - max;
       exportations = max;
@@ -406,8 +439,8 @@ export function bilanPhysique(e, st, traj, quand, ctx) {
     : e.pays === 'allemagne'
       ? 1.1 * charbon + 0.4 * gaz + 0.5 * (prod.autres ?? 0)
       : 0.98 * charbon + 0.4 * gaz;
-  // Marge de sécurité lors d'un froid décennal (GW) : moyens disponibles moins la pointe
-  const marge = margeHiver(e, st, traj, cap, nucleaire, demande);
+  // Marge de sécurité lors d'un froid décennal (GW) : moyens disponibles moins la pointe (et importations en plus)
+  const marge = margeHiver(e, st, traj, cap, nucleaire, demande) + (ctx.margeInterconnexions ?? 0);
   // Tension : part de la demande couverte par les fossiles et les importations (pèse sur les prix)
   const tension = e.pays === 'france' ? -exportations : (gaz + charbon + Math.max(0, importationsNettes)) / demande;
   return {
@@ -803,10 +836,13 @@ function tirerAleas(e, st, ctx, actifs) {
       }
     });
     // Chantiers EPR2 : aléas de construction
-    const enChantier = (ctx.epr2 ?? []).filter((u) => ctx.an >= u.beton && ctx.an < u.service + a.retardEPR2);
+    const enChantier = (ctx.epr2 ?? []).filter((u) => ctx.an >= u.beton && ctx.an < serviceEPR2(u, a));
     if (enChantier.length && uChantier < 0.025) {
       const retard = 0.5 + Math.round(uRetard * 2) / 2;
-      a.retardEPR2 += retard;
+      // Le retard ne touche que les réacteurs pas encore raccordés (liste datée ; parties anciennes : total converti)
+      if (!Array.isArray(a.retardsEPR2)) a.retardsEPR2 = a.retardEPR2 > 0 ? [{ an: 0, retard: a.retardEPR2 }] : [];
+      a.retardsEPR2.push({ an: ctx.an, retard });
+      a.retardEPR2 = (a.retardEPR2 ?? 0) + retard;
       evts.push({ type: 'retard_epr2', texte: `Chantier EPR2 de ${enChantier[0].site} : soudures à reprendre et fournisseurs en retard, ${String(retard).replace('.', ',')} an de décalage pour les réacteurs en construction.` });
     }
   }
@@ -837,6 +873,16 @@ export function majElectricite(e, decisions = {}, options = {}) {
   const reel = bilanPhysique(e, st, 'reel', e.trimestre, ctx);
   const ref = bilanPhysique(e, st, 'ref', e.trimestre, ctx);
   completerPrix(e, st, reel, ref);
+  // Ce que les réformes électriques (EPR2 du programme, SMR, interconnexions, disponibilité du parc) changent aux
+  // exportations de la référence : comparaison avec un parc « sans ces réformes » (pour l'affichage seulement ;
+  // l'économie, elle, reçoit déjà ces exportations par la facture énergétique de référence)
+  let apportReformes = 0, twhReformes = 0;
+  if (e.pays === 'france') {
+    const sans = bilanPhysique(e, st, 'ref', e.trimestre, contexteSansReformes(ctx));
+    sans.prixGrosAnnuel = prixGrosAnnuel(e, st, sans);
+    apportReformes = valeurExportationsElectricite(ref) - valeurExportationsElectricite(sans);
+    twhReformes = ref.exportations - sans.exportations;
+  }
 
   // Vague de froid : si la marge devient négative, délestages tournants
   let chocPIB = 0;
@@ -862,10 +908,31 @@ export function majElectricite(e, decisions = {}, options = {}) {
   });
   evenements.push(...nuc.evenements);
   chocPIB += nuc.chocPIB;
+  if (e.pays === 'france' && !options.sansPolitique) {
+    // Premier béton et mise en service des EPR2 du programme voté (ceux lancés un par un ont leurs propres annonces)
+    for (const u of ctx.epr2 ?? []) {
+      const service = serviceEPR2(u, st.aleas);
+      const rang = Number(String(u.id).split('-')[1]) || 1;
+      const ordinal = rang === 1 ? '1er' : `${rang}e`;
+      if (ctx.an >= u.beton && ctx.an - 0.25 < u.beton) {
+        evenements.push({ type: 'premier_beton', site: u.site, texte: `Premier béton de l'EPR2 de ${u.site} (le ${ordinal} du programme) : début du chantier, mise en service prévue vers ${Math.floor(service)}.` });
+      }
+      if (ctx.an >= service && ctx.an - 0.25 < service) {
+        const sature = reel.ecretement > 1;
+        evenements.push({ type: 'mise_en_service_epr2', site: u.site, sature, texte: `EPR2 raccordé au réseau à ${u.site} (le ${ordinal} du programme) : ${Math.round(EPR2.mw).toLocaleString('fr-FR')} MW de plus, environ 11,7 TWh par an en régime de croisière${sature ? ', mais le pays manque déjà de débouchés pour son électricité' : ''}.` });
+      }
+    }
+    // Électricité sans débouché (ni consommée, ni exportable faute d'interconnexions) : une alerte au plus tous les deux ans
+    if (reel.ecretement > 5 && (st.alerteEcretement == null || e.tour - st.alerteEcretement >= 8)) {
+      st.alerteEcretement = e.tour;
+      const perdu = reel.ecretement * DEPART_ELECTRICITE.france.valeurExportations * reel.prixGrosAnnuel / 1000;
+      evenements.push({ type: 'ecretement', texte: `Trop d'électricité, pas assez de débouchés : au rythme de ce trimestre, ${String(Math.round(reel.ecretement)).replace('.', ',')} TWh par an ne trouvent pas preneur (nucléaire en modulation, éolien et solaire écrêtés, prix négatifs aux heures creuses). Manque à gagner à l'export : environ ${String(Math.round(perdu * 10) / 10).replace('.', ',')} Md€ par an. Électrifier les usages ou renforcer les interconnexions donnerait un débouché à cette production.` });
+    }
+  }
 
   // --- Écarts entre trajectoires : ce qui touche l'économie ---------------------------
   const ec = chiffrerEcarts(e, st, reel, ref, ctx, true);
-  const { soldeEnergie, emissions, facteurPrix, soutien, mesures, aidesElectrification, elecEnPlus } = ec;
+  const { soldeEnergie, soldeExportations, soldeCentrales, emissions, facteurPrix, soutien, mesures, aidesElectrification, elecEnPlus } = ec;
   // Électricité achetée à l'étranger (ou vendue en plus) : comme tout échange extérieur, elle pèse sur l'activité
   // (même coefficient que la politique commerciale : 0,14 point d'impulsion par point de PIB de solde)
   if (Math.abs(soldeEnergie) > 1e-9) chocPIB += 0.14 * soldeEnergie / (e.macro.pibNominal ?? 3000) * 100;
@@ -879,7 +946,16 @@ export function majElectricite(e, decisions = {}, options = {}) {
   if (indemnites > 0) depenses.economieFinances = indemnites * prix;
   for (const [poste, v] of Object.entries(nuc.depenses)) depenses[poste] = (depenses[poste] ?? 0) + v;
 
-  st.effets = { soldeEnergie, emissions, facteurPrix, depenses: Object.values(depenses).reduce((s, v) => s + v, 0), chocPIB, soutien, mesures, indemnites, electrification: aidesElectrification, elecEnPlus };
+  st.effets = { soldeEnergie, soldeExportations, soldeCentrales, emissions, facteurPrix, depenses: Object.values(depenses).reduce((s, v) => s + v, 0), chocPIB, soutien, mesures, indemnites, electrification: aidesElectrification, elecEnPlus, apportReformes, twhReformes };
+  // Échanges aux frontières (France) : volumes, valeur, plafond des interconnexions et électricité perdue faute de débouché
+  if (e.pays === 'france') {
+    st.echanges = {
+      twh: reel.exportations, valeur: valeurExportationsElectricite(reel), prix: reel.prixGrosAnnuel,
+      twhRef: ref.exportations, valeurRef: valeurExportationsElectricite(ref),
+      plafond: plafondExportations(e, ctx), ecretement: reel.ecretement, gwInterconnexions: ctx.gwInterconnexions ?? 0,
+      bonusTWh: ctx.exportBonus ?? 0,
+    };
+  }
   st.evenements = evenements;
   st.faits = faits;
   st.dernier = { reel, ref, trimestre: libelleTrimestre(e.trimestre) };
@@ -898,12 +974,17 @@ export function majElectricite(e, decisions = {}, options = {}) {
 function chiffrerEcarts(e, st, reel, ref, ctx, avecPrixDetail = false) {
   const d = DEPART_ELECTRICITE[e.pays];
   const g = facteurGaz(e);
-  let soldeEnergie = 0;
+  let soldeEnergie = 0, soldeExportations = 0, soldeCentrales = 0;
   if (e.pays === 'france') {
-    // Électricité exportée en plus ou en moins, et combustible des centrales. La facture d'énergie suit déjà
-    // les émissions (module du commerce extérieur) : on n'ajoute ici que la moitié du coût du gaz brûlé.
+    // Électricité vendue à l'étranger : écart de valeur entre les deux trajectoires, volumes ET prix (exporter
+    // davantage fait baisser le prix de gros de toutes les ventes ; un réacteur de plus sans débouché ne vend rien
+    // de plus et fait baisser le prix). Un MWh exporté vaut un peu moins que le prix spot moyen (0,98 en 2025).
+    soldeExportations = valeurExportationsElectricite(reel) - valeurExportationsElectricite(ref);
+    // Combustible des centrales : la facture d'énergie suit déjà les émissions (module du commerce extérieur),
+    // on n'ajoute ici que la moitié du coût du gaz brûlé
     const coutGaz = 0.5 * 2 * 32 * g; // €/MWh électrique (rendement d'environ 50 %)
-    soldeEnergie = ((reel.exportations - ref.exportations) * reel.prixGrosAnnuel - ((reel.production.gaz + reel.production.charbon) - (ref.production.gaz + ref.production.charbon)) * coutGaz) / 1000;
+    soldeCentrales = -((reel.production.gaz + reel.production.charbon) - (ref.production.gaz + ref.production.charbon)) * coutGaz / 1000;
+    soldeEnergie = soldeExportations + soldeCentrales;
   }
   // Électrification : chaque TWh d'électricité consommé à la place du pétrole et du gaz évite des émissions
   // (et, par elles, des importations de fossiles) ; les aides coûtent au budget tant que le rythme dépasse la référence
@@ -935,7 +1016,7 @@ function chiffrerEcarts(e, st, reel, ref, ctx, avecPrixDetail = false) {
       + (ctx.an >= 2029 ? ({ aucun: -0.6, reference: 0, renforce: 0.4 }[pol.gaz] ?? 0) : 0);
   }
   if (e.pays === 'etatsUnis') mesures = (pol.nucleaireNeuf ? 6 : 0) + (pol.credits ? 15 : 0);
-  return { soldeEnergie, emissions, facteurPrix, soutien, mesures, aidesElectrification, elecEnPlus };
+  return { soldeEnergie, soldeExportations, soldeCentrales, emissions, facteurPrix, soutien, mesures, aidesElectrification, elecEnPlus };
 }
 
 /** Moyennes annuelles (graphiques et presse). */
@@ -1007,6 +1088,7 @@ export function parametresNucleaires(e) {
   return {
     asn: { ...P.asn }, asnPrepare: { ...P.asnPrepare }, prepare: !!ctx.prepare, kd: ctx.kd, kdEPR2: P.kdEPR2,
     smrPrevu: smr?.option === 'prototype' || (plan?.stocks?.smr ?? 0) > 5, retardEPR2: st.aleas.retardEPR2 ?? 0,
+    retardsEPR2: Array.isArray(st.aleas.retardsEPR2) ? [...st.aleas.retardsEPR2] : undefined,
   };
 }
 
@@ -1025,7 +1107,7 @@ export function chantiersEPR2(e) {
   if (!st || e.pays !== 'france') return [];
   const an = dateDe(e.trimestre);
   return calendrierEPR2(e).map((u) => {
-    const service = u.service + st.aleas.retardEPR2;
+    const service = serviceEPR2(u, st.aleas);
     return { ...u, service, statut: an >= service ? 'service' : an >= u.beton ? 'chantier' : 'projet' };
   });
 }
@@ -1097,6 +1179,7 @@ export function resumeElectricite(e) {
     intensite: r.intensite,
     marge: r.marge,
     reacteurs: r.reacteursEnService,
+    epr2: r.epr2EnService ?? 0,
     evenements: st.evenements ?? [],
     faits: st.faits ?? [],
     effets: st.effets,

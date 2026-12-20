@@ -75,6 +75,21 @@ export function slotsLances(nu) {
   return new Set((nu?.chantiers ?? []).filter((c) => c.statut !== 'abandonne').map((c) => c.slot));
 }
 
+/**
+ * Date de mise en service d'un EPR2 du programme voté, retards de chantier compris. Un retard ne décale que les
+ * réacteurs pas encore raccordés au moment où il survient : un réacteur en service ne redevient pas un chantier.
+ * @param {object} u unité du calendrier (calendrierEPR2)
+ * @param {object} aleas aléas de la trajectoire réelle ({ retardEPR2, retardsEPR2: [{ an, retard }] })
+ * @returns {number} année décimale de mise en service
+ */
+export function serviceEPR2(u, aleas) {
+  const liste = aleas?.retardsEPR2;
+  if (!Array.isArray(liste)) return u.service + (aleas?.retardEPR2 ?? 0); // parties enregistrées avant le détail des retards
+  let s = u.service;
+  for (const r of liste) if (r.an < s) s += r.retard;
+  return s;
+}
+
 /** Part du programme d'une phase encore financée par la loi (les emplacements lancés hors programme ont leur propre prêt). */
 export function partProgramme(e, phase) {
   const lances = slotsLances(e.electricite?.nucleaire);
@@ -359,7 +374,7 @@ export function avancerNucleaire(e, st, ctx, { actifs = true, nucleaireTWh = 0, 
     actifsChantiers++;
     if (c.statut === 'preparation' && an >= c.beton) {
       c.statut = 'chantier';
-      evts.push({ type: 'premier_beton', texte: `Premier béton de l'EPR2 de ${c.site} : début du chantier, ${Math.round((c.service - c.beton) * 10) / 10} ans de travaux prévus.` });
+      evts.push({ type: 'premier_beton', site: c.site, texte: `Premier béton de l'EPR2 de ${c.site} : début du chantier, ${Math.round((c.service - c.beton) * 10) / 10} ans de travaux prévus.` });
     }
     // Aléas de chantier (trois tirages par chantier, toujours consommés)
     if (c.statut === 'chantier' && actifs && k < TIRAGES_CHANTIERS) {
@@ -394,16 +409,39 @@ export function avancerNucleaire(e, st, ctx, { actifs = true, nucleaireTWh = 0, 
     c.pret += pret;
     if (an >= c.service) {
       c.statut = 'service';
-      evts.push({ type: 'mise_en_service', texte: `L'EPR2 de ${c.site} est raccordé au réseau : ${Math.round(EPR2.mw)} MW de plus, environ 11,7 TWh par an en régime de croisière.` });
+      evts.push({ type: 'mise_en_service', site: c.site, texte: `L'EPR2 de ${c.site} est raccordé au réseau : ${Math.round(EPR2.mw).toLocaleString('fr-FR')} MW de plus, environ 11,7 TWh par an en régime de croisière.` });
     }
   });
   const depenseCourante = depense2020 * conv;          // Md€ dépensés ce trimestre
   const pretTrimestre = N.partPret * depenseCourante;
+
+  // --- Programme voté (réformes) : les chantiers d'EDF font aussi travailler le pays ---------------------------
+  // Même règle que pour les réacteurs lancés un par un : préparation du site pendant deux ans, puis courbe en
+  // cloche du premier béton à la mise en service. Le prêt de l'État est compté par la réforme ; les huit réacteurs
+  // financés par le plan « Puissance nucléaire » le sont dans la demande du plan (pas de double compte).
+  const planActif = !!e.plans?.puissance_nucleaire?.actif;
+  let depenseProgramme2020 = 0, chantiersProgramme = 0;
+  (ctx.epr2 ?? []).forEach((u, i) => {
+    if (u.phase === 2 && planActif) return;
+    const service = serviceEPR2(u, st?.aleas);
+    const debut = u.beton - 2;
+    const cumul = (t) => {
+      if (t <= debut) return 0;
+      if (t < u.beton) return N.partPreparation * (t - debut) / (u.beton - debut);
+      const x = borner((t - u.beton) / Math.max(0.25, service - u.beton), 0, 1);
+      return N.partPreparation + (1 - N.partPreparation) * (1 - Math.cos(Math.PI * x)) / 2;
+    };
+    const part = cumul(an + 0.125) - cumul(an - 0.125);
+    if (part <= 0) return;
+    if (an >= u.beton && an < service) chantiersProgramme++;
+    depenseProgramme2020 += part * N.coutMoyen2020 * facteurSerie(i + 1);
+  });
+  const depenseProgramme = depenseProgramme2020 * conv; // Md€ dépensés ce trimestre
   nu.pret = nu.chantiers.reduce((s, c) => s + Math.max(0, c.pret - c.rembourse), 0);
   resultat.cessions = -pretTrimestre + remboursement;  // prêt versé : la dette monte ; remboursé : elle baisse
   if (nu.pret > 1e-9) resultat.depenses.economieFinances = N.bonification * nu.pret;
-  // Activité : la dépense de chantier soutient la demande (contenu français élevé)
-  resultat.chocPIB = 0.2 * N.multiplicateur * (4 * depenseCourante) / pib * 100;
+  // Activité : la dépense de chantier soutient la demande (contenu français élevé), programme voté compris
+  resultat.chocPIB = 0.2 * N.multiplicateur * (4 * (depenseCourante + depenseProgramme)) / pib * 100;
   resultat.souverainete += Math.min(3, 0.3 * actifsChantiers);
   resultat.potentielBonus += Math.min(0.012, 0.0015 * actifsChantiers);
 
@@ -521,7 +559,9 @@ export function avancerNucleaire(e, st, ctx, { actifs = true, nucleaireTWh = 0, 
   nu.effets = {
     depenseChantiers: 4 * depenseCourante, pretTrimestre, remboursement, encours: nu.pret,
     bonification: resultat.depenses.economieFinances ?? 0, effortEDF: nu.effortEDF, recettes: resultat.recettes,
-    chocPIB: resultat.chocPIB, effetPIB: 5 * resultat.chocPIB, emplois: N.emploisParMd * 4 * depenseCourante,
+    chocPIB: resultat.chocPIB, effetPIB: 5 * resultat.chocPIB, emplois: N.emploisParMd * 4 * (depenseCourante + depenseProgramme),
+    depenseProgramme: 4 * depenseProgramme, chantiersProgramme, emploisProgramme: N.emploisParMd * 4 * depenseProgramme,
+    emploisUnParUn: N.emploisParMd * 4 * depenseCourante,
     souverainete: resultat.souverainete, chantiers: actifsChantiers, programmes,
     accumulation, anneesMarge: annees, perte: c.perte,
   };

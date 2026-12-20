@@ -50,7 +50,9 @@ export default function PolitiqueNucleaire({ partie, decisions, dec, changer, al
   if (!n) return null;
   const nb = nombreDecisionsNucleaire(dec);
   const actifs = reacteurs.filter((r) => r.statut !== 'ferme');
-  const gw = actifs.reduce((s, r) => s + r.mw, 0) / 1000;
+  // EPR2 en service (programme voté et réacteurs lancés un par un) : comptés dans le parc
+  const epr2Service = n.programme.filter((u) => u.statut === 'service').length + n.horsProgramme.filter((x) => x.statut === 'service').length;
+  const gw = (actifs.reduce((s, r) => s + r.mw, 0) + epr2Service * n.fiche.mw) / 1000;
   const ageMoyen = actifs.reduce((s, r) => s + r.age, 0) / Math.max(1, actifs.length);
   const chantiers = n.programme.filter((u) => u.statut === 'chantier').length + n.horsProgramme.filter((c) => c.statut === 'chantier').length;
   const projets = n.programme.filter((u) => u.statut === 'projet').length + n.horsProgramme.filter((c) => c.statut === 'preparation').length;
@@ -68,7 +70,7 @@ export default function PolitiqueNucleaire({ partie, decisions, dec, changer, al
         <div className="tuile">
           <span className="libelle">Parc en service</span>
           <span className="valeur chiffres">{nombre(gw, 1)} GW</span>
-          <span className="variation muet">{actifs.length} réacteurs · âge moyen {nombre(ageMoyen, 0)} ans</span>
+          <span className="variation muet">{actifs.length + epr2Service} réacteurs{epr2Service > 0 ? ` dont ${epr2Service} EPR2` : ''} · âge moyen du parc historique {nombre(ageMoyen, 0)} ans</span>
         </div>
         <div className="tuile">
           <span className="libelle">Nouveaux réacteurs <Info texte="EPR2 du programme voté (onglet Réformes) et réacteurs que vous lancez un par un ici. Un EPR2 : 1 670 MW, environ 11,7 TWh par an." /></span>
@@ -91,7 +93,7 @@ export default function PolitiqueNucleaire({ partie, decisions, dec, changer, al
           <button key={v.id} type="button" role="tab" aria-selected={vue === v.id} className={`puce ${vue === v.id ? 'active' : ''}`} onClick={() => setVue(v.id)}>{v.nom}</button>
         ))}
       </div>
-      {vue === 'parc' && <Parc partie={partie} reacteurs={reacteurs} dec={dec} changer={changer} n={n} />}
+      {vue === 'parc' && <Parc partie={partie} reacteurs={reacteurs} dec={dec} changer={changer} n={n} allerNeuf={() => setVue('neuf')} />}
       {vue === 'neuf' && <Neuf partie={partie} n={n} dec={dec} changer={changer} allerA={allerA} reacteurs={reacteurs} />}
       {vue === 'cycle' && <Cycle partie={partie} n={n} dec={dec} changer={changer} />}
       {vue === 'long' && <LongTerme partie={partie} n={n} />}
@@ -131,6 +133,44 @@ function Vue3D({ modele, donnees, titre, hauteur = 360, refBloc = null, nomsVues
 /** Fraction du chantier écoulée : 0 au premier béton, 1 à la mise en service. */
 const fractionChantier = (u, maintenant) => Math.max(0, Math.min(1, (maintenant - u.beton) / Math.max(0.5, u.service - u.beton)));
 const numeroEmplacement = (slot) => Number(String(slot).split('-').at(-1)) || 1;
+
+/** Statuts des nouveaux réacteurs (EPR2) dans la grille du parc. */
+export const STATUTS_EPR2 = {
+  projet: { icone: '○', nom: 'EPR2 en projet', classe: 'reacteur-projet' },
+  preparation: { icone: '◌', nom: 'EPR2 : préparation du site', classe: 'reacteur-preparation' },
+  chantier: { icone: '◔', nom: 'EPR2 en chantier', classe: 'reacteur-chantier' },
+  service: { icone: '●', nom: 'EPR2 en service', classe: 'reacteur-service' },
+};
+const ORIGINES_EPR2 = { programme: 'programme voté', unParUn: 'lancé un par un', commande: 'commande en préparation' };
+
+/**
+ * Nouveaux réacteurs (EPR2 du programme voté et réacteurs lancés un par un), rangés par site, avec le nom
+ * qu'ils porteront (numérotés à la suite des réacteurs du site, comme dans la scène 3D), leur statut
+ * (projet, préparation du site, chantier, service) et l'avancement du chantier (part du temps écoulé).
+ * @returns {Object<string, Array>} unités par identifiant de site
+ */
+export function unitesEPR2ParSite({ n, reacteurs, maintenant }) {
+  const parSite = {};
+  const ajouter = (u) => { (parSite[u.siteId] ??= []).push(u); };
+  for (const u of n.programme) {
+    // Préparation du site deux ans avant le premier béton, comme pour les réacteurs lancés un par un
+    const statut = maintenant >= u.service ? 'service' : maintenant >= u.beton ? 'chantier' : maintenant >= u.beton - 2 ? 'preparation' : 'projet';
+    ajouter({ cle: `programme-${u.slot}`, siteId: u.siteId, site: u.site, slot: u.slot, origine: 'programme', statut, beton: u.beton, service: u.service, rang: u.rang, cout: u.coutAujourdhui, mwh: u.mwh, retard: 0 });
+  }
+  for (const c of n.horsProgramme) {
+    ajouter({ cle: `chantier-${c.id}`, id: c.id, siteId: c.siteId, site: c.site, slot: c.slot, origine: c.enPreparation ? 'commande' : 'unParUn', statut: c.statut, beton: c.beton, service: c.service, rang: c.rang, cout: c.coutAujourdhui, mwh: c.mwh, retard: c.retard ?? 0, depenses: c.avancement });
+  }
+  for (const [siteId, liste] of Object.entries(parSite)) {
+    const dernier = Math.max(0, ...reacteurs.filter((r) => r.site === siteId).map((r) => Number(r.nom.match(/(\d+)\s*$/)?.[1] ?? 0)));
+    const nomSite = n.sites.find((s) => s.id === siteId)?.nom ?? liste[0].site;
+    liste.sort((a, b) => numeroEmplacement(a.slot) - numeroEmplacement(b.slot));
+    for (const u of liste) {
+      u.nom = `${nomSite} ${dernier + numeroEmplacement(u.slot)}`;
+      u.avancement = u.statut === 'service' ? 1 : u.statut === 'chantier' ? fractionChantier(u, maintenant) : 0;
+    }
+  }
+  return parSite;
+}
 /** Arrêt réel en cours à la date de la partie (première visite complète de Flamanville 3), ou null. */
 export const arretConnu = (r, maintenant) => {
   const a = ARRETS_CONNUS[r?.id];
@@ -198,11 +238,18 @@ const TRIS = [
   { id: 'cout', nom: 'Coût' },
 ];
 
-function Parc({ partie, reacteurs, dec, changer, n }) {
+function Parc({ partie, reacteurs, dec, changer, n, allerNeuf }) {
   const [choisi, setChoisi] = useState(null);
   const [confirmer, setConfirmer] = useState(false);
   const [tri, setTri] = useState('site');
-  const parSite = SITES_NUCLEAIRES.map((s) => ({ ...s, reacteurs: reacteurs.filter((r) => r.site === s.id) }));
+  const maintenant = partie.trimestre.annee + (partie.trimestre.t - 1) / 4 + 0.125;
+  // Nouveaux réacteurs rangés avec les autres, sous leur site (et Creys-Mépieu, site sans réacteur en service)
+  const nouveaux = unitesEPR2ParSite({ n, reacteurs, maintenant });
+  const sitesNeufs = n.sites.filter((s) => nouveaux[s.id] && !SITES_NUCLEAIRES.some((x) => x.id === s.id));
+  const parSite = [...SITES_NUCLEAIRES, ...sitesNeufs].map((s) => ({ ...s, reacteurs: reacteurs.filter((r) => r.site === s.id), epr2: nouveaux[s.id] ?? [] }));
+  const toutesEPR2 = Object.values(nouveaux).flat();
+  const uChoisie = toutesEPR2.find((u) => `epr2:${u.cle}` === choisi) ?? null;
+  const epr2EnService = toutesEPR2.filter((u) => u.statut === 'service');
   const fermer = dec.fermer ?? [];
   const hausse = dec.hausse ?? [];
   const prolonger = dec.prolonger ?? {};
@@ -221,7 +268,6 @@ function Parc({ partie, reacteurs, dec, changer, n }) {
   };
   const choisir = (id) => { setChoisi(choisi === id ? null : id); setConfirmer(false); };
   const prix = (partie.macro?.niveauPrix ?? 100) / 100;
-  const maintenant = partie.trimestre.annee + (partie.trimestre.t - 1) / 4 + 0.125;
   /** Effet d'un programme sur le prochain réexamen : à temps ou non, et la nouvelle chance d'autorisation. */
   const effetProgramme = (x, def) => {
     const rx = x.reexamen;
@@ -246,15 +292,19 @@ function Parc({ partie, reacteurs, dec, changer, n }) {
         Coût de production moyen du parc : <strong className="chiffres">{nombre(coutMoyen, 1)} €/MWh</strong> (la CRE l'évalue à 60,3 €/MWh pour 2026-2028 ; EDF avance 79,6 €/MWh).
         {' '}Un réacteur de 900 MW produit environ {twh(REPERES_ELECTRICITE.twhParReacteur900, 1)} par an, la consommation d'environ {foyers(REPERES_ELECTRICITE.twhParReacteur900)}.
         {' '}Cliquez sur un réacteur pour voir son état et décider de son avenir.
+        {toutesEPR2.length > 0
+          ? <> Vos nouveaux EPR2 figurent sous leur site, du projet à la mise en service{epr2EnService.length > 0 ? <> : <strong>{epr2EnService.length} en service</strong>, environ {twh(epr2EnService.length * n.fiche.mw * 8.76 * 0.8 / 1000, 0)} par an de plus</> : ''}.</>
+          : <> Les EPR2 que vous lancez (onglet « Nouveaux réacteurs » ou réforme EPR2) apparaîtront ici, sous leur site.</>}
       </p>
       <ul className="legende-reacteurs tres-petit">
         {Object.entries(STATUTS_REACTEUR).map(([k, s]) => <li key={k}><span className={`reacteur-icone ${s.classe}`} aria-hidden="true">{s.icone}</span>{s.nom}</li>)}
         <li><span className="pastille-programme" aria-hidden="true">⟳</span>Programme de prolongation</li>
+        {toutesEPR2.length > 0 && ['projet', 'preparation', 'chantier'].map((k) => <li key={k}><span className={`reacteur-icone ${STATUTS_EPR2[k].classe}`} aria-hidden="true">{STATUTS_EPR2[k].icone}</span>{STATUTS_EPR2[k].nom}</li>)}
       </ul>
       <div className="sites">
         {parSite.map((s) => (
-          <div key={s.id} className="site">
-            <div className="site-titre"><strong>{s.nom}</strong> <span className="tres-petit muet">{puissanceSite(s.reacteurs)} · {s.region} · {s.eau}</span></div>
+          <div key={s.id} className={`site ${s.epr2.length ? 'site-avec-epr2' : ''}`}>
+            <div className="site-titre"><strong>{s.nom}</strong> <span className="tres-petit muet">{s.reacteurs.length ? puissanceSite(s.reacteurs) : 'nouveau site'}{s.epr2.length ? ` + ${s.epr2.length} EPR2` : ''} · {s.region} · {s.eau}</span></div>
             <div className="site-reacteurs">
               {s.reacteurs.map((x) => {
                 const st = STATUTS_REACTEUR[x.statut] ?? STATUTS_REACTEUR.service;
@@ -270,10 +320,29 @@ function Parc({ partie, reacteurs, dec, changer, n }) {
                   </button>
                 );
               })}
+              {s.epr2.map((u) => {
+                const st = STATUTS_EPR2[u.statut] ?? STATUTS_EPR2.projet;
+                const id = `epr2:${u.cle}`;
+                const detail = u.origine === 'commande' ? 'commande'
+                  : u.statut === 'chantier' ? part(u.avancement)
+                    : u.statut === 'service' ? `depuis ${an(u.service)}` : `béton ${an(u.beton)}`;
+                return (
+                  <button key={u.cle} type="button" className={`reacteur reacteur-epr2 ${st.classe} ${choisi === id ? 'choisi' : ''} ${u.origine === 'commande' ? 'en-commande' : ''}`}
+                    onClick={() => choisir(id)} aria-pressed={choisi === id}
+                    aria-label={`${u.nom}, EPR2 de ${nombre(n.fiche.mw, 0)} MW, ${st.nom}${u.statut === 'chantier' ? `, ${part(u.avancement)} du chantier écoulé` : ''}, ${ORIGINES_EPR2[u.origine]}`}>
+                    <span className="reacteur-icone" aria-hidden="true">{st.icone}</span>
+                    <span>{u.nom.replace(s.nom, '').trim()} <span className="badge-epr2">EPR2</span></span>
+                    <span className="tres-petit muet chiffres">{detail}</span>
+                    {u.statut === 'chantier' && <span className="barre-chantier" aria-hidden="true"><span style={{ width: `${Math.round(u.avancement * 100)}%` }} /></span>}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ))}
       </div>
+
+      {uChoisie && <DetailEPR2 u={uChoisie} n={n} reacteurs={reacteurs} maintenant={maintenant} allerNeuf={allerNeuf} />}
 
       {r && (
         <div className="detail-reacteur pile" role="region" aria-label={`Détail : ${r.nom}`}>
@@ -428,6 +497,54 @@ function Parc({ partie, reacteurs, dec, changer, n }) {
           ].join(', ')}.
         </p>
       )}
+    </div>
+  );
+}
+
+/** Fiche d'un nouveau réacteur de la grille : calendrier, avancement, coût, production et vue 3D du site. */
+function DetailEPR2({ u, n, reacteurs, maintenant, allerNeuf }) {
+  const st = STATUTS_EPR2[u.statut] ?? STATUTS_EPR2.projet;
+  const production = n.fiche.mw * 8.76 * 0.8 / 1000; // TWh par an (facteur de charge d'environ 80 %)
+  const scene = sceneSiteEPR2({ n, reacteurs, maintenant, siteId: u.siteId, slot: u.slot });
+  return (
+    <div className="detail-reacteur pile" role="region" aria-label={`Détail : ${u.nom}`}>
+      <div className="ligne espace">
+        <strong>{u.nom} <span className="tres-petit muet">EPR2, {rangTexte(u.rang)} de la série · {ORIGINES_EPR2[u.origine]}</span></strong>
+        <span className="etiquette">{st.nom}</span>
+      </div>
+      <div className="grille-detail-reacteur">
+        <div>
+          <span className="tres-petit muet">Premier béton → mise en service</span>
+          <strong className="chiffres">{an(u.beton)} → {an(u.service)}</strong>
+          <span className="tres-petit muet">{u.retard > 0.01 ? `${ans(u.retard)} de retard sur le devis` : u.statut === 'service' ? 'en service' : 'dans les temps à ce jour'}</span>
+        </div>
+        <div>
+          <span className="tres-petit muet">Avancement</span>
+          <strong className="chiffres">{u.statut === 'service' ? 'Terminé' : u.statut === 'chantier' ? `${part(u.avancement)} du chantier` : u.origine === 'commande' ? 'Commande au prochain tour' : 'Avant le premier béton'}</strong>
+          {u.statut === 'chantier' && (
+            <div className="jauge" role="progressbar" aria-label={`Avancement du chantier, ${u.nom}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.avancement * 100)}>
+              <div style={{ width: `${Math.round(u.avancement * 100)}%` }} />
+            </div>
+          )}
+          {u.depenses !== undefined && u.origine !== 'commande' && <span className="tres-petit muet">{part(u.depenses)} des dépenses engagées</span>}
+        </div>
+        <div>
+          <span className="tres-petit muet">Coût</span>
+          <strong className="chiffres">{md(u.cout, 1)}</strong>
+          <span className="tres-petit muet">électricité à {nombre(u.mwh, 0)} €/MWh (coût complet, euros de 2020)</span>
+        </div>
+        <div>
+          <span className="tres-petit muet">Production attendue</span>
+          <strong className="chiffres">{twh(production, 1)} par an</strong>
+          <span className="tres-petit muet">{nombre(n.fiche.mw, 0)} MW · ≈ {foyers(production)}</span>
+        </div>
+      </div>
+      <p className="tres-petit" style={{ margin: 0 }}>
+        Un EPR2 ne fait baisser la facture d'énergie que si son électricité trouve preneur : en France (voitures, chauffage, usines électrifiées) ou à l'étranger, dans la limite des lignes vers les voisins.
+        {' '}Sans débouché, les réacteurs doivent moduler leur production. Le bilan de vos décisions est dans l'onglet Énergie et dans l'onglet Commerce extérieur.
+      </p>
+      {scene && <Vue3D modele="epr2" donnees={scene.donnees} titre={scene.titre} nomsVues={scene.nomsVues} hauteur={300} />}
+      {allerNeuf && <div className="ligne"><button type="button" className="bouton petit" onClick={allerNeuf}>Gérer les nouveaux réacteurs</button></div>}
     </div>
   );
 }
@@ -608,9 +725,12 @@ function Neuf({ partie, n, dec, changer, allerA, reacteurs }) {
         </p>
       </fieldset>
 
-      {(e.chantiers ?? 0) > 0 && (
+      {((e.depenseChantiers ?? 0) + (e.depenseProgramme ?? 0)) > 0.05 && (
         <p className="petit" style={{ margin: 0 }}>
-          Ce semestre, les chantiers lancés un par un dépensent {md(e.depenseChantiers ?? 0, 1)} par an : environ {nombre(Math.round((e.emplois ?? 0) / 100) * 100, 0)} emplois et {signe(e.effetPIB ?? 0, 2, ' point')} de PIB à terme.
+          Ce semestre, les chantiers d'EPR2 dépensent <strong className="chiffres">{md((e.depenseChantiers ?? 0) + (e.depenseProgramme ?? 0), 1)} par an</strong>
+          {(e.depenseProgramme ?? 0) > 0.05 && (e.depenseChantiers ?? 0) > 0.05 ? ` (programme voté : ${md(e.depenseProgramme, 1)} ; réacteurs lancés un par un : ${md(e.depenseChantiers, 1)})` : (e.depenseProgramme ?? 0) > 0.05 ? ' (programme voté)' : ' (réacteurs lancés un par un)'}
+          {' '}: environ <strong className="chiffres">{nombre(Math.round((e.emplois ?? 0) / 100) * 100, 0)} emplois</strong> et {signe(e.effetPIB ?? 0, 2, ' point')} de PIB à terme.
+          {' '}Repère : jusqu'à 10 000 personnes au plus fort du chantier de la paire de Penly (préfecture de Normandie).
           {(e.effortEDF ?? 0) > 3 && ' EDF finance sa part (40 %) avec difficulté : sa santé financière se dégrade et ses dividendes baissent.'}
         </p>
       )}

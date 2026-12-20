@@ -11,7 +11,7 @@ import { NOUVEAUX_REACTEURS as N, CYCLE, SITES_EPR2, EPR2_FICHE, PROLONGATIONS, 
 import { calendrierEPR2, parametresNucleaires } from './electricite.js';
 import {
   appliquerDecisionsNucleaire, apercuLancement, avancerNucleaire, coutCompletMWh, probabiliteAvecProgramme,
-  facteurSerie, dureeSerie, facteurUranium, nombreDecisionsNucleaire, initialiserNucleaire, CFD_2020,
+  facteurSerie, dureeSerie, facteurUranium, nombreDecisionsNucleaire, initialiserNucleaire, CFD_2020, serviceEPR2,
 } from './nucleaire.js';
 
 const HEURES = 8.76;
@@ -45,7 +45,6 @@ function survie(e, st, r, date, par) {
  */
 function projectionParc(e, st, par, calendrier) {
   const hors = (st.nucleaire?.chantiers ?? []).filter((c) => c.statut !== 'abandonne');
-  const retard = par.retardEPR2 ?? 0;
   const point = (date) => {
     let existant = 0, toutAutorise = 0, arret60 = 0;
     for (const r of REACTEURS_FRANCE) {
@@ -57,7 +56,7 @@ function projectionParc(e, st, par, calendrier) {
       if (age < 60) arret60 += gw;
       existant += gw * survie(e, st, r, date, par);
     }
-    const programme = calendrier.filter((u) => u.service + retard <= date).length * GW_EPR2;
+    const programme = calendrier.filter((u) => serviceEPR2(u, par) <= date).length * GW_EPR2;
     const lances = hors.filter((c) => c.service <= date).length * GW_EPR2;
     const smr = par.smrPrevu && date >= 2036 ? 0.2 : 0;
     const nouveaux = programme + lances + smr;
@@ -120,7 +119,7 @@ export function resumeNucleaire(e, decisionsEnergie = null) {
 
   // Programme voté (réformes) : calendrier, coût indicatif selon le rang dans la série
   const programme = calendrier.map((u, i) => {
-    const service = u.service + par.retardEPR2;
+    const service = serviceEPR2(u, par);
     const cout = N.coutMoyen2020 * facteurSerie(i + 1);
     return { ...u, service, rang: i + 1, statut: an >= service ? 'service' : an >= u.beton ? 'chantier' : 'projet', cout2020: cout, coutAujourdhui: cout * conv, mwh: coutCompletMWh(cout, dureeSerie(i + 1)) };
   });

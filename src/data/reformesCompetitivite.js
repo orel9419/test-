@@ -430,12 +430,14 @@ function memoriserCompetences(e, cle, valeur) {
  * 60 ans ne change la production qu'après 2037 ; elle donne en revanche de la
  * visibilité aux contrats d'électricité de long terme avec l'industrie. Le
  * programme de disponibilité vise environ 400 TWh vers 2030 : une trentaine
- * de TWh de plus, exportés ou substitués au gaz (environ 2 Md€ par an).
+ * de TWh de plus, que le bilan électrique du jeu place lui-même (exportations
+ * tant que les interconnexions le permettent, gaz évité, sinon production
+ * modulée) : il n'y a donc plus de solde forfaitaire pour cette option.
  */
 const PROLONGATION = {
   soixante: { solde: 0, industrie: 0.05, recherche: 0, souverainete: 1, investissement: 0 },
   quatre_vingts: { solde: 0.3, industrie: 0.1, recherche: 0.1, souverainete: 1.5, investissement: 0 },
-  production_400: { solde: 2, industrie: 0.15, recherche: 0.05, souverainete: 2, investissement: 1.5 },
+  production_400: { solde: 0, industrie: 0.15, recherche: 0.05, souverainete: 2, investissement: 1.5 },
 };
 const prolongation = (o) => PROLONGATION[o] ?? PROLONGATION.soixante;
 const gainProlongation = (e, o, age, a) => prolongation(o).industrie * rampe(age - 4, 24) * (a?.pilotage?.avis === 'reserve' ? 0.5 : 1);
@@ -504,7 +506,9 @@ function effetsNucleaire(e, o, age, a) {
     cessions: -financier,
     // Chantiers financés par les prêts et par EDF, Orano, la Banque européenne d'investissement : de l'investissement (20 % importé)
     chocDemande: 0.2 * 0.8 * (4 * financier + 4 * p.priveTrimestre) / e.macro.pibNominal * 100,
-    soldeEnergie: 2 * sature(s.parc ?? 0, 10) + 0.3 * sature(s.cycle ?? 0, 12) + 0.7 * n,
+    // Parc existant plus disponible et réacteurs du plan : leur électricité passe par le bilan électrique du jeu
+    // (exportations dans la limite des interconnexions, gaz évité) ; reste ici l'uranium économisé par le cycle
+    soldeEnergie: 0.3 * sature(s.cycle ?? 0, 12),
     exportations: 0.3 * sature(s.export ?? 0, 5) + 0.15 * sature(s.smr ?? 0, 15) + (choc?.exportations ?? 0),
     potentielBonus: 0.01 * sature(s.smr ?? 0, 10) + 0.005 * sature(s.competences ?? 0, 8),
     chomageStructurel: -0.03 * sature(s.competences ?? 0, 8),
@@ -1106,7 +1110,7 @@ export const REFORMES_COMPETITIVITE = [
     }[o] ?? {}),
     axes: { ecologie: 0.1, marche: 0.1 },
     positionsGroupes: { EPR: 0.7, DEM: 0.6, HOR: 0.7, DR: 0.8, UDR: 0.9, RN: 0.9, LIOT: 0.5, SOC: 0.2, ECOS: -0.9, LFI: -0.7, GDR: 0.5 },
-    chiffrage: 'ASNR : pas d\'obstacle identifié au-delà de 60 ans « en l\'état des connaissances », avis général attendu début 2027. Hypothèses de jeu : programme de disponibilité, une trentaine de TWh de plus vers 2030, environ 2 Md€ par an de solde énergétique ; contrats de long terme avec l\'industrie : 0,05 à 0,15 point de PIB pour l\'industrie ; investissements d\'EDF (1,5 Md€ par an), sans dépense budgétaire.',
+    chiffrage: 'ASNR : pas d\'obstacle identifié au-delà de 60 ans « en l\'état des connaissances », avis général attendu début 2027. Hypothèses de jeu : programme de disponibilité, une trentaine de TWh de plus vers 2030, que le bilan électrique place lui-même : exportations (environ 60 € par MWh) tant que les interconnexions le permettent, sinon production modulée ; contrats de long terme avec l\'industrie : 0,05 à 0,15 point de PIB pour l\'industrie ; investissements d\'EDF (1,5 Md€ par an), sans dépense budgétaire.',
     fiche: [
       ['Coût initial', 'Aucun pour l\'État : les travaux sont financés par EDF, entreprise publique, sur ses recettes.'],
       ['Coût annuel', 'Recherche sur le vieillissement : jusqu\'à 0,1 Md€ par an. Investissements d\'EDF : environ 1,5 Md€ par an pour le programme de disponibilité.'],
@@ -1171,7 +1175,7 @@ export const REFORMES_COMPETITIVITE = [
       partage: { EPR: 0.7, DEM: 0.6, HOR: 0.7, DR: 0.7, UDR: 0.7, RN: 0.7, LIOT: 0.4, SOC: 0.1, ECOS: -1, LFI: -0.9, GDR: 0.3 },
       civil_militaire: { EPR: 0.5, DEM: 0.4, HOR: 0.5, DR: 0.7, UDR: 0.8, RN: 0.9, LIOT: 0.3, SOC: -0.1, ECOS: -1, LFI: -1, GDR: 0 },
     },
-    chiffrage: 'Six EPR2 : 72,8 Md€ (EDF, décembre 2025). Hypothèses de jeu : 100 Md€ sur dix ans, répartis entre huit EPR2 de plus (35 %), parc existant (15 %), SMR et quatrième génération (15 %), combustible (15 %), compétences (12 %) et exportations (8 %) ; 30 % pour la dissuasion dans l\'option civile et militaire ; montée en charge sur trois ans ; jusqu\'à 2 Md€ par an de solde énergétique grâce au parc existant ; huit réacteurs de plus en service de 2041 à 2050 environ.',
+    chiffrage: 'Six EPR2 : 72,8 Md€ (EDF, décembre 2025). Hypothèses de jeu : 100 Md€ sur dix ans, répartis entre huit EPR2 de plus (35 %), parc existant (15 %), SMR et quatrième génération (15 %), combustible (15 %), compétences (12 %) et exportations (8 %) ; 30 % pour la dissuasion dans l\'option civile et militaire ; montée en charge sur trois ans ; l\'électricité en plus (parc existant plus disponible, nouveaux réacteurs) passe par le bilan électrique : elle n\'enrichit la balance commerciale que si elle trouve preneur (interconnexions, électrification) ; huit réacteurs de plus en service de 2041 à 2050 environ.',
     fiche: [
       ['Coût initial', 'Faible à l\'annonce : la loi de programmation fixe l\'enveloppe ; les crédits sont ouverts chaque année.'],
       ['Coût annuel', 'Environ 10 Md€ par an d\'argent public à plein régime (5 Md€ si la moitié vient d\'EDF, d\'Orano et de l\'Europe), dont près de la moitié en prêts et en capital.'],
