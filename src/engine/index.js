@@ -110,6 +110,10 @@ export { previsionG7, prochainSommet, peutNegocier, membreG7 } from './g7.js';
 export { intentions as intentionsDeVote, THEMES } from './opinion.js';
 export { resumeElectricite, reacteursFrance, chantiersEPR2, projeterElectricite, leviersElectricite, rythmeReference, calendrierEPR2, apercuFermeture, RYTHMES_ELECTRICITE } from './electricite.js';
 export { REACTEURS_FRANCE, SITES_NUCLEAIRES, PALIERS, FILIERES, OBJECTIFS_PPE3, DEPART_ELECTRICITE, SOURCES_ENERGIE, EPR2, REPERES_ELECTRICITE } from '../data/energie.js';
+export { parametresNucleaires } from './electricite.js';
+export { resumeNucleaire, ANNEES_PARC } from './nucleaireVue.js';
+export { nombreDecisionsNucleaire, coutCompletMWh, apercuLancement, possibiliteProlongation, facteurUranium, CFD_2020 } from './nucleaire.js';
+export { PROLONGATIONS, EPR2_FICHE, DECISIONS_CYCLE, SOURCES_NUCLEAIRE, NOUVEAUX_REACTEURS, CYCLE, SITES_EPR2, COUTS_EXPLOITATION } from '../data/nucleaire.js';
 export { resumeMatieres, prixCourants, indicesPetroleGaz, partsCibles, ENERGIES_IMPORTEES } from './matieres.js';
 export { RESSOURCES, ORDRE_RESSOURCES, STRATEGIES as STRATEGIES_APPRO, STOCKS as STOCKS_STRATEGIQUES, SOURCES_MATIERES, APPROVISIONNEMENT } from '../data/matieres.js';
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
@@ -540,6 +544,9 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   for (const [poste, v] of Object.entries(effElec.depenses)) effR.depenses[poste] = (effR.depenses[poste] ?? 0) + v;
   effR.emissionsEvitees -= effElec.emissions;
   effR.soldeEnergie = (effR.soldeEnergie ?? 0) + effElec.soldeEnergie;
+  // Politique nucléaire (France) : chantiers hors programme et recyclage renforcent la souveraineté et l'appareil productif
+  effR.souverainete += effElec.souverainete ?? 0;
+  effR.potentielBonus += effElec.potentielBonus ?? 0;
   if (effElec.faits.length || effElec.evenements.length) e.resultatsTour.energie = { faits: effElec.faits, evenements: effElec.evenements };
   // Effets durables des réformes : influence, souveraineté économique, émissions évitées (Mt par an)
   e.effetsDurables = { influence: effR.influence, souverainete: effR.souverainete, emissionsEvitees: effR.emissionsEvitees };
@@ -601,10 +608,12 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   for (const [cle, v] of Object.entries(effEnt.recettes)) ajustRecettes[cle] = (ajustRecettes[cle] ?? 0) + v;
   // Droits de douane (la France en garde 25 % ; le reste allège sa contribution au budget européen)
   if (budgetCommerce?.recettes) ajustRecettes.fixe += budgetCommerce.recettes;
+  // Dividendes d'EDF : moins élevés quand EDF finance les décisions nucléaires du joueur
+  if (effElec.recettes) ajustRecettes.fixe += effElec.recettes;
   const recettes = calculerRecettes(e, ajustRecettes);
 
   // --- 8. Finances publiques ----------------------------------------------------
-  majFinances(e, recettes, totalDepensesPrimaires(e), { cessions: effR.cessions + operationsCapital + (effEv.cessions ?? 0), economieInterets: effI.economieInterets, depensesExceptionnelles: effEv.depensesExceptionnelles + effM.depensesExceptionnelles });
+  majFinances(e, recettes, totalDepensesPrimaires(e), { cessions: effR.cessions + operationsCapital + (effEv.cessions ?? 0) + (effElec.cessions ?? 0), economieInterets: effI.economieInterets, depensesExceptionnelles: effEv.depensesExceptionnelles + effM.depensesExceptionnelles });
   majEntreprises(e, etat);
   majDefense(e, options.sansPolitique ? null : alea);
   majChantiers(e, options.sansPolitique ? null : alea);

@@ -38,6 +38,7 @@ import {
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre, trimestreSuivant, ecartTrimestres, memeTrimestre, trimestresDuTourPartie } from './calendrier.js';
+import { facteurUranium } from './nucleaire.js';
 
 /** Écart gaz/pétrole de départ (fin novembre 2026 : Brent 95 $, TTF 96 €/MWh). */
 export const ECART_DEPART = Math.log((96 / 32) / (95 / 73));
@@ -381,7 +382,8 @@ function bilanApprovisionnement(e) {
   const factures = {
     petrole: B.petrole.montant * (1 + B.petrole.repercussion * (rO * f - 1)) * vol,
     gaz: B.gaz.montant * (1 + B.gaz.repercussion * (rG * f - 1)) * vol,
-    uranium: APPROVISIONNEMENT.uranium.volume * LIVRES_PAR_TONNE * st.contratUranium / EUR_USD / 1e9,
+    // Besoin d'uranium : recyclage (MOX, uranium de traitement) et production nucléaire réelle (module nucléaire)
+    uranium: APPROVISIONNEMENT.uranium.volume * facteurUranium(e) * LIVRES_PAR_TONNE * st.contratUranium / EUR_USD / 1e9,
   };
   const detail = {};
   let primeEnergie = 0, primeUranium = 0, chocPIB = 0;

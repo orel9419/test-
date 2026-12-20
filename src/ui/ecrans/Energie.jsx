@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
+import PolitiqueNucleaire from './PolitiqueNucleaire.jsx';
 import {
-  resumeElectricite, reacteursFrance, chantiersEPR2, projeterElectricite, leviersElectricite, apercuFermeture,
-  SITES_NUCLEAIRES, PALIERS, OBJECTIFS_PPE3, DEPART_ELECTRICITE, SOURCES_ENERGIE, REPERES_ELECTRICITE,
+  resumeElectricite, reacteursFrance, projeterElectricite, leviersElectricite, nombreDecisionsNucleaire,
+  OBJECTIFS_PPE3, DEPART_ELECTRICITE, SOURCES_ENERGIE, SOURCES_NUCLEAIRE, REPERES_ELECTRICITE,
 } from '../../engine/index.js';
 import { nombre, pct, signe, classeVariation, devise } from '../format.js';
 
@@ -35,18 +36,12 @@ const habitants = (mt, partie) => {
 };
 const POPULATIONS = { france: 69.1, allemagne: 83.5, etatsUnis: 341.8 };
 
-const STATUTS = {
-  service: { icone: '●', nom: 'En service', classe: 'reacteur-service' },
-  vd: { icone: '◐', nom: 'Visite décennale', classe: 'reacteur-vd' },
-  arret: { icone: '■', nom: 'À l\'arrêt', classe: 'reacteur-arret' },
-  ferme: { icone: '✕', nom: 'Fermé', classe: 'reacteur-ferme' },
-};
-
 /** Nombre de décisions énergétiques en préparation (badge de l'onglet). */
 export function nombreDecisionsEnergie(d) {
   if (!d) return 0;
   return Object.keys(d.rythmes ?? {}).length + (d.fermer?.length ?? 0) + (d.hausse?.length ?? 0)
-    + Object.keys(d.securite ?? {}).length + (d.charbon ? 1 : 0) + (d.gaz ? 1 : 0) + (d.credits !== undefined ? 1 : 0) + (d.nucleaireNeuf ? 1 : 0);
+    + Object.keys(d.securite ?? {}).length + (d.charbon ? 1 : 0) + (d.gaz ? 1 : 0) + (d.credits !== undefined ? 1 : 0) + (d.nucleaireNeuf ? 1 : 0)
+    + nombreDecisionsNucleaire(d);
 }
 
 /**
@@ -76,7 +71,7 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
       <h2>Énergie et électricité</h2>
       <p className="petit muet">
         {france
-          ? 'La France produit l\'essentiel de son électricité avec 57 réacteurs nucléaires, complétés par les barrages, l\'éolien et le solaire. Vous fixez le rythme des renouvelables et de l\'électrification, décidez du sort des réacteurs et de la sécurité des hivers. Les nouveaux réacteurs EPR2 passent par l\'onglet Réformes.'
+          ? 'La France produit l\'essentiel de son électricité avec 57 réacteurs nucléaires, complétés par les barrages, l\'éolien et le solaire. Vous fixez le rythme des renouvelables et de l\'électrification et la sécurité des hivers ; vous décidez, réacteur par réacteur, de prolonger ou de fermer, lancez de nouveaux EPR2 un par un et choisissez la politique des déchets. Le programme EPR2 lui-même se vote dans l\'onglet Réformes.'
           : partie.pays === 'allemagne'
             ? 'L\'Allemagne est sortie du nucléaire en avril 2023. Éolien et solaire produisent plus de la moitié de l\'électricité ; le charbon et le gaz assurent le reste et les hivers sans vent. Vous fixez le rythme des renouvelables, la sortie du charbon et les nouvelles centrales à gaz.'
             : 'Les États-Unis produisent leur électricité surtout au gaz, puis au nucléaire et au charbon ; les centres de données font repartir la consommation. Vous fixez le rythme des renouvelables, l\'avenir du charbon, les centrales à gaz, les crédits d\'impôt et un programme de nouveaux réacteurs.'}
@@ -87,7 +82,7 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
 
       <div className="grille-2">
         <div className="carte pile">
-          <h3 style={{ margin: 0 }}>Le mix électrique <Info texte="Production de chaque filière au rythme du trimestre, ramenée à un an. Survolez ou parcourez au clavier les blocs pour le détail ; le tableau donne chaque filière et l'écart avec la référence." /></h3>
+          <h3 style={{ margin: 0 }}>Le mix électrique <Info texte="Production de chaque filière au rythme du dernier trimestre, ramenée à un an. Survolez ou parcourez au clavier les blocs pour le détail ; le tableau donne chaque filière et l'écart avec la référence." /></h3>
           <BarreMix groupes={regrouper(reel.production)} total={reel.total} />
           <p className="tres-petit muet" style={{ margin: 0 }}>
             {pct(reel.partBasCarbone, 1)} d'électricité bas carbone · {nombre(reel.intensite, 0)} g de CO2 par kWh
@@ -103,14 +98,13 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
           <h3 style={{ margin: 0 }}>Vos leviers {nbDecisions > 0 && <span className="etiquette">{nbDecisions} en préparation</span>}</h3>
           {nbDecisions > 0 && <button type="button" className="bouton petit" onClick={() => majDecisions({ energie: null })}>Tout annuler</button>}
         </div>
-        <p className="tres-petit muet" style={{ margin: 0 }}>Les décisions s'appliquent à la fin du trimestre. Le tableau des projections, plus bas, montre déjà leurs effets jusqu'en 2050.</p>
+        <p className="tres-petit muet" style={{ margin: 0 }}>Les décisions s'appliquent à la fin du semestre. Le tableau des projections, plus bas, montre déjà leurs effets jusqu'en 2050.</p>
         <Rythmes partie={partie} dec={dec} changer={changer} />
         {france && <SecuriteFrance partie={partie} dec={dec} changer={changer} />}
         {!france && <LeviersEtrangers partie={partie} dec={dec} changer={changer} />}
       </div>
 
-      {france && <ParcNucleaire partie={partie} dec={dec} changer={changer} />}
-      {france && <ChantiersEPR2 partie={partie} allerA={allerA} />}
+      {france && <PolitiqueNucleaire partie={partie} decisions={decisions} dec={dec} changer={changer} allerA={allerA} />}
       {partie.pays === 'etatsUnis' && <NucleaireUS partie={partie} />}
 
       <Projections partie={partie} projections={projections} enPreparation={nbDecisions > 0} />
@@ -119,12 +113,12 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
       <div className="carte pile">
         <h3 style={{ margin: 0 }}>Sources et hypothèses</h3>
         <p className="tres-petit muet" style={{ margin: 0 }}>
-          Le jeu calcule chaque trimestre un bilan annuel moyen, sans simuler heure par heure : les pointes, les prix négatifs et les échanges sont approchés par des règles simples
+          Le jeu calcule trimestre par trimestre (deux fois par semestre) un bilan annuel moyen, sans simuler heure par heure : les pointes, les prix négatifs et les échanges sont approchés par des règles simples
           (facteurs de charge moyens, plafond d'exportation, marge lors d'un froid décennal). Les probabilités de décision de l'ASNR, les coûts du soutien public et les réactions des Français sont des hypothèses de jeu.
           Seul l'écart entre votre trajectoire et la référence (la politique en vigueur et les réformes adoptées, déjà chiffrées par ailleurs) touche l'économie du jeu.
         </p>
         <ul className="tres-petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-          {(SOURCES_ENERGIE[partie.pays] ?? []).map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.texte}</a></li>)}
+          {[...(SOURCES_ENERGIE[partie.pays] ?? []), ...(france ? SOURCES_NUCLEAIRE : [])].map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.texte}</a></li>)}
         </ul>
       </div>
     </div>
@@ -146,7 +140,7 @@ function Indicateurs({ partie, r, reel, reference: ref }) {
   return (
     <div className="grille-tuiles">
       <div className="tuile">
-        <span className="libelle">Production <Info texte="Toute l'électricité produite dans le pays, au rythme du trimestre ramené à un an. France 2025 : 547,5 TWh (RTE), un record depuis 2019." /></span>
+        <span className="libelle">Production <Info texte="Toute l'électricité produite dans le pays, au rythme du dernier trimestre ramené à un an. France 2025 : 547,5 TWh (RTE), un record depuis 2019." /></span>
         <span className="valeur chiffres">{twh(r.production)}</span>
         <span className="variation muet">par an · {pct(r.partBasCarbone, 0)} bas carbone</span>
       </div>
@@ -161,7 +155,7 @@ function Indicateurs({ partie, r, reel, reference: ref }) {
         <span className="variation muet">{france && reel.exportations > 0 ? `≈ ${nombre(recetteExport, 1)} Md€ de ventes par an` : signe(reel.exportations - ref.exportations, 1, ' TWh vs référence')}</span>
       </div>
       <div className="tuile">
-        <span className="libelle">Prix de gros <Info texte={france ? 'Prix moyen de l\'électricité sur le marché de gros ce trimestre (plus haut l\'hiver). 61 €/MWh en moyenne en 2025 ; la guerre en Iran a fait remonter le gaz, et avec lui les prix européens.' : 'Prix moyen sur le marché de gros ce trimestre.'} /></span>
+        <span className="libelle">Prix de gros <Info texte={france ? 'Prix moyen de l\'électricité sur le marché de gros au dernier trimestre (plus haut l\'hiver). 61 €/MWh en moyenne en 2025 ; la guerre en Iran a fait remonter le gaz, et avec lui les prix européens.' : 'Prix moyen sur le marché de gros au dernier trimestre.'} /></span>
         <span className="valeur chiffres">{france ? `${nombre(reel.prixGros, 0)} €/MWh` : prixEuros !== null ? `${nombre(prixEuros, 0)} €/MWh` : `indice ${nombre(reel.prixGros, 0)}`}</span>
         <span className="variation muet">{france ? `moyenne annuelle ≈ ${nombre(reel.prixGrosAnnuel, 0)} €/MWh` : partie.pays === 'allemagne' ? 'ordre de grandeur' : '100 = 2025'}</span>
       </div>
@@ -471,165 +465,6 @@ function LeviersEtrangers({ partie, dec, changer }) {
             <span><strong>Programme fédéral : dix grands réacteurs</strong>{pol.nucleaireNeuf && <span className="etiquette">lancé</span>}<br /><span className="tres-petit muet">Prêts garantis et partage des coûts (6 Md$ par an) ; premières mises en service vers 2036. L'objectif présidentiel vise 400 GW de nucléaire en 2050.</span></span>
           </label>
         </div>
-      )}
-    </div>
-  );
-}
-
-// ======================================================================
-// PARC NUCLÉAIRE (FRANCE)
-// ======================================================================
-function ParcNucleaire({ partie, dec, changer }) {
-  const [choisi, setChoisi] = useState(null);
-  const [confirmer, setConfirmer] = useState(false);
-  const reacteurs = reacteursFrance(partie);
-  const parSite = SITES_NUCLEAIRES.map((s) => ({ ...s, reacteurs: reacteurs.filter((r) => r.site === s.id) }));
-  const actifs = reacteurs.filter((r) => r.statut !== 'ferme');
-  const ageMoyen = actifs.reduce((s, r) => s + r.age, 0) / Math.max(1, actifs.length);
-  const gw = actifs.reduce((s, r) => s + r.mw, 0) / 1000;
-  const fermer = dec.fermer ?? [];
-  const hausse = dec.hausse ?? [];
-  const r = reacteurs.find((x) => x.id === choisi);
-  const ap = r ? apercuFermeture(partie, r.id) : null;
-  const an = partie.trimestre.annee;
-  const prochains = actifs.filter((x) => x.prochaineVD && x.prochaineVD <= an + 2 && (x.prochaineVD - x.annee) >= 40)
-    .sort((a, b) => a.prochaineVD - b.prochaineVD).slice(0, 12);
-  const basculer = (liste, cle, id) => changer({ [cle]: liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id] });
-
-  return (
-    <div className="carte pile">
-      <h3 style={{ margin: 0 }}>Le parc nucléaire, réacteur par réacteur <Info texte="57 réacteurs sur 18 sites, mis en service entre 1978 et 2024. Les 900 MW (paliers CP0 et CPY) sont les plus anciens ; les 1 300 et 1 450 MW peuvent gagner environ 3 % de puissance par des travaux. Cliquez sur un réacteur pour le détail et les décisions." /></h3>
-      <p className="petit" style={{ margin: 0 }}>
-        <strong className="chiffres">{actifs.length}</strong> réacteurs, <strong className="chiffres">{nombre(gw, 1)} GW</strong>, âge moyen <strong className="chiffres">{nombre(ageMoyen, 0)} ans</strong>.
-        {' '}Un réacteur de 900 MW produit environ {twh(REPERES_ELECTRICITE.twhParReacteur900, 1)} par an, la consommation d'environ {foyers(REPERES_ELECTRICITE.twhParReacteur900)}.
-      </p>
-      <ul className="legende-reacteurs tres-petit">
-        {Object.entries(STATUTS).map(([k, s]) => <li key={k}><span className={`reacteur-icone ${s.classe}`} aria-hidden="true">{s.icone}</span>{s.nom}</li>)}
-      </ul>
-      <div className="sites">
-        {parSite.map((s) => (
-          <div key={s.id} className="site">
-            <div className="site-titre"><strong>{s.nom}</strong> <span className="tres-petit muet">{puissanceSite(s.reacteurs)} · {s.region} · {s.eau}</span></div>
-            <div className="site-reacteurs">
-              {s.reacteurs.map((x) => {
-                const st = STATUTS[x.statut] ?? STATUTS.service;
-                const enFermeture = fermer.includes(x.id);
-                return (
-                  <button key={x.id} type="button" className={`reacteur ${st.classe} ${choisi === x.id ? 'choisi' : ''} ${enFermeture ? 'en-fermeture' : ''}`}
-                    onClick={() => { setChoisi(choisi === x.id ? null : x.id); setConfirmer(false); }} aria-pressed={choisi === x.id}
-                    aria-label={`${x.nom}, ${x.mw} MW, ${Math.floor(x.age)} ans, ${st.nom}${enFermeture ? ', fermeture en préparation' : ''}`}>
-                    <span className="reacteur-icone" aria-hidden="true">{st.icone}</span>
-                    <span>{x.nom.replace(s.nom, '').trim() || x.nom}</span>
-                    <span className="tres-petit muet chiffres">{Math.floor(x.age)} ans</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {r && (
-        <div className="detail-reacteur pile" role="region" aria-label={`Détail : ${r.nom}`}>
-          <div className="ligne espace">
-            <strong>{r.nom}</strong>
-            <span className="etiquette">{STATUTS[r.statut]?.nom}</span>
-          </div>
-          <p className="petit" style={{ margin: 0 }}>
-            Palier {PALIERS[r.palier]?.nom ?? r.palier} · {nombre(r.mw, 0)} MW{r.hausseEnService ? ' (hausse de puissance faite)' : ''} · couplé au réseau en {r.annee} ({Math.floor(r.age)} ans).
-            {' '}Production d'environ {twh(ap.twh, 1)} par an, soit ≈ {foyers(ap.twh)}.
-            {r.prochaineVD && ` Prochaine visite décennale : ${r.prochaineVD} (${r.prochaineVD - r.annee} ans), avec un avis de l'ASNR à partir de 40 ans.`}
-            {r.statut === 'ferme' && r.fermeLe && ` Fermé en ${r.fermeLe}.`}
-          </p>
-          {r.statut !== 'ferme' && (
-            <div className="ligne">
-              {fermer.includes(r.id) ? (
-                <button type="button" className="bouton" onClick={() => basculer(fermer, 'fermer', r.id)}>Annuler la fermeture</button>
-              ) : confirmer ? (
-                <>
-                  <button type="button" className="bouton danger" onClick={() => { basculer(fermer, 'fermer', r.id); setConfirmer(false); }}>Confirmer la fermeture</button>
-                  <button type="button" className="bouton" onClick={() => setConfirmer(false)}>Garder le réacteur</button>
-                </>
-              ) : (
-                <button type="button" className="bouton danger" onClick={() => setConfirmer(true)}>Fermer ce réacteur…</button>
-              )}
-              {r.possibleHausse && (
-                <button type="button" className={`bouton ${hausse.includes(r.id) ? 'actif' : ''}`} onClick={() => basculer(hausse, 'hausse', r.id)}>
-                  {hausse.includes(r.id) ? 'Annuler la hausse de puissance' : `Hausse de puissance (+${Math.round(r.mw * (PALIERS[r.palier]?.hausse ?? 0))} MW)`}
-                </button>
-              )}
-              {r.hausse && !r.hausseEnService && <span className="tres-petit muet">Hausse de puissance en travaux.</span>}
-            </div>
-          )}
-          {confirmer && !fermer.includes(r.id) && (
-            <p className="tres-petit alerte" style={{ margin: 0 }}>
-              Une fermeture est définitive. Indemnité estimée pour EDF : {nombre(ap.indemnite, 1)} Md€ (versée sur un an), environ {twh(ap.twh, 1)} de production en moins chaque année :
-              moins d'exportations, plus de gaz l'hiver et une marge de sécurité réduite. Précédent : Fessenheim (2020), indemnisée environ 400 M€ dans un premier temps.
-            </p>
-          )}
-        </div>
-      )}
-
-      {prochains.length > 0 && (
-        <details>
-          <summary className="tres-petit">Prochains réexamens de sûreté (40 ans et plus)</summary>
-          <ul className="tres-petit" style={{ margin: '0.3rem 0 0', paddingLeft: '1.1rem' }}>
-            {prochains.map((x) => <li key={x.id}>{x.prochaineVD} : {x.nom} ({x.prochaineVD - x.annee} ans)</li>)}
-          </ul>
-        </details>
-      )}
-      {(fermer.length > 0 || hausse.length > 0) && (
-        <p className="tres-petit" style={{ margin: 0 }}>
-          En préparation : {[...fermer.map((id) => `fermeture de ${reacteurs.find((x) => x.id === id)?.nom}`), ...hausse.map((id) => `hausse de puissance de ${reacteurs.find((x) => x.id === id)?.nom}`)].join(', ')}.
-        </p>
-      )}
-    </div>
-  );
-}
-
-/** « 4 × 910 MW », ou le total quand les réacteurs du site sont de tailles différentes. */
-function puissanceSite(liste) {
-  if (!liste.length) return '';
-  const mw = liste.map((x) => x.mw);
-  if (Math.max(...mw) - Math.min(...mw) <= 40) return `${liste.length} × ${nombre(Math.max(...mw), 0)} MW`;
-  return `${liste.length} réacteurs, ${nombre(mw.reduce((a, b) => a + b, 0), 0)} MW`;
-}
-
-function ChantiersEPR2({ partie, allerA }) {
-  const u = chantiersEPR2(partie);
-  const retard = partie.electricite.aleas.retardEPR2 ?? 0;
-  const anneeDe = (x) => Math.floor(x);
-  return (
-    <div className="carte pile">
-      <h3 style={{ margin: 0 }}>Nouveaux réacteurs EPR2 <Info texte="EDF a pris le 10 décembre 2026 la décision finale d'investissement pour six EPR2 (Penly, Gravelines, Bugey), sous réserve du vote d'un prêt de l'État par le Parlement. Huit autres sont à l'étude (Chinon, Nogent, Creys-Mépieu, Le Blayais)." /></h3>
-      {u.length === 0 ? (
-        <p className="petit" style={{ margin: 0 }}>
-          Aucun chantier pour l'instant : la décision d'EDF attend le vote du prêt de l'État. Faites adopter la réforme « Nouveaux réacteurs nucléaires EPR2 » pour lancer le premier béton (Penly, 2029), et le plan « Puissance nucléaire » pour les huit réacteurs suivants.
-          {allerA && <> <button type="button" className="lien" onClick={() => allerA('reformes')}>Aller aux réformes</button></>}
-        </p>
-      ) : (
-        <>
-          <div style={{ overflowX: 'auto' }}>
-            <table className="petit tableau-croissance">
-              <thead><tr><th>Réacteur</th><th>Site</th><th className="nombre">Premier béton</th><th className="nombre">Mise en service</th><th>Statut</th></tr></thead>
-              <tbody>
-                {u.map((x, i) => (
-                  <tr key={x.id}>
-                    <td>EPR2 n° {i + 1}</td>
-                    <td>{x.site}</td>
-                    <td className="nombre chiffres">{anneeDe(x.beton)}</td>
-                    <td className="nombre chiffres">{anneeDe(x.service)}</td>
-                    <td>{x.statut === 'service' ? 'En service' : x.statut === 'chantier' ? 'En chantier' : 'En projet'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="tres-petit muet" style={{ margin: 0 }}>
-            1 670 MW chacun : environ 11,7 TWh par an en régime de croisière (≈ {foyers(11.7)}). Neuf ans de chantier, puis un réacteur tous les 12 à 18 mois.
-            {retard > 0 && ` Retards accumulés : ${nombre(retard, 1)} an${retard >= 2 ? 's' : ''}.`}
-          </p>
-        </>
       )}
     </div>
   );

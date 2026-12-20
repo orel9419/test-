@@ -1076,6 +1076,19 @@ fieldset.choix-energie { border: 1px solid var(--bordure); border-radius: var(--
 .bouton.actif { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .projections-energie tr.ligne-au-dela td { color: var(--encre-2); }
 
+/* --- Politique nucléaire : état des réacteurs, chantiers EPR2 ---------------------- */
+.grille-detail-reacteur { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem; }
+.grille-detail-reacteur > div { display: flex; flex-direction: column; gap: 0.1rem; border: 1px solid var(--bordure); border-radius: 8px; padding: 0.45rem 0.6rem; background: var(--surface); }
+.etat-tres-bon, .etat-bon { color: var(--texte-bon); }
+.etat-surveiller { color: var(--encre); text-decoration: underline wavy color-mix(in srgb, var(--attention) 80%, transparent); text-underline-offset: 3px; }
+.etat-fragile { color: var(--texte-critique); }
+.pastille-programme { color: var(--accent); font-weight: 700; }
+.liste-chantiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.chantier-epr2 { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.55rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; background: var(--surface); }
+.chantier-epr2.en-preparation { border-style: dashed; border-color: var(--accent); }
+.politique-nucleaire h4 { font-size: 0.95rem; }
+.politique-nucleaire .chiffres { white-space: nowrap; }
+
 /* --- Allocution du 20 h ------------------------------------------------------------ */
 .preparation-allocution { border-left: 3px solid var(--accent); }
 .sujets-allocution { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; min-width: 0; }

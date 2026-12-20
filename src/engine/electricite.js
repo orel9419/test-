@@ -23,6 +23,11 @@ import { creerAleatoire } from './aleatoire.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
 import { REACTEURS_FRANCE, PALIERS, EPR2, DEPART_ELECTRICITE, FILIERES } from '../data/energie.js';
+import {
+  initialiserNucleaire, appliquerDecisionsNucleaire, avancerNucleaire, slotsLances, probabiliteAvecProgramme,
+  bonusDisponibilite, perteSaturation, unitesHorsProgramme, etatReacteurScore, coutReacteur, possibiliteProlongation,
+} from './nucleaire.js';
+import { PROLONGATIONS } from '../data/nucleaire.js';
 
 const borner = (x, a, b) => Math.min(b, Math.max(a, x));
 const HEURES = 8.76; // milliers d'heures par an : GW × 8,76 × facteur = TWh par an
@@ -93,6 +98,7 @@ export function initialiserElectricite(e) {
       effacement: false, turbines: false, reserveCharbon: false,
     },
     reacteurs: {},           // France, trajectoire réelle : { id: { ferme, arret, hausse, vd } }
+    nucleaire: initialiserNucleaire(e), // France : prolongations, EPR2 hors programme, cycle du combustible
     indemnites: [],          // indemnités de fermeture en cours de versement
     capacites: { reel: { ...d.capacites }, ref: { ...d.capacites } },
     aleas: { hydraulicite: 1, vent: 1, canicule: false, froid: false, defaut: null, retardEPR2: 0 },
@@ -210,12 +216,18 @@ export function calendrierEPR2(e) {
   if (!epr || epr.option === 'renoncer') return unites;
   const anneeVote = e.trimestre && epr.tourAdoption ? anneeDuTour(e, epr.tourAdoption) : 2027;
   const beton = Math.max(EPR2.premierBeton, anneeVote + 0.5);
-  EPR2.phase1.forEach(([site, id], i) => unites.push({ id: `epr2-${i + 1}`, site, siteId: id, phase: 1, beton: beton + i * EPR2.ecart, service: beton + EPR2.dureeChantier + i * EPR2.ecart }));
+  // Les emplacements où le joueur a déjà lancé un EPR2 hors programme sortent du programme (pas de doublon)
+  const lances = slotsLances(e.electricite?.nucleaire);
+  const compte = {};
+  const slot = (id) => { compte[id] = (compte[id] ?? 0) + 1; return `${id}-${compte[id]}`; };
+  const phase1 = EPR2.phase1.map(([site, id], i) => ({ id: `epr2-${i + 1}`, site, siteId: id, slot: slot(id), phase: 1, beton: beton + i * EPR2.ecart, service: beton + EPR2.dureeChantier + i * EPR2.ecart }));
+  unites.push(...phase1.filter((u) => !lances.has(u.slot)));
   if (epr.option === 'quatorze' || plan?.actif) {
     const vote2 = epr.option === 'quatorze' ? anneeVote : anneeDuTour(e, plan.tourAnnonce ?? e.tour);
     const decision = Math.max(EPR2.decisionPhase2, vote2 + 1);
-    const debut = Math.max(decision + 1.5 + EPR2.dureeChantier, unites.at(-1).service + EPR2.ecart);
-    EPR2.phase2.forEach(([site, id], i) => unites.push({ id: `epr2-${i + 7}`, site, siteId: id, phase: 2, beton: debut - EPR2.dureeChantier + i * EPR2.ecart, service: debut + i * EPR2.ecart }));
+    const debut = Math.max(decision + 1.5 + EPR2.dureeChantier, phase1.at(-1).service + EPR2.ecart);
+    const phase2 = EPR2.phase2.map(([site, id], i) => ({ id: `epr2-${i + 7}`, site, siteId: id, slot: slot(id), phase: 2, beton: debut - EPR2.dureeChantier + i * EPR2.ecart, service: debut + i * EPR2.ecart }));
+    unites.push(...phase2.filter((u) => !lances.has(u.slot)));
   }
   return unites;
 }
@@ -251,6 +263,7 @@ export function etatReacteur(e, st, r, quand, traj, ctx) {
   let kd = ctx.kd * (1 - perteVD);
   let hiver = mw * P.kdHiver;
   if (traj === 'reel') {
+    kd *= bonusDisponibilite(e, st, r);
     const def = st.aleas.defaut;
     if (def && e.tour <= def.jusqua && def.paliers.includes(r.palier)) { kd *= 0.45; hiver *= 0.45; }
     // Canicule : limites de température des rivières (pertes d'EDF de l'ordre de 1 à 3 TWh les étés les plus chauds)
@@ -284,6 +297,19 @@ function parcNucleaire(e, st, traj, quand, ctx) {
     puissance += EPR2.mw / 1000;
   }
   if (ctx.smr) { twh += ctx.smr * HEURES * 0.8; hiver += ctx.smr * 0.9; puissance += ctx.smr; }
+  if (traj === 'reel') {
+    // EPR2 lancés un par un par le joueur (hors programme voté)
+    for (const c of unitesHorsProgramme(st)) {
+      if (date < c.service) continue;
+      epr2++;
+      twh += EPR2.mw / 1000 * HEURES * (date - c.service < 1 ? 0.5 : P.kdEPR2);
+      hiver += EPR2.mw / 1000 * P.kdHiver;
+      puissance += EPR2.mw / 1000;
+    }
+    // Piscines pleines : des réacteurs ne peuvent plus décharger leur combustible
+    const perte = perteSaturation(st);
+    if (perte > 0) { twh *= 1 - perte; hiver *= 1 - perte / 2; }
+  }
   return { twh, hiver, enService, epr2, puissance };
 }
 
@@ -626,6 +652,7 @@ function appliquerDecisions(e, st, dec, options) {
       o.hausse = e.tour;
       faits.push({ type: 'hausse', reacteur: r.nom, texte: `Hausse de puissance engagée sur ${r.nom} (+${Math.round(r.mw * PALIERS[r.palier].hausse)} MW dans deux ans, travaux financés par EDF).` });
     }
+    faits.push(...appliquerDecisionsNucleaire(e, st, dec, { reagir, calendrier: calendrierEPR2(e) }));
     for (const cle of ['effacement', 'turbines', 'reserveCharbon']) {
       const v = dec.securite?.[cle];
       if (v === undefined || !!v === pol[cle]) continue;
@@ -758,7 +785,7 @@ function tirerAleas(e, st, ctx, actifs) {
       const o = st.reacteurs[r.id];
       if (o?.ferme || t !== 3 || k <= 0 || k % 10 !== 0 || k / 10 < 4) return;
       const dec = k / 10;
-      const p = (ctx.prepare ? P.asnPrepare[dec] : null) ?? P.asn[dec] ?? 0.5;
+      const p = probabiliteAvecProgramme(e, st, r, dec, (ctx.prepare ? P.asnPrepare[dec] : null) ?? P.asn[dec] ?? 0.5);
       const oo = (st.reacteurs[r.id] ??= {});
       if (oo.vd >= dec) return;
       oo.vd = dec;
@@ -795,8 +822,9 @@ function tirerAleas(e, st, ctx, actifs) {
 export function majElectricite(e, decisions = {}, options = {}) {
   if (e.electricite === undefined) e.electricite = initialiserElectricite(e); // parties sauvegardées avant ce module
   const st = e.electricite;
-  const vide = { depenses: {}, soldeEnergie: 0, emissions: 0, chocPIB: 0, faits: [], evenements: [] };
+  const vide = { depenses: {}, soldeEnergie: 0, emissions: 0, chocPIB: 0, cessions: 0, recettes: 0, souverainete: 0, potentielBonus: 0, faits: [], evenements: [] };
   if (!st) return vide;
+  if (e.pays === 'france' && st.nucleaire === undefined) st.nucleaire = initialiserNucleaire(e); // parties sauvegardées avant la politique nucléaire
   const faits = appliquerDecisions(e, st, decisions.energie, options);
   const ctx = contexte(e, st);
   avancerCapacites(e, st, 'reel', ctx.an);
@@ -823,9 +851,21 @@ export function majElectricite(e, decisions = {}, options = {}) {
     }
   }
 
+  // --- Politique nucléaire de long terme : chantiers, prolongations, cycle du combustible ---
+  const plan = e.plans?.puissance_nucleaire;
+  const nuc = avancerNucleaire(e, st, ctx, {
+    actifs, nucleaireTWh: reel.production.nucleaire ?? 0, nucleaireRef: ref.production.nucleaire ?? 0,
+    competences: sature(plan?.stocks?.competences ?? 0, 8),
+  });
+  evenements.push(...nuc.evenements);
+  chocPIB += nuc.chocPIB;
+
   // --- Écarts entre trajectoires : ce qui touche l'économie ---------------------------
   const ec = chiffrerEcarts(e, st, reel, ref, ctx, true);
   const { soldeEnergie, emissions, facteurPrix, soutien, mesures, aidesElectrification, elecEnPlus } = ec;
+  // Électricité achetée à l'étranger (ou vendue en plus) : comme tout échange extérieur, elle pèse sur l'activité
+  // (même coefficient que la politique commerciale : 0,14 point d'impulsion par point de PIB de solde)
+  if (Math.abs(soldeEnergie) > 1e-9) chocPIB += 0.14 * soldeEnergie / (e.macro.pibNominal ?? 3000) * 100;
   const prix = e.macro.niveauPrix / 100;
   const indemnites = st.indemnites.reduce((s, x) => s + (x.reste > 0 ? x.montant : 0), 0);
   for (const x of st.indemnites) x.reste--;
@@ -834,6 +874,7 @@ export function majElectricite(e, decisions = {}, options = {}) {
   const ecologie = (soutien + mesures + aidesElectrification) * prix;
   if (Math.abs(ecologie) > 1e-9) depenses.ecologieEnergie = ecologie;
   if (indemnites > 0) depenses.economieFinances = indemnites * prix;
+  for (const [poste, v] of Object.entries(nuc.depenses)) depenses[poste] = (depenses[poste] ?? 0) + v;
 
   st.effets = { soldeEnergie, emissions, facteurPrix, depenses: Object.values(depenses).reduce((s, v) => s + v, 0), chocPIB, soutien, mesures, indemnites, electrification: aidesElectrification, elecEnPlus };
   st.evenements = evenements;
@@ -844,7 +885,7 @@ export function majElectricite(e, decisions = {}, options = {}) {
   for (const x of [...faits, ...evenements.filter((v) => !v.discret)]) {
     e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'energie', texte: x.texte });
   }
-  return { depenses, soldeEnergie, emissions, chocPIB, faits, evenements };
+  return { depenses, soldeEnergie, emissions, chocPIB, cessions: nuc.cessions, recettes: nuc.recettes, souverainete: nuc.souverainete, potentielBonus: nuc.potentielBonus, faits, evenements };
 }
 
 /**
@@ -916,16 +957,54 @@ function cumulerAnnee(e, st, reel, ref) {
 // ======================================================================
 // LECTURE POUR L'INTERFACE ET LA PRESSE
 // ======================================================================
-/** Réacteurs français avec leur état au trimestre courant (trajectoire réelle). */
+/**
+ * Réacteurs français avec leur état au trimestre courant (trajectoire réelle) :
+ * statut, âge, état, coûts, production, programme de prolongation, prochain
+ * réexamen de sûreté et ses chances d'être autorisé.
+ */
 export function reacteursFrance(e) {
   const st = e.electricite;
   if (!st || e.pays !== 'france') return [];
   const ctx = contexte(e, st);
+  const maintenant = dateDe(e.trimestre);
   return REACTEURS_FRANCE.map((r) => {
     const s = etatReacteur(e, st, r, e.trimestre, 'reel', ctx);
     const o = st.reacteurs[r.id] ?? {};
-    return { ...r, ...s, hausse: !!o.hausse, hausseEnService: !!o.hausse && e.tour >= o.hausse + 8, possibleHausse: (PALIERS[r.palier]?.hausse ?? 0) > 0 && !o.hausse && s.statut !== 'ferme', fermeLe: o.ferme?.annee ?? null };
+    const prog = st.nucleaire?.programmes?.[r.id] ?? null;
+    // Prochain réexamen avec avis de l'ASNR (40 ans et plus) : chances avec et sans programme de prolongation
+    let reexamen = null;
+    if (s.statut !== 'ferme' && s.prochaineVD) {
+      const decennie = Math.round((s.prochaineVD - r.annee) / 10);
+      if (decennie >= 4 && decennie <= 7) {
+        const base = (ctx.prepare ? P.asnPrepare[decennie] : null) ?? P.asn[decennie] ?? 0.5;
+        const tourReexamen = e.tour + Math.max(0, Math.round((s.prochaineVD + 0.625 - maintenant) * 4));
+        reexamen = { annee: s.prochaineVD, decennie, ans: decennie * 10, pSans: base, p: probabiliteAvecProgramme(e, st, r, decennie, base, tourReexamen) };
+      }
+    }
+    const kdNormal = ctx.kd * bonusDisponibilite(e, st, r);
+    return {
+      ...r, ...s, hausse: !!o.hausse, hausseEnService: !!o.hausse && e.tour >= o.hausse + 8, possibleHausse: (PALIERS[r.palier]?.hausse ?? 0) > 0 && !o.hausse && s.statut !== 'ferme', fermeLe: o.ferme?.annee ?? null,
+      etat: etatReacteurScore(e, st, r, s.age),
+      cout: s.statut === 'ferme' ? null : coutReacteur({ ...r, mw: s.mw }, s.age, kdNormal),
+      production: s.statut === 'ferme' ? 0 : s.mw / 1000 * HEURES * s.kd,
+      programme: prog ? { ...prog, nom: PROLONGATIONS[prog.type]?.nom, court: PROLONGATIONS[prog.type]?.court, enCours: e.tour < prog.fin, finAnnee: Math.floor(anneeDuTour(e, prog.fin)) } : null,
+      prolongations: Object.fromEntries(Object.keys(PROLONGATIONS).map((k) => [k, possibiliteProlongation(e, st, r, k)])),
+      reexamen,
+    };
   });
+}
+
+/** Paramètres du parc utiles aux projections de long terme (probabilités de l'ASNR, disponibilité, SMR, retards). */
+export function parametresNucleaires(e) {
+  const st = e.electricite;
+  if (!st || e.pays !== 'france') return null;
+  const ctx = contexte(e, st);
+  const smr = entree(e, 'smr');
+  const plan = e.plans?.puissance_nucleaire;
+  return {
+    asn: { ...P.asn }, asnPrepare: { ...P.asnPrepare }, prepare: !!ctx.prepare, kd: ctx.kd, kdEPR2: P.kdEPR2,
+    smrPrevu: smr?.option === 'prototype' || (plan?.stocks?.smr ?? 0) > 5, retardEPR2: st.aleas.retardEPR2 ?? 0,
+  };
 }
 
 /** Ce que coûterait la fermeture anticipée d'un réacteur (indemnité à EDF, production perdue). */
@@ -964,7 +1043,7 @@ export function projeterElectricite(e, annees = [2030, 2035, 2040, 2050], decisi
   for (const an of annees) {
     const quand = { annee: an, t: 2 };
     if (an + 0.375 < dateDe(e.trimestre)) continue;
-    const copie = { ...st, capacites: { reel: { ...st.capacites.reel }, ref: { ...st.capacites.ref } }, aleas: { ...st.aleas, canicule: false, froid: false, hydraulicite: 1, vent: 1, defaut: null }, politique: { ...st.politique, rythmes: { ...st.politique.rythmes } }, reacteurs: Object.fromEntries(Object.entries(st.reacteurs).map(([k, v]) => [k, { ...v, arret: null }])) };
+    const copie = { ...st, projection: true, capacites: { reel: { ...st.capacites.reel }, ref: { ...st.capacites.ref } }, aleas: { ...st.aleas, canicule: false, froid: false, hydraulicite: 1, vent: 1, defaut: null }, politique: { ...st.politique, rythmes: { ...st.politique.rythmes } }, reacteurs: Object.fromEntries(Object.entries(st.reacteurs).map(([k, v]) => [k, { ...v, arret: null }])) };
     // Avancer les capacités trimestre par trimestre jusqu'à l'année visée
     const fauxE = { ...e, trimestre: { ...e.trimestre } };
     let q = { ...e.trimestre };

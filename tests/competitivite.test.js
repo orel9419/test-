@@ -111,7 +111,7 @@ describe('Pas de double comptage', () => {
     const sansPlan = etat([['nucleaire_epr2', 'quatorze']]);
     const avecPlan = etat([['nucleaire_epr2', 'quatorze'], ['puissance_nucleaire', 'public']], { puissance_nucleaire: { actif: true, stocks: { reacteurs: 40 } } });
     expect(epr.effets(sansPlan, 'quatorze').cessions).toBeCloseTo(-1.4, 5);
-    expect(epr.effets(avecPlan, 'quatorze').cessions).toBeCloseTo(-0.72, 5);
+    expect(epr.effets(avecPlan, 'quatorze').cessions).toBeCloseTo(-0.78, 5);
     // Et le plan n'ajoute pas de réacteurs à ceux de la réforme EPR2
     avecPlan.trimestre.annee = 2048;
     expect(reacteursDuPlan(avecPlan)).toBe(0);

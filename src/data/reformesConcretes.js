@@ -63,14 +63,14 @@ export const REFORMES_CONCRETES = [
     id: 'nucleaire_epr2',
     nom: 'Nouveaux réacteurs nucléaires EPR2',
     categorie: 'energie', pays: FR, vehicule: 'loi',
-    resume: 'Construire de nouveaux réacteurs pour remplacer le parc vieillissant et électrifier l\'économie. Un programme de 15 à 25 ans, financé en partie par un prêt de l\'État à EDF.',
-    pedagogie: 'EDF a estimé en décembre 2025 le coût des six premiers EPR2 (Penly, Gravelines, Bugey) à 72,8 Md€, contre 51,7 Md€ en 2022 ; l\'État prévoit un prêt bonifié couvrant au moins la moitié du coût. La première mise en service est attendue « d\'ici 2038 » plutôt qu\'en 2035. L\'électricité française étant déjà très décarbonée, les nouveaux réacteurs ne réduisent les émissions que s\'ils servent à remplacer du pétrole et du gaz (voitures, chauffage, industrie) : c\'est le pari de l\'électrification. Le précédent de Flamanville 3 (chantier lancé en 2007, raccordé en 2024) rappelle le risque de retards et de surcoûts.',
+    resume: 'Construire de nouveaux réacteurs pour remplacer le parc vieillissant et électrifier l\'économie. Un programme de 15 à 25 ans, financé à 60 % par un prêt garanti par l\'État. Vous pouvez aussi lancer des réacteurs un par un dans l\'onglet Énergie.',
+    pedagogie: 'EDF a estimé en décembre 2025 le coût des six premiers EPR2 (Penly, Gravelines, Bugey) à 72,8 Md€ en euros de 2020 (environ 100 Md€ courants, hors frais financiers), contre 51,7 Md€ en 2022. Le montage voté : un prêt de la Caisse des dépôts garanti par l\'État, couvrant 60 % du devis dans la limite de 60 Md€, et un contrat pour différence de 40 ans à 100 € de 2024 par MWh (l\'État complète si le prix de marché est plus bas, EDF reverse s\'il est plus haut). EDF a pris sa décision finale d\'investissement le 10 décembre 2026 ; premier béton à Penly en mars 2029, mise en service attendue en 2038 plutôt qu\'en 2035. L\'électricité française étant déjà très décarbonée, les nouveaux réacteurs ne réduisent les émissions que s\'ils servent à remplacer du pétrole et du gaz (voitures, chauffage, industrie) : c\'est le pari de l\'électrification. Le précédent de Flamanville 3 (chantier lancé en 2007, raccordé en 2024) rappelle le risque de retards et de surcoûts.',
     pour: ['Électricité pilotable et bas carbone pour électrifier l\'économie', 'Souveraineté énergétique et filière industrielle (plus de 200 000 emplois revendiqués)', 'Prix de l\'électricité plus stables à long terme'],
     contre: ['Coûts et délais historiquement dépassés (Flamanville 3)', 'Pas d\'électricité avant la fin des années 2030', 'Prêt de l\'État : la dette augmente', 'Déchets et sûreté'],
     exemples: ['Royaume-Uni : Hinkley Point C, deux EPR dont le coût et le calendrier ont fortement dérivé', 'Finlande : Olkiluoto 3, mis en service en 2023 avec plus de dix ans de retard'],
     sources: SOURCES_EPR,
     options: [
-      { id: 'six', nom: 'Confirmer les 6 EPR2 avec un prêt bonifié de l\'État', description: 'Environ 40 Md€ prêtés à EDF jusqu\'en 2040 (hypothèse : 55 % du coût).' },
+      { id: 'six', nom: 'Confirmer les 6 EPR2 avec un prêt garanti par l\'État', description: 'Environ 44 Md€ prêtés à EDF jusqu\'en 2040 (60 % du devis) ; le jeu les compte dans la dette publique.' },
       { id: 'quatorze', nom: 'Aller jusqu\'à 14 EPR2 (les 8 réacteurs en option)', description: 'Effet de série espéré, mais une dette et un risque industriel doublés.' },
       { id: 'renoncer', nom: 'Renoncer aux EPR2 et accélérer les renouvelables', description: 'Plus rapide à déployer, mais intermittent : stockage et réseaux à financer.' },
     ],
@@ -90,7 +90,11 @@ export const REFORMES_CONCRETES = [
       // vigueur : le prêt de l'État reste celui des six premiers (pas de double financement)
       const huitParLePlan = o === 'quatorze' && !!e.plans?.puissance_nucleaire?.actif;
       const quatorze = o === 'quatorze' && !huitParLePlan;
-      const pret = quatorze ? (an <= 2045 ? 1.4 : 0) : (an <= 2040 ? 0.72 : 0);
+      // Emplacements déjà lancés un par un dans l'onglet Énergie : ils ont leur propre prêt (pas de double financement)
+      const lances = (e.electricite?.nucleaire?.chantiers ?? []).filter((c) => c.statut !== 'abandonne');
+      const part1 = 1 - lances.filter((c) => c.phase === 1).length / 6;
+      const part2 = 1 - lances.filter((c) => c.phase === 2).length / 8;
+      const pret = quatorze ? (an <= 2045 ? 1.4 * (6 * part1 + 8 * part2) / 14 : 0) : (an <= 2040 ? 0.78 * part1 : 0);
       return {
         cessions: -pret * prix(e),
         depenses: { economieFinances: (quatorze ? 0.6 : 0.3) * prix(e) }, // bonification du prêt
@@ -103,7 +107,7 @@ export const REFORMES_CONCRETES = [
     reaction: (e, o) => ({ six: { chocs: { entrepreneurs: 2, salaries: 1 } }, quatorze: { chocs: { entrepreneurs: 3 }, credibilite: -0.05 }, renoncer: { chocs: { entrepreneurs: -3, jeunes: 1 }, credibilite: -0.02 } }[o]),
     axes: { ecologie: 0.3, marche: 0.2, rigueur: -0.2 },
     axesParOption: { renoncer: { ecologie: 0.6, marche: -0.2, rigueur: -0.2 } },
-    chiffrage: '6 EPR2 : 72,8 Md€ (estimation EDF de décembre 2025, à auditer), dont environ 40 Md€ prêtés par l\'État d\'ici 2040 (hypothèse de jeu) ; réacteurs mis en service de 2038 à 2045 environ. Émissions évitées : environ 2 Mt par réacteur et par an grâce à l\'électrification (hypothèse de jeu). Renoncer : environ 2,5 Md€ par an de soutien supplémentaire aux renouvelables, au stockage et aux réseaux (hypothèse).',
+    chiffrage: '6 EPR2 : 72,8 Md€ de 2020 (devis d\'EDF de décembre 2025, environ 100 Md€ courants), dont 60 % prêtés par la Caisse des dépôts avec la garantie de l\'État, soit environ 44 Md€ d\'ici 2040 (comptés dans la dette publique : hypothèse de jeu) ; réacteurs mis en service de 2038 à 2045 environ. Émissions évitées : environ 2 Mt par réacteur et par an grâce à l\'électrification (hypothèse de jeu). Renoncer : environ 2,5 Md€ par an de soutien supplémentaire aux renouvelables, au stockage et aux réseaux (hypothèse).',
   },
   {
     id: 'smr',
