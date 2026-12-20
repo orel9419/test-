@@ -28,6 +28,13 @@ import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './o
 import { borner } from '../model/outils.js';
 import { variationsParlantes } from './concret.js';
 import { libellePeriodePartie } from './calendrier.js';
+import { decalagePresse, adversairePresidentielle, campDe, CAMP_DEFAUT } from './camps.js';
+
+/** Attitude de départ d'un titre envers l'exécutif, selon la coalition au pouvoir (France). */
+function departMedia(e, m) {
+  const d = decalagePresse(e)[m.archetype] ?? 0;
+  return d ? borner((m.depart ?? 0) + d, -1, 1) : (m.depart ?? 0);
+}
 
 /** Vrai si le trimestre simulé t appartient au tour qui commençait au trimestre `debut` (un tour semestriel en couvre deux). */
 const duTour = (t, debut, e) => t >= debut && t < Math.max(debut + 1, e.tour);
@@ -400,7 +407,7 @@ const INDICATEURS = {
 /** Données d'une édition en cours de rédaction. */
 function nouvelleRedaction(e, alea) {
   const medias = mediasDuPays(e.pays);
-  const ton = (m) => e.presse?.tonalites?.[m.id] ?? m.depart ?? 0;
+  const ton = (m) => e.presse?.tonalites?.[m.id] ?? departMedia(e, m);
   return { e, alea, ctx: contexte(e), medias, ton, sujets: [], positions: {}, titresPris: new Set(), mediasCrises: new Set() };
 }
 
@@ -799,7 +806,7 @@ function projectionSecondTour(e) {
   const p = e.politique?.presidentielle;
   if (!p || p.tenue) return null;
   try {
-    if (e.pays === 'france') return { camp: borner(projectionPresidentielle(e), 1, 99), adversaire: 'le RN', libelle: 'Second tour de la présidentielle (projection)' };
+    if (e.pays === 'france') return { camp: borner(projectionPresidentielle(e), 1, 99), adversaire: adversairePresidentielle(e).court, libelle: 'Second tour de la présidentielle (projection)' };
     if (e.pays === 'etatsUnis') return { camp: borner(projectionPresidentielleEtatsUnis(e), 1, 99), adversaire: 'le camp démocrate', libelle: 'Présidentielle (vote des deux grands partis, projection)' };
   } catch { return null; }
   return null;
@@ -1003,10 +1010,10 @@ function majTonalites(e, red) {
   const t = e.presse.tonalites;
   for (const m of red.medias) {
     const vals = red.positions[m.id] ?? [];
-    const actuel = t[m.id] ?? m.depart ?? 0;
+    const actuel = t[m.id] ?? departMedia(e, m);
     t[m.id] = vals.length
       ? borner(0.8 * actuel + 0.2 * vals.reduce((s, x) => s + x, 0) / vals.length, -1, 1)
-      : 0.95 * actuel + 0.05 * (m.depart ?? 0);
+      : 0.95 * actuel + 0.05 * departMedia(e, m);
   }
 }
 
@@ -1015,7 +1022,7 @@ function graineInitiale(e) {
 }
 
 function structure(e) {
-  return { graine: graineInitiale(e), editions: [], unes: [], tonalites: Object.fromEntries(mediasDuPays(e.pays).map((m) => [m.id, m.depart ?? 0])) };
+  return { graine: graineInitiale(e), editions: [], unes: [], tonalites: Object.fromEntries(mediasDuPays(e.pays).map((m) => [m.id, departMedia(e, m)])) };
 }
 
 /**
@@ -1032,7 +1039,7 @@ export function initialiserPresse(e) {
   ajouter(red, {
     id: 'prise-de-fonctions', rubrique: 'politique', importance: 10, notion: 'cadrage',
     titre: 'Prise de fonctions : la presse vous attend au tournant',
-    chapo: `Vous prenez vos fonctions de ${titre === 'Premier ministre' ? titre : titre.toLowerCase()} avec un déficit de ${nombrePresse(f.deficitRatio, 1)} % du PIB, une dette de ${nombrePresse(f.detteRatio, 0)} %, ${nombrePresse(m.chomage, 1)} % de chômage et une popularité de ${nombrePresse(e.social?.popularite, 0)} %.`,
+    chapo: `Vous prenez vos fonctions de ${titre === 'Premier ministre' ? titre : titre.toLowerCase()}${campDe(e) && campDe(e).id !== CAMP_DEFAUT ? ` (${campDe(e).nom}, scénario fictif)` : ''} avec un déficit de ${nombrePresse(f.deficitRatio, 1)} % du PIB, une dette de ${nombrePresse(f.detteRatio, 0)} %, ${nombrePresse(m.chomage, 1)} % de chômage et une popularité de ${nombrePresse(e.social?.popularite, 0)} %.`,
   });
   ajouter(red, {
     id: 'depart-finances', rubrique: 'economie', importance: 6, notion: 'deficit',
@@ -1111,6 +1118,6 @@ export function majPresse(e, etat, decisions = {}) {
 /** Résumé pour l'interface : dernière édition, archives, titres et leur attitude envers l'exécutif. */
 export function resumePresse(e) {
   if (!e?.presse) return null;
-  const medias = mediasDuPays(e.pays).map((m) => ({ ...m, archetypeNom: ARCHETYPES[m.archetype].nom, attitude: e.presse.tonalites?.[m.id] ?? m.depart ?? 0 }));
+  const medias = mediasDuPays(e.pays).map((m) => ({ ...m, archetypeNom: ARCHETYPES[m.archetype].nom, attitude: e.presse.tonalites?.[m.id] ?? departMedia(e, m) }));
   return { editions: e.presse.editions, derniere: e.presse.editions.at(-1) ?? null, unes: e.presse.unes, medias };
 }

@@ -23,7 +23,8 @@ import { EVENEMENTS_INSTITUTIONS } from '../data/evenementsInstitutions.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
-import { contenuTexte, satisfactionTexte, voterTexte, voter, calculerPositions, majSatisfactions, validerReformes, PROFILS_PREMIER_MINISTRE } from './politique.js';
+import { contenuTexte, satisfactionTexte, voterTexte, voter, calculerPositions, majSatisfactions, validerReformes, profilsPremierMinistre } from './politique.js';
+import { campDe, groupesCamp, blocsOpposes, cohabitationDuBloc, groupeElysee, ententeHabituelle, adversairePresidentielle, CAMP_DEFAUT } from './camps.js';
 import { trouverReforme, adopterReforme } from './reformes.js';
 import { controleConstitutionnel } from './constitution.js';
 import { appliquerChocs } from './social.js';
@@ -34,12 +35,13 @@ const aleaInst = (e, sel = 0) => creerAleatoire(((e.graine ^ Math.imul(e.tour + 
 const journal = (e, texte, type = 'politique') => e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type, texte });
 const session = (e) => (e.trimestre.t === 4 ? e.trimestre.annee : e.trimestre.annee - 1);
 
-const BLOC_CENTRAL = ['EPR', 'DEM', 'HOR'];
-const BLOCS_OPPOSES = { RN: ['RN', 'UDR'], gauche: ['SOC', 'LFI', 'ECOS', 'GDR'] };
-/** Groupe dont un Premier ministre nommé par le joueur partage les vues. */
-const PROXY_PM = { camp: 'EPR', droite: 'DR', gauche: 'SOC', technocrate: null };
+/** Groupe dont un Premier ministre nommé par le joueur partage les vues (« camp » : le parti du joueur). */
+const PROXY_PM = { camp: 'EPR', centre: 'EPR', droite: 'DR', gauche: 'SOC', technocrate: null };
+const proxyPM = (e, profil) => (profil === 'camp' ? campDe(e)?.id ?? 'EPR' : PROXY_PM[profil] ?? null);
 /** Entente de départ selon le profil du Premier ministre nommé (hypothèses). */
-export const ENTENTE_PROFIL = { camp: 70, droite: 55, gauche: 50, technocrate: 65 };
+export const ENTENTE_PROFIL = { camp: 70, centre: 60, droite: 55, gauche: 50, technocrate: 65 };
+/** Gouvernement de cohabitation d'un bloc (données réelles, complétées pour le bloc central). */
+const cohabitationDe = (bloc) => cohabitationDuBloc(bloc, GOUVERNEMENTS_COHABITATION);
 /** Familles d'électeurs dont chaque groupe du Sénat suit l'implantation locale. */
 const FAMILLE_SENAT = { CRCE: 'gauche', GEST: 'ecolos', SER: 'gauche', RDSE: 'autres', RDPI: 'centre', UC: 'centre', LIRT: 'centre', LR: 'LR', UNT: 'RN' };
 /** Décisions qui appartiennent au Gouvernement : ignorées pour un président de cohabitation. */
@@ -102,16 +104,26 @@ export function titulaires(e) {
   const pol = e.politique;
   const x = e.institutions;
   const elections = pol.presidentielles ?? [];
+  const camp = campDe(e);
+  const reel = !camp || camp.id === CAMP_DEFAUT;
   const president = !elections.length
-    ? { nom: e.role === 'president' ? 'Emmanuel Macron (vous)' : 'Emmanuel Macron', detail: 'Mandat jusqu\'en mai 2027 ; il ne peut pas se représenter.', joueur: e.role === 'president' }
-    : { nom: e.role === 'president' ? 'Vous' : 'Un président issu de votre camp', detail: `Élu en ${elections.at(-1).annee} avec ${elections.at(-1).part.toFixed(1)} % au second tour.`, joueur: e.role === 'president' };
+    ? (reel || e.role !== 'president'
+      ? { nom: e.role === 'president' ? 'Emmanuel Macron (vous)' : 'Emmanuel Macron', detail: 'Mandat jusqu\'en mai 2027 ; il ne peut pas se représenter.', joueur: e.role === 'president' }
+      : { nom: `Vous (président issu ${camp.issu})`, detail: 'Scénario fictif : mandat jusqu\'en mai 2027, sans pouvoir vous représenter ; votre camp présente un candidat.', joueur: true })
+    : elections.at(-1).victoire === false
+      ? { nom: `Un président élu face à votre camp (${adversairePresidentielle(e).court})`, detail: `Élu en ${elections.at(-1).annee} avec ${(100 - elections.at(-1).part).toFixed(1)} % au second tour : votre camp a perdu l'Élysée.`, joueur: false }
+      : { nom: e.role === 'president' ? 'Vous' : 'Un président issu de votre camp', detail: `Élu en ${elections.at(-1).annee} avec ${elections.at(-1).part.toFixed(1)} % au second tour.`, joueur: e.role === 'president' };
   let premierMinistre;
   if (x?.cohabitation) premierMinistre = { nom: x.cohabitation.premierMinistre, detail: `${x.cohabitation.etiquette} · Premier ministre de cohabitation depuis le tour ${x.cohabitation.depuis}.`, joueur: false };
   else if (e.role === 'president') {
     const p = pol.premierMinistre?.profil ?? 'camp';
-    premierMinistre = { nom: p === 'camp' && !pol.nominations && !x?.demissions ? 'Sébastien Lecornu' : PROFILS_PREMIER_MINISTRE[p].nom, detail: PROFILS_PREMIER_MINISTRE[p].description, joueur: false };
-  } else {
+    const profils = profilsPremierMinistre(e);
+    const premier = p === 'camp' && !pol.nominations && !x?.demissions;
+    premierMinistre = { nom: premier ? (reel ? 'Sébastien Lecornu' : `Un Premier ministre issu ${camp.issu}`) : profils[p]?.nom ?? p, detail: profils[p]?.description ?? '', joueur: false };
+  } else if (reel) {
     premierMinistre = { nom: pol.gouvernementsRenverses ? 'Vous (nouveau gouvernement de votre camp)' : 'Sébastien Lecornu (vous)', detail: 'Gouvernement Lecornu II depuis octobre 2025.', joueur: true };
+  } else {
+    premierMinistre = { nom: pol.gouvernementsRenverses ? 'Vous (nouveau gouvernement de votre camp)' : `Vous (Premier ministre issu ${camp.issu})`, detail: 'Scénario fictif : nommé par Emmanuel Macron en décembre 2026, avec l\'Assemblée élue en 2024.', joueur: true };
   }
   return { president, premierMinistre };
 }
@@ -144,7 +156,7 @@ export function prioritesElysee(e) {
   if (!(e.politique.presidentielles ?? []).length) return PRIORITES_ELYSEE_2027.filter((id) => !actives.has(id) && trouverReforme(id)).map((id) => ({ id, nom: nom(id) }));
   return REFORMES
     .filter((r) => (r.pays === 'tous' || r.pays.includes('france')) && !actives.has(r.id) && !r.majoriteRenforcee && !(r.unique && e.reformes.historique.some((h) => h.id === r.id)))
-    .map((r) => ({ id: r.id, nom: r.nom, score: Math.max(...r.options.map((o) => avis(e, r, o.id, 'EPR'))) }))
+    .map((r) => ({ id: r.id, nom: r.nom, score: Math.max(...r.options.map((o) => avis(e, r, o.id, groupeElysee(e)))) }))
     .filter((r) => r.score >= 0.5)
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
     .slice(0, 3)
@@ -161,10 +173,10 @@ export function reactionAuxReformes(e, adoptees) {
     if (!def) continue;
     let d = 0;
     if (e.role === 'president') {
-      const proxy = PROXY_PM[e.politique.premierMinistre?.profil ?? 'camp'];
+      const proxy = proxyPM(e, e.politique.premierMinistre?.profil ?? 'camp');
       if (proxy) d = borner(5 * avis(e, def, r.option, proxy), -6, 3);
     } else {
-      d = priorites.has(r.id) ? 6 : borner(5 * avis(e, def, r.option, 'EPR'), -6, 3);
+      d = priorites.has(r.id) ? 6 : borner(5 * avis(e, def, r.option, groupeElysee(e)), -6, 3);
     }
     x.entente = borner(x.entente + d, 0, 100);
   }
@@ -354,7 +366,7 @@ function renouvelerSenat(e) {
 // ---------------------------------------------------------------------------
 
 function demarrerCohabitation(e, bloc) {
-  const gouv = GOUVERNEMENTS_COHABITATION[bloc];
+  const gouv = cohabitationDe(bloc);
   const pol = e.politique;
   const x = e.institutions;
   for (const g of pol.groupes) {
@@ -386,7 +398,7 @@ function finCohabitation(e, raison) {
 /** Prochain projet de loi du gouvernement de cohabitation (déposé pour le trimestre suivant). */
 function preparerTexte(e) {
   const c = e.institutions.cohabitation;
-  const gouv = GOUVERNEMENTS_COHABITATION[c.bloc];
+  const gouv = cohabitationDe(c.bloc);
   while (c.index < gouv.mesures.length) {
     const m = gouv.mesures[c.index];
     const def = trouverReforme(m.reforme);
@@ -410,14 +422,15 @@ export function apresLegislatives(e) {
   if (!actif(e)) return {};
   const pol = e.politique;
   const x = e.institutions;
-  const central = siegesDe(e, BLOC_CENTRAL);
-  const opposant = Object.keys(BLOCS_OPPOSES).find((b) => siegesDe(e, BLOCS_OPPOSES[b]) >= pol.majorite);
+  const central = siegesDe(e, groupesCamp(e));
+  const opposes = blocsOpposes(e);
+  const opposant = Object.keys(opposes).find((b) => siegesDe(e, opposes[b]) >= pol.majorite);
   if (opposant && central < pol.majorite) {
     if (e.role === 'president') {
       if (x.cohabitation?.bloc !== opposant) demarrerCohabitation(e, opposant);
       return {};
     }
-    const gouv = GOUVERNEMENTS_COHABITATION[opposant];
+    const gouv = cohabitationDe(opposant);
     return { defaite: { cause: 'cohabitation', texte: `${gouv.etiquette} obtient la majorité absolue à l'Assemblée : le président doit nommer un Premier ministre issu de cette majorité. Vous quittez Matignon ; une cohabitation commence.` } };
   }
   if (x.cohabitation) finCohabitation(e, 'aucune majorité absolue ne s\'oppose plus au président.');
@@ -496,7 +509,7 @@ export function majInstitutions(e, decisions = {}) {
     if (res.confiance.accordee === false) res.defaite = { cause: 'censure', texte: 'La confiance a été refusée (article 49, alinéa 1) : le Gouvernement doit démissionner.' };
   }
   // L'entente revient lentement vers son niveau habituel
-  const cible = x.cohabitation ? 30 : 60;
+  const cible = x.cohabitation ? 30 : ententeHabituelle(e);
   x.entente = borner(x.entente + 0.15 * (cible - x.entente), 0, 100);
   x.senat.relation = borner(x.senat.relation + 0.1 * (50 - x.senat.relation), 0, 100);
   // Un président de cohabitation est épargné par l'usure du pouvoir (Mitterrand en 1988, Chirac en 2002 ont été réélus)

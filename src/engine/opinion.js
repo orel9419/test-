@@ -9,6 +9,7 @@
  */
 import { borner } from '../model/outils.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
+import { campDe, familleCamp, posturesCoalition } from './camps.js';
 
 export const THEMES = {
   pouvoirAchat: { nom: 'Pouvoir d\'achat', description: 'Revenus réels des ménages, inflation, prix de l\'énergie.' },
@@ -115,13 +116,38 @@ function majIntentions(e) {
   const i0 = o.intentions0;
   const cible = {};
   if (e.pays === 'france') {
-    cible.centre = i0.centre + 0.35 * (pop - pop0) + 0.04 * (t.financesPubliques - o.themes0.financesPubliques);
-    cible.RN = i0.RN - 0.2 * (pop - pop0) + 0.8 * (m.chomage - r.chomage) + 1.2 * Math.max(0, m.inflation - 2.5) + 0.06 * (o.themes0.securite - t.securite) + 0.05 * (o.themes0.pouvoirAchat - t.pouvoirAchat);
-    cible.gauche = i0.gauche + 0.05 * (o.themes0.sante - t.sante) + 0.04 * (o.themes0.retraites - t.retraites) - 0.05 * (pop - pop0);
-    cible.LFI = i0.LFI + 0.05 * (o.themes0.pouvoirAchat - t.pouvoirAchat) + 0.04 * (o.themes0.retraites - t.retraites);
-    cible.LR = i0.LR + 0.04 * (o.themes0.financesPubliques - t.financesPubliques) + 0.03 * (o.themes0.securite - t.securite);
-    cible.ecolos = i0.ecolos + 0.04 * (o.themes0.environnement - t.environnement);
-    cible.autres = i0.autres;
+    // Thèmes de chaque famille, vus de l'opposition : elle gagne des voix quand le thème se dégrade.
+    // La famille au pouvoir en porte au contraire le bilan (signe inversé) et profite de la popularité
+    // de l'exécutif ; ses alliés au gouvernement en profitent un peu. Avec le bloc central au pouvoir
+    // (situation réelle), on retrouve exactement le modèle d'origine.
+    const dPop = pop - pop0;
+    const ecart = (k) => o.themes0[k] - t[k];
+    const fam = familleCamp(e);
+    // Vote protestataire : un exécutif populaire le fait reculer (le RN, ou LFI quand le RN gouverne)
+    const proteste = fam === 'RN' ? 'LFI' : 'RN';
+    const pr = (k) => (k === proteste ? -0.2 * dPop : 0);
+    const prGauche = fam === 'gauche' ? 0 : 0.05 * dPop;
+    // Thèmes de chaque famille dans l'opposition (même ordre de calcul que le modèle d'origine)
+    const opposition = {
+      centre: (x) => x + 0.04 * ecart('financesPubliques'),
+      RN: (x) => x + pr('RN') + 0.8 * (m.chomage - r.chomage) + 1.2 * Math.max(0, m.inflation - 2.5) + 0.06 * ecart('securite') + 0.05 * ecart('pouvoirAchat'),
+      gauche: (x) => x + 0.05 * ecart('sante') + 0.04 * ecart('retraites') - prGauche,
+      LFI: (x) => x + 0.05 * ecart('pouvoirAchat') + 0.04 * ecart('retraites') + pr('LFI'),
+      LR: (x) => x + 0.04 * ecart('financesPubliques') + 0.03 * ecart('securite'),
+      ecolos: (x) => x + 0.04 * ecart('environnement'),
+      autres: (x) => x,
+    };
+    const camp = campDe(e);
+    const postures = camp ? posturesCoalition(camp.coalition) : {};
+    const allie = (k) => k !== fam && (FAMILLES.france[k]?.groupes ?? []).some((g) => postures[g] === 'gouvernement');
+    for (const k of ['centre', 'RN', 'gauche', 'LFI', 'LR', 'ecolos', 'autres']) {
+      if (k === fam) {
+        // La famille au pouvoir porte le bilan de ses thèmes (signe inversé) et profite de la popularité de
+        // l'exécutif (elle n'est jamais la famille « protestataire », et le terme de popularité de la gauche est alors nul)
+        cible[k] = i0[k] + 0.35 * dPop - opposition[k](0);
+      } else if (allie(k)) cible[k] = i0[k] + 0.1 * dPop; // partenaire de coalition : profite un peu de la popularité
+      else cible[k] = opposition[k](i0[k]);
+    }
   } else {
     cible.REP = i0.REP + 0.35 * (pop - pop0) - 0.8 * Math.max(0, m.inflation - r.inflation) - 0.6 * (m.chomage - r.chomage);
     cible.DEM = 100 - cible.REP;

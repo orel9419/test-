@@ -2,7 +2,7 @@ import React from 'react';
 import Hemicycle from '../composants/Hemicycle.jsx';
 import Info from '../composants/Info.jsx';
 import { nombre, pct } from '../format.js';
-import { exerciceBudgetaire, PROFILS_PREMIER_MINISTRE } from '../../engine/politique.js';
+import { exerciceBudgetaire, profilsPremierMinistre } from '../../engine/politique.js';
 import { resumeInstitutions } from '../../engine/index.js';
 import { voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
 
@@ -169,17 +169,20 @@ export default function Parlement(props) {
           {fr && partie.role === 'president' && institutions?.cohabitation && (
             <p className="alerte petit" style={{ margin: 0 }}>Cohabitation : la majorité de l'Assemblée impose son Premier ministre ({institutions.cohabitation.premierMinistre}). Vous ne pouvez pas le renvoyer ; seule une dissolution gagnée y mettrait fin.</p>
           )}
-          {fr && partie.role === 'president' && !institutions?.cohabitation && (
+          {fr && partie.role === 'president' && !institutions?.cohabitation && (() => {
+            const profils = profilsPremierMinistre(partie);
+            return (
             <div className="carte pile" style={{ background: 'var(--surface-2)' }}>
-              <strong className="petit">Matignon : nommer le Premier ministre <Info texte="Prérogative du président (article 8 de la Constitution). Le profil du Premier ministre change la position des groupes : un Premier ministre de droite fait entrer LR au gouvernement, un socialiste y fait entrer le PS. Chaque changement ajoute de l'instabilité ; le nouveau gouvernement a un trimestre de répit avant une censure." /></strong>
-              <span className="tres-petit muet">Actuellement : {PROFILS_PREMIER_MINISTRE[partie.politique.premierMinistre?.profil ?? 'camp']?.nom}{partie.politique.nominations ? ` · ${partie.politique.nominations} nomination(s) depuis le début` : ''}{partie.politique.gouvernementsRenverses ? ` · ${partie.politique.gouvernementsRenverses} gouvernement(s) renversé(s)` : ''}</span>
+              <strong className="petit">Matignon : nommer le Premier ministre <Info texte="Prérogative du président (article 8 de la Constitution). Le profil du Premier ministre change la position des groupes : qui entre au gouvernement, qui le soutient sans y participer, qui arbitre la censure. Chaque changement ajoute de l'instabilité ; le nouveau gouvernement bénéficie d'un semestre de répit avant une censure." /></strong>
+              <span className="tres-petit muet">Actuellement : {profils[partie.politique.premierMinistre?.profil ?? 'camp']?.nom}{partie.politique.nominations ? ` · ${partie.politique.nominations} nomination(s) depuis le début` : ''}{partie.politique.gouvernementsRenverses ? ` · ${partie.politique.gouvernementsRenverses} gouvernement(s) renversé(s)` : ''}</span>
               <select value={decisions.nominationPM ?? ''} onChange={(ev) => majDecisions({ nominationPM: ev.target.value || null })} aria-label="Profil du prochain Premier ministre">
                 <option value="">Garder le Premier ministre actuel</option>
-                {Object.entries(PROFILS_PREMIER_MINISTRE).filter(([id]) => id !== (partie.politique.premierMinistre?.profil ?? 'camp')).map(([id, p]) => <option key={id} value={id}>Nommer un Premier ministre {p.nom.charAt(0).toLowerCase() + p.nom.slice(1)}</option>)}
+                {Object.entries(profils).filter(([id]) => id !== (partie.politique.premierMinistre?.profil ?? 'camp')).map(([id, p]) => <option key={id} value={id}>Nommer un Premier ministre {p.nom.charAt(0).toLowerCase() + p.nom.slice(1)}</option>)}
               </select>
-              {decisions.nominationPM && <span className="tres-petit">{PROFILS_PREMIER_MINISTRE[decisions.nominationPM].description}</span>}
+              {decisions.nominationPM && profils[decisions.nominationPM] && <span className="tres-petit">{profils[decisions.nominationPM].description}</span>}
             </div>
-          )}
+            );
+          })()}
           {fr && (
             <label className="petit" style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}><input type="checkbox" checked={!!decisions.dissolution} onChange={(ev) => majDecisions({ dissolution: ev.target.checked })} />
               <span>{partie.role === 'president' ? 'Dissoudre l\'Assemblée (article 12)' : 'Demander au président de dissoudre l\'Assemblée (il décide seul, selon votre entente)'} (législatives anticipées, possible un an après la précédente dissolution){institutions?.disponibles && !institutions.disponibles.dissolution ? ` — pas avant ${institutions.disponibles.moisAvantDissolution} mois` : ''}</span>

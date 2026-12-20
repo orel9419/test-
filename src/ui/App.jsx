@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce } from '../engine/index.js';
+import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe } from '../engine/index.js';
 import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, voteBudgetPendantLeTour } from '../engine/calendrier.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
@@ -254,9 +254,9 @@ export default function App() {
   }, []);
   const fermerNotification = useCallback((id) => setNotifications((n) => n.filter((x) => x.id !== id)), []);
 
-  const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, code }) => {
+  const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, camp, code }) => {
     const graine = graineDepuisCode(code) ?? Math.floor(Math.random() * 2 ** 31);
-    const p = creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: m, graine, calendrier, role, intensite, rythme: 'semestre' });
+    const p = creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: m, graine, calendrier, role, intensite, camp, rythme: 'semestre' });
     try { window.scrollTo({ top: 0 }); } catch { /* environnement sans fenêtre */ }
     setPartie(p);
     setDecisions(decisionsInitiales(p));
@@ -599,7 +599,7 @@ export default function App() {
       <header className="entete">
         <span className="titre">{s.drapeau} {s.nom}</span>
         <span className="muet petit">
-          {partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : `${libellePeriodePartie(partie)} · tour ${tourDeJeu(partie)}/${nbToursDeJeu(partie)}`} · {s.chefGouvernement.titre} · <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>{partie.bacASable && <> <span className="etiquette">bac à sable</span></>}
+          {partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : `${libellePeriodePartie(partie)} · tour ${tourDeJeu(partie)}/${nbToursDeJeu(partie)}`} · {s.chefGouvernement.titre}{partie.pays === 'france' && campDe(partie) && <> <span className="etiquette etiquette-camp" title={`Votre camp : ${campDe(partie).nom}${campDe(partie).reel ? ' (situation réelle)' : campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}`}>{campDe(partie).court}</span></>} · <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>{partie.bacASable && <> <span className="etiquette">bac à sable</span></>}
         </span>
         <div className="progression-mandat" title={partie.horizon ? `Partie jusqu'en ${partie.horizon} : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})` : `Mandat : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
         <div className="indicateurs" aria-label="Indicateurs clés">

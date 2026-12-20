@@ -29,6 +29,7 @@ import { MODES, normaliserMode } from '../model/parametres.js';
 import { projectionPresidentielle } from './objectifs.js';
 import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
+import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT } from './camps.js';
 
 const AXES = ['social', 'fiscal', 'retraites', 'travail', 'ecologie', 'europe', 'marche', 'securite', 'rigueur'];
 const POSTURE = { gouvernement: 1.5, soutien: 0.5, pivot: -0.3, opposition: -1.5 };
@@ -742,10 +743,10 @@ function presidentielle(e, alea) {
     // Législatives qui suivent : le « fait majoritaire » donne un élan au camp présidentiel (hypothèse : 8 points + l'avance du second tour)
     legislativesFrance(e, alea, 8 + 0.8 * (part - 50));
     defaiteLegislatives = apresLegislatives(e).defaite ?? null;
-    if (e.opinion) e.opinion.intentions.centre += 3; // état de grâce
+    if (e.opinion) e.opinion.intentions[familleCamp(e)] += 3; // état de grâce
   } else {
     pol.cohabitation = true;
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : le Rassemblement national l'emporte (${(100 - part).toFixed(1)} % au second tour). Votre camp perd l'Élysée.` });
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : ${adversairePresidentielle(e).vainqueur} l'emporte (${(100 - part).toFixed(1)} % au second tour). Votre camp perd l'Élysée.` });
   }
   // Partie longue : la présidentielle suivante repart d'un duel serré (48/52, usure du pouvoir),
   // puis bouge avec l'évolution de la situation pendant le nouveau quinquennat
@@ -881,13 +882,33 @@ export const PROFILS_PREMIER_MINISTRE = {
 };
 
 /**
+ * Profils de Premier ministre proposés au président selon son camp. Pour le
+ * bloc central, ceux de PROFILS_PREMIER_MINISTRE (positions relatives à la
+ * situation réelle). Pour un autre camp, les profils décrivent des coalitions
+ * complètes : votre camp, le bloc central, la droite (LR), la gauche (PS),
+ * ou un technicien.
+ */
+export function profilsPremierMinistre(e) {
+  const camp = campDe(e);
+  if (!camp || camp.id === CAMP_DEFAUT) return PROFILS_PREMIER_MINISTRE;
+  const nomCamp = `Issu de votre camp (${camp.court})`;
+  if (camp.coalition === 'centrale') return { ...PROFILS_PREMIER_MINISTRE, camp: { ...PROFILS_PREMIER_MINISTRE.camp, nom: nomCamp } };
+  const profils = { camp: { nom: nomCamp, description: COALITIONS[camp.coalition].resume, postures: {} } };
+  profils.centre = { nom: 'Issu du bloc central', description: `${COALITIONS.centrale.resume} Votre parti quitte le gouvernement.`, postures: posturesCoalition('centrale') };
+  if (camp.coalition !== 'socleDroite') profils.droite = { nom: PROFILS_PREMIER_MINISTRE.droite.nom, description: COALITIONS.socleDroite.resume, postures: posturesCoalition('socleDroite') };
+  if (camp.coalition !== 'gaucheGouvernement') profils.gauche = { nom: PROFILS_PREMIER_MINISTRE.gauche.nom, description: COALITIONS.gaucheGouvernement.resume, postures: posturesCoalition('gaucheGouvernement') };
+  profils.technocrate = PROFILS_PREMIER_MINISTRE.technocrate;
+  return profils;
+}
+
+/**
  * Le président nomme un nouveau Premier ministre : les groupes reprennent leur
  * position de départ, puis celle qu'implique le profil choisi. Un nouveau
  * gouvernement bénéficie de deux trimestres de répit, mais chaque changement
  * ajoute de l'instabilité.
  */
 export function nommerPremierMinistre(e, profil) {
-  const def = PROFILS_PREMIER_MINISTRE[profil];
+  const def = e.pays === 'france' ? profilsPremierMinistre(e)[profil] : null;
   const pol = e.politique;
   if (!def || e.pays !== 'france') return { erreur: 'Profil inconnu.' };
   if (pol.premierMinistre?.profil === profil) return { erreur: 'Ce profil est déjà à Matignon.' };
@@ -919,7 +940,7 @@ export function nommerPremierMinistre(e, profil) {
 export function remaniement(e, { budget = false, cause = 'censure' } = {}) {
   const pol = e.politique;
   pol.gouvernementsRenverses = (pol.gouvernementsRenverses ?? 0) + 1;
-  if (e.institutions && !e.institutions.cohabitation) e.institutions.entente = ENTENTE_PROFIL.camp;
+  if (e.institutions && !e.institutions.cohabitation) e.institutions.entente = ententeDepart(e);
   if (budget) {
     for (const [id, v] of Object.entries(pol.variationsDebutAnnee)) if (e.budget[id]) e.budget[id].variationVolume = v;
     e.ciblesPIB = { ...(pol.ciblesDebutAnnee ?? {}) };

@@ -39,7 +39,8 @@ import { majMacro } from './macro.js';
 import { majFinances, bilanAnnuel } from './finances.js';
 import { majMenages } from './menages.js';
 import { majSocial } from './social.js';
-import { initialiserPolitique, validerReformes, voterBudget, majPolitique, prevoirVotes, remaniement, nommerPremierMinistre } from './politique.js';
+import { initialiserPolitique, validerReformes, voterBudget, majPolitique, prevoirVotes, remaniement, nommerPremierMinistre, calculerPositions, majSatisfactions } from './politique.js';
+import { appliquerCamp, ententeDepart } from './camps.js';
 import { genererObjectifs, majObjectifs, cloturerObjectifs } from './objectifs.js';
 import { genererEvenements, resoudreEvenements, depensesTemporairesActives } from './evenements.js';
 import { calculerScore } from './score.js';
@@ -82,12 +83,14 @@ export { reformesDisponibles, actionsDisponibles, calculerScore, conseils, SUCCE
 export { programmesDisponibles, valeurPortefeuille, fleuron } from './entreprises.js';
 export { siegesLegislativesFrance } from './elections.js';
 export { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from './capitalisation.js';
-export { voterTexte, texteFinancier, PROFILS_PREMIER_MINISTRE } from './politique.js';
+export { voterTexte, texteFinancier, PROFILS_PREMIER_MINISTRE, profilsPremierMinistre } from './politique.js';
+export { campDe, apercuCamp, programmesCamp, programmeCamp, coalitionDe, mesuresProgrammeEnVigueur, CAMPS, CAMP_DEFAUT, COALITIONS, ORIENTATIONS } from './camps.js';
+export { SOURCES_CAMPS } from '../data/camps.js';
 export { classementsTries, rangs as rangsClassements, ID_PAYS, comparatifTries, rangsComparatif, partSocialeJeu, INDICATEURS_COMPARATIF } from './classements.js';
 export { bilanReformes, effetOpinionReforme } from './reformes.js';
 export { tableauSouverainete, indicateursSouverainete } from './souverainete.js';
 export { RYTHMES } from './plans.js';
-export { suggestionsReformes } from './suggestions.js';
+export { suggestionsReformes, suggestionProgramme } from './suggestions.js';
 export { resumeDeploiements, accesBase } from './deploiements.js';
 export { resumeOpex, previsionOpex, declencherOpex } from './opex.js';
 export { resumeTerrorisme, niveauMenace } from './terrorisme.js';
@@ -169,6 +172,11 @@ export function creerPartie(options) {
     e.statique.chefGouvernement = { titre: 'Président de la République', nomActuel: 'Emmanuel Macron (mandat jusqu\'en mai 2027)' };
     e.politique.premierMinistre = { profil: 'camp', depuis: 1 };
   }
+  // France : camp politique du joueur (orientation et parti). Le camp par défaut reproduit la situation réelle.
+  if (appliquerCamp(e, options.camp)) {
+    calculerPositions(e);
+    majSatisfactions(e);
+  }
   initialiserEntreprises(e);
   e.politiqueIndustrielle = etatIndustrieInitial(e.pays);
   // Ressources : prix mondiaux, fournisseurs et stocks (avant le commerce extérieur, dont la facture énergétique en dépend)
@@ -186,6 +194,7 @@ export function creerPartie(options) {
   initialiserGeopolitique(e);
   initialiserRelocalisation(e);
   initialiserInstitutions(e);
+  if (e.institutions) e.institutions.entente = ententeDepart(e);
   const { notes, dynamique } = notesDepuisDonnees(options.donnees);
   initialiserNotation(e, notes, dynamique);
   // Référence de la projection présidentielle (France) : la situation de départ

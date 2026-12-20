@@ -6,6 +6,7 @@
  * pour la sauvegarde) ; les fonctions de mesure sont dans le registre MESURES.
  */
 import { borner } from '../model/outils.js';
+import { campDe, coalitionDe, familleCamp, adversairePresidentielle, mesuresProgrammeEnVigueur, coalitionReelle } from './camps.js';
 
 /** Registre des mesures : fonction qui renvoie la valeur courante d'un indicateur. */
 export const MESURES = {
@@ -28,6 +29,8 @@ export const MESURES = {
   retraitesPib: (e) => e.retraites.depenses / e.macro.pibNominal * 100,
   budget2027: (e) => (e.politique.budgetsAdoptes.includes(2027) ? 1 : 0),
   presidentielle: (e) => e.politique.presidentielle?.resultat ?? projectionPresidentielle(e),
+  // Mesures du programme de référence de votre camp en vigueur (avec l'option annoncée)
+  programme: (e) => mesuresProgrammeEnVigueur(e),
   coalition: (e) => (e.politique.coalition && !e.politique.coalition.rompue ? e.politique.coalition.satisfaction : 0),
   schuldenbremse: (e) => e.finances.depassementsSchuldenbremse ?? 0,
   afd: (e) => e.politique.intentions?.AFD ?? 0,
@@ -202,14 +205,19 @@ const REGLES = [
 function objectifsRegime(e) {
   const reel = e.calendrierChoisi !== 'mandat_complet';
   if (e.pays === 'france') {
+    const arbitres = coalitionDe(e)?.arbitres ?? 'Le PS (69 sièges) est le groupe pivot.';
+    const menace = coalitionReelle(e) ? 'Le RN et le PS n\'excluent pas la censure.' : arbitres;
+    const enTete = familleCamp(e) === 'RN'
+      ? 'Votre camp est en tête des intentions de vote ; votre bilan décidera s\'il confirme au second tour (T2 2027).'
+      : 'Le RN est en tête des intentions de vote. Votre bilan pèsera sur les chances de votre camp au second tour (T2 2027).';
     return [
       e.horizon || e.role === 'president'
         ? { id: 'censures', nom: `Limiter les gouvernements renversés (2 au plus d'ici ${e.horizon ?? 'la fin du mandat'})`, description: 'Sans majorité, le gouvernement peut tomber sur une motion de censure (289 voix). Un gouvernement renversé est remplacé par un autre, au prix de la crédibilité et de la stabilité.', mesure: 'censures', sens: '<=', cible: 2 }
-        : { id: 'survie', nom: 'Gouverner sans être renversé', description: 'Sans majorité, le gouvernement peut tomber sur une motion de censure (289 voix). Le PS (69 sièges) est le groupe pivot.', mesure: 'survie', sens: '>=', cible: 1 },
-      { id: 'budget2027', nom: 'Faire adopter le budget 2027', description: 'L\'Assemblée a rejeté le PLF 2027 en première lecture (458 voix contre 0 sur les recettes, le 4 novembre). Le Sénat vote l\'ensemble le 9 décembre, puis vient la commission mixte paritaire ; le délai de 70 jours expire le 17 décembre. Le RN et le PS n\'excluent pas la censure.', mesure: 'budget2027', sens: '>=', cible: 1, echeanceTour: 1 },
+        : { id: 'survie', nom: 'Gouverner sans être renversé', description: `Sans majorité, le gouvernement peut tomber sur une motion de censure (289 voix). ${arbitres}`, mesure: 'survie', sens: '>=', cible: 1 },
+      { id: 'budget2027', nom: 'Faire adopter le budget 2027', description: `L'Assemblée a rejeté le PLF 2027 en première lecture (458 voix contre 0 sur les recettes, le 4 novembre). Le Sénat vote l'ensemble le 9 décembre, puis vient la commission mixte paritaire ; le délai de 70 jours expire le 17 décembre. ${menace}`, mesure: 'budget2027', sens: '>=', cible: 1, echeanceTour: 1 },
       reel
-        ? { id: 'presidentielle', nom: 'Préparer la présidentielle d\'avril 2027', description: 'Le RN est en tête des intentions de vote. Votre bilan pèsera sur les chances de votre camp au second tour (T2 2027).', mesure: 'presidentielle', sens: '>=', cible: 50, echeanceTour: 3 }
-        : { id: 'presidentielle', nom: 'Laisser à votre camp une chance de gagner la prochaine présidentielle', description: 'Projection du second tour face au RN en fin de mandat, selon votre bilan.', mesure: 'presidentielle', sens: '>=', cible: 50 },
+        ? { id: 'presidentielle', nom: 'Préparer la présidentielle d\'avril 2027', description: enTete, mesure: 'presidentielle', sens: '>=', cible: 50, echeanceTour: 3 }
+        : { id: 'presidentielle', nom: 'Laisser à votre camp une chance de gagner la prochaine présidentielle', description: `Projection du second tour face ${adversairePresidentielle(e).face} en fin de mandat, selon votre bilan.`, mesure: 'presidentielle', sens: '>=', cible: 50 },
     ];
   }
   if (e.pays === 'etatsUnis') {
@@ -277,13 +285,27 @@ export function genererObjectifs(e) {
     for (const o of objectifs) if (!o.echeanceTour && !['survie', 'censures', 'defaut'].includes(o.id)) o.echeanceTour = finMandat;
     objectifs.push(...objectifsLongTerme(e, k));
   }
-  for (const o of objectifs) {
+  const retenus = objectifs.filter((o, i) => o.type === 'principal' || i < 11);
+  // Engagements de votre camp : faire adopter des mesures de son programme de référence
+  const eng = e.pays === 'france' ? e.politique?.engagements : null;
+  if (eng?.mesures?.length) {
+    const cible = Math.min(eng.mesures.length, Math.max(2, Math.round(4 * k)));
+    const camp = campDe(e);
+    retenus.push({
+      id: 'programme', type: 'secondaire', categorie: 'politique',
+      nom: `Tenir vos engagements : ${cible} mesures du programme de ${eng.nom}`,
+      description: `Votre camp (${camp?.nom ?? 'votre parti'}) attend que vous appliquiez son programme : ${eng.mesures.length} mesures existent dans le jeu (onglet Réformes, « Programmes des personnalités »). Chacune doit être en vigueur avec l'option annoncée.`,
+      mesure: 'programme', sens: '>=', cible,
+      ...(e.horizon ? { echeanceTour: e.nbToursMandat ?? e.nbTours } : {}),
+    });
+  }
+  for (const o of retenus) {
     o.depart = MESURES[o.mesure](e);
     o.valeur = o.depart;
     o.progression = 0;
     o.statut = 'en_cours';
   }
-  return objectifs.filter((o, i) => o.type === 'principal' || i < 11);
+  return retenus;
 }
 
 /** Met à jour la valeur, la progression et le statut des objectifs. */

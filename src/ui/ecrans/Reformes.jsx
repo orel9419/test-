@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, parHabitant, montant, effectif } from '../../engine/index.js';
+import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, suggestionProgramme, parHabitant, montant, effectif } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import Apercu from './Apercu.jsx';
 import Capitalisation from './Capitalisation.jsx';
@@ -85,7 +85,15 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
   const fr = partie.pays === 'france';
   const us = partie.pays === 'etatsUnis';
   // « Pour commencer » : trois pistes selon la situation (calcul léger, une fois par trimestre)
-  const suggestions = useMemo(() => { try { return suggestionsReformes(partie); } catch { return []; } }, [partie]);
+  const suggestions = useMemo(() => {
+    let l = [];
+    try { l = suggestionsReformes(partie); } catch { l = []; }
+    // Un engagement du programme de votre camp s'ajoute aux trois pistes
+    let eng = null;
+    try { eng = suggestionProgramme(partie); } catch { eng = null; }
+    if (!eng) return l;
+    return l.some((x) => x.id === eng.id) ? l.map((x) => (x.id === eng.id ? { ...x, camp: true } : x)) : [...l, { ...eng, camp: true }];
+  }, [partie]);
   // Thèmes dépliés (vue « Tous » sans recherche : chaque thème est replié, sauf ceux où une réforme est proposée)
   const [ouverts, setOuverts] = useState(() => new Set(decisions.reformes.map((p) => liste.find((x) => x.id === p.id)?.categorie).filter(Boolean)));
   const basculer = (cat, ouvert) => setOuverts((o) => { const n = new Set(o); if (ouvert) n.add(cat); else n.delete(cat); return n; });
@@ -191,7 +199,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
         <div className="carte pile pour-commencer">
           <div className="ligne espace">
             <h3 style={{ margin: 0 }}><span aria-hidden="true">🧭</span> Pour commencer</h3>
-            <span className="tres-petit muet">Trois pistes selon la situation, pas un programme : à vous de choisir.</span>
+            <span className="tres-petit muet">{suggestions.some((x) => x.camp) ? 'Des pistes selon la situation et un engagement de votre camp : à vous de choisir.' : 'Trois pistes selon la situation, pas un programme : à vous de choisir.'}</span>
           </div>
           <div className="suggestions">
             {suggestions.map((sg) => {
@@ -202,7 +210,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
               const dejaProposee = proposees.some((p) => p.id === r.id);
               return (
                 <div key={sg.id} className="suggestion">
-                  <strong className="petit">{r.nom}</strong>
+                  <strong className="petit">{r.nom}{sg.camp && <> <span className="etiquette etiquette-camp">⭐ votre camp</span></>}</strong>
                   {r.options.length > 1 && <span className="tres-petit muet">{o.nom}</span>}
                   <span className="tres-petit">{sg.raison}</span>
                   <span className="ligne" style={{ gap: '0.3rem' }}>

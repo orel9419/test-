@@ -34,7 +34,7 @@ export function court(nom, n = 12) {
 export const sansAccents = (x) => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** « 🇫🇷 France · Premier ministre · Facile » */
-export const descriptionPartie = (r) => [`${r.drapeau ? `${r.drapeau} ` : ''}${r.nomPays}`, r.titre, nomMode(r.mode)].filter(Boolean).join(' · ');
+export const descriptionPartie = (r) => [`${r.drapeau ? `${r.drapeau} ` : ''}${r.nomPays}`, r.titre, r.campNom, nomMode(r.mode)].filter(Boolean).join(' · ');
 
 /** « jouée jusqu'à la fin du T1 2027 · tour 3 sur 97 », « début de partie », « partie terminée ». */
 export const avancement = (r) => {
@@ -51,4 +51,4 @@ export const avancementCourt = (r) => (r.termine ? 'terminée' : etapeCopie(r.de
 export const enumerer = (liste) => (liste.length < 2 ? liste.join('') : `${liste.slice(0, -1).join(', ')} et ${liste.at(-1)}`);
 
 /** Réglages qui changent les règles du jeu, nommés pour la note de lecture. */
-export const NOMS_REGLAGES = { mode: 'mode de jeu', role: 'rôle', intensite: 'effets des réformes', horizon: 'durée de la partie' };
+export const NOMS_REGLAGES = { mode: 'mode de jeu', role: 'rôle', camp: 'camp politique', intensite: 'effets des réformes', horizon: 'durée de la partie' };

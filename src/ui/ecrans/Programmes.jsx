@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { apercuDecisions, voterTexte } from '../../engine/index.js';
+import { apercuDecisions, voterTexte, programmesCamp, campDe, mesuresProgrammeEnVigueur } from '../../engine/index.js';
 import { PROGRAMMES, STATUTS_MESURE } from '../../data/programmes.js';
 import Info from '../composants/Info.jsx';
 import { nombre, signe, classeVariation, devise } from '../format.js';
@@ -14,6 +14,11 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
   const [ouvert, setOuvert] = useState(null);
   const [chiffrages, setChiffrages] = useState({});
   const parId = Object.fromEntries(liste.map((r) => [r.id, r]));
+  // Le programme de votre camp passe en tête
+  const camp = partie.pays === 'france' ? campDe(partie) : null;
+  const duCamp = new Set(camp ? programmesCamp(partie).map((p) => p.id) : []);
+  const ordonnes = [...PROGRAMMES.filter((p) => duCamp.has(p.id)), ...PROGRAMMES.filter((p) => !duCamp.has(p.id))];
+  const engagements = partie.politique?.engagements;
 
   const mesuresValides = (p) => p.mesures.filter((m) => parId[m.reforme] && parId[m.reforme].options.some((o) => o.id === m.option));
   const proposer = (p) => {
@@ -31,13 +36,16 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
 
   return (
     <details className="carte pile">
-      <summary><strong>Programmes des personnalités</strong> <span className="muet petit">({PROGRAMMES.map((p) => p.nom.split(' ').slice(1).join(' ')).join(', ')}) : les tester dans le jeu</span></summary>
+      <summary><strong>Programmes des personnalités</strong> <span className="muet petit">({ordonnes.map((p) => p.nom.split(' ').slice(1).join(' ')).join(', ')}) : les tester dans le jeu</span></summary>
+      {camp && engagements?.nom && (
+        <p className="petit" style={{ margin: 0 }}>⭐ <strong>Votre camp ({camp.court})</strong> a pour programme de référence celui de {engagements.nom} : {mesuresProgrammeEnVigueur(partie)} mesure(s) sur {engagements.mesures.length} en vigueur. Les appliquer fait progresser l'objectif « tenir vos engagements » ; vos électeurs y sont attentifs.</p>
+      )}
       <p className="petit muet">
         Mesures emblématiques reliées aux réformes du jeu, avec leurs sources. Les programmes pour 2027 sortent au fil des semaines (mise à jour : 2 décembre 2026) et peu sont complets : le statut de chaque mesure indique si elle figure dans un programme publié, si elle a été annoncée publiquement, ou si elle reste à vérifier. Le jeu simplifie et ne reprend aucune citation.
         <Info texte="Le pronostic de vote porte sur le programme entier, jugé sur son contenu par les groupes de l'Assemblée actuelle. Les révisions constitutionnelles exigent en plus les trois cinquièmes du Parlement (ou un référendum). Le chiffrage simule deux ans avec et sans le programme, à contexte identique." />
       </p>
       <div className="grille-2">
-        {PROGRAMMES.map((p) => {
+        {ordonnes.map((p) => {
           const mesures = mesuresValides(p);
           const vote = voterTexte(partie, mesures.map((m) => ({ id: m.reforme, option: m.option })));
           const constitutionnelles = mesures.filter((m) => parId[m.reforme].majoriteRenforcee).length;
@@ -46,7 +54,7 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
           return (
             <div key={p.id} className="carte pile programme" style={{ borderTop: `4px solid ${p.couleur}` }}>
               <div>
-                <strong>{p.nom}</strong> <span className="etiquette">{p.mouvement}</span>
+                <strong>{p.nom}</strong> <span className="etiquette">{p.mouvement}</span>{duCamp.has(p.id) && <> <span className="etiquette etiquette-camp">⭐ votre camp</span></>}
                 <div className="tres-petit muet">{p.statut}</div>
               </div>
               <p className="petit" style={{ margin: 0 }}>{p.resume}</p>

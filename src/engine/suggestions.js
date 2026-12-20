@@ -8,6 +8,11 @@
  */
 import { reformesDisponibles, effetOpinionReforme, trouverReforme } from './reformes.js';
 import { voterTexte } from './politique.js';
+import { programmeCamp, campDe, CAMP_DEFAUT } from './camps.js';
+import { PARTIS } from '../data/partis.js';
+
+/** Seuil sous lequel une réforme contredit la ligne du parti choisi (produit des axes politiques). */
+const CONTRAIRE_A_LA_LIGNE = -0.2;
 
 /** Axes politiques d'une réforme pour une option (axes généraux complétés par ceux de l'option). */
 function axes(def, option) {
@@ -19,11 +24,18 @@ function axes(def, option) {
  * @returns {Array<{ id, option, raison, opinion, votable }>} au plus trois suggestions, d'id distincts
  */
 export function suggestionsReformes(e) {
+  // Camp choisi (France, hors situation réelle) : seules les pistes compatibles avec la ligne du parti,
+  // sans les paquets estampillés par un autre parti (le budget LFI pour un gouvernement RN, par exemple)
+  const camp = e.pays === 'france' ? campDe(e) : null;
+  const ligne = camp && camp.id !== CAMP_DEFAUT ? PARTIS.france.find((p) => p.id === camp.id)?.axes ?? null : null;
+  const affinite = (a) => Object.entries(a).reduce((s, [k, v]) => s + (ligne?.[k] ?? 0) * v, 0);
   const candidates = [];
   for (const r of reformesDisponibles(e)) {
     if (!r.disponible || r.active) continue;
+    if (ligne && r.id.startsWith('lfi_') && camp.id !== 'LFI') continue;
     const def = trouverReforme(r.id);
     const option = r.options[0].id;
+    if (ligne && affinite(axes(def, option)) < CONTRAIRE_A_LA_LIGNE) continue;
     let opinion = 0;
     try { opinion = effetOpinionReforme(e, r.id, option); } catch { opinion = 0; }
     let votable = true;
@@ -43,7 +55,7 @@ export function suggestionsReformes(e) {
 
   const voteModelise = e.pays === 'france'; // ailleurs, le jeu ne prévoit pas le vote texte par texte
   // 1. Une mesure populaire qui peut passer
-  retenir(meilleur(votables.filter((c) => c.opinion >= 1), (c) => c.opinion), voteModelise ? 'Populaire, et une majorité se dégage : un bon premier texte.' : 'La mesure la mieux accueillie par l\'opinion : un bon premier texte.');
+  retenir(meilleur(votables.filter((c) => c.opinion >= 1), (c) => c.opinion), ligne ? `Populaire, conforme à la ligne de votre camp (${camp.court}), et une majorité se dégage : un bon premier texte.` : voteModelise ? 'Populaire, et une majorité se dégage : un bon premier texte.' : 'La mesure la mieux accueillie par l\'opinion : un bon premier texte.');
 
   // 2. Une mesure qui améliore les comptes publics, sans être trop impopulaire
   const rigueur = votables.filter((c) => !pris.has(c.id) && (c.axes.rigueur ?? 0) >= 0.3 && c.opinion > -3);
@@ -69,4 +81,39 @@ export function suggestionsReformes(e) {
     retenir(c, c.votable ? 'Bien accueillie par l\'opinion.' : 'Bien accueillie par l\'opinion, mais sans majorité acquise : à négocier ou à soumettre au référendum.');
   }
   return res.slice(0, 3);
+}
+
+/**
+ * Engagement de votre camp (France) : la mesure du programme de référence de
+ * votre parti la plus facile à faire passer (une majorité d'abord, puis
+ * l'accueil de l'opinion), parmi celles qui ne sont pas encore en vigueur.
+ * @returns {{ id, option, raison, opinion, votable, texte, programme }|null}
+ */
+export function suggestionProgramme(e) {
+  if (e.pays !== 'france') return null;
+  const eng = e.politique?.engagements;
+  const prog = programmeCamp(e);
+  if (!eng?.mesures?.length || !prog) return null;
+  const dispo = reformesDisponibles(e);
+  const candidates = [];
+  for (const m of eng.mesures) {
+    const r = dispo.find((d) => d.id === m.reforme);
+    if (!r || !r.disponible || r.active === m.option) continue;
+    let opinion = 0;
+    try { opinion = effetOpinionReforme(e, r.id, m.option); } catch { opinion = 0; }
+    let votable = true;
+    if (r.vote) {
+      try {
+        const v = voterTexte(e, [{ id: r.id, option: m.option }]);
+        votable = r.majoriteRenforcee ? v.pour >= 0.6 * (v.pour + v.contre) : v.adopte;
+      } catch { votable = false; }
+    }
+    const texte = prog.mesures.find((x) => x.reforme === m.reforme && x.option === m.option)?.texte ?? r.nom;
+    candidates.push({ id: r.id, option: m.option, opinion, votable, texte });
+  }
+  const c = candidates.sort((a, b) => (b.votable - a.votable) || (b.opinion - a.opinion) || a.id.localeCompare(b.id))[0];
+  if (!c) return null;
+  const camp = campDe(e);
+  const raison = `Engagement de votre camp (${camp?.court ?? 'votre parti'}, programme de ${prog.nom}) : ${c.texte}. ${c.votable ? 'Une majorité se dégage.' : 'Sans majorité acquise : à négocier, ou à soumettre au référendum.'}`;
+  return { ...c, raison, programme: prog.id };
 }

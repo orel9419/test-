@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { urlSure } from '../securite.js';
 import { PAYS, contexte } from '../donnees.js';
 import { PARAMETRES } from '../../model/parametres.js';
+import { campDe, SOURCES_CAMPS } from '../../engine/index.js';
 
 const STATUTS = {
   officiel: 'Source officielle', prevision_officielle: 'Prévision officielle', secondaire: 'Source secondaire (chiffre officiel relayé)',
@@ -48,6 +49,15 @@ export default function Sources({ partie }) {
         <p>Pour rafraîchir les données, lancez <code>npm run update-data</code> (voir le README) : le script interroge Eurostat, le FMI et la Banque mondiale et conserve, pour chaque valeur, la source et la date.</p>
         <p className="muet">Le moteur distingue les <strong>données</strong> (ce fichier, sourcé) des <strong>hypothèses de modélisation</strong> (multiplicateurs, élasticités), regroupées dans <code>src/model/parametres.js</code>. Exemples : multiplicateur de l'investissement public {PARAMETRES.multiplicateursDepense.investissement}, des transferts {PARAMETRES.multiplicateursDepense.transferts} ; loi d'Okun {PARAMETRES.okun} ; seuil de crise des marchés {PARAMETRES.seuilCriseSpread} pb.</p>
       </div>
+      {partie.pays === 'france' && campDe(partie) && (
+        <div className="carte pile petit">
+          <h3 style={{ margin: 0 }}>Votre camp : {campDe(partie).nom}{campDe(partie).reel ? ' (situation réelle)' : campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}</h3>
+          <p style={{ margin: 0 }}>L'Assemblée est celle élue en 2024 (sièges réels) ; seules les positions des groupes (gouvernement, soutien, pivot, opposition) et leurs seuils de censure changent avec le camp au pouvoir. Le point de départ du second tour de la présidentielle vient des sondages publiés{campDe(partie).notePresidentielle ? ` : ${campDe(partie).notePresidentielle}` : ' (47 % pour le bloc central, voir la donnée « second tour » ci-dessous).'} L'accueil de départ des groupes sociaux, de la presse et des marchés est une hypothèse de jeu, à lire comme un ordre de grandeur.</p>
+          <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+            {SOURCES_CAMPS.map((x) => <li key={x.url}><a href={urlSure(x.url)} target="_blank" rel="noreferrer">{x.texte}</a></li>)}
+          </ul>
+        </div>
+      )}
       {manquantes.length > 0 && (
         <div className="carte">
           <h3>Données manquantes, estimées ou à vérifier ({manquantes.length})</h3>

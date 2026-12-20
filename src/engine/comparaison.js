@@ -12,6 +12,7 @@
  * Module pur : il lit l'état sans le modifier.
  */
 import { libelleTrimestre, tourDeJeu, nbToursDeJeu, rythmePartie } from './calendrier.js';
+import { CAMPS } from '../data/camps.js';
 import { calculerScore } from './score.js';
 import { soliditePouvoir } from './pouvoir.js';
 import { trouverReforme } from './reformes.js';
@@ -95,6 +96,9 @@ export function resumerPartie(e) {
     drapeau: e.statique?.drapeau ?? '',
     devise: e.statique?.devise ?? '€',
     role: e.role ?? 'chef_gouvernement',
+    // Camp politique (France) : les anciennes parties, sans camp, jouaient le bloc central
+    camp: e.pays === 'france' ? (e.politique?.camp ?? 'EPR') : null,
+    campNom: e.pays === 'france' ? (CAMPS[e.politique?.camp ?? 'EPR']?.court ?? null) : null,
     titre: e.statique?.chefGouvernement?.titre ?? null,
     mode: e.mode ? normaliserMode(e.mode) : null,
     intensite: e.intensiteReformes === 2 ? 'accentuee' : 'realiste',
@@ -188,6 +192,7 @@ export function comparerParties(resumes, { quand = 'commune' } = {}) {
   const lireReglage = {
     mode: (r) => (r.mode ? normaliserMode(r.mode) : null),
     role: (r) => r.role ?? null,
+    camp: (r) => r.camp ?? null,
     intensite: (r) => r.intensite ?? null,
     horizon: (r) => r.horizon ?? 'mandat', // sans horizon : un seul mandat
   };
@@ -195,7 +200,7 @@ export function comparerParties(resumes, { quand = 'commune' } = {}) {
     const connues = resumes.map(lireReglage[cle]).filter((v) => v !== null);
     return connues.length > 1 && connues.some((v) => v !== connues[0]);
   };
-  const reglagesDifferents = ['mode', 'role', 'intensite', 'horizon'].filter(differe);
+  const reglagesDifferents = ['mode', 'role', 'camp', 'intensite', 'horizon'].filter(differe);
   return {
     quand: memeDate ? 'commune' : 'derniere',
     dateCommune,

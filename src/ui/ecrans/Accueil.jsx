@@ -10,6 +10,8 @@ import { lireTrophees, progressionTrophees, stockageNavigateur } from '../trophe
 import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 import { avancementCourt } from '../parties.js';
 import { tourDeJeu } from '../../engine/calendrier.js';
+import { CAMPS, CAMP_DEFAUT } from '../../engine/index.js';
+import ChoixCamp from '../composants/ChoixCamp.jsx';
 
 /** Partie rapide : réglages conseillés pour découvrir le jeu. */
 const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement' };
@@ -26,15 +28,21 @@ const AIDE_MODE = {
   expert: 'Marchés nerveux, plus de crises, opinion volatile, aucun conseiller : score majoré.',
 };
 const CLE_CHOIX = 'cdg:choix-rapide';
-/** Dernier rôle et dernière difficulté choisis (mémorisés dans le navigateur). */
+/** Derniers rôle, camp et difficulté choisis (mémorisés dans le navigateur). */
 function choixMemorise() {
   try {
     const c = JSON.parse(lirePreference(CLE_CHOIX) || '{}') || {};
-    return { role: ROLES.some((r) => r.id === c.role) ? c.role : RAPIDE.role, mode: ['facile', 'intermediaire', 'expert'].includes(c.mode) ? c.mode : RAPIDE.mode };
+    return {
+      role: ROLES.some((r) => r.id === c.role) ? c.role : RAPIDE.role,
+      mode: ['facile', 'intermediaire', 'expert'].includes(c.mode) ? c.mode : RAPIDE.mode,
+      camp: CAMPS[c.camp] ? c.camp : CAMP_DEFAUT,
+    };
   } catch {
-    return { role: RAPIDE.role, mode: RAPIDE.mode };
+    return { role: RAPIDE.role, mode: RAPIDE.mode, camp: CAMP_DEFAUT };
   }
 }
+/** Mention courte du camp (« PS, scénario fictif »). */
+const mentionCamp = (id) => `${CAMPS[id].court}${CAMPS[id].reel ? ', situation réelle' : CAMPS[id].coalition === 'centrale' ? '' : ', scénario fictif'}`;
 
 /** Écran d'accueil : démarrage rapide, ou partie personnalisée (pays, mode, calendrier, rôle, code). */
 export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message, fiches = [], onMesParties, onReprendreFiche }) {
@@ -42,8 +50,9 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
   const [salle, setSalle] = useState(false);
   const [roleRapide, setRoleRapide] = useState(() => choixMemorise().role);
   const [modeRapide, setModeRapide] = useState(() => choixMemorise().mode);
+  const [campRapide, setCampRapide] = useState(() => choixMemorise().camp);
   const roleChoisi = ROLES.find((r) => r.id === roleRapide) ?? ROLES[0];
-  const commencer = () => { ecrirePreference(CLE_CHOIX, JSON.stringify({ role: roleRapide, mode: modeRapide })); onDemarrer({ ...RAPIDE, role: roleRapide, mode: modeRapide }); };
+  const commencer = () => { ecrirePreference(CLE_CHOIX, JSON.stringify({ role: roleRapide, mode: modeRapide, camp: campRapide })); onDemarrer({ ...RAPIDE, role: roleRapide, mode: modeRapide, camp: campRapide }); };
   const trophees = useMemo(() => progressionTrophees(lireTrophees(stockageNavigateur()), SUCCES.length), [salle]);
   const [code, setCode] = useState('');
   const [pays, setPays] = useState('france');
@@ -51,6 +60,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
   const [calendrier, setCalendrier] = useState('horizon2050');
   const [role, setRole] = useState('chef_gouvernement');
   const [intensite, setIntensite] = useState('accentuee');
+  const [camp, setCamp] = useState(() => choixMemorise().camp);
   const d = PAYS[pays].donnees;
   const dateDonnees = new Date(PAYS.france.donnees.meta.derniere_mise_a_jour).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   return (
@@ -94,6 +104,8 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
                 </button>
               ))}
             </div>
+            <p className="choix-rapide-titre">Votre camp : une orientation, ou directement un parti</p>
+            <ChoixCamp camp={campRapide} onChoisir={setCampRapide} role={roleRapide} />
             <p className="choix-rapide-titre">Difficulté</p>
             <div className="choix-difficulte" role="radiogroup" aria-label="Difficulté">
               {['facile', 'intermediaire', 'expert'].map((m) => (
@@ -103,8 +115,8 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
               ))}
             </div>
             <p className="tres-petit muet choix-difficulte-aide">{AIDE_MODE[modeRapide]}</p>
-            <button type="button" className={`bouton grand ${sauvegarde ? '' : 'principal'}`} onClick={commencer}>▶ {sauvegarde ? 'Nouvelle partie' : 'Jouer maintenant'} : {roleChoisi.nom}</button>
-            <span className="tres-petit muet">France · jusqu'en 2050 · mode {MODES[modeRapide].nom}{modeRapide === 'facile' ? ', avec visite guidée' : ''}</span>
+            <button type="button" className={`bouton grand ${sauvegarde ? '' : 'principal'}`} onClick={commencer}>▶ {sauvegarde ? 'Nouvelle partie' : 'Jouer maintenant'} : {roleChoisi.nom} ({CAMPS[campRapide].court})</button>
+            <span className="tres-petit muet">France · camp {mentionCamp(campRapide)} · jusqu'en 2050 · mode {MODES[modeRapide].nom}{modeRapide === 'facile' ? ', avec visite guidée' : ''}</span>
           </div>
           {onExpress && (
             <div className="accueil-express">
@@ -195,20 +207,28 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
             </button>
             <button type="button" className={`carte carte-pays ${role === 'president' ? 'choisie' : ''}`} onClick={() => setRole('president')} aria-pressed={role === 'president'}>
               <strong>Président de la République (Élysée)</strong>
-              <p className="petit muet">Vous nommez le Premier ministre (de votre camp, de droite, de gauche ou un technicien), ce qui change les majorités à l'Assemblée. Une censure renverse le gouvernement, pas vous. Vous pouvez dissoudre l'Assemblée, convoquer un référendum et négocier au G7 (domaine réservé). En 2027, vous ne pouvez pas vous représenter (deux mandats consécutifs au plus) : votre camp présente un candidat.</p>
+              <p className="petit muet">Vous nommez le Premier ministre (de votre camp, du bloc central, de droite, de gauche ou un technicien), ce qui change les majorités à l'Assemblée. Une censure renverse le gouvernement, pas vous. Vous pouvez dissoudre l'Assemblée, convoquer un référendum et négocier au G7 (domaine réservé). En 2027, vous ne pouvez pas vous représenter (deux mandats consécutifs au plus) : votre camp présente un candidat.</p>
             </button>
           </div>
         </>
       )}
 
-      <h2>{pays === 'france' ? '6' : '5'}. Code de partie (facultatif)</h2>
+      {pays === 'france' && (
+        <>
+          <h2>6. Votre camp politique</h2>
+          <p className="petit muet" style={{ maxWidth: 760 }}>Choisissez une orientation (gauche, centre, droite) ou directement un parti. L'Assemblée reste celle élue en 2024 : ce choix change qui vous soutient, qui arbitre la censure, l'accueil des Français, de la presse et des marchés, votre point de départ à la présidentielle et le programme mis en avant. Renaissance reproduit la situation réelle ; les autres partis sont des scénarios fictifs.</p>
+          <div style={{ maxWidth: 560 }}><ChoixCamp camp={camp} onChoisir={setCamp} role={role} /></div>
+        </>
+      )}
+
+      <h2>{pays === 'france' ? '7' : '5'}. Code de partie (facultatif)</h2>
       <label className="petit pile" style={{ maxWidth: 420 }}>
         <span className="muet">Pour relever un défi : avec le même code et les mêmes décisions, vous vivrez les mêmes événements qu'un ami. Laissez vide pour une partie au hasard.</span>
         <input type="text" value={code} onChange={(ev) => setCode(ev.target.value)} placeholder="Exemple : K3J9F2" maxLength={40} autoComplete="off" />
       </label>
 
       <div className="ligne">
-        <button type="button" className="bouton principal" style={{ padding: '0.8rem 1.6rem', fontSize: '1.05rem' }} onClick={() => onDemarrer({ pays, mode, calendrier, intensite, role: pays === 'france' ? role : 'chef_gouvernement', code })}>Prendre ses fonctions</button>
+        <button type="button" className="bouton principal" style={{ padding: '0.8rem 1.6rem', fontSize: '1.05rem' }} onClick={() => onDemarrer({ pays, mode, calendrier, intensite, role: pays === 'france' ? role : 'chef_gouvernement', camp: pays === 'france' ? camp : undefined, code })}>Prendre ses fonctions</button>
       </div>
       </>)}
 

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
-import { THEMES, intentionsDeVote, siegesLegislativesFrance, reformesDisponibles } from '../../engine/index.js';
+import { THEMES, intentionsDeVote, siegesLegislativesFrance, reformesDisponibles, campDe } from '../../engine/index.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from '../../engine/objectifs.js';
 import { FAMILLES } from '../../engine/opinion.js';
 import { libelleTrimestre } from '../../engine/calendrier.js';
@@ -31,7 +31,8 @@ function Projection({ partie, ech }) {
   const i = intentionsDeVote(partie);
   if (ech.type === 'presidentielle') {
     const p = partie.pays === 'etatsUnis' ? projectionPresidentielleEtatsUnis(partie) : projectionPresidentielle(partie);
-    return <span className={p >= 50 ? 'positif' : 'negatif'}>Votre camp : {pct(p, 1)} au second tour (ou en vote bipartite).</span>;
+    const c = partie.pays === 'france' ? campDe(partie) : null;
+    return <span className={p >= 50 ? 'positif' : 'negatif'}>Votre camp{c ? ` (${c.court})` : ''} : {pct(p, 1)} au second tour{partie.pays === 'etatsUnis' ? ' (ou en vote bipartite)' : ''}.</span>;
   }
   if (ech.type === 'legislatives' && partie.pays === 'allemagne') {
     return <span>CDU/CSU {pct(i.CDUCSU, 0)}, AfD {pct(i.AFD, 0)}, SPD {pct(i.SPD, 0)}, Verts {pct(i.GRUENE, 0)}.</span>;
@@ -102,7 +103,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
         </table>
         {legislatives && (
           <p className="petit" style={{ marginTop: '0.5rem' }}>
-            <strong>Législatives anticipées (projection) :</strong> bloc central {legislatives.blocs.centre} sièges, RN et alliés {legislatives.blocs.RN}, gauche {legislatives.blocs.gauche}, LR {legislatives.blocs.LR}, divers {legislatives.blocs.autres} (majorité : 289).
+            <strong>Législatives anticipées (projection) :</strong> bloc central {legislatives.blocs.centre} sièges, RN et alliés {legislatives.blocs.RN}, gauche {legislatives.blocs.gauche}, LR {legislatives.blocs.LR}, divers {legislatives.blocs.autres} (majorité : 289){campDe(partie) && !campDe(partie).reel && campDe(partie).coalition !== 'centrale' ? ` ; votre camp et ses alliés : ${campDe(partie).blocs.reduce((s, b) => s + (legislatives.blocs[b] ?? 0), 0)} sièges` : ''}.
             <Info texte="Projection du jeu : sièges proportionnels à la part des voix puissance 1,6 (prime majoritaire du scrutin à deux tours), gauche unie au second tour et reports favorables au bloc central face au RN, calés sur 2022 et 2024." />
           </p>
         )}
