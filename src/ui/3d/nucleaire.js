@@ -1014,7 +1014,7 @@ function texteEtape(k, nom, penly, dates = null) {
     "travaux préparatoires de la plateforme. Le premier béton nucléaire attend le décret d'autorisation de création.",
     "c'est le premier béton nucléaire, une dalle de béton armé qui porte l'îlot nucléaire.",
     'enceinte du bâtiment réacteur, bâtiments combustible et de sauvegarde ; la peau métallique est posée anneau par anneau.',
-    "la calotte métallique de l'enceinte est hissée d'un seul tenant par une grue géante (environ 240 t pour celle de Flamanville).",
+    "la calotte métallique de l'enceinte est hissée d'un seul tenant par une grue géante (celle de Flamanville : environ 260 t et 43 m de diamètre, posée en juillet 2013).",
     'montage de la cuve, des générateurs de vapeur et de la turbine, puis essais et premier chargement du combustible.',
     `1 670 MW, environ 11,7 TWh par an.${!dates && penly ? ' Puis un réacteur tous les 12 à 18 mois.' : ''}`,
   ];
