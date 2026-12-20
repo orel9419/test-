@@ -118,7 +118,7 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
           Seul l'écart entre votre trajectoire et la référence (la politique en vigueur et les réformes adoptées, déjà chiffrées par ailleurs) touche l'économie du jeu.
         </p>
         <ul className="tres-petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-          {[...(SOURCES_ENERGIE[partie.pays] ?? []), ...(france ? SOURCES_NUCLEAIRE : [])].map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.texte}</a></li>)}
+          {[...new Map([...(SOURCES_ENERGIE[partie.pays] ?? []), ...(france ? SOURCES_NUCLEAIRE : [])].map((s) => [s.url, s])).values()].map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.texte}</a></li>)}
         </ul>
       </div>
     </div>

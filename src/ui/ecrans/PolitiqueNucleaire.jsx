@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
+import Visionneuse3D from '../3d/Visionneuse3D.jsx';
 import {
   resumeNucleaire, reacteursFrance, apercuFermeture, nombreDecisionsNucleaire,
-  SITES_NUCLEAIRES, PALIERS, REPERES_ELECTRICITE,
+  SITES_NUCLEAIRES, PALIERS, REPERES_ELECTRICITE, ARRETS_CONNUS,
 } from '../../engine/index.js';
 import { nombre, pct, signe, md } from '../format.js';
 
@@ -91,11 +92,100 @@ export default function PolitiqueNucleaire({ partie, decisions, dec, changer, al
         ))}
       </div>
       {vue === 'parc' && <Parc partie={partie} reacteurs={reacteurs} dec={dec} changer={changer} n={n} />}
-      {vue === 'neuf' && <Neuf partie={partie} n={n} dec={dec} changer={changer} allerA={allerA} />}
+      {vue === 'neuf' && <Neuf partie={partie} n={n} dec={dec} changer={changer} allerA={allerA} reacteurs={reacteurs} />}
       {vue === 'cycle' && <Cycle partie={partie} n={n} dec={dec} changer={changer} />}
       {vue === 'long' && <LongTerme partie={partie} n={n} />}
     </div>
   );
+}
+
+// ======================================================================
+// VUES 3D (EPR de Flamanville 3, chantiers d'EPR2)
+// ======================================================================
+
+/**
+ * Visionneuse 3D créée seulement quand elle approche de l'écran, libérée quand
+ * elle s'en éloigne (les navigateurs limitent le nombre de contextes WebGL),
+ * comme les modèles des programmes d'armement.
+ */
+function Vue3D({ modele, donnees, titre, hauteur = 360, refBloc = null, nomsVues = null }) {
+  const [visible, setVisible] = useState(false);
+  const local = useRef(null);
+  const ref = refBloc ?? local;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setVisible(true); return undefined; }
+    const io = new IntersectionObserver(([x]) => setVisible(x.isIntersecting), { rootMargin: '300px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  return (
+    <div ref={ref} className="pile vue-3d-nucleaire" style={{ gap: '0.3rem' }}>
+      {titre && <span className="petit"><strong>{titre}</strong></span>}
+      {visible ? <Visionneuse3D modele={modele} hauteur={hauteur} donnees={donnees} nomsVues={nomsVues} />
+        : <div className="visionneuse-scene" style={{ height: hauteur, background: 'var(--surface-2)' }} aria-hidden="true" />}
+    </div>
+  );
+}
+
+/** Fraction du chantier écoulée : 0 au premier béton, 1 à la mise en service. */
+const fractionChantier = (u, maintenant) => Math.max(0, Math.min(1, (maintenant - u.beton) / Math.max(0.5, u.service - u.beton)));
+const numeroEmplacement = (slot) => Number(String(slot).split('-').at(-1)) || 1;
+/** Arrêt réel en cours à la date de la partie (première visite complète de Flamanville 3), ou null. */
+export const arretConnu = (r, maintenant) => {
+  const a = ARRETS_CONNUS[r?.id];
+  return a && r.statut === 'service' && maintenant >= a.debut && maintenant < a.fin ? a : null;
+};
+/** Nom de la vue « depuis l'eau » selon le site : la mer, un estuaire ou un fleuve (le Rhône, la Loire…). */
+export const vueDepuisEau = (eau = '') => (/Manche|mer|Atlantique/i.test(eau) ? 'Depuis la mer'
+  : /^estuaire/i.test(eau) ? "Depuis l'estuaire"
+    : /^(Rhône|Rhin)$/.test(eau) ? `Depuis le ${eau}` : `Depuis la ${eau}`);
+
+/**
+ * Scène 3D d'un site d'EPR2 : les réacteurs en service du site en silhouette et
+ * ses deux emplacements d'EPR2 (programme voté ou réacteurs lancés un par un).
+ * Le réacteur suivi est celui de l'emplacement `slot` ; sans lui, le prochain
+ * réacteur qu'on peut lancer sur ce site, montré terminé (« projet »).
+ * `commande` (jeton) : le chantier du réacteur suivi est joué en accéléré.
+ */
+export function sceneSiteEPR2({ n, reacteurs, maintenant, siteId, slot = null, commande = null }) {
+  const site = n.sites.find((x) => x.id === siteId);
+  if (!site) return null;
+  const existants = reacteurs.filter((r) => r.site === siteId);
+  const enService = existants.filter((r) => r.statut !== 'ferme');
+  const dernier = Math.max(0, ...existants.map((r) => Number(r.nom.match(/(\d+)\s*$/)?.[1] ?? 0)));
+  const unites = [
+    ...n.programme.filter((u) => u.siteId === siteId).map((u) => ({ slot: u.slot, statut: u.statut, beton: u.beton, service: u.service, origine: 'programme voté' })),
+    ...n.horsProgramme.filter((c) => c.siteId === siteId).map((c) => ({ slot: c.slot, statut: c.statut === 'preparation' ? 'projet' : c.statut, beton: c.beton, service: c.service, origine: c.enPreparation ? 'commande en préparation' : 'lancé un par un', rang: c.rang })),
+  ].sort((a, b) => numeroEmplacement(a.slot) - numeroEmplacement(b.slot)).slice(0, 2);
+  let i = unites.findIndex((u) => u.slot === slot);
+  if (i < 0 && site.possible && unites.length < 2) {
+    unites.push({ slot: `${siteId}-${unites.length + 1}`, statut: 'projet', beton: site.beton, service: site.service, origine: 'projet', projet: true, rang: site.rang });
+    i = unites.length - 1;
+  }
+  if (!unites.length) return null;
+  i = Math.max(0, i);
+  const nom = (u) => `${site.nom} ${dernier + numeroEmplacement(u.slot)}`;
+  const suivi = unites[i];
+  const enCommande = !!commande && !suivi.projet && suivi.slot === slot;
+  const titre = suivi.projet
+    ? `En 3D : ${nom(suivi)}, le ${rangTexte(suivi.rang ?? 1)} EPR2 de la série (projet)`
+    : enCommande ? `Commande : ${nom(suivi)}, son chantier en accéléré`
+      : `En 3D : ${nom(suivi)} (${suivi.origine})`;
+  const depuisEau = vueDepuisEau(site.eau);
+  return {
+    titre,
+    nomsVues: depuisEau === 'Depuis la mer' ? null : { 'Depuis la mer': depuisEau },
+    donnees: {
+      site: siteId, nomSite: site.nom, eau: site.eau,
+      voisins: enService.map((r) => ({ mw: r.mw })),
+      texteVoisins: enService.length ? `${site.nom} : ${puissanceSite(enService)} en service` : undefined,
+      unites: unites.map((u) => ({ nom: nom(u), statut: u.projet ? 'service' : u.statut, avancement: u.statut === 'chantier' ? fractionChantier(u, maintenant) : 0, beton: u.beton, service: u.service })),
+      focus: i,
+      projet: !!suivi.projet,
+      commande: enCommande ? commande : undefined,
+    },
+  };
 }
 
 // ======================================================================
@@ -213,6 +303,19 @@ function Parc({ partie, reacteurs, dec, changer, n }) {
                 <span className="tres-petit muet">{nombre(r.cout.annuel * prix, 0)} M€ par an, dont {nombre(r.cout.fixe * prix, 0)} M€ de coûts fixes</span>
               </div>
             </div>
+          )}
+          {arretConnu(r, maintenant) && (() => {
+            const a = arretConnu(r, maintenant);
+            return (
+              <p className="petit" style={{ margin: 0 }}>
+                🔧 <strong>{a.titre}</strong> : {a.texte}
+                {' '}Le jeu compte cet arrêt dans la disponibilité moyenne du parc, calée sur la production réelle et les prévisions d'EDF.
+                {' '}<a href={a.source} target="_blank" rel="noopener noreferrer">Source : EDF</a>
+              </p>
+            );
+          })()}
+          {r.palier === 'EPR' && (
+            <Vue3D modele="epr" donnees={{ statut: arretConnu(r, maintenant) ? 'arret' : r.statut }} titre="Flamanville 3 en 3D : vue en coupe, circuits et remplacement du couvercle" />
           )}
           {r.reexamen && (
             <p className="petit" style={{ margin: 0 }}>
@@ -342,7 +445,7 @@ function puissanceSite(liste) {
 // ======================================================================
 const STATUTS_CHANTIER = { preparation: 'Préparation du site', chantier: 'En chantier', service: 'En service', projet: 'En projet' };
 
-function Neuf({ partie, n, dec, changer, allerA }) {
+function Neuf({ partie, n, dec, changer, allerA, reacteurs }) {
   const construire = dec.construire ?? [];
   const abandonner = dec.abandonner ?? [];
   const possibles = n.sites.filter((s) => s.possible);
@@ -350,7 +453,35 @@ function Neuf({ partie, n, dec, changer, allerA }) {
   const site = n.sites.find((s) => s.id === siteId) ?? n.sites[0];
   const maxParTour = n.parametres.maxParTour;
   const plein = construire.length >= maxParTour;
-  const lancer = () => changer({ construire: [...construire, site.id] });
+  // Vue 3D du site choisi : réacteur suivi (emplacement) et, juste après une commande, son chantier en accéléré
+  const [vue3d, setVue3d] = useState({ slot: null, commande: null });
+  const bloc3d = useRef(null);
+  const maintenant = partie.trimestre.annee + (partie.trimestre.t - 1) / 4 + 0.125;
+  const scene = sceneSiteEPR2({ n, reacteurs, maintenant, siteId: site?.id, slot: vue3d.slot, commande: vue3d.commande });
+  const choisirSite = (id) => { setSiteId(id); setVue3d({ slot: null, commande: null }); };
+  // Amène la scène 3D au centre de l'écran : le bouton de commande est sous la fiche du
+  // modèle, si bien que sans cela le chantier en accéléré se jouerait hors de la vue.
+  // Le défilement attend l'affichage suivant : une commande ajoute la carte du chantier
+  // au-dessus de la scène, ce qui la décale vers le bas
+  const [defilement, setDefilement] = useState(0);
+  useEffect(() => {
+    if (!defilement) return;
+    const cible = bloc3d.current?.querySelector?.('.visionneuse-scene') ?? bloc3d.current;
+    const doux = !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    cible?.scrollIntoView?.({ behavior: doux ? 'smooth' : 'auto', block: 'center' });
+  }, [defilement]);
+  const montrer3D = () => setDefilement((k) => k + 1);
+  const voir3D = (u) => {
+    setSiteId(u.siteId);
+    setVue3d({ slot: u.slot, commande: null });
+    montrer3D();
+  };
+  const lancer = () => {
+    const slot = `${site.id}-${n.horsProgramme.filter((c) => c.siteId === site.id).length + 1}`;
+    changer({ construire: [...construire, site.id] });
+    setVue3d({ slot, commande: Date.now() });
+    montrer3D();
+  };
   const retirer = (id) => {
     const i = construire.lastIndexOf(id);
     if (i >= 0) changer({ construire: construire.filter((_, k) => k !== i) });
@@ -376,7 +507,7 @@ function Neuf({ partie, n, dec, changer, allerA }) {
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table className="petit tableau-croissance">
-            <thead><tr><th>Réacteur</th><th>Site</th><th className="nombre">Premier béton</th><th className="nombre">Mise en service</th><th>Statut</th><th className="nombre">Coût indicatif</th><th className="nombre">€/MWh</th></tr></thead>
+            <thead><tr><th>Réacteur</th><th>Site</th><th className="nombre">Premier béton</th><th className="nombre">Mise en service</th><th>Statut</th><th className="nombre">Coût indicatif</th><th className="nombre">€/MWh</th><th><span className="visuellement-cache">Vue 3D</span></th></tr></thead>
             <tbody>
               {n.programme.map((u) => (
                 <tr key={u.id}>
@@ -387,6 +518,7 @@ function Neuf({ partie, n, dec, changer, allerA }) {
                   <td>{STATUTS_CHANTIER[u.statut]}</td>
                   <td className="nombre chiffres">{md(u.coutAujourdhui, 1)}</td>
                   <td className="nombre chiffres">{nombre(u.mwh, 0)}</td>
+                  <td><button type="button" className="lien" onClick={() => voir3D(u)} aria-label={`Voir en 3D : EPR2 n° ${u.rang}, ${u.site}`}>🏗️ 3D</button></td>
                 </tr>
               ))}
             </tbody>
@@ -425,6 +557,7 @@ function Neuf({ partie, n, dec, changer, allerA }) {
                 </details>
               )}
               <div className="ligne">
+                <button type="button" className="bouton petit" onClick={() => voir3D(c)}>🏗️ Voir le chantier en 3D</button>
                 {c.enPreparation && <button type="button" className="bouton petit" onClick={() => retirer(c.siteId)}>Annuler ce lancement</button>}
                 {c.peutAbandonner && (
                   <button type="button" className={`bouton petit ${abandonner.includes(c.id) ? 'actif' : 'danger'}`} onClick={() => basculerAbandon(c.id)}>
@@ -445,10 +578,11 @@ function Neuf({ partie, n, dec, changer, allerA }) {
         <legend><strong>Lancer un nouveau réacteur</strong></legend>
         <label className="ligne" style={{ alignItems: 'center' }}>
           <span className="petit">Site :</span>
-          <select value={site?.id} onChange={(ev) => setSiteId(ev.target.value)}>
+          <select value={site?.id} onChange={(ev) => choisirSite(ev.target.value)}>
             {n.sites.map((s) => <option key={s.id} value={s.id}>{s.nom} ({s.region}){s.possible ? '' : ' — indisponible'}</option>)}
           </select>
         </label>
+        {scene && <Vue3D modele="epr2" donnees={scene.donnees} titre={scene.titre} nomsVues={scene.nomsVues} refBloc={bloc3d} />}
         {site && !site.possible && <p className="tres-petit muet" style={{ margin: 0 }}>{site.raison}</p>}
         {site?.possible && (
           <>

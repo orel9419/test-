@@ -78,6 +78,22 @@ export const NOUVEAUX_REACTEURS = {
   maxParSite: 2,
 };
 
+/**
+ * Arrêts réels en cours au début de la partie, montrés dans le détail du réacteur
+ * et sa vue 3D (dates décimales). Le moteur ne les retire pas un à un de la
+ * production : la disponibilité moyenne du parc, calée sur la production réelle
+ * et les prévisions d'EDF, compte déjà les arrêts programmés.
+ */
+export const ARRETS_CONNUS = {
+  'flamanville-3': {
+    debut: 2026.735, // 26 septembre 2026
+    fin: 2027.69, // environ 350 jours plus tard
+    titre: 'Première visite complète',
+    texte: 'à l\'arrêt depuis le 26 septembre 2026 pour environ 350 jours : le couvercle de la cuve est remplacé (son acier contenait trop de carbone par endroits, anomalie révélée en 2015) ; jusqu\'à 2 500 intervenants sur le site.',
+    source: 'https://www.edf.fr/centrale-nucleaire-flamanville/actualites/actualites-de-la-visite-complete-de-flamanville-3',
+  },
+};
+
 /** Sites où lancer un EPR2 : les dix-huit sites en service, et Creys-Mépieu (ancien Superphénix), retenu pour la seconde vague. */
 export const SITES_EPR2 = [
   ...SITES_NUCLEAIRES.map((s) => ({ id: s.id, nom: s.nom, region: s.region, eau: s.eau })),

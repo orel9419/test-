@@ -179,6 +179,29 @@ const FICHES = {
     titre: 'Char Leclerc rénové (XLR)',
     lignes: ['Char de combat de l\'armée de Terre, en service depuis 1992 · 9,87 m canon compris · 3,71 m de large · environ 57 t', 'Canon de 120 mm à chargement automatique : trois hommes d\'équipage au lieu de quatre · 72 km/h sur route', 'Rénovation XLR : intégration au combat collaboratif SCORPION, protection renforcée, tourelleau téléopéré ; 160 chars rénovés fin 2030, 200 fin 2035', 'Livrée sable (opérations extérieures) ou camouflage centre-Europe · silhouette fidèle, détails simplifiés'],
   },
+  epr: {
+    titre: 'EPR de Flamanville 3 (environ 1 600 MW nets)',
+    lignes: [
+      'Couplé au réseau le 21 décembre 2024, à 100 % de sa puissance le 14 décembre 2025 : 1 669 MW bruts, le plus puissant réacteur de France (EDF)',
+      'Bâtiment réacteur d\'environ 54 m de diamètre et 60 m de haut (Bouygues Construction) ; double enceinte de béton (2,6 m au total), l\'espace entre les deux parois est maintenu en dépression pour piéger d\'éventuelles fuites',
+      'Quatre boucles primaires, 241 assemblages de combustible ; quatre bâtiments de sauvegarde indépendants, dont deux, le bâtiment combustible et le bâtiment réacteur protégés contre la chute d\'avion ; récupérateur de corium d\'environ 170 m² sous la cuve (IRSN)',
+      'Turbine Arabelle de 1 750 MW (un corps haute et moyenne pression, trois corps basse pression) ; refroidissement par l\'eau de mer, sans tour aéroréfrigérante',
+      'Première visite complète depuis le 26 septembre 2026, environ 350 jours : on remplace le couvercle de la cuve (environ 5,75 m de diamètre), dont l\'acier présentait un excès de carbone révélé en 2015',
+      'Coût estimé par la Cour des comptes (janvier 2025) : 23,7 milliards d\'euros de 2023, contre 3,3 milliards prévus, avec douze ans de retard',
+      'Boutons : vue en coupe, les trois circuits (primaire, secondaire, eau de mer) et le remplacement du couvercle · disposition des bâtiments et intérieur simplifiés, centrales voisines en silhouette',
+    ],
+  },
+  epr2: {
+    titre: 'EPR2 : la paire de réacteurs du nouveau programme nucléaire',
+    lignes: [
+      'Six réacteurs de 1 670 MW, construits par paires à Penly, Gravelines et Bugey ; huit autres en option',
+      'Plus simple à construire que l\'EPR : enceinte à paroi unique doublée d\'une peau métallique, trois trains de sauvegarde au lieu de quatre, maintenance des circuits seulement à l\'arrêt (avis ASN-IRSN de 2025)',
+      'Penly : travaux préparatoires depuis 2024, premier béton nucléaire visé en mars 2029, mise en service vers 2038, puis un réacteur tous les 12 à 18 mois (EDF)',
+      'Devis de 72,8 milliards d\'euros de 2020 pour les six ; coût de production visé de 65 à 70 €/MWh',
+      'Bouton « Étape suivante du chantier » : terrassement, radier, murs, levage du dôme, équipements, mise en service · dans une partie, le chantier montré suit celui de votre partie',
+      'Plans détaillés non publics : on reprend la disposition de l\'EPR avec les différences connues',
+    ],
+  },
 };
 
 const VUES = {
@@ -226,6 +249,8 @@ const VUES = {
   senat: { '3/4': [-11, 8, 15], Face: [0, 4.5, 20], Dessus: [0, 25, 0.01], Cour: [0, 7, -20] },
   hemicycleAN: { Tribunes: [0, 9, -15], Perchoir: [0, 12.5, 12], Dessus: [0, 21, 0.01], Côté: [-17, 8, 3] },
   hemicycleSenat: { Tribunes: [0, 9, -15], Perchoir: [0, 12.5, 12], Dessus: [0, 21, 0.01], Côté: [-17, 8, 3] },
+  epr: { '3/4': [-16, 9, 18, 0, -0.8, 2], Intérieur: [-5.8, 1.9, 1.4, 0, -0.25, 0], 'Depuis la mer': [5, 3.2, 27, 0, -0.9, 2.5], 'Salle des machines': [-6.5, 1.2, 7.5, 0, -0.9, 5.7], Dessus: [0, 26, 0.01, 0, -1.6, 3] },
+  epr2: { '3/4': [-17, 10, 20, 0, -0.8, 2], Intérieur: [-11.3, 0.9, 1.6, -5.25, -0.2, 0], Chantier: [-15, 6, 10, -5.25, -0.6, 0.5], 'Depuis la mer': [4, 3.4, 28, 0, -0.9, 3], Dessus: [0, 30, 0.01, 0, -1.6, 2] },
 };
 /** Recule la caméra sur les écrans étroits (téléphone en portrait) pour que l'appareil tienne dans le cadre. */
 const recul = (aspect) => Math.max(1, 1.45 / Math.max(0.5, aspect));
@@ -240,6 +265,7 @@ const MODULES = {
   f35: () => import('./f35.js'),
   tigre: () => import('./tigre.js'),
   unites: () => import('./unites.js'),
+  nucleaire: () => import('./nucleaire.js'),
 };
 const CONSTRUCTEURS = {
   rafale: ['modeles', 'construireRafale'], snle: ['modeles', 'construireSnle'], snle3g: ['modeles', 'construireSnle3G'],
@@ -253,9 +279,10 @@ const CONSTRUCTEURS = {
   sna: ['marine', 'construireSna'], pha: ['marine', 'construirePha'], fda: ['marine', 'construireFda'], fremm: ['marine', 'construireFremm'], brf: ['marine', 'construireBrf'], monge: ['marine', 'construireMonge'],
   elysee: ['palais', 'construireElysee'], matignon: ['palais', 'construireMatignon'], assemblee: ['palais', 'construireAssemblee'], senat: ['palais', 'construireSenat'],
   hemicycleAN: ['palais', 'construireHemicycle'], hemicycleSenat: ['palais', 'construireHemicycle'],
+  epr: ['nucleaire', 'construireEPR'], epr2: ['nucleaire', 'construireEPR'],
 };
 /** Modèles posés sur leur propre sol (palais, hémicycles) et modèles dans l'espace. */
-const TERRAIN = new Set(['elysee', 'matignon', 'assemblee', 'senat', 'hemicycleAN', 'hemicycleSenat']);
+const TERRAIN = new Set(['elysee', 'matignon', 'assemblee', 'senat', 'hemicycleAN', 'hemicycleSenat', 'epr', 'epr2']);
 /** Sous-marins (lumière sous-marine) et navires de surface (mer, horizon). */
 const SOUS = new Set(['snle', 'snle3g', 'sna']);
 const NAVIRES = new Set(['porteAvions', 'charlesDeGaulle', 'pha', 'fda', 'fremm', 'brf', 'monge', 'groupeAeronaval', 'dissuasion']);
@@ -269,7 +296,7 @@ const VEHICULES = new Set(['leclerc', 'griffon', 'jaguar', 'caesar']);
 /** Lieux clos et espace : éclairage de studio plutôt que de ciel. */
 const INTERIEUR = new Set(['hemicycleAN', 'hemicycleSenat', 'satellite']);
 /** Rayon de l'occlusion ambiante (unités de scène) : plus petit dans les scènes où les engins sont petits. */
-const RAYON_AO = { groupeAeronaval: 0.1, dissuasion: 0.14, gtia: 0.22, forcesSpeciales: 0.22, escadronLeclerc: 0.25, policeDuCiel: 0.3, policeDuCielMirage: 0.3, interceptionMirage: 0.3, ravitaillement: 0.3 };
+const RAYON_AO = { groupeAeronaval: 0.1, dissuasion: 0.14, gtia: 0.22, forcesSpeciales: 0.22, escadronLeclerc: 0.25, policeDuCiel: 0.3, policeDuCielMirage: 0.3, interceptionMirage: 0.3, ravitaillement: 0.3, epr: 0.15, epr2: 0.15 };
 /** Qualité du rendu, mémorisée sur l'appareil : « réaliste » (occlusion ambiante) ou « rapide ». */
 const lireQualite = () => { try { return localStorage.getItem('rendu3d') !== 'rapide'; } catch { return true; } };
 const ecrireQualite = (realiste) => { try { localStorage.setItem('rendu3d', realiste ? 'realiste' : 'rapide'); } catch { /* stockage indisponible */ } };
@@ -280,7 +307,7 @@ const ecrireQualite = (realiste) => { try { localStorage.setItem('rendu3d', real
  * propres à chaque modèle (biplace et train du Rafale, trappes et tir d'essai
  * des SNLE, catapultage depuis le porte-avions).
  */
-export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnees = null }) {
+export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnees = null, nomsVues = null }) {
   const conteneur = useRef(null);
   const legendesRef = useRef(null);
   const hudRef = useRef(null); // messages de la scène (affichage tête haute)
@@ -513,13 +540,28 @@ export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnee
         const conteneurLegendes = legendesRef.current;
         if (conteneurLegendes) {
           const l = el.clientWidth;
+          const placees = []; // légendes étagées : rectangles déjà posés dans cette image
           [...conteneurLegendes.children].forEach((n, i) => {
             const p = objet.userData.legendes[i];
             if (!p) return;
             v.copy(p.point).applyMatrix4(objet.matrixWorld).project(camera);
-            const montrer = api.current.legendes && v.z < 1;
-            n.style.display = montrer ? 'block' : 'none';
-            n.style.transform = `translate(${(v.x * 0.5 + 0.5) * l}px, ${(-v.y * 0.5 + 0.5) * hauteur}px)`;
+            // Légende propre à un état de la scène (vue en coupe, étape d'un chantier…) ; « toujours » : visible même sans le bouton Légendes
+            const montrer = v.z < 1 && (api.current.legendes || p.toujours) && (p.montrer?.(api.current) ?? true);
+            if (n.style.display !== (montrer ? 'block' : 'none')) n.style.display = montrer ? 'block' : 'none';
+            const x = (v.x * 0.5 + 0.5) * l;
+            let y = (-v.y * 0.5 + 0.5) * hauteur;
+            // Scènes chargées (centrale nucléaire) : une légende qui en recouvre une autre, plus prioritaire, glisse en dessous
+            if (montrer && objet.userData.legendesEtagees) {
+              n.largeur ??= n.offsetWidth;
+              n.hauteurLigne ??= n.offsetHeight;
+              for (let k = 0; k < 6; k++) {
+                const gene = placees.find((r) => x < r.x2 && r.x1 < x + n.largeur && y < r.y2 && r.y1 < y + n.hauteurLigne);
+                if (!gene) break;
+                y = gene.y2 + 2;
+              }
+              placees.push({ x1: x, y1: y, x2: x + n.largeur, y2: y + n.hauteurLigne });
+            }
+            n.style.transform = `translate(${x}px, ${y}px)`;
           });
         }
       };
@@ -584,7 +626,7 @@ export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnee
       </div>
       {etat === 'pret' && (
         <div className="visionneuse-commandes">
-          {Object.keys(VUES[modele]).map((n) => <button key={n} type="button" className="puce" onClick={() => api.current.vue?.(n)}>{n}</button>)}
+          {Object.keys(VUES[modele]).map((n) => <button key={n} type="button" className="puce" onClick={() => api.current.vue?.(n)}>{nomsVues?.[n] ?? n}</button>)}
           <button type="button" className={`puce ${rotation ? 'active' : ''}`} aria-pressed={rotation} onClick={() => { api.current.rotation?.(!rotation); setRotation(!rotation); }}>⟳ Rotation</button>
           <button type="button" className={`puce ${legendes ? 'active' : ''}`} aria-pressed={legendes} onClick={() => { api.current.legendes = !legendes; setLegendes(!legendes); }}>Légendes</button>
           {modele === 'rafale' && <button type="button" className={`puce ${biplace ? 'active' : ''}`} aria-pressed={biplace} onClick={() => { api.current.basculer.biplace?.(!biplace); setBiplace(!biplace); }}>{biplace ? 'Biplace (B)' : 'Monoplace (C)'}</button>}

@@ -116,7 +116,7 @@ export { REACTEURS_FRANCE, SITES_NUCLEAIRES, PALIERS, FILIERES, OBJECTIFS_PPE3, 
 export { parametresNucleaires } from './electricite.js';
 export { resumeNucleaire, ANNEES_PARC } from './nucleaireVue.js';
 export { nombreDecisionsNucleaire, coutCompletMWh, apercuLancement, possibiliteProlongation, facteurUranium, CFD_2020 } from './nucleaire.js';
-export { PROLONGATIONS, EPR2_FICHE, DECISIONS_CYCLE, SOURCES_NUCLEAIRE, NOUVEAUX_REACTEURS, CYCLE, SITES_EPR2, COUTS_EXPLOITATION } from '../data/nucleaire.js';
+export { PROLONGATIONS, EPR2_FICHE, DECISIONS_CYCLE, SOURCES_NUCLEAIRE, NOUVEAUX_REACTEURS, CYCLE, SITES_EPR2, COUTS_EXPLOITATION, ARRETS_CONNUS } from '../data/nucleaire.js';
 export { resumeMatieres, prixCourants, indicesPetroleGaz, partsCibles, ENERGIES_IMPORTEES } from './matieres.js';
 export { RESSOURCES, ORDRE_RESSOURCES, STRATEGIES as STRATEGIES_APPRO, STOCKS as STOCKS_STRATEGIQUES, SOURCES_MATIERES, APPROVISIONNEMENT } from '../data/matieres.js';
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
