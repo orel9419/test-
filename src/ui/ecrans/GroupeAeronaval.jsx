@@ -63,7 +63,7 @@ export default function GroupeAeronaval({ partie, decisions, majDecisions, aller
                   {e.maintenance > 0 && <p className="petit alerte" style={{ margin: 0 }}>Entretien à Toulon : encore {e.maintenance} trimestre(s).</p>}
                   <p className="petit" style={{ margin: 0 }}>Escorte : {Object.entries(g.escorte).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${NOMS[k]}${n > 1 && k !== 'fremm' ? 's' : ''}`).join(', ') || 'aucune'}.</p>
                   {g.manques.length > 0 && <p className="petit negatif" style={{ margin: 0 }}>Il manque : {g.manques.join(', ')}. <button type="button" className="lien" onClick={() => allerA?.('armees')}>Commander des bâtiments (Armées)</button></p>}
-                  {g.destination && <p className="petit alerte bonne" style={{ margin: 0 }}>Ordre donné : {g.destination === 'toulon' ? 'rentrer à Toulon' : `appareiller pour ${nomTheatre(g.destination)}`} (à la validation du trimestre). <button type="button" className="lien" onClick={() => majDecisions({ [g.cle]: null })}>Annuler</button></p>}
+                  {g.destination && <p className="petit alerte bonne" style={{ margin: 0 }}>Ordre donné : {g.destination === 'toulon' ? 'rentrer à Toulon' : `appareiller pour ${nomTheatre(g.destination)}`} (à la validation du tour). <button type="button" className="lien" onClick={() => majDecisions({ [g.cle]: null })}>Annuler</button></p>}
                   <fieldset className="choix-option">
                     <legend className="petit">{president ? 'Votre ordre' : 'Votre proposition au président'}</legend>
                     <div className="puces">

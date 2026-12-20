@@ -138,7 +138,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
           <>
             <p className="petit">La Loi fondamentale ne prévoit pas de référendum national (seulement des référendums locaux et régionaux, comme ceux qui jalonnent les candidatures olympiques). Le chancelier peut en revanche poser la <strong>question de confiance</strong> (article 68) : la gagner ressoude la coalition ; la perdre ouvre la voie à des élections anticipées, comme en décembre 2024.</p>
             <label className="petit" style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}><input type="checkbox" checked={!!decisions.questionConfiance} onChange={(ev) => majDecisions({ questionConfiance: ev.target.checked })} />
-              <span>Poser la question de confiance ce trimestre (satisfaction du SPD : {nombre(pol.coalition?.satisfaction ?? 0, 0)}/100 ; il faut au moins 30 pour la gagner).</span>
+              <span>Poser la question de confiance ce {nomPeriode(partie)} (satisfaction du SPD : {nombre(pol.coalition?.satisfaction ?? 0, 0)}/100 ; il faut au moins 30 pour la gagner).</span>
             </label>
           </>
         )}

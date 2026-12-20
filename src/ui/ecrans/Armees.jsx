@@ -34,7 +34,7 @@ function Commandes({ commandes, choisies, basculer }) {
             <span className="tres-petit muet">{c.description}</span>
             {(choisie || e.nombre > 0 || !e.disponible) && (
               <span className="tres-petit" role="status">
-                {choisie ? 'Commande passée à la validation du trimestre. ' : ''}
+                {choisie ? 'Commande passée à la validation du tour. ' : ''}
                 {e.nombre > 0 ? `${e.nombre} commande${e.nombre > 1 ? 's' : ''} déjà passée${e.nombre > 1 ? 's' : ''}${e.restant > 0 ? `, ${e.restant} ${c.unite} en attente de livraison (${e.enCours.map((l) => libelleTrimestre(l.debutTrimestre)).join(', ')})` : ''}. ` : ''}
                 {!e.disponible && !choisie ? `Indisponible : ${e.motif}.` : ''}
               </span>

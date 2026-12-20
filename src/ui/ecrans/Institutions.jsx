@@ -167,7 +167,7 @@ export default function Institutions({ partie, decisions, majDecisions, allerA }
         </div>
 
         <div className="carte pile">
-          <h3 style={{ margin: 0 }}>Vos décisions institutionnelles ce trimestre</h3>
+          <h3 style={{ margin: 0 }}>Vos décisions institutionnelles ce {nomPeriode(partie)}</h3>
           {!president && !c && (
             <label className="petit case-institution">
               <input type="checkbox" checked={!!decisions.questionConfiance} disabled={!r.disponibles.confiance} onChange={(ev) => majDecisions({ questionConfiance: ev.target.checked })} />

@@ -61,7 +61,7 @@ export function conseils(e, prevision = null, decisions = null) {
   if (pol.shutdown) c.push({ niveau: 'alerte', titre: 'Shutdown en cours', texte: `Les administrations non essentielles sont fermées depuis ${pol.shutdown.trimestres} trimestre(s) : environ −0,15 point de PIB par trimestre. Une loi de financement provisoire sera retentée.`, onglet: 'parlement' });
   if (f.margePlafond !== undefined && f.margePlafond < 900) {
     const reste = f.margePlafond / Math.max(1, f.deficit / 4);
-    c.push({ niveau: f.margePlafond < 0 ? 'alerte' : 'attention', titre: 'Plafond de la dette', texte: f.margePlafond < 0 ? 'Le plafond est atteint : le Trésor vit de mesures exceptionnelles. Négociez avec le Congrès ou passez par la réconciliation.' : `Il reste ${Math.round(f.margePlafond)} Md$ avant le plafond, soit environ ${Math.max(0, reste).toFixed(1)} trimestre(s) de déficit.`, onglet: 'parlement' });
+    c.push({ niveau: f.margePlafond < 0 ? 'alerte' : 'attention', titre: 'Plafond de la dette', texte: f.margePlafond < 0 ? 'Le plafond est atteint : le Trésor vit de mesures exceptionnelles. Négociez avec le Congrès ou passez par la réconciliation.' : `Il reste ${Math.round(f.margePlafond)} Md$ avant le plafond, soit environ ${Math.max(0, reste).toFixed(1).replace('.', ',')} trimestre(s) de déficit.`, onglet: 'parlement' });
   }
   // --- Marchés -----------------------------------------------------------------------
   if (f.spread > 120 || f.crise) {
@@ -83,7 +83,7 @@ export function conseils(e, prevision = null, decisions = null) {
     if (n < 0 || n > 2) continue;
     if (ech.type === 'presidentielle') {
       const p = e.pays === 'etatsUnis' ? projectionPresidentielleEtatsUnis(e) : projectionPresidentielle(e);
-      c.push({ niveau: p < 50 ? 'alerte' : 'attention', titre: `${ech.nom} ${echeanceDansLeTour(e, n) ? `ce ${periode}` : `dans ${dureeTrimestres(n)}`}`, texte: `Projection pour votre camp : ${p.toFixed(1)} %. La popularité, le chômage et l'inflation pèsent le plus.`, onglet: 'opinion' });
+      c.push({ niveau: p < 50 ? 'alerte' : 'attention', titre: `${ech.nom} ${echeanceDansLeTour(e, n) ? `ce ${periode}` : `dans ${dureeTrimestres(n)}`}`, texte: `Projection pour votre camp : ${p.toFixed(1).replace('.', ',')} %. La popularité, le chômage et l'inflation pèsent le plus.`, onglet: 'opinion' });
     } else if (['legislatives', 'mi_mandat', 'regionales', 'landtag', 'europeennes'].includes(ech.type)) {
       c.push({ niveau: 'attention', titre: `${ech.nom} ${echeanceDansLeTour(e, n) ? `ce ${periode}` : `dans ${dureeTrimestres(n)}`}`, texte: 'Le résultat découlera des intentions de vote du baromètre : évitez les mesures impopulaires juste avant le scrutin.', onglet: 'opinion' });
     }
@@ -127,7 +127,7 @@ export function conseils(e, prevision = null, decisions = null) {
   // --- Pistes quand tout va bien ------------------------------------------------------
   if (!c.some((k) => k.niveau === 'alerte')) {
     if (x && !x.programmes.some((p) => p.fin === null)) c.push({ niveau: 'idee', titre: 'Mettre l\'État stratège en marche', texte: 'Aucun programme d\'investissement stratégique n\'est lancé : nucléaire, semi-conducteurs, défense, IA... Les effets sont lents, mieux vaut commencer tôt.', onglet: 'entreprises' });
-    if (m.inflation > 3) c.push({ niveau: 'idee', titre: 'Inflation élevée', texte: `L'inflation atteint ${m.inflation.toFixed(1)} %. Protéger les ménages modestes coûte moins cher avec un chèque ciblé qu'avec un bouclier général.`, onglet: 'reformes' });
+    if (m.inflation > 3) c.push({ niveau: 'idee', titre: 'Inflation élevée', texte: `L'inflation atteint ${m.inflation.toFixed(1).replace('.', ',')} %. Protéger les ménages modestes coûte moins cher avec un chèque ciblé qu'avec un bouclier général.`, onglet: 'reformes' });
   }
   return c.sort((a, b) => NIVEAUX[b.niveau] - NIVEAUX[a.niveau]).slice(0, 6).map((k) => ({ ...k, texte: devise === '$' ? k.texte.replace(/Md€/g, 'Md$') : k.texte, trimestre: libellePeriodePartie(e) }));
 }

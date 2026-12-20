@@ -209,19 +209,19 @@ export function effetMenageTempsTravail(e, menage) {
   if (t.traitement && menage.heures < L) {
     const dh = L - menage.heures;
     if (traitement === 'non_paye') {
-      morceaux.push(`${dh.toFixed(1)} h de plus par semaine sans hausse de salaire`);
+      morceaux.push(`${dh.toFixed(1).replace('.', ',')} h de plus par semaine sans hausse de salaire`);
     } else if (traitement === 'dette') {
       const versDette = Math.max(0, L - Math.max(menage.heures, SEUIL_DETTE));
       const payees = dh - versDette;
       const exo = Math.min(payees, t.heuresExonerees);
       montant += (payees - exo) * brutHoraire * semaines * netSurBrut + exo * brutHoraire * semaines;
-      morceaux.push(`+${dh.toFixed(1)} h/semaine, dont ${payees.toFixed(1)} h payées${exo ? ` (${exo.toFixed(1)} h exonérées)` : ''}${versDette ? ` et ${versDette.toFixed(1)} h versées au désendettement` : ''}`);
+      morceaux.push(`+${dh.toFixed(1).replace('.', ',')} h/semaine, dont ${payees.toFixed(1).replace('.', ',')} h payées${exo ? ` (${exo.toFixed(1).replace('.', ',')} h exonérées)` : ''}${versDette ? ` et ${versDette.toFixed(1).replace('.', ',')} h versées au désendettement` : ''}`);
     } else {
       const exo = traitement === 'exonere' ? Math.min(dh, t.heuresExonerees) : 0;
       const gainNormal = (dh - exo) * brutHoraire * semaines * netSurBrut;
       const gainExo = exo * brutHoraire * semaines; // ni cotisations salariales ni impôt
       montant += gainNormal + gainExo;
-      morceaux.push(`+${dh.toFixed(1)} h/semaine payées${exo ? `, dont ${exo} h exonérées` : ''}`);
+      morceaux.push(`+${dh.toFixed(1).replace('.', ',')} h/semaine payées${exo ? `, dont ${exo} h exonérées` : ''}`);
     }
   }
   if (t.traitement && heuresSup > 0) {
@@ -233,7 +233,7 @@ export function effetMenageTempsTravail(e, menage) {
       // En traitement normal, ces heures perdent aussi l'exonération des heures supplémentaires
       const perteExoneration = traitement === 'normal' ? converties * brutHoraire * 1.25 * semaines * tauxPrelevement * 0.6 : 0;
       montant -= perteMajoration + perteExoneration;
-      morceaux.push(`${converties.toFixed(1)} h sup deviennent des heures normales (perte de la majoration de 25 %${traitement === 'normal' ? ' et de l\'exonération' : ''})`);
+      morceaux.push(`${converties.toFixed(1).replace('.', ',')} h sup deviennent des heures normales (perte de la majoration de 25 %${traitement === 'normal' ? ' et de l\'exonération' : ''})`);
     }
   }
   if (libres && heuresSup > 0) {

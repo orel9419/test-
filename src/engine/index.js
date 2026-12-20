@@ -235,7 +235,7 @@ function echeancesLegales(e) {
     const hausse = (p.hausseCotisationPrevue.nouveauTaux - p.tauxCotisation) * p.rendementPointCotisation;
     const cot = e.impots.cotisations;
     cot.taux = Math.min(cot.bornes[1], cot.taux + hausse / cot.R0 * 100);
-    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(tr), type: 'loi', texte: `La cotisation retraite passe de ${p.tauxCotisation} % à ${p.hausseCotisationPrevue.nouveauTaux} % (+${hausse.toFixed(1)} Md€ par an), comme prévu par la projection de la loi en vigueur.` });
+    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(tr), type: 'loi', texte: `La cotisation retraite passe de ${p.tauxCotisation} % à ${p.hausseCotisationPrevue.nouveauTaux} % (+${hausse.toFixed(1).replace('.', ',')} Md€ par an), comme prévu par la projection de la loi en vigueur.` });
   }
 }
 
@@ -639,8 +639,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     if (notes.length) e.resultatsTour.notation = notes;
   }
   if (bilan) {
-    const regles = bilan.regles.map((r) => `${r.nom} : ${r.realise.toFixed(1)} % pour un objectif de ${r.cible.toFixed(1)} % (${r.respect ? 'respectée' : 'NON respectée'})`).join(' ; ');
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'bilan', texte: `Bilan ${bilan.annee} : déficit de ${bilan.deficit.toFixed(1)} % du PIB, dette de ${bilan.dette.toFixed(1)} %. ${regles}` });
+    const regles = bilan.regles.map((r) => `${r.nom} : ${r.realise.toFixed(1).replace('.', ',')} % pour un objectif de ${r.cible.toFixed(1).replace('.', ',')} % (${r.respect ? 'respectée' : 'NON respectée'})`).join(' ; ');
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'bilan', texte: `Bilan ${bilan.annee} : déficit de ${bilan.deficit.toFixed(1).replace('.', ',')} % du PIB, dette de ${bilan.dette.toFixed(1).replace('.', ',')} %. ${regles}` });
   }
 
   // --- 9. Stocks, climat, ménages, opinion -------------------------------------
@@ -655,7 +655,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const mobilisation = majSocial(e, alea);
   if (mobilisation) {
     const nom = e.statique.groupes[mobilisation.groupe] ? mobilisation.groupe : '';
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'social', texte: `Mouvement social (${nom}) : grèves et manifestations. Coût estimé : ${(0.15 * mobilisation.intensite).toFixed(2)} point de PIB par trimestre.` });
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'social', texte: `Mouvement social (${nom}) : grèves et manifestations. Coût estimé : ${(0.15 * mobilisation.intensite).toFixed(2).replace('.', ',')} point de PIB par trimestre.` });
     e.resultatsTour.alertes.push({ type: 'mobilisation', groupe: mobilisation.groupe });
   }
 

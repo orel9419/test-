@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe } from '../engine/index.js';
 import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, voteBudgetPendantLeTour } from '../engine/calendrier.js';
+import { trouverReforme } from '../engine/reformes.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
 import { sauvegarderLocal, chargerLocal, effacerLocal, importerJSON, lirePreference, ecrirePreference, lienValide, telechargerTexte, exporterJSON } from './sauvegarde.js';
@@ -111,6 +112,20 @@ function decisionsInitiales(partie) {
   };
 }
 
+/** Le vote du budget raconté simplement : vote, 49.3 et motion de censure, ordonnances ou rejet. */
+function notificationBudget(b) {
+  const vote = `${b.pour} pour, ${b.contre} contre`;
+  const senat = b.senat !== null && b.senat !== undefined ? ` ; Sénat : ${b.senat} voix` : '';
+  if (b.censure) {
+    return b.censure.adoptee
+      ? { type: 'alerte', icone: '⚠️', duree: 9000, titre: 'Motion de censure adoptée', texte: `Faute de majorité (pointage : ${vote}), vous avez engagé la responsabilité du gouvernement (article 49.3). La motion de censure a réuni ${b.censure.voix} voix, il en fallait ${b.censure.majorite} : le gouvernement est renversé et son budget tombe avec lui.` }
+      : { type: 'bon', icone: '🏛️', duree: 9000, titre: 'Budget adopté par le 49.3', texte: `Faute de majorité (pointage : ${vote}), vous avez engagé la responsabilité du gouvernement (article 49.3). La motion de censure n'a réuni que ${b.censure.voix} voix sur les ${b.censure.majorite} nécessaires : le budget est considéré comme adopté, sans vote.` };
+  }
+  if (b.adopte && b.procedure === 'ordonnances' && b.pour <= b.contre) return { type: 'alerte', titre: 'Budget mis en œuvre par ordonnances', texte: `Rejeté au vote (${vote}), il s'applique quand même par ordonnances (article 47) : c'est légal, mais très contesté.` };
+  if (b.adopte) return { type: 'bon', titre: 'Budget adopté', texte: `Voté par le Parlement : ${vote}${senat}.` };
+  return { type: 'alerte', titre: 'Budget rejeté', texte: `${vote}${senat}. En attendant, les crédits et les impôts de l'an dernier sont reconduits.` };
+}
+
 /** Notifications à afficher après un tour : succès, élections, votes, entreprises, grands événements. */
 function notificationsDuTour(avant, apres) {
   const n = [];
@@ -122,8 +137,8 @@ function notificationsDuTour(avant, apres) {
     n.push({ type: el.victoireCamp === false ? 'alerte' : 'election', titre: el.nom, texte: el.resume, duree: 9000 });
     if (el.victoireCamp) fete = true;
   }
-  if (r.budget) n.push({ type: r.budget.adopte ? 'bon' : 'alerte', titre: r.budget.adopte ? 'Budget adopté' : 'Budget rejeté', texte: `${r.budget.pour} pour, ${r.budget.contre} contre${r.budget.senat !== null && r.budget.senat !== undefined ? ` ; Sénat : ${r.budget.senat} voix` : ''}${r.budget.procedure === '49.3' ? ' (49.3)' : ''}.` });
-  for (const x of (r.reformes ?? []).filter((x) => !x.erreur && !x.censurePartielle)) n.push({ type: 'bon', titre: x.referendum ? 'Réforme adoptée par référendum' : 'Réforme adoptée', texte: x.id.replace(/_/g, ' ') });
+  if (r.budget) n.push(notificationBudget(r.budget));
+  for (const x of (r.reformes ?? []).filter((x) => !x.erreur && !x.censurePartielle)) n.push({ type: 'bon', titre: x.referendum ? 'Réforme adoptée par référendum' : 'Réforme adoptée', texte: trouverReforme(x.id)?.nom ?? x.id.replace(/_/g, ' ') });
   for (const c of (r.constitution ?? []).filter((x) => x.decision === 'totale' || x.decision === 'partielle')) n.push({ type: 'alerte', icone: '⚖️', titre: c.decision === 'totale' ? 'Réforme censurée' : 'Censure partielle', texte: c.texte, duree: 9000 });
   for (const d of (r.notation ?? []).filter((x) => x.action === 'degradation' || x.action === 'relevement')) n.push({ type: d.action === 'degradation' ? 'alerte' : 'succes', icone: d.action === 'degradation' ? '📉' : '📈', titre: d.action === 'degradation' ? 'Note dégradée' : 'Note relevée', texte: d.texte });
   if (r.referendum && !r.referendum.adopte) n.push({ type: 'alerte', titre: 'Référendum perdu', texte: `${r.referendum.nom} : ${nombre(100 - r.referendum.oui, 1)} % de non.` });
@@ -172,6 +187,8 @@ export default function App() {
   const [fete, setFete] = useState(0);
   const [precedent, setPrecedent] = useState(null);
   const [visite, setVisite] = useState(false);
+  const [calcul, setCalcul] = useState(false); // le tour est en train de se jouer
+  const enCalcul = useRef(false);
   const [sauvegarde, setSauvegarde] = useState(null); // 'export' | 'import' | null
   const [quitter, setQuitter] = useState(false);
   // Dernière partie jouée (enregistrement automatique), relue à chaque retour à l'accueil
@@ -324,8 +341,8 @@ export default function App() {
   }, [partie, options.confirmer, evenementsSansReponse]);
   const validerTourRef = useRef(null);
 
-  const validerTour = useCallback(() => {
-    if (!partie || partie.termine) return;
+  /** Joue le tour avec les décisions en cours, puis ouvre le bilan. */
+  const calculerTour = useCallback(() => {
     const avant = partie;
     let apres;
     try {
@@ -336,6 +353,8 @@ export default function App() {
       setMessage('Ce tour n\'a pas pu être calculé : la partie semble endommagée. Chargez une autre sauvegarde ou commencez une nouvelle partie.');
       return;
     }
+    // Un tour joué : la visite guidée a fait son office (elle reste accessible par « ? »)
+    setVisite((v) => { if (v) ecrirePreference('cdg:visite', '1'); return false; });
     const suivantes = decisionsInitiales(apres);
     if (MODES[normaliserMode(avant.mode)]?.annulerTour) setPrecedent({ partie: avant, decisions });
     setPartie(apres);
@@ -350,7 +369,20 @@ export default function App() {
     attente.current = liste;
     if (celebrer || (apres.termine && apres.issue?.type !== 'defaite')) setFete((k) => k + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [partie, decisions, notifier, lien, suivreLien]);
+  }, [partie, decisions, lien, suivreLien]);
+
+  /** Valide le tour : le bouton annonce « … se joue » avant le calcul (quelques dixièmes de seconde) ; un second clic est ignoré. */
+  const validerTour = useCallback(() => {
+    if (!partie || partie.termine || enCalcul.current) return;
+    enCalcul.current = true;
+    setCalcul(true);
+    const jouer = () => {
+      try { calculerTour(); } finally { enCalcul.current = false; setCalcul(false); }
+    };
+    // Deux étapes : le navigateur affiche d'abord l'état « en cours », puis le calcul bloque la page
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(() => setTimeout(jouer, 0));
+    else setTimeout(jouer, 0);
+  }, [partie, calculerTour]);
   validerTourRef.current = validerTour;
 
   const fermerBilan = useCallback(() => { setBilan(null); notifier(attente.current); attente.current = []; }, [notifier]);
@@ -565,6 +597,13 @@ export default function App() {
   const periode = nomPeriode(partie);
   const nomOnglet = (o) => (o.id === 'parlement' ? (us ? 'Congrès' : partie.pays === 'allemagne' ? 'Bundestag et coalition' : 'Parlement') : o.nom);
   const nbActionsEntreprises = (decisions.entreprises?.length ?? 0) + (decisions.programmes?.length ?? 0);
+  // Postes du budget dont le curseur, la cible en % du PIB ou l'enveloppe change ce tour-ci ; impôts dont le taux change
+  const postesModifies = new Set([
+    ...Object.entries(decisions.budget ?? {}).filter(([id, v]) => partie.budget[id] && Math.abs(v - (partie.budget[id].variationVolume ?? 0)) > 1e-9).map(([id]) => id),
+    ...Object.entries(decisions.ciblesPIB ?? {}).filter(([id, v]) => v !== (partie.ciblesPIB?.[id] ?? null)).map(([id]) => id),
+    ...Object.entries(decisions.ciblesMd ?? {}).filter(([id, v]) => v !== (partie.ciblesMd?.[id] ?? null)).map(([id]) => id),
+  ]).size;
+  const impotsModifies = Object.entries(decisions.impots ?? {}).filter(([id, t]) => partie.impots[id] && partie.impots[id].taux !== null && Math.abs(t - partie.impots[id].taux) > 1e-9).length;
   const rubrique = rubriqueDe(onglet);
   const essentielle = options.interface === 'essentielle';
   const reserveFrance = (id) => ['geopolitique', 'gan', 'relocalisation', 'institutions', 'fonds', 'commerce'].includes(id) && partie.pays !== 'france';
@@ -574,7 +613,9 @@ export default function App() {
   /** Badge d'un sous-onglet : nombre de décisions en préparation, ou mention. */
   const badge = (id) => ({
     evenements: nbEvenements,
-    reformes: decisions.reformes.length,
+    reformes: decisions.reformes.length + (decisions.referendum ? 1 : 0),
+    budget: postesModifies,
+    fiscalite: impotsModifies,
     rendezvous: decisions.chantiers?.length ?? 0,
     diplomatie: decisions.diplomatie.length + (decisions.g7?.priorites?.length ? 1 : 0),
     entreprises: nbActionsEntreprises,
@@ -691,17 +732,32 @@ export default function App() {
           <aside className="colonne-droite">
             <div className="carte">
               <h3>Ce {periode} <span className="tres-petit muet" style={{ fontWeight: 'normal' }}>({moisDuTour(partie)})</span></h3>
-              <ul className="petit" style={{ margin: '0 0 0.7rem', paddingLeft: '1.1rem' }}>
-                <li>{decisions.reformes.length} réforme(s) proposée(s){decisions.referendum ? ' + 1 référendum' : ''}</li>
-                <li>{decisions.diplomatie.length} action(s) diplomatique(s) · capital : {partie.international.capitalDiplomatique} point(s)</li>
-                <li>{nbActionsEntreprises} décision(s) sur les entreprises</li>
-                <li>{nbEvenements} événement(s) à trancher</li>
-                {trimestreBudget && <li><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> {periode === 'semestre' ? (us ? 'en septembre' : 'en décembre') : 'ce trimestre'}</li>}
-              </ul>
+              {nbEvenements > 0 && (
+                <button type="button" className="decision-attente urgente" onClick={() => setOnglet('evenements')}>
+                  <span aria-hidden="true">⚡</span> {nbEvenements} événement{nbEvenements > 1 ? 's' : ''} à trancher <span className="fleche" aria-hidden="true">›</span>
+                </button>
+              )}
+              {trimestreBudget && <p className="petit" style={{ margin: '0.3rem 0' }}><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> {periode === 'semestre' ? (us ? 'en septembre' : 'en décembre') : 'ce trimestre'}</p>}
+              {(() => {
+                const enPreparation = ONGLETS.filter((o) => o.id !== 'evenements' && !reserveFrance(o.id) && typeof badge(o.id) === 'number' && badge(o.id) > 0);
+                return enPreparation.length ? (
+                  <>
+                    <p className="tres-petit muet" style={{ margin: '0.4rem 0 0.25rem' }}>Vos décisions en préparation :</p>
+                    <div className="decisions-attente">
+                      {enPreparation.map((o) => (
+                        <button key={o.id} type="button" className="puce-decision" onClick={() => setOnglet(o.id)} title={`Revoir : ${nomOnglet(o)}`}>
+                          <span aria-hidden="true">{o.icone}</span> {o.court} <span className="etiquette">{badge(o.id)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : <p className="petit muet" style={{ margin: '0.3rem 0' }}>Aucune décision pour l'instant. Vous pouvez aussi laisser le {periode} suivre son cours.</p>;
+              })()}
+              <p className="tres-petit muet" style={{ margin: '0.3rem 0 0.6rem' }}>Capital diplomatique : {partie.international.capitalDiplomatique} point{partie.international.capitalDiplomatique > 1 ? 's' : ''}.</p>
               {apercu && (
                 <p className="petit muet">Effet estimé de vos décisions à un an : solde {apercu.unAn.soldeMd >= 0 ? '+' : '−'}{md(Math.abs(apercu.unAn.soldeMd), 1)}, croissance {apercu.unAn.croissance >= 0 ? '+' : '−'}{nombre(Math.abs(apercu.unAn.croissance), 2)} pt, popularité {apercu.unAn.popularite >= 0 ? '+' : '−'}{nombre(Math.abs(apercu.unAn.popularite), 1)} pt.</p>
               )}
-              <button type="button" className="bouton principal grand bouton-valider" onClick={demanderValidation} title="Raccourci : Ctrl + Entrée">Valider le {periode}</button>
+              <button type="button" className="bouton principal grand bouton-valider" onClick={demanderValidation} title="Raccourci : Ctrl + Entrée" disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
               {precedent && <button type="button" className="bouton" style={{ width: '100%', marginTop: '0.5rem' }} onClick={annulerTour}>↩ Annuler le dernier {periode}</button>}
             </div>
             {mode.conseiller && onglet !== 'tableau' && <Conseiller conseils={conseils} allerA={setOnglet} compact />}
@@ -712,11 +768,11 @@ export default function App() {
       {!partie.termine && (
         <div className="barre-validation-mobile">
           <span className="petit">{libellePeriodePartie(partie)}{decisions.reformes.length ? ` · ${decisions.reformes.length} réforme(s)` : ''}{nbEvenements ? ` · ${nbEvenements} événement(s)` : ''}</span>
-          <button type="button" className="bouton principal" onClick={demanderValidation}>Valider le {periode}</button>
+          <button type="button" className="bouton principal" onClick={demanderValidation} disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
         </div>
       )}
       {bilan && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
-      {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} />}
+      {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
         <Modale titre="Menu" onFermer={() => setFenetre(null)} largeur={440}>

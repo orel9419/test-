@@ -73,7 +73,7 @@ export function suggestionsReformes(e) {
     retenir(meilleur(apaiser, (c) => c.opinion), `Le climat social se tend (risque ${Math.round(soc.risqueGlobal * 100)} %) : une mesure sociale désamorce la colère.`);
   } else if ((e.macro?.chomage ?? 0) > 7.5) {
     const emploi = votables.filter((c) => !pris.has(c.id) && ((c.axes.travail ?? 0) >= 0.5 || (c.axes.marche ?? 0) >= 0.5) && c.opinion > -4);
-    retenir(meilleur(emploi, (c) => (c.axes.travail ?? 0) + (c.axes.marche ?? 0) + c.opinion / 10), `Le chômage est à ${e.macro.chomage.toFixed(1)} % : une réforme du travail ou de la concurrence crée des emplois à terme.`);
+    retenir(meilleur(emploi, (c) => (c.axes.travail ?? 0) + (c.axes.marche ?? 0) + c.opinion / 10), `Le chômage est à ${e.macro.chomage.toFixed(1).replace('.', ',')} % : une réforme du travail ou de la concurrence crée des emplois à terme.`);
   }
   // Compléments si une piste manque : les mesures les plus populaires restantes (votables d'abord)
   for (const c of candidates.slice().sort((a, b) => (b.votable - a.votable) || (b.opinion - a.opinion))) {

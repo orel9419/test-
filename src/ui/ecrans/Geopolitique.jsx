@@ -160,7 +160,7 @@ function FicheGroupe({ g, numero, plusieurs, destination, nomTheatre, onAnnuler 
       </div>
       <div className="ligne espace petit"><span>En mer depuis</span><strong>{g.trimestresEnMer} trimestre(s)</strong></div>
       {g.maintenance > 0 && <p className="petit alerte" style={{ margin: 0 }}>Entretien à Toulon : encore {g.maintenance} trimestre(s).</p>}
-      {destination && <p className="petit alerte bonne" style={{ margin: 0 }}>Ordre donné : {destination === 'toulon' ? 'rentrer à Toulon' : `appareiller pour ${nomTheatre(destination)}`} (à la validation du trimestre). <button type="button" className="lien" onClick={onAnnuler}>Annuler</button></p>}
+      {destination && <p className="petit alerte bonne" style={{ margin: 0 }}>Ordre donné : {destination === 'toulon' ? 'rentrer à Toulon' : `appareiller pour ${nomTheatre(destination)}`} (à la validation du tour). <button type="button" className="lien" onClick={onAnnuler}>Annuler</button></p>}
     </div>
   );
 }

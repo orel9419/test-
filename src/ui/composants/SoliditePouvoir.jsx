@@ -22,7 +22,9 @@ export default function SoliditePouvoir({ partie, allerA }) {
         <div>
           <span className="tres-petit muet">Popularité</span>
           <strong className="chiffres">{pct(s.popularite, 0)}</strong>
-          <span className={`tres-petit ${s.variation > 0.05 ? 'positif' : s.variation < -0.05 ? 'negatif' : 'muet'}`}>{s.variation > 0.05 ? '▲' : s.variation < -0.05 ? '▼' : '='} {nombre(Math.abs(s.variation), 1)} pt ce trimestre</span>
+          {partie.historique.length >= 2
+            ? <span className={`tres-petit ${s.variation > 0.05 ? 'positif' : s.variation < -0.05 ? 'negatif' : 'muet'}`}>{s.variation > 0.05 ? '▲' : s.variation < -0.05 ? '▼' : '='} {nombre(Math.abs(s.variation), 1)} pt sur le dernier {nomPeriode(partie)}</span>
+            : <span className="tres-petit muet">au départ du mandat</span>}
         </div>
         {e && (
           <div>

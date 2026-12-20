@@ -92,7 +92,7 @@ const REGLES = [
     priorite: (e) => MESURES.deficit(e) - 3 + 1,
     creer: (e, k) => ({
       nom: e.statique.regles.ue.pde ? 'Ramener le déficit sous 3 % du PIB (règles européennes)' : 'Réduire le déficit public',
-      description: `Déficit de départ : ${MESURES.deficit(e).toFixed(1)} % du PIB. La procédure européenne pour déficit excessif exige un retour sous 3 %.`,
+      description: `Déficit de départ : ${MESURES.deficit(e).toFixed(1).replace('.', ',')} % du PIB. La procédure européenne pour déficit excessif exige un retour sous 3 %.`,
       mesure: 'deficit', sens: '<=', cible: Math.round((e.statique.regles.ue.pde ? 3 + (1 - k) : Math.max(2, MESURES.deficit(e) - 1.5 * k)) * 10) / 10,
     }),
   },
@@ -102,7 +102,7 @@ const REGLES = [
     priorite: (e) => MESURES.deficit(e) - 3,
     creer: (e, k) => ({
       nom: 'Réduire le déficit fédéral',
-      description: `Déficit fédéral de départ : ${MESURES.deficit(e).toFixed(1)} % du PIB, avec des intérêts qui dépassent 1 000 Md$ par an, plus que le budget de la défense.`,
+      description: `Déficit fédéral de départ : ${MESURES.deficit(e).toFixed(1).replace('.', ',')} % du PIB, avec des intérêts qui dépassent 1 000 Md$ par an, plus que le budget de la défense.`,
       mesure: 'deficit', sens: '<=', cible: Math.round((MESURES.deficit(e) - 1.2 * k) * 10) / 10,
     }),
   },
@@ -122,7 +122,7 @@ const REGLES = [
     priorite: (e) => (MESURES.dette(e) - 90) / 10,
     creer: (e, k) => ({
       nom: 'Stabiliser la dette publique',
-      description: `Dette de départ : ${MESURES.dette(e).toFixed(1)} % du PIB. Sans mesure, elle dépasserait 130 % en 2031.`,
+      description: `Dette de départ : ${MESURES.dette(e).toFixed(1).replace('.', ',')} % du PIB. Sans mesure, elle dépasserait 130 % en 2031.`,
       mesure: 'dette', sens: '<=', cible: Math.round(MESURES.dette(e) + 4 / k),
     }),
   },
@@ -142,7 +142,7 @@ const REGLES = [
     priorite: (e) => (3.5 - MESURES.defense(e)) * 0.8,
     creer: (e, k) => ({
       nom: 'Financer le réarmement (objectif OTAN)',
-      description: `Défense : ${MESURES.defense(e).toFixed(1)} % du PIB. L'OTAN vise 3,5 % d'ici 2035 (sommet de La Haye, juin 2025).`,
+      description: `Défense : ${MESURES.defense(e).toFixed(1).replace('.', ',')} % du PIB. L'OTAN vise 3,5 % d'ici 2035 (sommet de La Haye, juin 2025).`,
       mesure: 'defense', sens: '>=', cible: Math.round((MESURES.defense(e) + 0.5 * k + (e.pays === 'allemagne' ? 0.4 : 0)) * 10) / 10,
     }),
   },
@@ -173,13 +173,13 @@ const REGLES = [
     id: 'chomage',
     condition: (e) => MESURES.chomage(e) > 5,
     priorite: (e) => (MESURES.chomage(e) - 6) / 3,
-    creer: (e, k) => ({ nom: 'Faire reculer le chômage', description: `Chômage de départ : ${MESURES.chomage(e)} %.`, mesure: 'chomage', sens: '<=', cible: Math.round((MESURES.chomage(e) - 0.8 * k) * 10) / 10 }),
+    creer: (e, k) => ({ nom: 'Faire reculer le chômage', description: `Chômage de départ : ${MESURES.chomage(e).toFixed(1).replace('.', ',')} %.`, mesure: 'chomage', sens: '<=', cible: Math.round((MESURES.chomage(e) - 0.8 * k) * 10) / 10 }),
   },
   {
     id: 'recherche',
     condition: () => true,
     priorite: () => 0.5,
-    creer: (e, k) => ({ nom: 'Investir dans la recherche et l\'innovation', description: `Effort de R&D : ${MESURES.effortRD(e).toFixed(2)} % du PIB.`, mesure: 'effortRD', sens: '>=', cible: Math.round((MESURES.effortRD(e) + 0.15 * k) * 100) / 100 }),
+    creer: (e, k) => ({ nom: 'Investir dans la recherche et l\'innovation', description: `Effort de R&D : ${MESURES.effortRD(e).toFixed(2).replace('.', ',')} % du PIB.`, mesure: 'effortRD', sens: '>=', cible: Math.round((MESURES.effortRD(e) + 0.15 * k) * 100) / 100 }),
   },
   {
     id: 'cohesion',

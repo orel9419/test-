@@ -165,7 +165,7 @@ export const ACTIONS_DIPLOMATIQUES = [
     condition: (e) => (e.statique.pretSAFE ?? 0) > 0,
     description: 'La France dispose d\'une enveloppe de 15,09 Md€ de prêts européens SAFE pour des achats de défense (source : France Épargne). L\'UE emprunte à un taux proche de celui de l\'Allemagne : chaque euro emprunté ainsi coûte moins cher en intérêts qu\'une OAT.',
     probabilite: () => 1,
-    succes: (e) => ({ relations: { ue: 3, pologne: 2 }, safe: e.statique.pretSAFE, texte: `${e.statique.pretSAFE.toFixed(1)} Md€ de dette de défense financés au taux européen : les intérêts économisés réduisent la charge de la dette.` }),
+    succes: (e) => ({ relations: { ue: 3, pologne: 2 }, safe: e.statique.pretSAFE, texte: `${e.statique.pretSAFE.toFixed(1).replace('.', ',')} Md€ de dette de défense financés au taux européen : les intérêts économisés réduisent la charge de la dette.` }),
     echec: () => ({}),
   },
   {
@@ -201,7 +201,7 @@ export const ACTIONS_DIPLOMATIQUES = [
         influence: 8,
         modificateurs: [{ type: 'recettes', valeur: montant, duree: 16 }, { type: 'recettes', valeur: -montant * 0.3, duree: 99, delai: 16 }],
         opinion: e.pays === 'allemagne' ? { retraites: -3, salaries: -2, entrepreneurs: -1 } : { jeunes: 2 },
-        texte: `Accord européen : ${montant.toFixed(1)} Md€ par an de dépenses de défense et d'énergie financés par l'UE pendant 4 ans, à rembourser ensuite en partie par des contributions accrues.`,
+        texte: `Accord européen : ${montant.toFixed(1).replace('.', ',')} Md€ par an de dépenses de défense et d'énergie financés par l'UE pendant 4 ans, à rembourser ensuite en partie par des contributions accrues.`,
       };
     },
     echec: (e) => ({ relations: { frugaux: -5, [nomPartenaireAllie(e)]: -4 }, influence: -2, texte: 'Berlin et La Haye bloquent la proposition : pas de nouvelle dette commune.' }),

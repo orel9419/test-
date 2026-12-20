@@ -88,7 +88,7 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
           );
         })}
       </div>
-      <p className="tres-petit muet">Chiffres : {nombre(PROGRAMMES.reduce((s, p) => s + p.mesures.length, 0), 0)} mesures reliées au catalogue. Proposer un programme remplace, pour chaque réforme concernée, l'option déjà choisie ce trimestre.</p>
+      <p className="tres-petit muet">Chiffres : {nombre(PROGRAMMES.reduce((s, p) => s + p.mesures.length, 0), 0)} mesures reliées au catalogue. Proposer un programme remplace, pour chaque réforme concernée, l'option déjà choisie pour ce tour.</p>
     </details>
   );
 }

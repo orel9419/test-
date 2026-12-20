@@ -120,8 +120,8 @@ export const GRANDS_EVENEMENTS = [
       { id: 'referendum', texte: 'Conditionner ce soutien à un référendum local à Munich', effets: (e, alea) => {
         const oui = 50 + 0.3 * (e.social.popularite - 20) + (alea ? alea.normale(8, 6) : 8);
         return oui >= 50
-          ? { grandEvenement: { id: 'munich', soutien: 'garanties', referendum: oui }, influence: 2, fierte: 1, texte: `Les Munichois approuvent la candidature (${oui.toFixed(1)} % de oui) : une légitimité précieuse face au CIO.` }
-          : { grandEvenement: { id: 'munich', soutien: 'abandon', referendum: oui }, influence: -1, texte: `Les Munichois rejettent la candidature (${(100 - oui).toFixed(1)} % de non). Le projet est abandonné.` };
+          ? { grandEvenement: { id: 'munich', soutien: 'garanties', referendum: oui }, influence: 2, fierte: 1, texte: `Les Munichois approuvent la candidature (${oui.toFixed(1).replace('.', ',')} % de oui) : une légitimité précieuse face au CIO.` }
+          : { grandEvenement: { id: 'munich', soutien: 'abandon', referendum: oui }, influence: -1, texte: `Les Munichois rejettent la candidature (${(100 - oui).toFixed(1).replace('.', ',')} % de non). Le projet est abandonné.` };
       } },
       { id: 'reserve', texte: 'Rester en retrait : l\'affaire du DOSB et de la Bavière', effets: () => ({ grandEvenement: { id: 'munich', soutien: 'reserve' }, texte: 'La Bavière porte seule le projet.' }) },
     ],

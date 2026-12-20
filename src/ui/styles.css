@@ -155,6 +155,10 @@ input[type="number"] { background: var(--surface); border: 1px solid var(--axe);
 .jauge { height: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
 .jauge > div { height: 100%; border-radius: 999px; background: var(--accent); }
 .objectif { padding: 0.55rem 0; border-bottom: 1px solid var(--grille); }
+/* Objectifs : repliables (repliés d'office sur écran étroit, où la colonne suit chaque onglet) */
+.objectifs-liste > summary { color: var(--encre); font-size: 1rem; list-style-position: inside; }
+.objectifs-liste > summary h3 { display: inline; margin: 0; }
+.objectifs-liste[open] > summary { margin-bottom: 0.3rem; }
 .objectif:last-child { border-bottom: none; }
 .statut { font-size: 0.72rem; font-weight: 600; display: inline-flex; gap: 0.25rem; align-items: center; }
 .statut.atteint, .statut.en_voie { color: var(--texte-bon); }
@@ -224,7 +228,19 @@ details > summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
 .nombre-anime.flash-bon { animation: flash-bon 1.4s ease-out; }
 .nombre-anime.flash-mauvais { animation: flash-mauvais 1.4s ease-out; }
 .bouton-valider { animation: respire 2.8s ease-in-out infinite; }
-.bouton-valider:hover { animation: none; }
+.bouton-valider:hover, .bouton-valider:disabled { animation: none; }
+/* Tour en cours de calcul : le bouton le dit (sans paraître « indisponible ») */
+.bouton[aria-busy="true"]:disabled { opacity: 0.85; cursor: progress; }
+.sablier { display: inline-block; width: 0.85em; height: 0.85em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -0.1em; margin-right: 0.3em; animation: tourne 0.8s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+/* « Ce semestre » : les décisions en préparation, onglet par onglet */
+.decisions-attente { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.2rem; }
+.puce-decision { display: inline-flex; align-items: center; gap: 0.3rem; font: inherit; font-size: 0.8rem; padding: 0.2rem 0.3rem 0.2rem 0.5rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface-2); color: var(--encre); cursor: pointer; }
+.puce-decision:hover, .puce-decision:focus-visible { border-color: var(--accent); }
+.puce-decision .etiquette { background: var(--accent-fond); color: var(--accent-encre); border-radius: 999px; }
+.decision-attente { display: flex; width: 100%; align-items: center; gap: 0.4rem; font: inherit; font-size: 0.85rem; text-align: left; padding: 0.4rem 0.6rem; margin-bottom: 0.3rem; border-radius: 8px; border: 1px solid var(--bordure); border-left: 3px solid var(--grave); background: color-mix(in srgb, var(--grave) 10%, transparent); color: var(--encre); cursor: pointer; }
+.decision-attente:hover, .decision-attente:focus-visible { border-color: var(--grave); }
+.decision-attente .fleche { margin-left: auto; color: var(--encre-attenuee); }
 .bouton { transition: background 0.15s, transform 0.1s; }
 .bouton:active:not(:disabled) { transform: scale(0.97); }
 .tuile { transition: transform 0.15s, box-shadow 0.15s; }
@@ -256,6 +272,8 @@ details > summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); animation: entree-modale 0.3s ease-out;
 }
 .visite .points { display: flex; gap: 0.35rem; margin: 0.3rem 0 0.7rem; }
+/* Visite ouverte : marge en bas de page de sa hauteur, pour faire défiler le contenu au-dessus */
+html.visite-ouverte .mise-en-page { padding-bottom: calc(var(--hauteur-visite, 240px) + 2.5rem); }
 .visite .points span { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-3); transition: background 0.2s, transform 0.2s; }
 .visite .points span.actif { background: var(--accent); transform: scale(1.3); }
 
@@ -362,6 +380,7 @@ body { background: var(--plan); }
   .barre-validation-mobile .bouton { flex-shrink: 0; }
   .notifications { bottom: calc(120px + env(safe-area-inset-bottom)); }
   .visite { bottom: calc(120px + env(safe-area-inset-bottom)); }
+  html.visite-ouverte .mise-en-page { padding-bottom: calc(var(--hauteur-visite, 300px) + 140px + env(safe-area-inset-bottom)); }
   .colonne-droite .bouton-valider { display: none; }
 }
 @media (display-mode: standalone) {

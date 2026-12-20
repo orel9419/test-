@@ -191,9 +191,9 @@ export const EVENEMENTS = [
     // Déclenché par une dégradation réelle du modèle de notation (module notation.js)
     condition: (e) => !!e.notation?.degradationRecente,
     probabilite: () => 1,
-    description: (e) => `${e.notation.degradationRecente.agence} abaisse la note du pays à ${e.notation.degradationRecente.note}, avec une dette de ${e.finances.detteRatio.toFixed(0)} % du PIB et un déficit de ${e.finances.deficitRatio.toFixed(1)} %. Comment réagir ?`,
+    description: (e) => `${e.notation.degradationRecente.agence} abaisse la note du pays à ${e.notation.degradationRecente.note}, avec une dette de ${e.finances.detteRatio.toFixed(0)} % du PIB et un déficit de ${e.finances.deficitRatio.toFixed(1).replace('.', ',')} %. Comment réagir ?`,
     choix: [
-      { id: 'plan', texte: 'Annoncer un plan pluriannuel de redressement crédible', effets: (e) => { const a = e.trimestre.annee + 1; e.finances.trajectoireAnnoncee[a] = Math.max(2.5, e.finances.deficitRatio - 0.8); return { chocTaux: -0.03, credibilite: 0.1, texte: `Le gouvernement s'engage sur un déficit de ${e.finances.trajectoireAnnoncee[a].toFixed(1)} % l'an prochain : il faudra tenir parole, les agences jugeront aux prochaines revues.` }; } },
+      { id: 'plan', texte: 'Annoncer un plan pluriannuel de redressement crédible', effets: (e) => { const a = e.trimestre.annee + 1; e.finances.trajectoireAnnoncee[a] = Math.max(2.5, e.finances.deficitRatio - 0.8); return { chocTaux: -0.03, credibilite: 0.1, texte: `Le gouvernement s'engage sur un déficit de ${e.finances.trajectoireAnnoncee[a].toFixed(1).replace('.', ',')} % l'an prochain : il faudra tenir parole, les agences jugeront aux prochaines revues.` }; } },
       { id: 'contester', texte: 'Contester publiquement la décision', effets: () => ({ chocTaux: 0.1, credibilite: -0.1, opinion: { salaries: 1 }, texte: 'Les marchés n\'apprécient pas.' }) },
     ],
   },
@@ -217,9 +217,9 @@ export const EVENEMENTS = [
     pays: FR,
     condition: (e) => e.trimestre.t === 1 && e.finances.historiqueAnnuel.at(-1)?.regles.some((r) => r.id === 'pde' && !r.respect),
     probabilite: () => 1,
-    description: (e) => `Le déficit ${e.finances.historiqueAnnuel.at(-1).annee} (${e.finances.historiqueAnnuel.at(-1).deficit.toFixed(1)} %) dépasse la trajectoire européenne. Bruxelles demande des mesures correctrices.`,
+    description: (e) => `Le déficit ${e.finances.historiqueAnnuel.at(-1).annee} (${e.finances.historiqueAnnuel.at(-1).deficit.toFixed(1).replace('.', ',')} %) dépasse la trajectoire européenne. Bruxelles demande des mesures correctrices.`,
     choix: [
-      { id: 'corriger', texte: 'Présenter des mesures correctrices', effets: (e) => { const a = e.trimestre.annee; e.finances.trajectoireAnnoncee[a] = Math.max(2.5, e.finances.deficitRatio - 0.6); return { credibilite: 0.1, relations: { ue: 5 }, texte: `Engagement : ${e.finances.trajectoireAnnoncee[a].toFixed(1)} % de déficit cette année.` }; } },
+      { id: 'corriger', texte: 'Présenter des mesures correctrices', effets: (e) => { const a = e.trimestre.annee; e.finances.trajectoireAnnoncee[a] = Math.max(2.5, e.finances.deficitRatio - 0.6); return { credibilite: 0.1, relations: { ue: 5 }, texte: `Engagement : ${e.finances.trajectoireAnnoncee[a].toFixed(1).replace('.', ',')} % de déficit cette année.` }; } },
       { id: 'delai', texte: 'Négocier un délai en invoquant la défense et l\'énergie', effets: (e) => (e.international.relations.ue > 15 ? { relations: { ue: -2 }, texte: 'La Commission accorde un an de délai.' } : { relations: { ue: -6, frugaux: -5 }, chocTaux: 0.1, texte: 'Refus : la Commission recommande une procédure renforcée.' }) },
       { id: 'ignorer', texte: 'Ignorer la recommandation', effets: () => ({ relations: { ue: -10, frugaux: -8, allemagne: -4 }, chocTaux: 0.25, credibilite: -0.2, texte: 'Les marchés anticipent une sanction ; les taux montent.' }) },
     ],
@@ -358,7 +358,7 @@ export const EVENEMENTS = [
     condition: (e) => e.trimestre.t === 3 && e.trimestre.annee >= 2027,
     // 2027 : sommet de Tirana (Albanie), date à confirmer ; ensuite, sommet annuel supposé
     probabilite: (e) => (e.trimestre.annee === 2027 ? 1 : 0.6),
-    description: (e) => `${e.trimestre.annee === 2027 ? 'Sommet de Tirana, le premier organisé en Albanie (date à confirmer). ' : ''}${e.pays === 'etatsUnis' ? 'Vous exigez des alliés européens une accélération vers 3,5 % du PIB de dépenses de défense ; ils attendent en retour un engagement américain clair.' : 'Washington exige une accélération vers 3,5 % du PIB de dépenses de défense.'} Votre pays est à ${(e.budget.defense.montant / e.macro.pibNominal * 100).toFixed(1)} %.`,
+    description: (e) => `${e.trimestre.annee === 2027 ? 'Sommet de Tirana, le premier organisé en Albanie (date à confirmer). ' : ''}${e.pays === 'etatsUnis' ? 'Vous exigez des alliés européens une accélération vers 3,5 % du PIB de dépenses de défense ; ils attendent en retour un engagement américain clair.' : 'Washington exige une accélération vers 3,5 % du PIB de dépenses de défense.'} Votre pays est à ${(e.budget.defense.montant / e.macro.pibNominal * 100).toFixed(1).replace('.', ',')} %.`,
     choix: [
       { id: 'engager', texte: 'S\'engager sur une hausse supplémentaire de 5 % du budget de défense', effets: (e) => { e.budget.defense.variationVolume = (e.budget.defense.variationVolume ?? 0) + 5; if (e.ciblesPIB?.defense) e.ciblesPIB = { ...e.ciblesPIB, defense: e.ciblesPIB.defense * 1.05 }; return { relations: { etatsUnis: 8, pologne: 5 }, influence: 2, texte: 'Les alliés saluent l\'effort.' }; } },
       { id: 'temporiser', texte: 'Temporiser au nom des contraintes budgétaires', effets: () => ({ relations: { etatsUnis: -8 }, influence: -1, texte: 'Washington menace de réduire sa présence en Europe.' }) },

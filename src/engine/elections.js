@@ -182,7 +182,7 @@ function europeennes(e, alea) {
     type: 'europeennes', nom: 'Élections européennes',
     resultats: tri.map(([k, v]) => ({ nom: nom(k), part: v })),
     victoireCamp: auPouvoir ? enTete === fam : enTete !== extremeDroite,
-    resume: `${nom(enTete)} en tête avec ${tri[0][1].toFixed(1)} %. Votre camp : ${camp.toFixed(1)} %.`,
+    resume: `${nom(enTete)} en tête avec ${tri[0][1].toFixed(1).replace('.', ',')} %. Votre camp : ${camp.toFixed(1).replace('.', ',')} %.`,
   });
 }
 
@@ -233,7 +233,7 @@ function presidentielleEtatsUnis(e, alea) {
     type: 'presidentielle', nom: 'Élection présidentielle',
     resultats: [{ nom: 'Candidat républicain (votre camp)', part }, { nom: 'Candidat démocrate', part: 100 - part }],
     victoireCamp: victoire,
-    resume: `${victoire ? 'Le candidat de votre camp l\'emporte' : 'Le candidat démocrate l\'emporte'} avec ${Math.max(part, 100 - part).toFixed(1)} % du vote bipartite.${victoire && e.horizon ? ' Vous incarnez la nouvelle administration, qui prend ses fonctions le 20 janvier.' : ''}`,
+    resume: `${victoire ? 'Le candidat de votre camp l\'emporte' : 'Le candidat démocrate l\'emporte'} avec ${Math.max(part, 100 - part).toFixed(1).replace('.', ',')} % du vote bipartite.${victoire && e.horizon ? ' Vous incarnez la nouvelle administration, qui prend ses fonctions le 20 janvier.' : ''}`,
   });
   // Toute la Chambre et un tiers du Sénat sont renouvelés le même jour
   miMandat(e, alea, 'Élections au Congrès (en même temps que la présidentielle)');
@@ -298,7 +298,7 @@ export function referendum(e, entreeReforme, reaction, alea) {
     type: 'referendum', nom: `Référendum : ${entreeReforme.nom}`,
     resultats: [{ nom: 'Oui', part: oui }, { nom: 'Non', part: 100 - oui }],
     victoireCamp: adopte,
-    resume: `${adopte ? 'Le oui l\'emporte' : 'Le non l\'emporte'} avec ${Math.max(oui, 100 - oui).toFixed(1)} %. ${adopte ? 'La réforme est adoptée sans passer par le Parlement.' : 'La réforme est abandonnée ; le gouvernement sort affaibli.'}`,
+    resume: `${adopte ? 'Le oui l\'emporte' : 'Le non l\'emporte'} avec ${Math.max(oui, 100 - oui).toFixed(1).replace('.', ',')} %. ${adopte ? 'La réforme est adoptée sans passer par le Parlement.' : 'La réforme est abandonnée ; le gouvernement sort affaibli.'}`,
   });
   return { oui, adopte };
 }

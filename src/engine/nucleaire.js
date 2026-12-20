@@ -374,7 +374,7 @@ export function avancerNucleaire(e, st, ctx, { actifs = true, nucleaireTWh = 0, 
     actifsChantiers++;
     if (c.statut === 'preparation' && an >= c.beton) {
       c.statut = 'chantier';
-      evts.push({ type: 'premier_beton', site: c.site, texte: `Premier béton de l'EPR2 de ${c.site} : début du chantier, ${Math.round((c.service - c.beton) * 10) / 10} ans de travaux prévus.` });
+      evts.push({ type: 'premier_beton', site: c.site, texte: `Premier béton de l'EPR2 de ${c.site} : début du chantier, ${String(Math.round((c.service - c.beton) * 10) / 10).replace('.', ',')} ans de travaux prévus.` });
     }
     // Aléas de chantier (trois tirages par chantier, toujours consommés)
     if (c.statut === 'chantier' && actifs && k < TIRAGES_CHANTIERS) {

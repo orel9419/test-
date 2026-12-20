@@ -3,6 +3,7 @@ import { resumePresse, RUBRIQUES_PRESSE, TONS_PRESSE, tonPresse } from '../../en
 import { EXPLICATIONS } from './TableauDeBord.jsx';
 import { Ton, Climat, nomTon, tonUne, regardsContrastes } from '../composants/Presse.jsx';
 import { nombre, signe } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 /**
  * Revue de presse : sept titres fictifs commentent chaque trimestre du mandat.
@@ -78,12 +79,12 @@ function Sujet({ s, medias, aTrancher, allerA }) {
   );
 }
 
-function Sondage({ s }) {
+function Sondage({ s, periode }) {
   if (!s) return null;
   const max = Math.max(1, ...s.intentions.map((i) => i.valeur));
   return (
     <section className="carte presse-sondage" aria-labelledby="titre-sondage">
-      <h3 id="titre-sondage">📊 Le baromètre du trimestre</h3>
+      <h3 id="titre-sondage">📊 Le baromètre du {periode}</h3>
       <div className="ligne presse-sondage-pop">
         <span className="presse-sondage-chiffre">{nombre(s.popularite, 0)} %</span>
         <span className="petit">de popularité{s.variation ? <> (<span className={s.variation > 0 ? 'positif' : 'negatif'}>{signe(s.variation, 1)} pt{Math.abs(s.variation) >= 2 ? 's' : ''}</span>)</> : null}</span>
@@ -146,7 +147,7 @@ export default function RevuePresse({ partie, allerA }) {
     return (
       <div className="pile">
         <h2>Revue de presse</h2>
-        <div className="carte"><p className="petit muet">La presse publiera sa première édition à la fin de ce trimestre.</p></div>
+        <div className="carte"><p className="petit muet">La presse publiera sa première édition à la fin de ce {nomPeriode(partie)}.</p></div>
       </div>
     );
   }
@@ -182,7 +183,7 @@ export default function RevuePresse({ partie, allerA }) {
       </article>
 
       {ed.chiffres && (
-        <div className="presse-chiffres" aria-label="Les chiffres du trimestre">
+        <div className="presse-chiffres" aria-label={`Les chiffres du ${nomPeriode(partie)}`}>
           {CHIFFRES.filter(([k]) => Number.isFinite(ed.chiffres[k])).map(([k, nom, f]) => (
             <div key={k} className="presse-chiffre"><span className="tres-petit muet">{nom}</span><strong>{f(ed.chiffres[k])}</strong></div>
           ))}
@@ -222,7 +223,7 @@ export default function RevuePresse({ partie, allerA }) {
           )}
         </div>
         <aside className="pile presse-cote">
-          {(filtre === 'toutes' || filtre === 'sondages') && <Sondage s={ed.sondage} />}
+          {(filtre === 'toutes' || filtre === 'sondages') && <Sondage s={ed.sondage} periode={nomPeriode(partie)} />}
           <section className="carte">
             <h3>Les titres et leur ligne</h3>
             <ul className="presse-medias">

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Jauge from '../composants/Jauge.jsx';
 import { nombre } from '../format.js';
 
@@ -12,8 +12,16 @@ function trimestreDuTour(partie, tour) {
   return `T${(n % 4) + 1} ${Math.floor(n / 4)}`;
 }
 
+/** Écran étroit (téléphone, tablette) : la colonne passe sous chaque onglet, la liste y démarre repliée. */
+function ecranEtroit() {
+  try { return window.matchMedia('(max-width: 1180px)').matches; } catch { return false; }
+}
+
 /** Liste permanente des objectifs du mandat, avec jauge de progression. */
 export default function Objectifs({ partie }) {
+  const [ouvert] = useState(() => !ecranEtroit());
+  const enBonneVoie = partie.objectifs.filter((o) => o.statut === 'atteint' || o.statut === 'en_voie').length;
+  const echoues = partie.objectifs.filter((o) => o.statut === 'echoue').length;
   const finMandat = partie.nbToursMandat ? trimestreDuTour(partie, partie.nbToursMandat).split(' ')[1] : null;
   const groupes = partie.horizon
     ? [['long_terme', `Objectifs ${partie.horizon}`, (o) => o.categorie === 'long_terme'],
@@ -21,8 +29,11 @@ export default function Objectifs({ partie }) {
       ['secondaire', 'Objectifs secondaires du mandat en cours', (o) => o.categorie !== 'long_terme' && o.type === 'secondaire']]
     : [['principal', 'Objectifs principaux', (o) => o.type === 'principal'], ['secondaire', 'Objectifs secondaires', (o) => o.type === 'secondaire']];
   return (
-    <div className="carte">
-      <h3>{partie.horizon ? `Objectifs jusqu'en ${partie.horizon}` : 'Objectifs du mandat'}</h3>
+    <details className="carte objectifs-liste" open={ouvert}>
+      <summary>
+        <h3>{partie.horizon ? `Objectifs jusqu'en ${partie.horizon}` : 'Objectifs du mandat'}</h3>
+        <span className="tres-petit muet"> {enBonneVoie} sur {partie.objectifs.length} atteint{enBonneVoie > 1 ? 's' : ''} ou en bonne voie{echoues ? ` · ${echoues} échoué${echoues > 1 ? 's' : ''}` : ''}</span>
+      </summary>
       {groupes.map(([type, titre, filtre]) => (
         <div key={type}>
           <div className="tres-petit muet" style={{ marginTop: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{titre}</div>
@@ -44,6 +55,6 @@ export default function Objectifs({ partie }) {
           })}
         </div>
       ))}
-    </div>
+    </details>
   );
 }

@@ -47,7 +47,7 @@ export default function Diplomatie({ partie, decisions, majDecisions }) {
         </div>
         <div className="carte pile">
           <h3>Influence internationale : {nombre(i.influence, 0)}/100</h3>
-          <p className="petit">Capital diplomatique disponible ce trimestre : <strong>{i.capitalDiplomatique}</strong> point(s), dont <strong>{Math.max(0, restant)}</strong> non engagé(s). Vous en regagnez 2 par trimestre (3 si l'influence dépasse 70).</p>
+          <p className="petit">Capital diplomatique disponible pour ce tour : <strong>{i.capitalDiplomatique}</strong> point(s), dont <strong>{Math.max(0, restant)}</strong> non engagé(s). Vous en regagnez 2 par trimestre (3 si l'influence dépasse 70), dans la limite de 4 points.</p>
           {i.safe > 0 && <p className="petit">Dette de défense financée par les prêts européens SAFE : {md(i.safe, 1)}.</p>}
           {i.facteurEnergie < 1 && <p className="petit">Accords énergétiques : prix de l'énergie importée réduit de {nombre((1 - i.facteurEnergie) * 100, 1)} %.</p>}
           {i.recettesExterieures !== 0 && <p className="petit">Effet net des accords européens sur le budget : {md(i.recettesExterieures, 1)} par an.</p>}
@@ -86,7 +86,7 @@ export default function Diplomatie({ partie, decisions, majDecisions }) {
                 ))}
               </div>
             )}
-            <div><button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => basculer(a)} disabled={impossible}>{choisie ? 'Annuler' : impossible ? 'Capital insuffisant' : 'Engager ce trimestre'}</button></div>
+            <div><button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => basculer(a)} disabled={impossible}>{choisie ? 'Annuler' : impossible ? 'Capital insuffisant' : 'Engager pour ce tour'}</button></div>
           </div>
         );
       })}

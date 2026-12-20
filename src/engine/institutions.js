@@ -111,8 +111,8 @@ export function titulaires(e) {
       ? { nom: e.role === 'president' ? 'Emmanuel Macron (vous)' : 'Emmanuel Macron', detail: 'Mandat jusqu\'en mai 2027 ; il ne peut pas se représenter.', joueur: e.role === 'president' }
       : { nom: `Vous (président issu ${camp.issu})`, detail: 'Scénario fictif : mandat jusqu\'en mai 2027, sans pouvoir vous représenter ; votre camp présente un candidat.', joueur: true })
     : elections.at(-1).victoire === false
-      ? { nom: `Un président élu face à votre camp (${adversairePresidentielle(e).court})`, detail: `Élu en ${elections.at(-1).annee} avec ${(100 - elections.at(-1).part).toFixed(1)} % au second tour : votre camp a perdu l'Élysée.`, joueur: false }
-      : { nom: e.role === 'president' ? 'Vous' : 'Un président issu de votre camp', detail: `Élu en ${elections.at(-1).annee} avec ${elections.at(-1).part.toFixed(1)} % au second tour.`, joueur: e.role === 'president' };
+      ? { nom: `Un président élu face à votre camp (${adversairePresidentielle(e).court})`, detail: `Élu en ${elections.at(-1).annee} avec ${(100 - elections.at(-1).part).toFixed(1).replace('.', ',')} % au second tour : votre camp a perdu l'Élysée.`, joueur: false }
+      : { nom: e.role === 'president' ? 'Vous' : 'Un président issu de votre camp', detail: `Élu en ${elections.at(-1).annee} avec ${elections.at(-1).part.toFixed(1).replace('.', ',')} % au second tour.`, joueur: e.role === 'president' };
   let premierMinistre;
   if (x?.cohabitation) premierMinistre = { nom: x.cohabitation.premierMinistre, detail: `${x.cohabitation.etiquette} · Premier ministre de cohabitation depuis le tour ${x.cohabitation.depuis}.`, joueur: false };
   else if (e.role === 'president') {

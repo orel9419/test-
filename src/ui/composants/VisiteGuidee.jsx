@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 
 const ETAPES = [
   { titre: 'Bienvenue au gouvernement', texte: 'Chaque tour dure un semestre (six mois). Vous décidez, puis vous validez : l\'économie, l\'opinion, le Parlement et le monde réagissent. Les données de départ sont réelles et sourcées.', onglet: 'tableau' },
@@ -13,13 +13,25 @@ const ETAPES = [
   { titre: 'À vous de jouer', texte: 'Quand vos décisions sont prêtes, cliquez sur « Valider le semestre » (ou Ctrl + Entrée). En mode Facile, vous pouvez annuler le dernier tour.', onglet: 'tableau' },
 ];
 
-/** Visite guidée en dix étapes, proposée au premier tour en mode Facile. */
-export default function VisiteGuidee({ onFermer, allerA }) {
+/**
+ * Visite guidée en dix étapes, proposée au premier tour en mode Facile.
+ * `masquee` : elle s'efface (sans perdre l'étape en cours) pendant qu'une fenêtre est ouverte.
+ */
+export default function VisiteGuidee({ onFermer, allerA, masquee = false }) {
   const [k, setK] = useState(0);
   const e = ETAPES[k];
+  // Tant qu'elle est affichée, la page gagne en bas une marge de sa hauteur : rien ne reste caché dessous
+  const boite = useRef(null);
+  useLayoutEffect(() => {
+    const racine = document.documentElement;
+    if (masquee || !boite.current) { racine.classList.remove('visite-ouverte'); return undefined; }
+    racine.style.setProperty('--hauteur-visite', `${Math.ceil(boite.current.offsetHeight)}px`);
+    racine.classList.add('visite-ouverte');
+    return () => racine.classList.remove('visite-ouverte');
+  }, [k, masquee]);
   const aller = (n) => { setK(n); allerA(ETAPES[n].onglet); };
   return (
-    <div className="visite" role="dialog" aria-modal="false" aria-labelledby="titre-visite">
+    <div ref={boite} className="visite" role="dialog" aria-modal="false" aria-labelledby="titre-visite" hidden={masquee}>
       <div className="ligne espace"><span className="tres-petit muet">Visite guidée · {k + 1}/{ETAPES.length}</span><button type="button" className="fermer" onClick={onFermer} aria-label="Fermer la visite">×</button></div>
       <h3 id="titre-visite">{e.titre}</h3>
       <p className="petit">{e.texte}</p>

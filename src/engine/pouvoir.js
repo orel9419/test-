@@ -6,6 +6,7 @@
  */
 import { borner } from '../model/outils.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
+import { rythmePartie } from './calendrier.js';
 
 const DECISIVES = ['presidentielle', 'legislatives', 'mi_mandat'];
 
@@ -26,7 +27,10 @@ function projection(e, ech) {
 export function soliditePouvoir(e) {
   const h = e.historique;
   const popularite = e.social.popularite;
-  const variation = h.length >= 2 ? popularite - (h.at(-2)?.popularite ?? popularite) : 0;
+  // Variation sur le dernier tour joué, pas sur son seul dernier trimestre : en rythme semestriel, un tour
+  // couvre deux trimestres (un seul pour le premier quand la partie commence en fin d'année)
+  const pas = rythmePartie(e) === 'semestre' ? Math.min(2, h.length - 1) : 1;
+  const variation = h.length >= 2 ? popularite - (h.at(-1 - pas)?.popularite ?? h[0]?.popularite ?? popularite) : 0;
   const tr = e.trimestre;
   const prochaine = (e.statique.calendrier.echeances ?? [])
     .filter((x) => DECISIVES.includes(x.type) && (x.annee > tr.annee || (x.annee === tr.annee && x.t >= tr.t)))

@@ -49,7 +49,7 @@ export default function GrandsRendezVous({ partie, decisions, majDecisions, alle
               </div>
               <div className="petit muet">{libelleTrimestre(x)} · {x.date} · {x.lieu}</div>
               {details.length > 0 && <div className="petit">Préparatifs : {details.join(', ')}</div>}
-              {p.referendum !== undefined && <div className="petit">Référendum local : {p.referendum.toFixed(1)} % de oui</div>}
+              {p.referendum !== undefined && <div className="petit">Référendum local : {p.referendum.toFixed(1).replace('.', ',')} % de oui</div>}
               {p.attribuee !== undefined && x.id === 'cdm2038_vote' && <div className={`petit ${p.attribuee ? 'positif' : 'negatif'}`}>{p.attribuee ? '✓ Attribuée à la France' : 'Une autre candidature est retenue'}</div>}
               {p.reussite !== undefined && <div className={`petit ${p.reussite ? 'positif' : 'negatif'}`}>{p.reussite ? '🥇 Un succès' : 'Un événement terni'}</div>}
               {enAttente.has(x.id) || (x.id === 'cop31' && enAttente.has('cop31_us')) || (x.id === 'g20_miami' && enAttente.has('g20_participation')) || (x.id === 'g7_2027' && enAttente.has('g7_2027_participation'))

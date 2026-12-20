@@ -739,14 +739,14 @@ function presidentielle(e, alea) {
   let defaiteLegislatives = null;
   pol.presidentielles = [...(pol.presidentielles ?? []), { annee: e.trimestre.annee, part, victoire }];
   if (victoire) {
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : la candidate ou le candidat de votre camp l'emporte avec ${part.toFixed(1)} % au second tour.${e.role === 'president' ? ' Vous incarnez désormais le nouveau président, issu de votre camp.' : ''}` });
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : la candidate ou le candidat de votre camp l'emporte avec ${part.toFixed(1).replace('.', ',')} % au second tour.${e.role === 'president' ? ' Vous incarnez désormais le nouveau président, issu de votre camp.' : ''}` });
     // Législatives qui suivent : le « fait majoritaire » donne un élan au camp présidentiel (hypothèse : 8 points + l'avance du second tour)
     legislativesFrance(e, alea, 8 + 0.8 * (part - 50));
     defaiteLegislatives = apresLegislatives(e).defaite ?? null;
     if (e.opinion) e.opinion.intentions[familleCamp(e)] += 3; // état de grâce
   } else {
     pol.cohabitation = true;
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : ${adversairePresidentielle(e).vainqueur} l'emporte (${(100 - part).toFixed(1)} % au second tour). Votre camp perd l'Élysée.` });
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : ${adversairePresidentielle(e).vainqueur} l'emporte (${(100 - part).toFixed(1).replace('.', ',')} % au second tour). Votre camp perd l'Élysée.` });
   }
   // Partie longue : la présidentielle suivante repart d'un duel serré (48/52, usure du pouvoir),
   // puis bouge avec l'évolution de la situation pendant le nouveau quinquennat
@@ -772,7 +772,7 @@ function electionFederale(e, alea) {
   const premierHorsAfD = (sieges.CDUCSU ?? 0) >= Math.max(sieges.SPD ?? 0, sieges.GRUENE ?? 0);
   const victoire = !!possible && premierHorsAfD;
   const lib = libelleTrimestre(e.trimestre);
-  e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Élections fédérales : CDU/CSU ${i.CDUCSU.toFixed(1)} %, AfD ${i.AFD.toFixed(1)} %, SPD ${i.SPD.toFixed(1)} %. ${victoire ? `Une coalition ${possible.join('-')} dispose de la majorité : vous restez chancelier.` : 'Aucune majorité sans l\'AfD ne se dessine autour de la CDU/CSU : vous perdez la chancellerie.'}` });
+  e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Élections fédérales : CDU/CSU ${i.CDUCSU.toFixed(1).replace('.', ',')} %, AfD ${i.AFD.toFixed(1).replace('.', ',')} %, SPD ${i.SPD.toFixed(1).replace('.', ',')} %. ${victoire ? `Une coalition ${possible.join('-')} dispose de la majorité : vous restez chancelier.` : 'Aucune majorité sans l\'AfD ne se dessine autour de la CDU/CSU : vous perdez la chancellerie.'}` });
   if (victoire && pol.coalition) { pol.coalition.rompue = false; pol.coalition.satisfaction = 55; pol.coalition.trimestresCrise = 0; }
   pol.dernierScrutin = { victoire, tour: e.tour, intentions: i, coalition: possible ?? null };
   return { victoire, intentions: i, sieges };

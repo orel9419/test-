@@ -48,7 +48,7 @@ function ChoixRepartition({ r, decisions, majDecisions }) {
           );
         })}
       </div>
-      {decisions.fondsAllocation && <p className="tres-petit" role="status" style={{ margin: 0 }}>Nouvelle répartition appliquée à la validation du trimestre.</p>}
+      {decisions.fondsAllocation && <p className="tres-petit" role="status" style={{ margin: 0 }}>Nouvelle répartition appliquée à la validation du tour.</p>}
     </div>
   );
 }
@@ -85,7 +85,7 @@ export default function FondsSouverain({ partie, decisions, majDecisions, allerA
       <p className="petit muet">Financement : {option}. {r.debut ? `Créé au ${libelle(r.debut)}.` : ''} Le fonds investit à long terme dans quatre grands marchés d'actions ; ses dividendes sont réinvestis.</p>
 
       {!r.actif ? (
-        <div className="alerte">Loi votée : le fonds sera créé {attente > 0 ? `dans ${attente} trimestre${attente > 1 ? 's' : ''}` : 'au prochain trimestre'}, au terme du délai d'application. Son évolution s'affichera ici dès son premier placement.</div>
+        <div className="alerte">Loi votée : le fonds sera créé {attente > 0 ? `dans ${attente} trimestre${attente > 1 ? 's' : ''}` : 'au prochain tour'}, au terme du délai d'application. Son évolution s'affichera ici dès son premier placement.</div>
       ) : (
         <>
           <div className="grille-tuiles">
