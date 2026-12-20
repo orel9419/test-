@@ -16,7 +16,7 @@ const SOURCES = { ...THINK_TANKS, ...SOURCE_LFI };
 
 /** Thèmes, dans l'ordre d'affichage. */
 const THEMES = {
-  retraites: 'Retraites', capitalisation: 'Retraites : capitalisation', travail: 'Travail et emploi', croissance: 'Croissance et investissement', souverainete: 'Souveraineté et puissance économique', competitivite: 'Compétitivité et exportations', depenses: 'Baisse des dépenses',
+  retraites: 'Retraites', capitalisation: 'Retraites : capitalisation', travail: 'Travail et emploi', croissance: 'Croissance et investissement', souverainete: 'Souveraineté et puissance économique', strategiques: 'Secteurs stratégiques : IA, quantique, puces, spatial, défense', recherche: 'Recherche et innovation', competitivite: 'Compétitivité et exportations', depenses: 'Baisse des dépenses',
   fiscalite: 'Fiscalité et entreprises', sante: 'Santé', protection_sociale: 'Protection sociale', fonction_publique: 'Fonction publique',
   energie: 'Énergie et climat', education: 'Éducation', securite: 'Sécurité et justice', immigration: 'Immigration', logement: 'Logement',
   agriculture: 'Agriculture', outre_mer: 'Outre-mer', institutions: 'Institutions', dette: 'Dette et patrimoine public', regles: 'Règles budgétaires', defense: 'Défense', infrastructures: 'Infrastructures et transports',
@@ -290,7 +290,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
 
       {fr && (theme === 'tous' || theme === 'capitalisation' || theme === 'retraites') && !filtre && <Capitalisation partie={partie} decisions={decisions} majDecisions={majDecisions} />}
 
-      {fr && (theme === 'tous' || theme === 'souverainete' || (theme === 'energie' && partie.plans?.puissance_nucleaire)) && !filtre && <PlansSouverainete partie={partie} liste={liste} decisions={decisions} majDecisions={majDecisions} />}
+      {fr && (theme === 'tous' || theme === 'souverainete' || theme === 'strategiques' || theme === 'recherche' || (theme === 'energie' && partie.plans?.puissance_nucleaire)) && !filtre && <PlansSouverainete partie={partie} liste={liste} decisions={decisions} majDecisions={majDecisions} />}
 
       {visibles.length === 0 && <div className="carte petit muet">Aucune réforme ne correspond à ces filtres.</div>}
       {replier && (

@@ -16,9 +16,10 @@ import { EVENEMENTS_COMPETITIVITE } from '../data/reformesCompetitivite.js';
 import { EVENEMENTS_TRAVAIL_SANTE_EUROPE } from '../data/reformesTravailSanteEurope.js';
 import { EVENEMENTS_MATIERES, appliquerEffetsMatieres, appliquerLiensMatieres, CLES_EFFETS_MATIERES } from './matieres.js';
 import { EVENEMENTS_COMMERCE_CATALOGUE, appliquerEffetsCommerce, appliquerLiensCommerce, CLES_EFFETS_COMMERCE } from './commerceDetail.js';
+import { EVENEMENTS_DEFIS } from '../data/reformesDefis.js';
 
 /** Catalogue complet : événements aléatoires, dossiers d'entreprises et grands rendez-vous à date fixe. */
-export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES, ...EVENEMENTS_COMMERCE_CATALOGUE];
+export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES, ...EVENEMENTS_COMMERCE_CATALOGUE, ...EVENEMENTS_DEFIS];
 import { appliquerChocs } from './social.js';
 import { trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';

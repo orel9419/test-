@@ -565,7 +565,7 @@ export const REFORMES_SOUVERAINETE = [
   {
     id: 'rd_excedents',
     nom: 'Réinvestir tous les excédents budgétaires dans la recherche',
-    categorie: 'souverainete', pays: FR, vehicule: 'PLF',
+    categorie: 'recherche', pays: FR, vehicule: 'PLF',
     resume: 'Chaque fois que l\'État dégage un excédent, il est automatiquement versé à la recherche et développement (laboratoires, universités, entreprises innovantes), dans la limite de ce que la recherche peut absorber chaque année.',
     pedagogie: 'La loi organique relative aux lois de finances (article 34) oblige chaque loi de finances à dire à quoi serviront les éventuels surplus de recettes ; jusqu\'ici, ils vont à la réduction du déficit. La France consacre 2,18 % de son PIB à la recherche (64,1 Md€ en 2024, dont 1,44 point par les entreprises), loin de l\'objectif européen de 3 %. Mais le dernier excédent budgétaire date de 1974 : avec la règle stricte, il ne se passerait rien tant que le déficit n\'a pas disparu. D\'où deux variantes : réinvestir aussi les « bonnes surprises » (un déficit meilleur que prévu), ou partager entre recherche et désendettement. Une règle de ce type est procyclique : elle dépense davantage quand l\'économie va bien. Enfin, la recherche ne peut pas absorber des sommes soudaines : un excédent de 3 % du PIB représenterait plus de 90 Md€, davantage que toute la dépense de recherche du pays. Dans le jeu, la dotation de l\'année est plafonnée à ce que la recherche sait dépenser (6 Md€ la première année, 12 Md€ ensuite) ; au-delà, l\'excédent réduit la dette.',
     pour: ['Rattraper l\'objectif de 3 % du PIB consacré à la recherche', 'Donner à la recherche des moyens stables, à l\'abri des arbitrages de chaque année', 'Récompenser la bonne gestion par un investissement d\'avenir'],
@@ -641,7 +641,7 @@ export const REFORMES_SOUVERAINETE = [
   {
     id: 'plan_ia',
     nom: 'Plan national de 300 Md€ pour l\'intelligence artificielle',
-    categorie: 'souverainete', pays: FR, vehicule: 'loi',
+    categorie: 'strategiques', pays: FR, vehicule: 'loi',
     resume: 'Une loi de programmation sur dix ans : 100 Md€ pour le calcul (centres de données, supercalculateurs), 70 Md€ pour la recherche et des modèles d\'IA souverains, 50 Md€ pour les entreprises, 40 Md€ pour la formation, 40 Md€ pour l\'IA dans les services publics, la défense et l\'industrie.',
     pedagogie: 'En 2024, l\'investissement privé dans l\'IA a atteint 109 Md$ aux États-Unis, 9,3 Md$ en Chine et 4,5 Md$ au Royaume-Uni (Stanford, AI Index 2025). En mars 2024, la Commission de l\'IA recommandait un effort public de 27 Md€ sur cinq ans ; en février 2025, au sommet de Paris, la France a annoncé 109 Md€ d\'investissements privés (fonds émiratis et canadiens notamment), et l\'Union l\'initiative InvestAI (200 Md€). 300 Md€ sur dix ans, c\'est environ 1 % du PIB chaque année, onze fois ce que recommandait la Commission. Une loi de programmation ne fait qu\'annoncer : chaque tranche doit être votée en loi de finances, puis dépensée, au rythme des projets, des raccordements électriques et des recrutements. Les gains de productivité viennent surtout de l\'adoption de l\'IA par les entreprises et les administrations ; les modèles et les centres de calcul « souverains » achètent surtout de l\'indépendance. Le matériel (cartes graphiques) est importé et s\'use en quatre à cinq ans.',
     pour: ['Rattraper le retard sur les États-Unis et la Chine', 'Des modèles et un calcul souverains : moins de dépendance aux géants américains', 'Productivité et emplois qualifiés, attractivité pour les chercheurs'],
@@ -703,7 +703,7 @@ export const REFORMES_SOUVERAINETE = [
   {
     id: 'plan_quantique',
     nom: 'Plan national de 150 Md€ pour les technologies quantiques',
-    categorie: 'souverainete', pays: FR, vehicule: 'loi',
+    categorie: 'strategiques', pays: FR, vehicule: 'loi',
     resume: 'Une loi de programmation sur quinze ans : ordinateurs quantiques, cryptographie et cybersécurité quantiques, recherche fondamentale, applications militaires et industrielles, formation, filière industrielle française.',
     pedagogie: 'La stratégie nationale lancée en 2021 a mobilisé 1,8 Md€ sur cinq ans, dont environ 1,5 Md€ d\'argent public ; une nouvelle phase ajoute 1 Md€ pour 2026-2030. La France compte des start-up remarquées (calcul quantique à atomes neutres, à photons, qubits « chats »), et le programme PROQCIMA vise un ordinateur quantique tolérant aux fautes pour l\'État. 150 Md€, c\'est près de cent fois l\'effort actuel, et plus que toutes les annonces publiques mondiales réunies : au début de 2025, les gouvernements avaient annoncé de l\'ordre de 10 Md$ en quelques mois, dont 7,4 Md$ pour le Japon (McKinsey). La filière ne peut pas dépenser une telle somme vite : dans le jeu, l\'exécution part de moins de 1 Md€ par an. Les retombées économiques sont lointaines et incertaines ; les applications de défense et de chiffrement post-quantique sont plus proches.',
     pour: ['Prendre une avance dans une technologie de rupture', 'Chiffrement, renseignement, défense : une question de souveraineté', 'Une filière industrielle française déjà reconnue'],

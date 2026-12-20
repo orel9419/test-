@@ -23,7 +23,8 @@ describe('Catalogue du programme', () => {
     for (const id of IDS) {
       const r = liste.find((x) => x.id === id);
       expect(r, id).toBeTruthy();
-      expect(r.categorie).toBe('souverainete');
+      // L'IA et le quantique sont rangés dans les secteurs stratégiques, la recherche dans « Recherche et innovation »
+      expect(r.categorie).toBe({ plan_ia: 'strategiques', plan_quantique: 'strategiques', rd_excedents: 'recherche' }[id] ?? 'souverainete');
       expect(r.sources.length, id).toBeGreaterThan(1);
       expect(r.fiche.map(([t]) => t), id).toHaveLength(9);
       for (const [, texte] of r.fiche) expect(texte.length).toBeGreaterThan(20);

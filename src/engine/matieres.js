@@ -35,6 +35,7 @@ import {
   APPROVISIONNEMENT, STRATEGIES, PLAFOND_DIVERSIFICATION, SEUIL_RISQUE, REPORT_ALLIES, PLAFOND_GLOBAL, STOCKS, COUTS_STOCKS,
   LITRES_CARBURANTS, DEPENDANCES_METAUX, CHOCS_MARCHE, INTERDICTION_GNL_RUSSE, LIENS_EVENEMENTS, SOURCES_MATIERES,
 } from '../data/matieres.js';
+import { dependancesDefis } from '../data/reformesDefis.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre, trimestreSuivant, ecartTrimestres, memeTrimestre, trimestresDuTourPartie } from './calendrier.js';
@@ -260,9 +261,17 @@ function securiteRessource(e, r, parts) {
   return { exposition, concentration, note: borner(note, 0, 100) };
 }
 
+/** Part du choc sur les aimants qui subsiste quand les réformes réduisent la dépendance aux terres rares. */
+function attenuationTerresRares(st) {
+  const d = st?.dependancesReformes?.terresRares ?? 0;
+  if (!d) return 1;
+  const part = DEPENDANCES_METAUX.find((x) => x.id === 'terresRares')?.part ?? 0.9;
+  return borner((part + d) / part, 0.1, 1);
+}
+
 /** Dépendance de l'Europe pour un métal critique, après les efforts de recyclage, de mines et de substitution. */
 function dependanceMetal(st, d) {
-  return borner(d.part + (st?.dependances?.[d.id] ?? 0), 0.1, 1);
+  return borner(d.part + (st?.dependances?.[d.id] ?? 0) + (st?.dependancesReformes?.[d.id] ?? 0), 0.1, 1);
 }
 
 function securiteMetaux(st) {
@@ -461,6 +470,9 @@ export function majApprovisionnement(e, decision = null) {
   const st = e.matieres;
   if (!st?.parts) return { ...vide, faits: st?.faits ?? [] };
   if (decision) appliquerDecision(st, decision);
+  // Recyclage, mines et stocks décidés par les réformes (métaux critiques, économie de guerre)
+  const dr = dependancesDefis(e);
+  if (Object.keys(dr).length || st.dependancesReformes) st.dependancesReformes = dr;
   st.perturbations = st.perturbations.filter((p) => e.tour < p.fin);
   for (const r of ENERGIES_IMPORTEES) majParts(e, st, r);
   // Acheter chez les alliés resserre un peu les liens avec eux
@@ -558,7 +570,8 @@ export function appliquerEffetsMatieres(e, eff) {
     for (const p of nouvelles.filter((x) => x.ressource === res)) p.couverture = Math.min(0.95, p.couverture + valeur);
   }
   // Choc industriel (aimants bloqués) : amorti par le stock de métaux ou des licences négociées
-  if (def?.chocIndustrie) r.chocPIB -= def.chocIndustrie * (1 - Math.min(1, couvertureMetaux));
+  // et d'autant moins grave que l'Europe dépend moins des terres rares importées (recyclage, stocks des réformes)
+  if (def?.chocIndustrie) r.chocPIB -= def.chocIndustrie * (1 - Math.min(1, couvertureMetaux)) * attenuationTerresRares(st);
   // Prix à la consommation amortis (stocks libérés, sobriété) : d'autant moins que les stocks sont bas
   if (eff.amortissement) {
     const utilise = Object.entries(eff.stocksMatieres ?? {}).find(([, d]) => d < 0);

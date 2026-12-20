@@ -26,6 +26,7 @@ import {
   DEPENDANCES, REPERE_DEPENDANCES_UE, EVENEMENTS_COMMERCE, LIENS_COMMERCE, SOURCES_COMMERCE, EXPORTS_GOLFE_CONFLIT,
 } from '../data/commerce.js';
 import { APPROVISIONNEMENT, DEPENDANCES_METAUX } from '../data/matieres.js';
+import { recompositionDefis } from '../data/reformesDefis.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre, trimestresDuTourPartie, trimestreDuTour } from './calendrier.js';
@@ -280,6 +281,22 @@ function tableauBase(flux, total, tour) {
   return w.map((ligne) => ligne.map((v) => (v / s) * total));
 }
 
+/** Multiplie les lignes des secteurs visés par (1 + variation), puis remet le tableau à son total de départ. */
+function recomposer(B, variations) {
+  const total = somme(B.map(somme));
+  let touche = false;
+  for (const [s, v] of Object.entries(variations ?? {})) {
+    const i = IDX_S[s];
+    if (i === undefined || !v) continue;
+    const f = Math.max(0.2, 1 + v);
+    B[i] = B[i].map((x) => x * f);
+    touche = true;
+  }
+  if (!touche) return;
+  const apres = somme(B.map(somme));
+  if (apres > 0) for (let i = 0; i < B.length; i++) B[i] = B[i].map((x) => (x * total) / apres);
+}
+
 /** Flux par secteur et par partenaire (énergie comprise), d'après les tableaux du trimestre. */
 function resumerFlux(e, X, M, energieTotale) {
   const energie = energieParPartenaire(e, energieTotale);
@@ -322,6 +339,9 @@ export function majDetail(e, agg, decision = null) {
   const tour = e.tour;
   const BX = tableauBase('x', agg.exportations, tour);
   const BM = tableauBase('m', agg.importations, tour);
+  // Réformes des grands défis : puces, batteries, médicaments, engrais... changent le poids des secteurs, à total inchangé
+  const rec = recompositionDefis(e);
+  if (rec) { recomposer(BX, rec.x); recomposer(BM, rec.m); }
   if (decision) appliquerDecision(e, decision, importationsChinoisesVisees(BM));
   d.chocs = d.chocs.filter((x) => tour < x.fin);
   d.recettesTemporaires = d.recettesTemporaires.filter((x) => tour < x.fin);

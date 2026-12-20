@@ -16,6 +16,7 @@
  */
 
 import { fleuron } from '../engine/entreprises.js';
+import { attenuerCatastrophe } from './reformesDefis.js';
 
 const FR = ['france'];
 const DE = ['allemagne'];
@@ -289,9 +290,9 @@ export const EVENEMENTS = [
     probabilite: () => 0.3,
     description: () => 'Une canicule prolongée fait chuter les récoltes et oblige à restreindre l\'usage de l\'eau. Les centrales nucléaires et thermiques doivent réduire leur production faute d\'eau de refroidissement.',
     choix: [
-      { id: 'aide', texte: 'Indemniser les agriculteurs (1,2 Md€)', effets: () => ({ depensesExceptionnelles: 1.2, chocs: { agriculteurs: 5 }, chocPIB: -0.05, texte: 'Les exploitations les plus touchées sont aidées.' }) },
-      { id: 'adaptation', texte: 'Lancer un plan d\'adaptation de l\'eau sur 5 ans (1 Md€ par an)', effets: () => ({ depensesTemporaires: [{ poste: 'ecologieEnergie', valeur: 1, duree: 20 }], chocs: { jeunes: 2, agriculteurs: 2 }, chocPIB: -0.05, texte: 'Les investissements dans l\'eau démarrent.' }) },
-      { id: 'rien', texte: 'Ne rien faire de plus', effets: () => ({ chocs: { agriculteurs: -6 }, chocPIB: -0.1, texte: 'Plusieurs filières crient à l\'abandon.' }) },
+      { id: 'aide', texte: 'Indemniser les agriculteurs (1,2 Md€)', effets: (e) => attenuerCatastrophe(e, 'secheresse', { depensesExceptionnelles: 1.2, chocs: { agriculteurs: 5 }, chocPIB: -0.05, texte: 'Les exploitations les plus touchées sont aidées.' }) },
+      { id: 'adaptation', texte: 'Lancer un plan d\'adaptation de l\'eau sur 5 ans (1 Md€ par an)', effets: (e) => attenuerCatastrophe(e, 'secheresse', { depensesTemporaires: [{ poste: 'ecologieEnergie', valeur: 1, duree: 20 }], chocs: { jeunes: 2, agriculteurs: 2 }, chocPIB: -0.05, texte: 'Les investissements dans l\'eau démarrent.' }) },
+      { id: 'rien', texte: 'Ne rien faire de plus', effets: (e) => attenuerCatastrophe(e, 'secheresse', { chocs: { agriculteurs: -6 }, chocPIB: -0.1, texte: 'Plusieurs filières crient à l\'abandon.' }) },
     ],
   },
   {
@@ -302,8 +303,8 @@ export const EVENEMENTS = [
     probabilite: () => 0.06,
     description: () => 'Des pluies diluviennes dévastent plusieurs vallées. Les dégâts sont estimés à plusieurs milliards.',
     choix: [
-      { id: 'reconstruction', texte: 'Fonds de reconstruction (3 Md€)', effets: () => ({ depensesExceptionnelles: 3, chocs: { retraites: 2, salaries: 2 }, texte: 'L\'État répond présent.' }) },
-      { id: 'assurances', texte: 'Laisser jouer les assurances et le régime des catastrophes naturelles', effets: () => ({ depensesExceptionnelles: 0.5, chocs: { retraites: -2, salaries: -2 }, texte: 'Les sinistrés dénoncent la lenteur des indemnisations.' }) },
+      { id: 'reconstruction', texte: 'Fonds de reconstruction (3 Md€)', effets: (e) => attenuerCatastrophe(e, 'inondations', { depensesExceptionnelles: 3, chocs: { retraites: 2, salaries: 2 }, texte: 'L\'État répond présent.' }) },
+      { id: 'assurances', texte: 'Laisser jouer les assurances et le régime des catastrophes naturelles', effets: (e) => attenuerCatastrophe(e, 'inondations', { depensesExceptionnelles: 0.5, chocs: { retraites: -2, salaries: -2 }, texte: 'Les sinistrés dénoncent la lenteur des indemnisations.' }) },
     ],
   },
   {

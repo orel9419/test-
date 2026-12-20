@@ -28,6 +28,7 @@ import {
   bonusDisponibilite, perteSaturation, unitesHorsProgramme, etatReacteurScore, coutReacteur, possibiliteProlongation,
 } from './nucleaire.js';
 import { PROLONGATIONS } from '../data/nucleaire.js';
+import { rythmesDefis } from '../data/reformesDefis.js';
 
 const borner = (x, a, b) => Math.min(b, Math.max(a, x));
 const HEURES = 8.76; // milliers d'heures par an : GW × 8,76 × facteur = TWh par an
@@ -560,6 +561,8 @@ export function rythmeReference(e, k, an) {
     const sto = entree(e, 'stockage_energie');
     if (k === 'batteries' && sto && sto.option !== 'step') r += sto.pilotage?.moratoire ? 0.75 : 1.5;
     if (k === 'electrification') r += electrificationReformes(e, an);
+    // Réformes des grands défis : solaire, batteries, électrolyseurs, centres de données, réseaux
+    r += rythmesDefis(e, k, an);
   }
   if (e.pays === 'etatsUnis' && an >= 2028) {
     // Fin progressive des crédits d'impôt à l'éolien et au solaire (loi budgétaire de juillet 2025)
