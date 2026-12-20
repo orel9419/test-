@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { reformesDisponibles, risqueConstitutionnel, effetOpinionReforme } from '../../engine/index.js';
 import { md, pct } from '../format.js';
 import { MenaceTerroriste } from '../composants/Menaces.jsx';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 const CATEGORIES = { securite: 'Sécurité et justice', immigration: 'Immigration', defense: 'Défense' };
 
@@ -59,7 +60,7 @@ export default function Securite({ partie, decisions, majDecisions, allerA }) {
           </ul>
         </div>
       ))}
-      <p className="tres-petit muet">Les réformes proposées ici passent au Parlement à la fin du trimestre, avec les autres. Détails, arguments et chiffrage : onglet Réformes.</p>
+      <p className="tres-petit muet">Les réformes proposées ici passent au Parlement à la fin du {nomPeriode(partie)}, avec les autres. Détails, arguments et chiffrage : onglet Réformes.</p>
     </div>
   );
 }

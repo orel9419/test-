@@ -117,6 +117,6 @@ export function uneDuTrimestre(avant, apres, resultats = {}, partie = {}) {
   for (const s of resultats.succes ?? []) titres.push(`Exploit : ${s.nom}`);
   const marquants = ecartsIndicateurs(avant, apres).filter((x) => Math.abs(x.normalise) >= 1).sort((a, b) => Math.abs(b.normalise) * b.poids - Math.abs(a.normalise) * a.poids);
   for (const x of marquants) { const t = titreIndicateur(x, apres); if (t) titres.push(t); }
-  if (!titres.length) titres.push('Un trimestre sans secousse');
+  if (!titres.length) titres.push(partie.rythme === 'semestre' ? 'Six mois sans secousse' : 'Un trimestre sans secousse');
   return { titre: titres[0], sousTitre: titres[1] ?? null };
 }

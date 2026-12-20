@@ -100,19 +100,19 @@ export default function ComparaisonParties({ entrees, onReprendre }) {
       <div className="ligne espace">
         <div className="choix-segment" role="radiogroup" aria-label="Date de la comparaison">
           <button type="button" role="radio" aria-checked={c.quand === 'commune'} className={c.quand === 'commune' ? 'actif' : ''} disabled={!c.dateCommune} onClick={() => setQuand('commune')}>
-            Au même trimestre{c.dateCommune ? ` (${c.dateCommune === 'Départ' ? 'départ' : c.dateCommune})` : ''}
+            À la même date{c.dateCommune ? ` (${c.dateCommune === 'Départ' ? 'départ' : c.dateCommune})` : ''}
           </button>
           <button type="button" role="radio" aria-checked={c.quand === 'derniere'} className={c.quand === 'derniere' ? 'actif' : ''} onClick={() => setQuand('derniere')}>
-            Au dernier trimestre joué
+            À la dernière période jouée
           </button>
         </div>
-        {!c.dateCommune && <span className="tres-petit muet">Aucun trimestre en commun : chaque partie est prise à son dernier trimestre.</span>}
+        {!c.dateCommune && <span className="tres-petit muet">Aucune date en commun : chaque partie est prise à sa dernière période jouée.</span>}
       </div>
 
       {entrees.length > 2 && <p className="tres-petit muet aide-defilement" style={{ margin: 0 }}>↔ Faites glisser le tableau pour voir toutes les parties.</p>}
       <div style={{ overflowX: 'auto' }}>
         <table className="petit tableau-comparaison">
-          <caption className="visuellement-cache">Indicateurs de chaque partie {c.quand === 'commune' ? aLaDate(c.dateCommune) : 'à son dernier trimestre joué'}</caption>
+          <caption className="visuellement-cache">Indicateurs de chaque partie {c.quand === 'commune' ? aLaDate(c.dateCommune) : 'à sa dernière période jouée'}</caption>
           <thead>
             <tr>
               <th scope="col">Indicateur</th>

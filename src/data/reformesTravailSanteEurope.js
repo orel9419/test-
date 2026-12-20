@@ -789,7 +789,7 @@ export const EVENEMENTS_TRAVAIL_SANTE_EUROPE = [
     id: 'mixte68_krach', titre: 'Krach boursier : les comptes de retraite fondent', pays: FR, unique: true,
     condition: (e) => enCours(e, 'retraite_mixte_68', null, 1) && (e.entreprises?.indice?.variation ?? 0) <= -10 && (e.capitalisation?.encours?.transition ?? 0) > 1,
     probabilite: () => 1,
-    description: (e) => `L'indice boursier a perdu environ ${arrondi(-(e.entreprises?.indice?.variation ?? 0))} % ce trimestre. Les comptes de capitalisation, qui détiennent environ ${arrondi(e.capitalisation?.encours?.transition ?? 0)} Md€, reculent d'autant sur leur part en actions. Les salariés proches de la retraite s'inquiètent : leur rente sera calculée sur un capital amputé.`,
+    description: (e) => `L'indice boursier a perdu environ ${arrondi(-(e.entreprises?.indice?.variation ?? 0))} % ces derniers mois. Les comptes de capitalisation, qui détiennent environ ${arrondi(e.capitalisation?.encours?.transition ?? 0)} Md€, reculent d'autant sur leur part en actions. Les salariés proches de la retraite s'inquiètent : leur rente sera calculée sur un capital amputé.`,
     choix: [
       { id: 'tenir', texte: 'Tenir le cap : sur quarante ans, les krachs se rattrapent en général', effets: () => ({ chocs: { salaries: -3, jeunes: -1, retraites: -1 }, texte: 'Les syndicats réclament l\'arrêt de la capitalisation.' }) },
       { id: 'prudente', texte: 'Passer les comptes en gestion prudente', effets: (e) => { capi(e).allocation = 'prudente'; return { chocs: { salaries: 1 }, texte: 'Moins de risque, mais un rendement attendu plus faible (2 % par an au lieu de 3,5 %) : les rentes futures seront plus petites.' }; } },

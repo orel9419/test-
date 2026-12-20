@@ -2,6 +2,7 @@ import React from 'react';
 import Info from './Info.jsx';
 import { soliditePouvoir } from '../../engine/index.js';
 import { nombre, pct } from '../format.js';
+import { dureeTrimestres, nomPeriode } from '../../engine/calendrier.js';
 
 /**
  * Carte d'accueil « Solidité du pouvoir » : score de synthèse, popularité,
@@ -25,7 +26,7 @@ export default function SoliditePouvoir({ partie, allerA }) {
         </div>
         {e && (
           <div>
-            <span className="tres-petit muet">{e.nom}{e.dans > 0 ? ` dans ${e.dans} trimestre${e.dans > 1 ? 's' : ''}` : ' ce trimestre'}</span>
+            <span className="tres-petit muet">{e.nom}{e.dans > 0 ? ` dans ${dureeTrimestres(e.dans)}` : ` ce ${nomPeriode(partie)}`}</span>
             <strong className={`chiffres ${e.marge >= 0 ? 'positif' : 'negatif'}`}>{pct(e.projection, 1)}</strong>
             <span className="tres-petit muet">{e.marge >= 0 ? `${nombre(e.marge, 1)} pt d'avance` : `${nombre(-e.marge, 1)} pt de retard`} sur la majorité</span>
           </div>

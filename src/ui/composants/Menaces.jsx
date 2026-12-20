@@ -3,6 +3,7 @@ import { resumeTerrorisme, resumeGuerreEconomique, previsionOpex } from '../../e
 import { SOURCES_OPEX } from '../../data/opex.js';
 import { SOURCES_GUERRE_ECO } from '../../data/guerreEconomique.js';
 import { md, pct } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 const CLASSE_NIVEAU = { faible: 'bon', modérée: 'bon', élevée: 'attention', 'très élevée': 'critique', critique: 'critique' };
 
@@ -45,7 +46,7 @@ export function MenaceTerroriste({ partie, decisions, majDecisions, allerA }) {
           </select>
         </label>
       </div>
-      {(voulu.vigipirate || voulu.sentinelle) && <span className="tres-petit alerte bonne">Changement appliqué à la validation du trimestre. <button type="button" className="lien" onClick={() => majDecisions({ securite: null })}>Annuler</button></span>}
+      {(voulu.vigipirate || voulu.sentinelle) && <span className="tres-petit alerte bonne">Changement appliqué à la validation du {nomPeriode(partie)}. <button type="button" className="lien" onClick={() => majDecisions({ securite: null })}>Annuler</button></span>}
       <p className="tres-petit muet" style={{ margin: 0 }}>La menace baisse quand les opérations antiterroristes réussissent et quand le renseignement est renforcé (réforme « Renseignement et cyberdéfense ») ; elle monte avec les tensions internationales et, un temps, après une intervention (risque de représailles). Les alertes et les attentats arrivent dans l'onglet <button type="button" className="lien" onClick={() => allerA?.('evenements')}>Événements</button>. Frapper les filières à l'étranger : onglet <button type="button" className="lien" onClick={() => allerA?.('geopolitique')}>Géopolitique</button>.</p>
       {r.attentats.length > 0 && (
         <ul className="tres-petit" style={{ margin: 0, paddingLeft: '1rem' }}>
@@ -76,7 +77,7 @@ export function LutteAntiterroriste({ partie, decisions, majDecisions }) {
     <div className="carte pile antiterrorisme">
       <h3 style={{ margin: 0 }}>🎯 Lutte contre le terrorisme : frapper partout dans le monde</h3>
       <p className="petit muet" style={{ margin: 0 }}>Menace en France : <strong>{Math.round(r.menace)}/100 ({r.niveau})</strong>. Choisissez un théâtre et vos forces : chaque opération réussie fait reculer la menace, mais elle coûte, use les unités et peut provoquer des représailles. Une opération à la fois par théâtre.</p>
-      {ordre && <span className="tres-petit alerte bonne">Ordre donné : {r.operations.find((o) => o.id === ordre.operation)?.nom} (au prochain trimestre). <button type="button" className="lien" onClick={() => majDecisions({ antiterrorisme: null })}>Annuler</button></span>}
+      {ordre && <span className="tres-petit alerte bonne">Ordre donné : {r.operations.find((o) => o.id === ordre.operation)?.nom} (au prochain {nomPeriode(partie)}). <button type="button" className="lien" onClick={() => majDecisions({ antiterrorisme: null })}>Annuler</button></span>}
       <div className="grille-operations">
         {r.operations.map((op) => {
           const unites = unitesDe(op);
@@ -148,7 +149,7 @@ export function GuerreEconomique({ partie, decisions, majDecisions }) {
                   {c.mesures.map((m) => <option key={m.id} value={m.id} disabled={!m.possible}>{m.nom}{m.chance !== null ? ` (accord de l'UE : ${Math.round(m.chance * 100)} %)` : ''}</option>)}
                 </select>
               </label>
-              {ordre && <span className="tres-petit alerte bonne">Décidé pour ce trimestre. <button type="button" className="lien" onClick={() => donner(c.id, null)}>Annuler</button></span>}
+              {ordre && <span className="tres-petit alerte bonne">Décidé pour ce {nomPeriode(partie)}. <button type="button" className="lien" onClick={() => donner(c.id, null)}>Annuler</button></span>}
               {c.sources.length > 0 && <span className="tres-petit muet">Sources : {c.sources.map((s, i) => <span key={s}>{i > 0 && ' · '}<a href={SOURCES_GUERRE_ECO[s].url} target="_blank" rel="noreferrer">{SOURCES_GUERRE_ECO[s].titre.split(' : ')[0]}</a></span>)}</span>}
             </div>
           );

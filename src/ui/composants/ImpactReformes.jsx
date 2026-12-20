@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import Info from './Info.jsx';
 import { bilanReformes } from '../../engine/index.js';
 import { nombre, devise } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 const signeFixe = (x, d) => (Math.abs(x) < 0.5 * 10 ** -d ? '—' : `${x > 0 ? '+' : '−'}${nombre(Math.abs(x), d)}`);
 const classe = (x, favorableSiPositif = true) => (Math.abs(x) < 1e-6 ? 'muet' : (x > 0) === favorableSiPositif ? 'positif' : 'negatif');
@@ -26,7 +27,7 @@ export default function ImpactReformes({ partie, allerA }) {
 
   return (
     <div className="carte">
-      <h3>Impact de vos réformes <Info texte={`Effet annuel de chaque réforme en vigueur, ce trimestre : solde public (recettes moins dépenses, en Md${devise()} par an ; un prêt de l'État augmente la dette sans creuser le déficit), population active, chômage structurel, croissance potentielle et émissions évitées. ${k > 1 ? `Effets accentués : × ${nombre(k, 0)} sur l'emploi, la croissance, les émissions et l'influence, réactions de l'opinion × ${nombre(Math.sqrt(k), 1)}.` : 'Effets au calibrage « réaliste ».'}`} /></h3>
+      <h3>Impact de vos réformes <Info texte={`Effet annuel de chaque réforme en vigueur, ce ${nomPeriode(partie)} : solde public (recettes moins dépenses, en Md${devise()} par an ; un prêt de l'État augmente la dette sans creuser le déficit), population active, chômage structurel, croissance potentielle et émissions évitées. ${k > 1 ? `Effets accentués : × ${nombre(k, 0)} sur l'emploi, la croissance, les émissions et l'influence, réactions de l'opinion × ${nombre(Math.sqrt(k), 1)}.` : 'Effets au calibrage « réaliste ».'}`} /></h3>
       {actives.length === 0 && attente.length === 0 && (
         <p className="petit muet">Aucune réforme adoptée pour l'instant. <button type="button" className="lien" onClick={() => allerA?.('reformes')}>Voir le catalogue</button></p>
       )}

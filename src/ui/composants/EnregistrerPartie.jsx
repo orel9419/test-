@@ -57,7 +57,7 @@ export default function EnregistrerPartie({ partie, lien, fiche, stockage, onEnr
   return (
     <Modale titre={lien ? 'Partie enregistrée' : 'Enregistrer la partie'} onFermer={onFermer} largeur={560}>
       {!lien ? (
-        <form className="pile" onSubmit={(ev) => agir(ev, () => onEnregistrer(nom), (f) => `Partie enregistrée sous « ${f.nom} ». Elle sera mise à jour à chaque trimestre.`)}>
+        <form className="pile" onSubmit={(ev) => agir(ev, () => onEnregistrer(nom), (f) => `Partie enregistrée sous « ${f.nom} ». Elle sera mise à jour à chaque tour.`)}>
           <p className="petit" style={{ margin: 0 }}>Donnez-lui un nom : vous la retrouverez dans « Mes parties » pour la <strong>reprendre plus tard</strong> ou la <strong>comparer</strong> à d'autres. Elle sera ensuite mise à jour automatiquement à chaque trimestre.</p>
           <label className="pile petit" style={{ gap: 0 }}>
             <span>Nom de la partie</span>
@@ -70,7 +70,7 @@ export default function EnregistrerPartie({ partie, lien, fiche, stockage, onEnr
         </form>
       ) : (
         <>
-          <p className="petit" style={{ margin: 0 }}>Cette partie est enregistrée sous <strong>« {lien.nom} »</strong>. Elle est <strong>mise à jour automatiquement</strong> à chaque trimestre{maj ? ` (dernier enregistrement : ${maj})` : ''}.</p>
+          <p className="petit" style={{ margin: 0 }}>Cette partie est enregistrée sous <strong>« {lien.nom} »</strong>. Elle est <strong>mise à jour automatiquement</strong> à chaque tour{maj ? ` (dernier enregistrement : ${maj})` : ''}.</p>
           <form className="ligne" onSubmit={(ev) => agir(ev, () => onRenommer(nom), (f) => `Partie renommée : « ${f.nom} ».`)}>
             <label className="visuellement-cache" htmlFor="nom-partie">Nouveau nom</label>
             <input id="nom-partie" ref={champ} type="text" className="champ-texte" style={{ flex: '1 1 14rem', width: 'auto' }} value={nom} maxLength={LONGUEUR_NOM} onChange={(ev) => setNom(ev.target.value)} autoComplete="off" required />

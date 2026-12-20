@@ -31,7 +31,7 @@ export default function Options({ options, onChange, onFermer }) {
       <Choix libelle="Animations" valeur={options.animations} onChange={maj('animations')}
         choix={[['systeme', 'Comme l\'appareil'], ['reduites', 'Réduites']]}
         aide="Réduites : pas de chiffres animés, de confettis ni d'effets de transition." />
-      <Choix libelle="Avant de valider un trimestre" valeur={options.confirmer ? 'oui' : 'non'} onChange={(v) => onChange({ ...options, confirmer: v === 'oui' })}
+      <Choix libelle="Avant de valider le tour" valeur={options.confirmer ? 'oui' : 'non'} onChange={(v) => onChange({ ...options, confirmer: v === 'oui' })}
         choix={[['oui', 'Prévenir s\'il reste des événements'], ['non', 'Valider directement']]} />
       <p className="tres-petit muet" style={{ margin: 0 }}>Ces réglages sont enregistrés dans ce navigateur uniquement.</p>
       <div className="ligne"><button type="button" className="bouton principal" onClick={onFermer}>Terminé</button></div>

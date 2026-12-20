@@ -4,7 +4,7 @@ import Info from '../composants/Info.jsx';
 import { THEMES, intentionsDeVote, siegesLegislativesFrance, reformesDisponibles, campDe } from '../../engine/index.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from '../../engine/objectifs.js';
 import { FAMILLES } from '../../engine/opinion.js';
-import { libelleTrimestre } from '../../engine/calendrier.js';
+import { libelleTrimestre, nomPeriode } from '../../engine/calendrier.js';
 import { nombre, pct, signe, classeVariation } from '../format.js';
 
 const NOMS_DE = { CDUCSU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUENE: 'Verts', LINKE: 'Die Linke', autres: 'Autres' };
@@ -115,7 +115,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
           <>
             <p className="petit">Le <strong>référendum</strong> (article 11 de la Constitution) soumet une réforme directement aux Français, sans passer par le Parlement. Il devient vite un plébiscite sur le gouvernement : en 1969, de Gaulle a démissionné après la victoire du non ; en 2005, le traité constitutionnel européen a été rejeté à 54,7 %. Un référendum par an au plus.</p>
             {decisions.referendum ? (
-              <div className="alerte bonne ligne espace"><span>Référendum prévu ce trimestre : <strong>{reformes.find((r) => r.id === decisions.referendum.id)?.nom}</strong></span><button type="button" className="bouton petit" onClick={() => majDecisions({ referendum: null })}>Annuler</button></div>
+              <div className="alerte bonne ligne espace"><span>Référendum prévu ce {nomPeriode(partie)} : <strong>{reformes.find((r) => r.id === decisions.referendum.id)?.nom}</strong></span><button type="button" className="bouton petit" onClick={() => majDecisions({ referendum: null })}>Annuler</button></div>
             ) : refPossible ? (
               <div className="ligne">
                 <select value={choixRef} onChange={(ev) => setChoixRef(ev.target.value)} aria-label="Réforme à soumettre au référendum" style={{ maxWidth: 420 }}>

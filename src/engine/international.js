@@ -84,7 +84,7 @@ export function executerAction(e, id, option, alea) {
   if (!a) return { erreur: `Action inconnue : ${id}` };
   if (a.condition && !a.condition(e)) return { erreur: 'Action indisponible.' };
   if (a.unique && e.international.actionsRealisees.some((x) => x.id === id && x.reussite)) return { erreur: 'Action déjà réalisée.' };
-  if (e.international.capitalDiplomatique < a.cout) return { erreur: 'Capital diplomatique insuffisant ce trimestre.' };
+  if (e.international.capitalDiplomatique < a.cout) return { erreur: 'Capital diplomatique insuffisant pour l\'instant.' };
   if (a.options && !a.options.some((o) => o.id === option)) option = a.options[0].id;
   e.international.capitalDiplomatique -= a.cout;
   const p = borner(a.probabilite(e, option), 0.02, 0.98);

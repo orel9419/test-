@@ -12,6 +12,7 @@
  * par âge (environ 80 % de la population en France, 84 % en Allemagne, 78 %
  * aux États-Unis). Ce sont des ordres de grandeur, pas des comptages.
  */
+import { dureeTrimestres } from './calendrier.js';
 
 export const POPULATIONS = {
   france: { habitants: 69.1, adultes: 55, gentile: 'Français' },
@@ -142,7 +143,7 @@ export function variationsParlantes(e, h0, h1) {
   if (Math.abs(dDeficit) >= 0.5) res.deficit = `≈ ${fr(Math.abs(dDeficit), 0)}\u00a0Md${dev} de déficit ${dDeficit > 0 ? 'en plus' : 'en moins'} par an (≈ ${montant(Math.abs(parHabitant(e, dDeficit)), dev)} par habitant)`;
   if ([h0.dette, h0.pib, h1.dette, h1.pib].every(Number.isFinite)) {
     const dDette = (h1.dette * h1.pib - h0.dette * h0.pib) / 100;
-    if (Math.abs(dDette) >= 1) res.dette = `${dDette > 0 ? '+' : '−'}${fr(Math.abs(dDette), 0)}\u00a0Md${dev} en un trimestre, ≈ ${dDette > 0 ? '+' : '−'}${montant(Math.abs(parHabitant(e, dDette)), dev)} par habitant`;
+    if (Math.abs(dDette) >= 1) res.dette = `${dDette > 0 ? '+' : '−'}${fr(Math.abs(dDette), 0)}\u00a0Md${dev} en ${dureeTrimestres(Math.max(1, (h1.tour ?? 0) - (h0.tour ?? 0)))}, ≈ ${dDette > 0 ? '+' : '−'}${montant(Math.abs(parHabitant(e, dDette)), dev)} par habitant`;
   }
   const dInterets = (h1.interets ?? 0) - (h0.interets ?? 0);
   if (Math.abs(dInterets) >= 0.1) res.interets = `≈ ${dInterets > 0 ? '+' : '−'}${montant(Math.abs(parHabitant(e, dInterets)), dev)} par habitant et par an`;

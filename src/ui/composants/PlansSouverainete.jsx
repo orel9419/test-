@@ -4,6 +4,7 @@ import Tuile from './Tuile.jsx';
 import { tableauSouverainete, RYTHMES } from '../../engine/index.js';
 import { PROGRAMME_SOUVERAINETE } from '../../data/reformesSouverainete.js';
 import { nombre } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 const md = (x, d = 1) => `${nombre(x, d)} Md€`;
 const PROCEDURES = {
@@ -57,7 +58,7 @@ export default function PlansSouverainete({ partie, liste, decisions, majDecisio
       <div className="ligne espace">
         <h3 style={{ margin: 0 }}><span aria-hidden="true">🛡️</span> Souveraineté et puissance économique</h3>
         {disponibles.length > 0 && (dejaProposees
-          ? <span className="etiquette populaire">programme proposé ce trimestre</span>
+          ? <span className="etiquette populaire">programme proposé ce {nomPeriode(partie)}</span>
           : <button type="button" className="bouton petit principal" onClick={proposerTout}>Proposer tout le programme ({disponibles.length} réforme{disponibles.length > 1 ? 's' : ''})</button>)}
       </div>
       <p className="petit muet" style={{ margin: 0 }}>Huit réformes : recherche, intelligence artificielle, quantique, TVA sur les produits agricoles français, autosuffisance alimentaire, industrie, formation aux métiers de demain, fonds souverain citoyen. Les plans d'investissement distinguent <strong>l'annonce</strong> (loi de programmation), <strong>les crédits votés</strong> chaque année en loi de finances et <strong>la dépense réelle</strong>, qui seule creuse le déficit. Les options proposées par le bouton se changent ensuite dans chaque fiche.</p>
@@ -119,7 +120,7 @@ export default function PlansSouverainete({ partie, liste, decisions, majDecisio
           <div className="grille-tuiles">
             <Tuile libelle="Encours" nombre={t.fonds.encours} format={(v) => md(v)} favorableSiHausse serie={serie('fondsCitoyen')} info="Épargne des particuliers investie par le fonds en France." />
             <Tuile libelle={t.fonds.formule?.garanti ? 'Capital des épargnants' : 'Valeur de la part'} valeur={t.fonds.formule?.garanti ? 'garanti' : nombre(t.fonds.valeur, 1)} info={t.fonds.formule?.garanti ? 'Livret : l\'État garantit le capital et un taux de 2,2 % (0,5 point au-dessus du livret A) ; il paie si les placements rapportent moins.' : 'Base 100 à la création : l\'épargnant gagne ou perd avec les placements, frais de 1 % par an déduits.'} />
-            <Tuile libelle="Rendement sur un an" valeur={`${nombre(100 * t.fonds.rendementAnnuel, 1)} %`} info="Rendement des placements, frais déduits, sur les quatre derniers trimestres." />
+            <Tuile libelle="Rendement sur un an" valeur={`${nombre(100 * t.fonds.rendementAnnuel, 1)} %`} info="Rendement des placements, frais déduits, sur les douze derniers mois." />
             <Tuile libelle="Coût pour l'État" valeur={t.fonds.formule?.garanti ? md(t.fonds.garantie) : t.fonds.formule?.reduction ? md(t.fonds.reductionImpot) : '0 Md€'} info={t.fonds.formule?.garanti ? 'Garanties payées depuis la création : seulement si les placements ne couvrent pas le capital et le taux promis.' : t.fonds.formule?.reduction ? 'Réductions d\'impôt de 25 % accordées depuis la création.' : 'Orienter l\'assurance-vie ne coûte rien au budget : ce sont les épargnants qui portent le risque.'} />
           </div>
           <p className="tres-petit" style={{ margin: 0 }}>

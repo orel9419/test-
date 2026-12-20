@@ -20,7 +20,7 @@ export const EXPLICATIONS = {
   deficit: 'Dépenses publiques moins recettes, en % du PIB. Les règles européennes visent moins de 3 %.',
   interets: 'Intérêts versés sur la dette. Ils montent progressivement : chaque année, la dette ancienne, émise à bas taux, est refinancée aux taux actuels.',
   taux: 'Taux auquel l\'État emprunte à 10 ans. Il dépend du taux de la BCE et de la prime de risque exigée par les marchés (dette, déficit, instabilité politique, crédibilité).',
-  spread: 'Écart avec le taux allemand, en points de base (100 pb = 1 point). Au-delà de 300 pb pendant deux trimestres, c\'est la crise de la dette.',
+  spread: 'Écart avec le taux allemand, en points de base (100 pb = 1 point). Au-delà de 300 pb pendant six mois, c\'est la crise de la dette.',
   popularite: 'Popularité du gouvernement, moyenne des groupes sociaux pondérée par leur poids électoral.',
   soutien: 'Rapport de force au Parlement : qui soutient, qui pourrait vous renverser.',
   cohesion: 'Indice de 0 à 100 : baisse avec le risque de mouvement social, le chômage et les écarts de pouvoir d\'achat entre ménages.',
@@ -90,7 +90,7 @@ export default function TableauDeBord({ partie, apercu, allerA, conseils }) {
       <h3 className="titre-groupe-tuiles">Économie</h3>
       <div className="grille-tuiles">
         <Tuile libelle="PIB" nombre={m.pibNominal} format={(v) => md(v, 0)} favorableSiHausse info={EXPLICATIONS.pib} serie={serie('pib')} concret={parlant.pib} />
-        <Tuile libelle="Croissance (1 an)" nombre={m.croissanceAnnuelle} format={(v) => pct(v)} favorableSiHausse variation={`${signe(m.croissanceTrimestrielle, 2)} % ce trimestre`} classe={classeVariation(m.croissanceTrimestrielle)} info={EXPLICATIONS.croissance} serie={serie('croissanceA')} concret={parlant.croissance} />
+        <Tuile libelle="Croissance (1 an)" nombre={m.croissanceAnnuelle} format={(v) => pct(v)} favorableSiHausse variation={`${signe(m.croissanceTrimestrielle, 2)} % au dernier trimestre`} classe={classeVariation(m.croissanceTrimestrielle)} info={EXPLICATIONS.croissance} serie={serie('croissanceA')} concret={parlant.croissance} />
         <Tuile libelle="Inflation" nombre={m.inflation} format={(v) => pct(v)} favorableSiHausse={false} variation={`${signe(der.inflation - prec.inflation)} pt`} classe={classeVariation(der.inflation - prec.inflation, false)} info={EXPLICATIONS.inflation} serie={serie('inflation')} concret={parlant.inflation} />
         <Tuile libelle="Chômage" nombre={m.chomage} format={(v) => pct(v)} favorableSiHausse={false} variation={`${signe(der.chomage - prec.chomage)} pt`} classe={classeVariation(der.chomage - prec.chomage, false)} info={EXPLICATIONS.chomage} serie={serie('chomage')} concret={parlant.chomage} />
         <Tuile libelle="Effort de R&D" valeur={`${nombre(partie.recherche?.effortPctPIB, 2)} %`} info={EXPLICATIONS.innovation} />

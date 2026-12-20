@@ -11,7 +11,7 @@ export function Ton({ ton }) {
 
 /** Répartition des regards favorables, mitigés et critiques. */
 export function Climat({ c, compact = false }) {
-  if (!c?.n) return <p className="tres-petit presse-climat-vide">Pas d'éditorial ce trimestre : la presse s'en tient aux faits.</p>;
+  if (!c?.n) return <p className="tres-petit presse-climat-vide">Pas d'éditorial pour cette période : la presse s'en tient aux faits.</p>;
   const part = (x) => `${(100 * x) / c.n}%`;
   return (
     <div className={`presse-climat ${compact ? 'compact' : ''}`}>

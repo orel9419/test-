@@ -3,6 +3,7 @@ import Info from '../composants/Info.jsx';
 import { resumeRelocalisation } from '../../engine/index.js';
 import { SOURCES_RELOCALISATION } from '../../data/relocalisations.js';
 import { md, pct } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 const STATUTS = { chantier: '🏗️ Usine en construction', en_service: '✅ En service', refuse: '✋ Refusé' };
 const RESILIENCES = { medicaments: 'médicaments', puces: 'puces électroniques', batteries: 'batteries', munitions: 'munitions', cloud: 'données sensibles' };
@@ -61,7 +62,7 @@ export default function ProduireEnFrance({ partie, decisions, majDecisions }) {
                   })}
                 </div>
               ) : statut === 'refuse' ? <p className="tres-petit muet" style={{ margin: 0 }}>Nouvelle demande possible un an après le refus.</p> : null}
-              {prevu && <p className="tres-petit" style={{ margin: 0 }}>✓ Demande prête : réponse de l'entreprise à la validation du trimestre.</p>}
+              {prevu && <p className="tres-petit" style={{ margin: 0 }}>✓ Demande prête : réponse de l'entreprise à la validation du {nomPeriode(partie)}.</p>}
               {d.sources?.length > 0 && <p className="tres-petit" style={{ margin: 0 }}>Sources : {d.sources.map((s, i) => <span key={s}>{i > 0 && ' · '}<a href={SOURCES_RELOCALISATION[s].url} target="_blank" rel="noreferrer">{SOURCES_RELOCALISATION[s].titre}</a></span>)}</p>}
             </article>
           );

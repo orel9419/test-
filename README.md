@@ -38,7 +38,7 @@ Le jeu est une **application web installable** (PWA). Une fois installée, elle 
    - **iPhone et iPad** (Safari) : bouton Partager → « Sur l'écran d'accueil » ;
    - **ordinateur** (Chrome, Edge) : icône d'installation dans la barre d'adresse.
 
-Sur mobile, la navigation passe dans une barre en bas de l'écran, avec un bouton « Valider le trimestre » toujours accessible. La partie est sauvegardée sur l'appareil ; « ☰ Menu → Sauvegarder » permet aussi de la copier pour la reprendre ailleurs.
+Sur mobile, la navigation passe dans une barre en bas de l'écran, avec un bouton « Valider le semestre » toujours accessible. La partie est sauvegardée sur l'appareil ; « ☰ Menu → Sauvegarder » permet aussi de la copier pour la reprendre ailleurs.
 
 ## Mode Express (3 minutes, à partager)
 
@@ -118,7 +118,7 @@ Le jeu n'a ni serveur ni compte : rien ne quitte le navigateur du joueur. La pag
 
 ## Comment jouer
 
-Un tour = un trimestre. Par défaut, la partie dure **jusqu'en 2050** (97 trimestres, du T4 2026 au T4 2050). Vous pouvez aussi jouer un seul mandat : 20 trimestres pour la France, 16 pour l'Allemagne, 9 pour les États-Unis (jusqu'à la présidentielle de novembre 2028). À chaque tour, vous pouvez :
+**Un tour = un semestre (six mois).** Le premier tour couvre la fin 2026 (octobre à décembre) ; ensuite, chaque tour va de janvier à juin ou de juillet à décembre. Le moteur simule toujours deux trimestres par tour : vos décisions s'appliquent au premier, les rendez-vous datés (budget, élections, sommets) tombent à leur date, et chaque tour se conclut par un bilan et une revue de presse. Par défaut, la partie dure **jusqu'en 2050** (49 tours, de fin 2026 à fin 2050). Vous pouvez aussi jouer un seul mandat : 11 tours pour la France, 9 pour l'Allemagne, 5 pour les États-Unis (jusqu'à la présidentielle de novembre 2028). Les parties enregistrées avant le passage aux semestres continuent au trimestre. À chaque tour, vous pouvez :
 
 1. **Consulter le tableau de bord** : en tête, la carte **« Solidité du pouvoir »** (note sur 100, popularité et sa variation, projection pour la prochaine élection décisive, menace de censure ou état de la coalition) ; puis PIB, croissance, inflation, chômage, dette, déficit, charge d'intérêts, taux à 10 ans et écart avec l'Allemagne, popularité, rapport de force parlementaire, cohésion sociale, émissions, effort de R&D, influence. Chaque indicateur a une infobulle explicative.
 2. **Répartir le budget** entre 15 postes, avec des curseurs en volume (hors inflation). Le panneau d'impact estime en temps réel l'effet sur le solde, la croissance, le chômage, la popularité par groupe et le revenu de chaque ménage type. Une **inertie** réaliste s'applique : on réduit plus vite un investissement qu'une masse salariale. Chaque poste peut aussi se piloter **en % du PIB** (bouton « Piloter en : % du PIB » au-dessus du tableau ; jusqu'à 10 % du PIB, ou une fois et demie le niveau de départ pour la santé et les solidarités ; les retraites restent pilotées par leurs règles). On peut aussi fixer les crédits d'un ministère **en milliards, au milliard près** (bouton « milliards (Md€) », Md$ aux États-Unis) : on tape le montant de l'année ou on l'ajuste par pas de 1 ou 10 Md€. L'enveloppe est fixée en euros courants : l'inflation la grignote en volume, comme un « gel en valeur ». Elle fixe les crédits ordinaires du poste ; les mesures (réformes, plans, événements) s'y ajoutent, et la part de l'assurance chômage qui suit la conjoncture n'en fait pas partie. Elle va de la moitié à une fois et demie le niveau de départ (au moins 1 Md€, et jusqu'à 10 % du PIB), sans descendre sous 30 % du niveau de départ en volume ; comme pour une cible en % du PIB, le délai pour l'atteindre dépend de l'inertie du mode de jeu. Un poste se pilote soit en % du PIB, soit en milliards : fixer l'un remplace l'autre. Un encadré met en avant les priorités : l'effort total de **recherche et développement** (public et privé : l'État paie la part publique, chaque euro public entraîne environ 0,40 € de recherche privée, hypothèse de jeu), la **défense** et la **sécurité et justice**. La cible suit le PIB et passe par le vote du budget ; le délai pour l'atteindre est affiché. Au-delà d'un doublement de l'effort de départ, chaque euro supplémentaire rapporte moins au stock de recherche ou d'équipements (capacité d'absorption). En France, la **politique industrielle** se règle de la même façon, de 0,2 % du PIB (ordre de grandeur de France 2030) à 10 % : le supplément est réparti entre aides à l'investissement, formation, innovation, énergie et foncier, alimente un capital industriel aidé qui s'use, et fait monter la part de l'industrie dans le PIB (jusqu'à 8 points, rendements fortement décroissants, hypothèse de jeu).
@@ -132,7 +132,7 @@ Un tour = un trimestre. Par défaut, la partie dure **jusqu'en 2050** (97 trimes
    - fonction publique, assurance chômage, TVA sociale, impôt sur les très hauts patrimoines, bouclier énergétique ;
    - pour l'Allemagne : âge de la retraite, cotisation de 2028, frein à l'endettement, revenu citoyen.
 
-   Un encadré **« Pour commencer »** suggère trois pistes selon la situation (une mesure populaire qui peut passer, une qui réduit le déficit, une adaptée à l'urgence du moment), avec la raison du choix ; les thèmes sont **repliés** par défaut, pour ne pas dérouler toutes les cartes d'un coup. En France, **155 réformes** (dont 42 d'inspiration libérale et 38 d'inspiration sociale, filtrables) couvrent 20 thèmes : retraites, capitalisation, travail, fonction publique, baisse des dépenses, règles budgétaires, fiscalité, santé, énergie, éducation, sécurité, défense, immigration, logement, agriculture, outre-mer, institutions… Chacune indique :
+   Un encadré **« Pour commencer »** suggère trois pistes selon la situation (une mesure populaire qui peut passer, une qui réduit le déficit, une adaptée à l'urgence du moment), avec la raison du choix ; les thèmes sont **repliés** par défaut, pour ne pas dérouler toutes les cartes d'un coup. En France, **219 réformes** (dont 46 d'inspiration libérale et 44 d'inspiration sociale, filtrables) couvrent 25 thèmes : retraites, capitalisation, travail, fonction publique, baisse des dépenses, règles budgétaires, fiscalité, santé, énergie et climat, éducation, **recherche et innovation**, **secteurs stratégiques** (IA, quantique, puces, spatial, défense), souveraineté, compétitivité, sécurité, défense, immigration, logement, agriculture, infrastructures et transports, outre-mer, institutions… (28 d'entre elles répondent aux grands défis de 2026 : voir plus bas). Chacune indique :
    - son **véhicule législatif** (loi de finances, financement de la Sécurité sociale, loi ordinaire, décret) ;
    - un **pronostic de vote** à l'Assemblée et le vote prévu de chaque groupe ;
    - les arguments des partisans et des opposants, et des exemples étrangers.
@@ -176,13 +176,13 @@ Un tour = un trimestre. Par défaut, la partie dure **jusqu'en 2050** (97 trimes
    Dans la même rubrique « Économie », l'onglet **« Énergie et électricité »** gère le mix électrique et les centrales nucléaires (voir plus bas).
 7. **Garder l'opinion** (onglet « Communication », rubrique « Politique et opinion ») :
    - **pourquoi votre popularité bouge** : chômage et inflation, pouvoir d'achat, services publics, impôts, réformes et communication, chacun avec un bouton « Agir » qui mène au bon onglet ;
-   - **une action de communication par trimestre** : allocution au 20 h (sur le sujet et avec le titre de votre choix, voir plus bas), déplacement de terrain auprès d'un groupe, rencontre avec les maires, feuille de route chiffrée (une fois par an), grand débat national ou convention citoyenne (tous les deux ans). Parler trop souvent use l'opinion : l'efficacité baisse (jusqu'à 40 %) et le risque de « petite phrase » malheureuse augmente ;
+   - **une action de communication par semestre** : allocution au 20 h (sur le sujet et avec le titre de votre choix, voir plus bas), déplacement de terrain auprès d'un groupe, rencontre avec les maires, feuille de route chiffrée (une fois par an), grand débat national ou convention citoyenne (tous les deux ans). Parler trop souvent use l'opinion : l'efficacité baisse (jusqu'à 40 %) et le risque de « petite phrase » malheureuse augmente ;
    - **mesures populaires** : les réformes disponibles qui font le plus gagner en popularité, avec un bouton « Proposer ». Dans l'onglet « Réformes », un badge 👍/👎 indique l'effet de chaque mesure sur l'opinion, et un filtre « Seulement les mesures populaires » les isole.
 
-   Ordre de grandeur (France, mode Intermédiaire, sans autre décision) : une action de communication bien choisie chaque trimestre porte la popularité vers 38 % au bout de deux ans, contre 27 % sans rien faire.
+   Ordre de grandeur (France, mode Intermédiaire, sans événement ni autre décision) : une action de communication bien choisie à chaque semestre porte la popularité vers 32 % au bout de deux ans, contre 22 % sans rien faire.
 8. **Exercer les missions régaliennes** (rubrique « Régalien ») :
    - **Armées** : budget de la défense (63,4 Md€ prévus en 2027 pour la mission Défense, hors pensions) et capacités (environ 150 Rafale en service ; objectif 178 fin 2030 et 225 en 2035). Les grands programmes sont illustrés (dessins originaux et modèles 3D), et filtrables par armée (Terre, Air, Marine, Dissuasion, Espace) : **Rafale**, **ravitailleurs A330 Phénix** (15 en 2028 ; commander 3 de plus ou renforcer leur soutien), **hélicoptères** (Caïman standard 2 des forces spéciales jusqu'en 2029, Tigre standard 3, retrait des Puma ; commander 12 Caïman de plus, rénover tous les Tigre ou prolonger les Puma), **maintien en condition opérationnelle** (un indice de disponibilité des hélicoptères, à relever par un plan de disponibilité ou à dégrader en réduisant l'entretien), **Mirage 2000** (50 Mirage 2000D rénovés, retirés en deux temps jusqu'au « tout Rafale » fin 2035 ; Mirage 2000-5F retirés vers 2030 ; vous pouvez prolonger la flotte de trois ans, céder davantage de 2000-5F à l'Ukraine ou les retirer plus tôt pour financer le Rafale), **SNLE de 3e génération**, porte-avions **« Charles-de-Gaulle »** et **« France Libre »**, **sous-marins nucléaires d'attaque de la classe Suffren** (4 livrés fin 2026, 6 vers 2030, jusqu'à 10 avec vos commandes), **porte-hélicoptères amphibies** (Mistral, Tonnerre, Dixmude), **frégates** (2 FDA Horizon dont le Chevalier Paul, 8 FREMM), **ravitailleurs de forces BRF** (2 en service, 4 vers 2032) et **bâtiment d'essais et de mesures Monge**, successeur du Rafale après l'abandon du chasseur commun du SCAF, espace ; et pour l'**armée de Terre** (77 000 combattants dans la force opérationnelle terrestre, 60 % de l'engagement opérationnel des armées) : **SCORPION** (Griffon, Jaguar, Serval : 1 437 Griffon et 238 Jaguar visés en 2030), **char Leclerc rénové** (160 fin 2030, 200 fin 2035) et char du futur (MGCS avec l'Allemagne ou char national), **artillerie** (109 Caesar MkII, frappe longue portée), drones et munitions. Pour chacun : faits sourcés, industriels, jalons, et vos décisions (accélérer le standard F5, étaler pour économiser, sécuriser le calendrier des SNLE…). Un étalement économise d'abord, puis coûte plus cher : le rattrapage est différé et renchérit chaque appareil.
-     **Commandes supplémentaires**, renouvelables **une fois tous les quatre trimestres** pour chaque matériel : tranches de **30** (Rafale, Mirage 2000 – chaîne à rouvrir, fermée depuis 2007 –, Griffon, Jaguar, Serval, Leclerc rénovés à partir de chars stockés, Caesar MkII), de **10** (Caïman, Tigre, Caracal, Phénix) ou **un bâtiment de plus** (SNLE 3G, SNA – dix au plus –, porte-avions, porte-hélicoptères, frégate de défense aérienne, FREMM, ravitailleur, bâtiment d'essais). Chaque carte affiche le coût par an, le délai avant la première livraison, les commandes passées, les livraisons attendues et la date de la prochaine commande possible. Les unités commandées s'ajoutent à la trajectoire de la loi de programmation ; les porte-avions commandés rejoignent la flotte (et peuvent former un second groupe aéronaval).
+     **Commandes supplémentaires**, renouvelables **une fois par an** pour chaque matériel : tranches de **30** (Rafale, Mirage 2000 – chaîne à rouvrir, fermée depuis 2007 –, Griffon, Jaguar, Serval, Leclerc rénovés à partir de chars stockés, Caesar MkII), de **10** (Caïman, Tigre, Caracal, Phénix) ou **un bâtiment de plus** (SNLE 3G, SNA – dix au plus –, porte-avions, porte-hélicoptères, frégate de défense aérienne, FREMM, ravitailleur, bâtiment d'essais). Chaque carte affiche le coût par an, le délai avant la première livraison, les commandes passées, les livraisons attendues et la date de la prochaine commande possible. Les unités commandées s'ajoutent à la trajectoire de la loi de programmation ; les porte-avions commandés rejoignent la flotte (et peuvent former un second groupe aéronaval).
    - **Opérations** : missions Aigle (Roumanie) et Lynx (Estonie), formation des soldats ukrainiens, force de réassurance en Ukraine (scénario de jeu) ; coût annuel, influence, relations.
    - **Exportations** : mobiliser « l'équipe France » pour des contrats de Rafale (appel d'offres indien de 114 avions, prospect dans le Golfe) ; chances selon les relations et l'influence.
    - **Dissuasion** : SNLE en vue en coupe (16 missiles M51, chaufferie nucléaire), composante aéroportée, et dimension européenne de la dissuasion, **domaine réservé du président** (en tant que Premier ministre, vous ne pouvez pas trancher).
@@ -194,8 +194,17 @@ Un tour = un trimestre. Par défaut, la partie dure **jusqu'en 2050** (97 trimes
 
     **Chantiers et partenaires** : pour les Jeux d'hiver 2030, le sommet du G7 2033 sous présidence française et la **Coupe du monde de football 2038** (candidature : scénario de jeu), chaque lot (sites, sécurité, énergie, hébergement et restauration, numérique, stades) reçoit des offres de grandes entreprises, dont des membres du CAC 40 (Vinci, Bouygues, Eiffage, Capgemini, Orange, Engie, Accor, Veolia…), de Thales, EDF, Sodexo, ou de concurrents étrangers moins chers. Prix, qualité, risque de retard et emplois locaux diffèrent ; la qualité d'ensemble pèse sur la réussite de l'événement, une offre étrangère réduit la souveraineté. Dans la réalité, les marchés sont attribués par les acheteurs publics après mise en concurrence ; l'État fixe le cahier des charges.
 11. **Trancher les événements**, avec 2 à 4 choix chacun : escalade dans le golfe Persique, dégradation de la note, mouvement social, blocages agricoles, sécheresse, crise de coalition, recours à Karlsruhe…
-12. **Valider le trimestre** (bouton ou **Ctrl + Entrée**) et lire le bilan chiffré.
+12. **Valider le semestre** (bouton ou **Ctrl + Entrée**) et lire le bilan chiffré.
 13. **Enregistrer, comparer, reprendre** : donnez un nom à la partie (bouton 💾 en haut de l'écran), gardez une copie figée avant un grand choix, puis comparez vos stratégies et reprenez-les plus tard dans « 📂 Mes parties » (voir plus bas).
+
+### Choisir son camp au démarrage (France)
+
+À l'accueil rapide comme dans la partie personnalisée, choisissez une **orientation** (gauche, centre ou droite) ou directement un **parti** : PS, LFI, Les Écologistes, PCF, Renaissance, MoDem, Horizons, LR, RN ou UDR. Avant de commencer, un aperçu montre le rapport de force : sièges du gouvernement, voix qui manquent pour une censure, groupes arbitres, point de départ à la présidentielle, entente avec l'Élysée et programme de référence.
+
+- **L'Assemblée reste celle de 2024** : seules changent les positions des groupes et leurs seuils de censure, selon la coalition (socle central, gauche de gouvernement, union de la gauche, socle mené par LR, union des droites). Renaissance reproduit exactement la situation réelle.
+- **Accueil de départ selon le camp** : groupes sociaux, presse et marchés ne réagissent pas de la même façon. Les intentions de vote et les élections sont jugées sur la famille politique du camp ; les profils de Premier ministre et les cohabitations en tiennent compte.
+- **Propositions adaptées** : le programme du camp apparaît en tête de l'onglet Réformes, son engagement phare parmi les pistes « Pour commencer », les suggestions suivent la ligne du parti, et un objectif « tenir vos engagements » s'ajoute.
+- La comparaison des parties (« Mes parties ») affiche le camp parmi les réglages.
 
 ### Réalisme institutionnel
 
@@ -227,7 +236,7 @@ Dans l'onglet « Réformes », le panneau « Programmes des personnalités » re
 - les sources et le statut de chaque mesure (programme publié, proposition publique, à vérifier) ;
 - le pronostic de vote à l'Assemblée du programme entier ;
 - un chiffrage par simulation sur deux ans (solde public, dette, PIB, chômage, popularité) ;
-- un bouton pour proposer tout le programme ce trimestre.
+- un bouton pour proposer tout le programme ce semestre.
 
 Les programmes 2027 étant en cours d'écriture, le jeu les simplifie et ne reprend aucune citation.
 
@@ -298,7 +307,7 @@ Chaque année au deuxième trimestre, le G7 se réunit chez le pays qui le prés
 - un tableau montre la **position de chaque membre** (favorable, réservé, opposé) ;
 - vous choisissez **deux priorités** et, pour chacune, un **compromis** ou un **accord ambitieux** ;
 - vous pouvez mettre des **concessions** sur la table (GNL et armes américains, taxe sur les services numériques, aide à l'Ukraine, fermeté face à la Chine, quotas agricoles) et tenir deux **bilatérales** (1 point de capital diplomatique chacune) ;
-- les trimestres précédents, vous pouvez **mobiliser vos sherpas** pour préparer le sommet ;
+- dans les mois qui précèdent, vous pouvez **mobiliser vos sherpas** pour préparer le sommet ;
 - une **prévision** donne les chances d'accord ambitieux, de compromis ou d'échec (qualitative en mode Expert).
 
 Le G7 décide par **consensus** : un accord exige un soutien moyen suffisant et aucun membre franchement hostile. Les effets touchent les exportations, le prix de l'énergie, les recettes, la souveraineté, l'influence et les relations. En France, la politique étrangère relève du domaine réservé : seul le **président de la République** négocie ; un Premier ministre voit le sommet se dérouler avec les priorités de l'Élysée. Le chancelier allemand et le président américain négocient eux-mêmes.
@@ -324,7 +333,7 @@ Quand la tension d'un théâtre devient forte, une **crise** peut éclater (atta
 - **police du ciel** : deux Rafale interceptent un aéronef non identifié (le leader à sa gauche, l'ailier en couverture ; boutons « Battre des ailes » et « Raccompagner hors de l'espace aérien »), ou patrouillent à deux sur les autres bases ;
 - **ravitaillement en vol** : un A330 Phénix et deux Rafale, la perche dans le panier.
 
-**Opérations extérieures (crises où l'on envoie des forces)** : au fil des trimestres, des crises éclatent (tirage avec un aléa séparé : au plus une tous les trois trimestres, la même pas avant douze) et arrivent dans l'onglet Événements : un groupe terroriste déstabilise le Sud-Liban (la FINUL cesse ses opérations le 31 décembre 2026, résolution 2790 du Conseil de sécurité), des Français pris en otage au Sahel, des provocations sur le flanc est de l'OTAN, des drones et des missiles sur Abou Dhabi. Chaque choix qui engage des forces affiche les unités disponibles ou non (déjà engagées, en remise en condition, hors OTAN), les chances de succès et le coût ; les unités partent pour un à trois trimestres, coûtent plus cher et s'usent davantage qu'une présence sur une base, puis rentrent en métropole. L'issue est tirée à la fin : les chances dépendent des unités engagées (chars et GTIA au Liban, forces spéciales pour des otages, Rafale pour la défense aérienne), de leur potentiel et de la présence du groupe aéronaval. La carte de la Géopolitique montre les opérations en cours, et leur bilan (`src/data/opex.js`, `src/engine/opex.js`). Un sixième moyen projetable s'ajoute : **l'escadron de chars Leclerc** (treize chars ; hors opération, flanc est seulement : Roumanie, Estonie).
+**Opérations extérieures (crises où l'on envoie des forces)** : au fil des mois, des crises éclatent (tirage avec un aléa séparé : au plus une tous les neuf mois, la même pas avant trois ans) et arrivent dans l'onglet Événements : un groupe terroriste déstabilise le Sud-Liban (la FINUL cesse ses opérations le 31 décembre 2026, résolution 2790 du Conseil de sécurité), des Français pris en otage au Sahel, des provocations sur le flanc est de l'OTAN, des drones et des missiles sur Abou Dhabi. Chaque choix qui engage des forces affiche les unités disponibles ou non (déjà engagées, en remise en condition, hors OTAN), les chances de succès et le coût ; les unités partent pour trois à neuf mois, coûtent plus cher et s'usent davantage qu'une présence sur une base, puis rentrent en métropole. L'issue est tirée à la fin : les chances dépendent des unités engagées (chars et GTIA au Liban, forces spéciales pour des otages, Rafale pour la défense aérienne), de leur potentiel et de la présence du groupe aéronaval. La carte de la Géopolitique montre les opérations en cours, et leur bilan (`src/data/opex.js`, `src/engine/opex.js`). Un sixième moyen projetable s'ajoute : **l'escadron de chars Leclerc** (treize chars ; hors opération, flanc est seulement : Roumanie, Estonie).
 
 **Mirage 2000-5F en police du ciel en Estonie** : nouvelle unité « Escadron de chasse 1/2 « Cigognes » (Mirage 2000-5F) » et nouvelle base d'Ämari (police du ciel balte de l'OTAN), où la France a déployé quatre Mirage 2000-5F et une centaine d'aviateurs en 2018, en 2020 et du 15 mars au 1er août 2022. L'escadron est dissous au retrait des Mirage 2000-5F (vers 2030, date qui suit vos décisions sur le programme Mirage) : il rentre alors en métropole et ne peut plus partir. Scène 3D d'après des photos du détachement :
 - deux Mirage en alerte QRA dans leurs abris bétonnés, deux autres qui roulent en file sur la voie de circulation (double ligne jaune, balises bleues, pissenlits) ;
@@ -474,7 +483,7 @@ Rubrique « Économie », onglet **Énergie et électricité**. Le jeu calcule c
   - **fermer un réacteur** avant 60 ans : la perte de production et l'indemnité due à EDF sont affichées avant de valider (comme pour Fessenheim) ;
   - **augmenter la puissance** d'un 1 300 ou 1 450 MW (environ +3 %, deux ans de travaux).
 - **L'ASNR décide** : à 40, 50, 60 et 70 ans, chaque réacteur passe un réexamen. Les autorisations sont probables à 40 et 50 ans, moins à 60 et 70 ans (hypothèses de jeu) ; préparer la prolongation (réforme « prolongation des réacteurs ») les rend plus probables. À 80 ans, le réacteur s'arrête.
-- **Les EPR2** : décision finale d'investissement d'EDF le 10 décembre 2026 pour six réacteurs (Penly, Gravelines, Bugey), huit autres à l'étude (Chinon, Nogent, Creys-Mépieu, Le Blayais). Dans le jeu, rien ne démarre sans le vote du prêt de l'État (réforme « Nouveaux réacteurs EPR2 ») : premier béton en 2029 au plus tôt, neuf ans de chantier, puis un réacteur tous les 13 mois environ.
+- **Les EPR2** : décision finale d'investissement d'EDF le 10 décembre 2026 pour six réacteurs (Penly, Gravelines, Bugey), huit autres à l'étude (Chinon, Nogent, Creys-Mépieu, Le Blayais). Dans le jeu, le programme de six réacteurs démarre avec le vote du prêt de l'État (réforme « Nouveaux réacteurs EPR2 ») : premier béton en 2029 au plus tôt, neuf ans de chantier, puis un réacteur tous les 13 mois environ ; d'autres EPR2 peuvent être lancés un par un (voir plus bas).
 - **Les rythmes** : curseurs pour le solaire, l'éolien terrestre, l'éolien en mer et les batteries (GW installés par an), et pour l'**électrification des usages** (TWh de consommation ajoutés chaque année : pompes à chaleur, véhicules électriques, industrie). Plus d'électrification réduit les émissions et la facture d'énergies fossiles, mais coûte des aides et fait monter la pointe d'hiver. Les objectifs de la PPE3 (décret du 12 février 2026) servent de repères.
 - **La sécurité d'approvisionnement** : effacement des industriels, turbines de pointe, Cordemais gardée en réserve. Si la marge d'hiver devient négative, un grand froid peut entraîner un délestage ; le conseiller vous prévient avant l'hiver.
 - **Les aléas** : hydraulicité, vent, canicules (les centrales du Rhône et de la Garonne réduisent leur production), vagues de froid, défaut générique sur tout un palier (comme la corrosion sous contrainte de 2022), retards de chantier. Ils ont leur propre tirage : deux parties aux décisions différentes traversent les mêmes canicules.
@@ -482,6 +491,56 @@ Rubrique « Économie », onglet **Énergie et électricité**. Le jeu calcule c
 - **Allemagne et États-Unis** : pas de nucléaire en Allemagne (sortie en 2023) ; vous choisissez le rythme de sortie du charbon (2030, 2038 comme la loi, ou report) et les nouvelles centrales à gaz. Aux États-Unis : programme fédéral de dix grands réacteurs, crédits d'impôt à l'éolien et au solaire, charbon, gaz pour les centres de données ; trois réacteurs redémarrent (Palisades, Crane, Duane Arnold).
 
 Deux trajectoires sont calculées : la **référence** (politique en vigueur et réformes adoptées) et la **trajectoire réelle** (la même, plus vos décisions de l'onglet et les aléas). Seul l'écart entre les deux touche l'économie : balance énergétique, prix de l'énergie, émissions, budget et popularité. Les réformes énergétiques, déjà chiffrées, ne sont donc pas comptées deux fois, et une partie sans décision ni aléa garde les mêmes résultats qu'avant ce module.
+
+Le **parc nucléaire se gère sur le long terme** (quatre vues : parc, nouveaux réacteurs, combustible et déchets, long terme jusqu'en 2070) :
+
+- **chaque réacteur** : âge, état (score et facteurs), production, coût de production (60,3 €/MWh en moyenne pour le parc existant selon la CRE), prochain réexamen et chances d'autorisation de l'ASNR ;
+- **prolonger** à 60 puis 80 ans, réacteur par réacteur : coût pour EDF, durée des travaux, risque de refus réduit, disponibilité améliorée ; ou **fermer** un réacteur (indemnité affichée) ;
+- **lancer des EPR2 un par un**, site par site, en plus du programme voté : effet de série (le premier coûte plus cher, les suivants moins), préparation, premier béton, chantier, aléas (retards, surcoûts), financement par un prêt de la Caisse des dépôts garanti par l'État (60 % du coût), coût complet du MWh comparé à l'objectif d'EDF (65 à 70 €/MWh) et au prix garanti (100 €/MWh) ; abandon possible avant le premier béton. Une fiche présente l'EPR2 : 1 670 MW, innovations (récupérateur de cœur fondu, jumeau numérique, éléments préfabriqués…), devis de 72,8 Md€ de 2020 pour six réacteurs, premier béton à Penly en mars 2029 et mises en service de 2038 à 2043 selon EDF ;
+- **combustible et déchets** : déchargement, traitement à La Hague, place dans les piscines, densification, nouvelle piscine d'EDF, entreposage à sec, stockage géologique Cigéo (coût fixé à 33,36 Md€ par l'arrêté du 30 mars 2026). Si les piscines saturent, des réacteurs s'arrêtent : il faut importer de l'électricité, et le PIB et les recettes baissent ;
+- le solde des échanges d'électricité pèse sur l'activité.
+
+### Ressources et matières premières (France)
+
+Rubrique « Économie », onglet **Ressources et matières premières** :
+
+- **cours mondiaux** suivis à chaque trimestre : pétrole (Brent), gaz (TTF), uranium, lithium, cuivre, nickel, cobalt et terres rares, à partir des cours de décembre 2026, avec un retour progressif vers l'équilibre, le cycle de la demande chinoise et des aléas propres ; graphiques indexés (base 100) ;
+- **fournisseurs** de pétrole, de gaz et d'uranium : parts, volumes, coûts et risque, pays par pays. Trois **stratégies d'achat** pour diversifier : au meilleur prix, plafonner les fournisseurs à risque, acheter chez les alliés (plus cher, plus sûr) ; les contrats se renégocient progressivement ;
+- **stocks stratégiques** (pétrole, gaz, uranium, métaux critiques) : niveau visé, coût de constitution et de portage, utilisation en cas de crise ;
+- **dix-huit chocs de marché** reliés aux crises géopolitiques du jeu : décision de l'OPEP+, fermeture du détroit d'Ormuz, sabotage d'un gazoduc, quotas chinois sur les terres rares, cobalt congolais, nickel indonésien, uranium kazakh… et l'interdiction du GNL russe en 2027. Ils changent les prix à la consommation, la facture énergétique, la croissance, les exportations et les finances publiques ;
+- la **facture** de chaque ressource et la **dépendance de l'Europe** aux métaux critiques (part importée, sécurité d'approvisionnement).
+
+### Commerce extérieur (France)
+
+Rubrique « Économie », onglet **Commerce extérieur**, en cinq vues (Ensemble, Secteurs, Partenaires, Dépendances, Politique commerciale) :
+
+- **13 secteurs et 17 partenaires** : exportations, importations et soldes, reconstruits à partir des totaux de 2025 (Douanes) et de faits publiés ; l'énergie est rattachée aux pays fournisseurs de l'onglet Ressources ;
+- **dépendances stratégiques** : aimants et terres rares, gaz, pétrole, uranium, batteries, panneaux solaires, électronique, principes actifs des médicaments, textile ;
+- **prix et volumes** échangés, termes de l'échange (base 100 au départ) ;
+- **politique commerciale** : défense commerciale européenne (ouverte, ferme ou offensive), à faire accepter par les autres États membres, et deux **marchés prioritaires** au plus pour la diplomatie économique ;
+- **neuf crises commerciales** (commandes d'avions, ripostes douanières, voitures chinoises, petits colis, accord avec l'Inde…), reliées aux crises existantes (sécheresse, mer Rouge, Ormuz) sans double compte ;
+- le commerce pèse sur la **croissance** (au trimestre suivant), l'**industrie**, l'**emploi**, le **budget** (droits de douane, aides) et la compétitivité-prix.
+
+### Grands défis : 28 nouvelles réformes (France)
+
+Pour répondre aux défis économiques, technologiques et géopolitiques de 2026, 28 réformes s'ajoutent au catalogue, chacune avec trois options, une fiche d'impact en neuf points, au moins trois sources, le vote prévu de chaque groupe et des événements propres (28 en tout : mine de lithium contestée, échec d'un lanceur, réserves d'eau contestées, surcoût du canal Seine-Nord…) :
+
+- **transition énergétique** (thème Énergie et climat) : plan solaire (haut de la PPE3, toitures, rythme allemand), gaz renouvelables (biométhane, hydrogène), sobriété (État exemplaire, décret tertiaire, bonus-malus), réseaux électriques, adaptation au changement climatique ;
+- **souveraineté** : métaux critiques (recyclage, mines, les deux), médicaments essentiels produits en Europe, filière batteries ;
+- **secteurs stratégiques** (nouveau thème, avec le plan IA et le plan quantique) : semi-conducteurs, spatial (lanceurs, constellation, défense spatiale), économie de guerre (munitions, drones, stocks), cloud souverain, centres de données ;
+- **recherche et innovation** (nouveau thème, avec la R&D financée par les excédents) : crédits de la recherche publique (jusqu'à 1 % du PIB), attirer des chercheurs, agence pour l'innovation de rupture ;
+- **éducation et santé** : écrans et enfants, universités, prévention (tabac, alcool, sport), santé mentale, formation des soignants et délégation de tâches ;
+- **agriculture et souveraineté alimentaire** : eau (réutilisation, stockage, sobriété), installation des jeunes agriculteurs, revenu agricole (prix planchers, contrôles EGalim, cantines), engrais ;
+- **infrastructures et transports** : ponts et routes, ports et canal Seine-Nord, petites lignes ferroviaires.
+
+Ces réformes agissent sur les autres systèmes du jeu, seulement une fois en vigueur :
+
+- les GW de solaire et l'électricité consommée par les électrolyseurs, les centres de données et les usines d'ammoniac s'ajoutent aux trajectoires de l'onglet Énergie ;
+- le recyclage, les mines et les stocks réduisent la dépendance aux métaux critiques (onglet Ressources) et amortissent un blocage des aimants chinois ;
+- les puces, batteries, médicaments, munitions et engrais produits en France changent le poids des secteurs dans les échanges (onglet Commerce extérieur), à total inchangé ;
+- l'adaptation et la gestion de l'eau réduisent le coût des sécheresses et des inondations ;
+- les usines de batteries, de puces, de médicaments et de munitions mettent ces secteurs à l'abri des pénuries (onglet Produire en France) ;
+- les crédits de recherche, d'éducation et de transports alimentent les stocks de capital du moteur (recherche, capital humain, infrastructures), qui soutiennent la croissance potentielle avec retard : ces réformes n'y ajoutent qu'un petit bonus propre, pour ne pas compter deux fois.
 
 ### Allocution du 20 h : choisir son sujet
 
@@ -495,7 +554,7 @@ Ce que le jeu calcule :
 - parler de la **première préoccupation** porte davantage qu'un message général, parler d'un sujet secondaire porte moins ;
 - la **crédibilité** dépend de votre bilan sur le thème : annoncer la santé comme priorité après avoir coupé dans les hôpitaux affaiblit le message et augmente le risque de petite phrase ;
 - l'effet se concentre sur les groupes concernés (les retraités pour les retraites, les entrepreneurs pour les entreprises…) ;
-- le **service après-vente** : une allocution sur le thème d'une réforme récente ou proposée ce trimestre réduit la colère qu'elle suscite ;
+- le **service après-vente** : une allocution sur le thème d'une réforme récente ou proposée ce semestre réduit la colère qu'elle suscite ;
 - une allocution réussie fait un peu remonter le thème dans le baromètre ;
 - le conseiller suggère le sujet le plus porteur, et la presse commente l'intervention selon votre crédibilité.
 
@@ -503,7 +562,7 @@ Ce que le jeu calcule :
 
 Les grands nombres sont traduits en équivalents concrets, à côté du chiffre officiel :
 - **tableau de bord** : PIB par habitant, nombre de chômeurs, dette par habitant, euros empruntés chaque seconde, intérêts par habitant comparés au budget d'un ministère (en France, au départ, plus que le budget de la Défense), nombre d'adultes qui vous approuvent, émissions par habitant ;
-- **bilan du trimestre** : « ≈ 40 000 chômeurs de moins », « un panier de 100 € coûte 101,80 € un an plus tard », « ≈ 12 Md€ de déficit en moins par an (≈ 174 € par habitant) » (exemples) ;
+- **bilan du semestre** : « ≈ 40 000 chômeurs de moins », « un panier de 100 € coûte 101,80 € un an plus tard », « ≈ 12 Md€ de déficit en moins par an (≈ 174 € par habitant) » (exemples) ;
 - **budget** : dépenses, intérêts, recettes et emprunt par habitant et par an, et chaque ministère en euros par habitant ;
 - **réformes** : économie ou coût par habitant, et chômeurs en plus ou en moins ;
 - **popularité** : un point de popularité vaut environ 550 000 adultes en France.
@@ -554,14 +613,14 @@ Le navigateur peut effacer ces données : quand on vide les données de navigati
 - un onglet Entreprises avec les **40 valeurs du CAC 40** (composition inchangée depuis le 22 décembre 2025 selon Euronext et la presse : entrée d'Euronext en septembre 2025, d'Eiffage en décembre 2025), des fleurons non cotés (EDF, Naval Group) et Dassault Aviation, avec un filtre « CAC 40 » ;
 - un **code de partie** (celui du départ : il ne change pas en cours de partie) : avec le même code, les mêmes réglages et les mêmes décisions, on vit les mêmes événements, ce qui permet de se lancer des défis ; le résultat final se **partage** en un geste (feuille de partage du téléphone ou copie) ;
 - un **menu unique** (☰) : enregistrer la partie sous un nom, Mes parties, sauvegarder, charger, options, visite guidée, partager le jeu, à propos ;
-- des **options** enregistrées dans le navigateur : interface essentielle (par défaut) ou complète, thème clair, sombre (bleu nuit, appliqué dès le chargement, contrastes vérifiés, y compris quand le jeu est affiché dans une autre page) ou comme l'appareil, taille du texte, animations réduites, confirmation avant de valider un trimestre s'il reste des événements à trancher ;
+- des **options** enregistrées dans le navigateur : interface essentielle (par défaut) ou complète, thème clair, sombre (bleu nuit, appliqué dès le chargement, contrastes vérifiés, y compris quand le jeu est affiché dans une autre page) ou comme l'appareil, taille du texte, animations réduites, confirmation avant de valider un tour s'il reste des événements à trancher ;
 - une page **« À propos »** : ce que le jeu est et n'est pas, vie privée, sources ; sur le site complet, liens vers la politique de confidentialité et la page Contact ;
 - une navigation simplifiée en rubriques (Tableau de bord, Gouverner, Régalien, Politique et opinion avec les institutions, Économie avec « Produire en France » et les entreprises, Monde avec la géopolitique, les classements internationaux et les grands rendez-vous, Journal et sources ; les ménages types et les sources détaillées en interface complète), avec des sous-onglets ; le jeu retient le dernier sous-onglet ouvert dans chaque rubrique ;
 - un **tableau de bord** dont les indicateurs sont rangés en quatre groupes (économie ; finances publiques, avec le fonds souverain s'il existe ; politique et société ; monde, souveraineté et climat), et des graphiques qui s'adaptent à la largeur de l'écran (textes lisibles sur téléphone) ;
 - un **conseiller** signale chaque trimestre les urgences (budget qui ne passe pas, censure, shutdown, plafond de la dette, élection proche, risque social, fleuron en difficulté, marge d'électricité trop faible avant l'hiver) avec un bouton « Agir » qui mène au bon onglet ; il suggère aussi le sujet d'allocution le plus porteur ;
 - une **visite guidée** en dix étapes au premier tour du mode Facile (bouton « ? » pour la relancer), dont une sur l'énergie ;
 - des **chiffres animés** qui clignotent en vert ou en rouge selon que la variation est favorable ;
-- un **bilan de trimestre** animé, des **notifications** (votes, élections, réformes, entreprises) et des **confettis** quand vous gagnez une élection, réussissez des Jeux ou débloquez un succès ;
+- un **bilan de fin de tour** animé, des **notifications** (votes, élections, réformes, entreprises) et des **confettis** quand vous gagnez une élection, réussissez des Jeux ou débloquez un succès ;
 - 16 **succès** à débloquer (premier budget, sous les 3 %, la dette recule, le peuple a tranché, des Jeux réussis…) ;
 - les animations respectent le réglage système « réduire les animations ».
 
@@ -661,16 +720,21 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   classements.js        classements internationaux : PIB mondial, zone euro, dette et déficit des pays de l'euro, comparatif (chômage, R&D, natalité, dépenses sociales)
   presse.js             revue de presse : médias fictifs, regards sur les réformes et l'actualité (dont l'électricité), Une, baromètre, attitude des titres
   electricite.js        électricité : mix par filière, 57 réacteurs (visites décennales, ASNR, EPR2), échanges, prix, marge d'hiver, aléas, projections à 2050
+  nucleaire.js          politique nucléaire : état et coût de chaque réacteur, prolongations, EPR2 lancés un par un, combustible et déchets (nucleaireVue.js : vues de l'onglet)
+  matieres.js           ressources : cours mondiaux, fournisseurs, stratégies d'achat, stocks stratégiques, chocs de marché, métaux critiques
+  commerceDetail.js     commerce extérieur par secteur et par partenaire, dépendances, politique commerciale, crises commerciales
+  camps.js              camp politique choisi au démarrage : coalition, accueil, programme, présidentielle
+  calendrier.js         rythme semestriel (deux trimestres par tour), libellés des périodes
   concret.js            chiffres parlants : par habitant, par seconde, en nombre de personnes, en budgets de ministères
   g7.js                 sommets du G7 : agenda, positions, consensus, concessions, bilatérales, effets
   entreprises.js        Bourse (krachs compris), climat des affaires, souveraineté, fleurons, État stratège
   capitalisation.js     retraite par capitalisation : fonds, rendements, double charge, projection sur 30 ans
   objectifs.js          génération et suivi des objectifs
   evenements.js         tirage et résolution des événements (dont grands rendez-vous)
-  conseiller.js         conseils du trimestre
+  conseiller.js         conseils du tour
   succes.js             succès à débloquer
   score.js              score final
-src/data/               catalogues : réformes (dont reformesFrance.js, reformesOrientations.js et reformesEtat.js), risques constitutionnels (constitution.js), défense (defense.js), chantiers (chantiers.js), géopolitique (geopolitique.js), relocalisations (relocalisations.js), institutions (institutions.js, evenementsInstitutions.js), électricité (energie.js : réacteurs, mix de départ, PPE3, sources), actions diplomatiques,
+src/data/               catalogues : réformes (dont reformesFrance.js, reformesOrientations.js, reformesEtat.js, et reformesDefis.js qui rassemble les 28 réformes des grands défis du dossier defis/ et leurs crochets vers le moteur), ressources (matieres.js), commerce (commerce.js), nucléaire (nucleaire.js), camps (camps.js), risques constitutionnels (constitution.js), défense (defense.js), chantiers (chantiers.js), géopolitique (geopolitique.js), relocalisations (relocalisations.js), institutions (institutions.js, evenementsInstitutions.js), électricité (energie.js : réacteurs, mix de départ, PPE3, sources), actions diplomatiques,
                         événements, partis, entreprises et programmes, grands rendez-vous
 src/express/            mode Express : cartes de décision et moteur (déterministe, testé)
 src/ui/                 interface React (écrans, composants, sauvegarde, options, partage, installation)
@@ -684,6 +748,8 @@ tests/                  tests unitaires (Vitest)
 ```
 
 ### Principales équations (pas trimestriel)
+
+Un tour de jeu enchaîne deux pas trimestriels (un seul pour le premier tour, d'octobre à décembre 2026).
 
 - **Dette** : `dette(t+1) = dette(t) + déficit/4 − cessions`. Taux moyen : chaque trimestre, `1/(4 × maturité)` de la dette est refinancée au taux d'émission du moment.
 - **Taux à 10 ans** : taux BCE + prime de terme + prime de risque `a·max(0, dette−60)/10 + c·(max(0, dette−100)/10)² + b·max(0, déficit−3) + p·instabilité − crédibilité`, calibrée sur 4,77 % (OAT d'octobre 2026) et 3,55 % (Bund) ; l'OAT de départ est celle de fin novembre 2026 (4,7 %). Au-delà de 300 pb d'écart pendant deux trimestres : crise de la dette.
@@ -796,4 +862,10 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Allocution : le classement de départ des préoccupations s'inspire d'enquêtes (Cofidis/CSA, L'ObSoCo/CEVIPOF), mais les poids, les groupes concernés par chaque thème, la crédibilité et le risque de petite phrase sont des hypothèses de jeu. Les préoccupations de l'Allemagne et des États-Unis sont des estimations.
 - Chiffres parlants : les montants par habitant divisent un total national par la population entière, bébés compris ; la dette par habitant n'est pas une facture individuelle, et le déficit couvre toutes les administrations publiques (État, sécurité sociale, collectivités) en France et en Allemagne, mais seulement l'État fédéral aux États-Unis. Le nombre d'adultes par point de popularité s'appuie sur une population adulte arrondie (55 millions en France, 70 en Allemagne, 268 aux États-Unis).
 - Mes parties : les parties restent dans le navigateur qui les a créées, sans synchronisation entre appareils (il faut les télécharger puis les importer), et le navigateur peut les effacer. Si la même partie enregistrée est ouverte dans deux onglets, chaque trimestre validé écrase la version de l'autre onglet. La ★ ne pondère pas les indicateurs : être « seule en tête sur 4 indicateurs » ne fait pas la meilleure partie ; le score, lui, les pondère. Les sauvegardes antérieures à cette version n'ont pas gardé leur code de départ : le code affiché reste celui du trimestre en cours, et la comparaison ne peut pas dire si elles partent du même tirage.
+- Camps politiques : les coalitions de gauche ou d'union des droites avec l'Assemblée de 2024 sont des scénarios de jeu ; les points de départ à la présidentielle sont des estimations tirées des sondages publiés (les camps de gauche partent loin derrière, autour de 35 à 44 % au second tour selon le parti), et le seuil à partir duquel une mesure est jugée contraire à la ligne du parti est une hypothèse de jeu.
+- Rythme semestriel : les décisions s'appliquent au premier trimestre du tour ; le second trimestre se joue sans nouvelle décision, sauf les rendez-vous datés.
+- Ressources : les cours de départ sont ceux de décembre 2026 ; la vitesse de retour à l'équilibre, l'ampleur des chocs, les coûts de stockage et les primes des stratégies d'achat sont des hypothèses de jeu ; les chocs de marché sont des scénarios.
+- Commerce extérieur : le tableau croisé secteurs × partenaires est reconstruit par ajustement biproportionnel (RAS) à partir de totaux publiés ; il ne reproduit pas chaque flux réel. Les élasticités, les effets des crises et des mesures de défense commerciale sont des hypothèses de jeu.
+- Nucléaire : l'état de chaque réacteur, les coûts et les durées des prolongations, l'effet de série des EPR2, les probabilités de retard et de surcoût, et les capacités des piscines sont des hypothèses de jeu calées sur les chiffres d'EDF, de la CRE, de l'ASNR et d'Orano. Le prêt de la Caisse des dépôts est compté dans la dette publique du jeu, alors qu'en comptabilité nationale il n'entre pas directement dans la dette « de Maastricht ».
+- Grands défis : montants, délais, montée en charge, effets sur les échanges, la dépendance aux métaux, les émissions et les dégâts climatiques sont des hypothèses de jeu, chiffrées dans chaque fiche. Les crédits de recherche publique passent par le stock de connaissances du moteur : au bout de huit à dix ans, la croissance supplémentaire peut y couvrir la dépense, une hypothèse favorable, car les retombées réelles de la recherche sont lentes et incertaines.
 - Pays jouables : France, Allemagne, États-Unis. La Suède, le Danemark, le Royaume-Uni, l'Italie, l'Espagne, les Pays-Bas, le Canada et le Japon sont à ajouter selon la procédure ci-dessus.

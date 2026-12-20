@@ -27,7 +27,7 @@ import { intentions as intentionsCourantes, FAMILLES, THEMES } from './opinion.j
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { borner } from '../model/outils.js';
 import { variationsParlantes } from './concret.js';
-import { libellePeriodePartie } from './calendrier.js';
+import { libellePeriodePartie, dureeTrimestres } from './calendrier.js';
 import { decalagePresse, adversairePresidentielle, campDe, CAMP_DEFAUT } from './camps.js';
 
 /** Attitude de départ d'un titre envers l'exécutif, selon la coalition au pouvoir (France). */
@@ -40,6 +40,8 @@ function departMedia(e, m) {
 const duTour = (t, debut, e) => t >= debut && t < Math.max(debut + 1, e.tour);
 /** Instantané du début du tour (état avant le tour), à défaut l'avant-dernier trimestre. */
 const debutDuTour = (red) => red.etat?.historique?.at(-1) ?? red.e.historique.at(-2);
+/** Durée couverte par le tour qui s'achève : « 6 mois » en rythme semestriel, « 3 mois » pour un tour d'un trimestre. */
+const dureeDuTour = (red) => dureeTrimestres(Math.max(1, red.e.tour - (red.etat?.tour ?? red.e.tour - 1)));
 
 /** Éditions complètes gardées dans la sauvegarde ; les Unes sont toutes gardées (format compact). */
 export const ARCHIVES_PRESSE = 8;
@@ -380,7 +382,7 @@ const CADRAGES = {
 
 /** Angle de chaque archétype sur les grandes familles d'indicateurs. */
 const ANGLES = {
-  reference: { finances: 'Le journal rappelle que la trajectoire compte plus qu\'un trimestre isolé.', activite: 'Un indicateur à lire sur la durée, prévient l\'éditorialiste.', prix: '{Banque} surveille de près cette évolution.' },
+  reference: { finances: 'Le journal rappelle que la trajectoire compte plus qu\'un chiffre isolé.', activite: 'Un indicateur à lire sur la durée, prévient l\'éditorialiste.', prix: '{Banque} surveille de près cette évolution.' },
   economique: { finances: 'Pour la rédaction, l\'effort doit porter sur la dépense publique, pas sur les impôts.', activite: 'Les chefs d\'entreprise réclament de la stabilité fiscale.', prix: 'La priorité reste la maîtrise des coûts de production.' },
   gauche: { finances: 'Le journal dénonce une obsession comptable payée par les services publics.', activite: 'Derrière les chiffres, la précarité progresse, souligne le journal.', prix: 'Les salaires ne suivent pas les prix, rappelle la rédaction.' },
   droite: { finances: 'Le contribuable paie toujours la note, déplore l\'hebdomadaire.', activite: 'Le travail doit mieux payer que l\'assistance, plaide la rédaction.', prix: 'Les classes moyennes sont les premières touchées.' },
@@ -619,7 +621,7 @@ function sujetsEconomie(red, etat) {
       const regards = cadres.filter(([, m], i) => i === 0 || m !== ami).map(([k, m]) => regard(red, m, choisir(red.alea, CADRAGES[k].titres), CADRAGES[k].ton, ANGLES[m.archetype][c.d.famille]));
       ajouter(red, {
         id: `eco-${c.cle}`, rubrique: 'economie', importance: 3 + Math.min(4, c.force * c.d.poids), notion: c.d.notion, cadrage: true,
-        titre: fait, chapo: `${c.d.nom} passe de ${nombrePresse(c.v0, c.d.d)} à ${nombrePresse(c.v1, c.d.d)} ${c.d.unite} en un trimestre.${parlant[c.cle] ? ` Concrètement : ${parlant[c.cle]}.` : ''}`, regards,
+        titre: fait, chapo: `${c.d.nom} passe de ${nombrePresse(c.v0, c.d.d)} à ${nombrePresse(c.v1, c.d.d)} ${c.d.unite} en ${dureeDuTour(red)}.${parlant[c.cle] ? ` Concrètement : ${parlant[c.cle]}.` : ''}`, regards,
       });
     }
   }
@@ -853,7 +855,7 @@ function sujetsSondages(red, s) {
   const tete = s.intentions[0];
   ajouter(red, {
     id: 'sondage', rubrique: 'sondages', importance: Math.abs(s.variation) >= 3 ? 6 : Math.abs(s.variation) >= 1.5 ? 4 : 2, notion: 'sondage', titre,
-    chapo: `${Math.abs(s.variation) < 0.05 ? 'Stable sur le trimestre.' : `${s.variation > 0 ? '+' : '−'}${nombrePresse(Math.abs(s.variation), 1)} point${Math.abs(s.variation) >= 2 ? 's' : ''} en un trimestre.`} ${tete ? `Intentions de vote : ${tete.nom} en tête (${nombrePresse(tete.valeur, 0)} %).` : ''}${s.secondTour ? ` ${s.secondTour.libelle} : votre camp à ${nombrePresse(s.secondTour.camp, 0)} %.` : ''}`,
+    chapo: `${Math.abs(s.variation) < 0.05 ? `Stable sur ${dureeDuTour(red)}.` : `${s.variation > 0 ? '+' : '−'}${nombrePresse(Math.abs(s.variation), 1)} point${Math.abs(s.variation) >= 2 ? 's' : ''} en ${dureeDuTour(red)}.`} ${tete ? `Intentions de vote : ${tete.nom} en tête (${nombrePresse(tete.valeur, 0)} %).` : ''}${s.secondTour ? ` ${s.secondTour.libelle} : votre camp à ${nombrePresse(s.secondTour.camp, 0)} %.` : ''}`,
     regards: [regardPosture(red, pop, `sondage_${sens}`), ...(ref && Math.abs(s.variation) >= 1 && Math.abs(s.variation) < 3 ? [regard(red, ref, 'Prudence : une variation dans la marge d\'erreur', 'info', `Avec ${s.echantillon === 1000 ? '1\u00a0000' : s.echantillon} personnes interrogées, la marge d'erreur est d'environ ± ${nombrePresse(s.marge, 1)} points.`)] : [])],
   });
 }

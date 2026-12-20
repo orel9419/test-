@@ -6,7 +6,7 @@ import { resumeDefense } from '../../engine/index.js';
 import { CHANCE_ESSAI_M51, COUT_ESSAI_M51 } from '../../engine/defense.js';
 import { DISSUASION_EUROPE, SOURCES_DEFENSE } from '../../data/defense.js';
 import { md } from '../format.js';
-import { libelleTrimestre } from '../../engine/calendrier.js';
+import { libelleTrimestre, dureeTrimestres } from '../../engine/calendrier.js';
 import { majDefense } from './Armees.jsx';
 
 /** Dissuasion nucléaire : composantes, SNLE 3G, et dimension européenne (domaine réservé). */
@@ -68,7 +68,7 @@ export default function Dissuasion({ partie, decisions, majDecisions, allerA }) 
         {r.domaineReserve && <p className="petit alerte" style={{ margin: 0 }}>Domaine réservé du président de la République : en tant que Premier ministre, vous ne pouvez pas ordonner de tir.</p>}
         <div className="ligne" style={{ gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" className={`bouton ${d.essaiM51 ? 'principal' : ''}`} aria-pressed={!!d.essaiM51} disabled={r.domaineReserve || (attente > 0 && !d.essaiM51)} onClick={() => majDefense(majDecisions, (x) => ({ essaiM51: !x.essaiM51 }))}>{d.essaiM51 ? '✔ Tir ordonné (à la validation du trimestre) · annuler' : '🚀 Ordonner un tir d\'essai'}</button>
-          {attente > 0 && <span className="tres-petit muet">Un tir par an au plus : prochain possible dans {attente} trimestre(s).</span>}
+          {attente > 0 && <span className="tres-petit muet">Un tir par an au plus : prochain possible dans {dureeTrimestres(attente)}.</span>}
         </div>
         <span className="tres-petit muet">Coût : environ {md(COUT_ESSAI_M51, 1)} (missile, campagne de mesure) · chances de succès : {Math.round(CHANCE_ESSAI_M51 * 100)} % · réussi, il renforce l'influence de la France ; raté, il impose une enquête et lui en coûte un peu.</span>
         {r.essaisM51.length > 0 && (

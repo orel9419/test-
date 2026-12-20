@@ -145,7 +145,7 @@ export function choisirAllocation(e, id) {
   const entree = e.reformes?.actives?.find((a) => a.id === 'fonds_souverain');
   e.fondsSouverainAllocation = id;
   if (entree) entree.allocation = id;
-  return { texte: `Fonds souverain : répartition « ${ALLOCATIONS_FONDS[id].nom} »${entree?.pilotage?.poches ? ', rééquilibrage au trimestre prochain' : ' retenue'}.` };
+  return { texte: `Fonds souverain : répartition « ${ALLOCATIONS_FONDS[id].nom} »${entree?.pilotage?.poches ? ', rééquilibrage au prochain tour' : ' retenue'}.` };
 }
 
 /** Résumé pour l'interface (null si la loi n'a pas été votée). */

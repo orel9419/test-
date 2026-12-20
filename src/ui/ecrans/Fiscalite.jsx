@@ -91,7 +91,7 @@ export default function Fiscalite({ partie, decisions, majDecisions, apercu }) {
                 <td>{b.regles.map((r) => <span key={r.id} className={r.respect ? 'positif' : 'negatif'} style={{ marginRight: 8 }}>{r.respect ? '✓' : '✗'} {r.nom}</span>)}</td></tr>
             ))}</tbody>
           </table>
-        ) : <p className="petit muet">Le premier bilan annuel sera établi à la fin du trimestre (T4).</p>}
+        ) : <p className="petit muet">Le premier bilan annuel sera établi à la fin de l'année (décembre).</p>}
       </div>
     </div>
   );

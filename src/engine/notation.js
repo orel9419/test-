@@ -19,7 +19,7 @@
  * France-Allemagne (environ 56 points de dette) corresponde à environ 4 crans.
  */
 import { borner } from '../model/outils.js';
-import { libelleTrimestre } from './calendrier.js';
+import { libelleTrimestre, dureeTrimestres } from './calendrier.js';
 import { appliquerChocs } from './social.js';
 
 export const ECHELLE = ['AAA', 'AA+', 'AA', 'AA-', 'A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-', 'BB+', 'BB', 'BB-', 'B+', 'B', 'B-', 'CCC'];
@@ -198,7 +198,7 @@ export function resumeNotation(e) {
     while ((!(CALENDRIER[a.id] ?? [2, 4]).includes(tr.t) || e.tour + dans < (a.prochaineRevueMin ?? 1)) && dans < 8) { tr = tr.t === 4 ? { annee: tr.annee + 1, t: 1 } : { annee: tr.annee, t: tr.t + 1 }; dans += 1; }
     const mure = e.tour + dans - (a.perspectiveDepuis ?? 1) >= 3;
     const risque = (a.perspective === 'negative' && g >= 0.3 && mure) || g >= 0.8 ? 'degradation' : (a.perspective === 'positive' && g <= -0.6) || g <= -1.0 ? 'relevement' : 'stable';
-    return { id: a.id, nom: a.nom, note: libelleNote(a.id, a.cran), perspective: a.perspective, date: a.date, prochaineRevue: dans === 0 ? 'ce trimestre' : `dans ${dans} trimestre${dans > 1 ? 's' : ''}`, dans, risque, variation: a.cranInitial - a.cran };
+    return { id: a.id, nom: a.nom, note: libelleNote(a.id, a.cran), perspective: a.perspective, date: a.date, prochaineRevue: dans === 0 ? 'ce trimestre' : `dans ${dureeTrimestres(dans)}`, dans, risque, variation: a.cranInitial - a.cran };
   });
   return { agences, historique: e.notation.historique };
 }

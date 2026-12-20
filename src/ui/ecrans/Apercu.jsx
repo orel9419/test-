@@ -1,6 +1,7 @@
 import React from 'react';
 import { signe, classeVariation, devise } from '../format.js';
 import { GROUPES } from '../../model/ministeres.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 /** Panneau d'impact estimé des décisions en préparation (comparaison avec / sans). */
 export default function Apercu({ apercu, partie, titre = 'Impact estimé de vos décisions' }) {
@@ -18,7 +19,7 @@ export default function Apercu({ apercu, partie, titre = 'Impact estimé de vos 
       <h3>{titre}</h3>
       <p className="tres-petit muet">Différence avec une politique inchangée, à contexte mondial identique. Les effets différés (recherche, éducation, transition) apparaissent sur plusieurs années.</p>
       <table className="petit">
-        <thead><tr><th></th><th className="nombre">Ce trimestre</th><th className="nombre">Dans un an</th></tr></thead>
+        <thead><tr><th></th><th className="nombre">Ce {nomPeriode(partie)}</th><th className="nombre">Dans un an</th></tr></thead>
         <tbody>
           {ligne(`Solde public (Md${devise()}/an)`, i.soldeMd, u.soldeMd, 1)}
           {ligne('Déficit (pt de PIB)', -i.deficitPct, -u.deficitPct, 2, '', false)}

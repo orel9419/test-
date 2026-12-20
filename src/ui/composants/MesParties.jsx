@@ -87,7 +87,7 @@ export default function MesParties({ fiches, stockage, enCours, onReprendre, onR
 
   return (
     <Modale titre={`Mes parties${fiches.length ? ` (${fiches.length})` : ''}`} onFermer={onFermer} largeur={1000}>
-      <p className="petit" style={{ margin: 0 }}>Reprenez une partie là où vous l'aviez laissée, ou cochez-en deux à quatre pour les <strong>comparer</strong> : indicateurs au même trimestre, courbes et réformes.</p>
+      <p className="petit" style={{ margin: 0 }}>Reprenez une partie là où vous l'aviez laissée, ou cochez-en deux à quatre pour les <strong>comparer</strong> : indicateurs à la même date, courbes et réformes.</p>
 
       {fiches.length >= 4 && (
         <div className="ligne">

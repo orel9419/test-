@@ -26,7 +26,7 @@ export default class LimiteErreur extends React.Component {
     return (
       <div className="accueil pile" role="alert">
         <h1>Oups, un écran a rencontré une erreur</h1>
-        <p>Votre partie est sauvegardée dans ce navigateur à la fin de chaque trimestre. Rechargez la page pour la reprendre.</p>
+        <p>Votre partie est sauvegardée dans ce navigateur à la fin de chaque tour. Rechargez la page pour la reprendre.</p>
         <div className="ligne">
           <button type="button" className="bouton principal" onClick={() => window.location.reload()}>Recharger la page</button>
           <button type="button" className="bouton" onClick={() => { if (window.confirm('Effacer la partie sauvegardée et recommencer ?')) { effacerLocal(); window.location.reload(); } }}>Effacer la sauvegarde et recommencer</button>

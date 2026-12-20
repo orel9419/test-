@@ -4,6 +4,7 @@ import Info from '../composants/Info.jsx';
 import { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from '../../engine/index.js';
 import { md, nombre, pct } from '../format.js';
 import { CIBLE_40, SCENARIOS_68 } from '../../data/reformesTravailSanteEurope.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 /** Paramètres des réformes de capitalisation (mêmes valeurs que le catalogue). */
 const PILIERS = { '2_employeur': { employeur: 2, salarie: 0 }, '1_1': { employeur: 1, salarie: 1 }, '2_2': { employeur: 2, salarie: 2 }, '1_3': { employeur: 1, salarie: 3 } };
@@ -58,7 +59,7 @@ export default function Capitalisation({ partie, decisions, majDecisions }) {
   return (
     <div className="carte pile capitalisation">
       <h3>Retraite par capitalisation <Info texte="Hypothèses de jeu : rendements réels annuels attendus de 2 % (prudente), 3,5 % (équilibrée) et 4,5 % (dynamique), volatilités de 5, 10 et 16 %, krach de −30 % sur un portefeuille très exposé aux actions, rente annuelle de 4 % du capital. Dans la partie, les fonds suivent l'indice boursier du jeu, krachs compris." /></h3>
-      <p className="petit muet">Les quatre dispositifs ci-dessous se combinent. La projection tient compte de ceux en vigueur et de ceux que vous proposez ce trimestre.</p>
+      <p className="petit muet">Les quatre dispositifs ci-dessous se combinent. La projection tient compte de ceux en vigueur et de ceux que vous proposez ce {nomPeriode(partie)}.</p>
 
       <div className="grille-tuiles">
         <div className="tuile"><span className="libelle">Dispositifs</span><span className="valeur" style={{ fontSize: '1rem' }}>{actifs.length ? actifs.map(([, n]) => n).join(', ') : 'Aucun'}</span></div>

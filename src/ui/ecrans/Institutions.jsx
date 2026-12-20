@@ -6,6 +6,7 @@ import Modale from '../composants/Modale.jsx';
 import { resumeInstitutions, risqueConstitutionnel } from '../../engine/index.js';
 import { PALAIS, POUVOIRS_PRESIDENT, POUVOIRS_PREMIER_MINISTRE, COHABITATIONS, PRECEDENTS, SOURCES_INSTITUTIONS } from '../../data/institutions.js';
 import { nombre } from '../format.js';
+import { nomPeriode } from '../../engine/calendrier.js';
 
 const Visionneuse3D = lazy(() => import('../3d/Visionneuse3D.jsx'));
 
@@ -200,7 +201,7 @@ export default function Institutions({ partie, decisions, majDecisions, allerA }
           <p className="petit" style={{ margin: 0 }}>Le budget, les impôts et les réformes relèvent du Gouvernement (article 20) : vos choix dans ces onglets ne s'appliquent pas. Vous gardez la défense, la diplomatie, la dissolution et vos pouvoirs propres. {c.adoptes.length > 0 && `Textes déjà adoptés : ${c.adoptes.map((x) => x.nom).join(', ')}.`}</p>
           {t ? (
             <>
-              <div className="alerte petit"><strong>Projet du Gouvernement ce trimestre :</strong> {t.nom} — {t.option_nom}{t.ordonnances ? ' (par ordonnances, article 38)' : ''}{t.reporte ? ' · texte reporté au trimestre précédent' : ''}.
+              <div className="alerte petit"><strong>Projet du Gouvernement ce {nomPeriode(partie)} :</strong> {t.nom} — {t.option_nom}{t.ordonnances ? ' (par ordonnances, article 38)' : ''}{t.reporte ? ' · texte reporté de la période précédente' : ''}.
                 {risque && <div className="tres-petit">Risque d'inconstitutionnalité : {Math.round(risque.risque * 100)} % (hypothèse de jeu). {risque.motif}</div>}
               </div>
               <div className="leviers" role="radiogroup" aria-label="Votre réponse au texte du Gouvernement">
@@ -218,7 +219,7 @@ export default function Institutions({ partie, decisions, majDecisions, allerA }
               </div>
               <p className="tres-petit muet" style={{ margin: 0 }}>{PRECEDENTS.ordonnances}</p>
             </>
-          ) : <p className="petit muet" style={{ margin: 0 }}>Le Gouvernement n'a pas de nouveau texte majeur ce trimestre.</p>}
+          ) : <p className="petit muet" style={{ margin: 0 }}>Le Gouvernement n'a pas de nouveau texte majeur ce {nomPeriode(partie)}.</p>}
         </div>
       )}
 
