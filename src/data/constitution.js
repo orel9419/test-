@@ -184,6 +184,13 @@ export const RISQUES_CONSTITUTIONNELS = {
       precedent: 'Le Conseil a validé le report de l\'âge à 62 ans (décision n° 2010-617 DC) puis à 64 ans (décision n° 2023-849 DC du 14 avril 2023), en censurant six dispositions, dont l\'index et le contrat de travail des seniors.',
     },
   },
+  baisse_pensions_1700: {
+    france: {
+      options: { baisse5: 0.15, baisse7: 0.2, baisse10: 0.28 }, type: 'partielle',
+      motif: 'Le onzième alinéa du Préambule de 1946 garantit aux personnes âgées des « moyens convenables d\'existence », et l\'article 16 de la Déclaration de 1789 protège les situations légalement acquises : une baisse durable de pensions déjà versées doit répondre à un motif d\'intérêt général suffisant et rester proportionnée. Les pensions complémentaires Agirc-Arrco relèvent des partenaires sociaux et sortent du champ d\'une loi de financement de la Sécurité sociale, limitée aux régimes de base : cette partie de la baisse est la plus exposée. Le seuil de 1 700 € et la clause anti-effet de seuil limitent le risque d\'atteinte à l\'égalité.',
+      precedent: 'Le Conseil n\'a jamais eu à juger une baisse des pensions en euros. La loi de financement rectificative de 2014, qui gelait pendant un an les pensions de base au-dessus de 1 200 €, a été promulguée après la décision n° 2014-698 DC, qui en censurait d\'autres articles ; en décembre 2017, le Conseil a validé la hausse de la CSG des retraités (décision n° 2017-756 DC). À l\'étranger, des baisses de pensions ont été censurées en Lettonie (2009), en Roumanie (2010), au Portugal (2013) et en Grèce (2015).',
+    },
+  },
   heures_sup_100: {
     france: {
       options: { net_total: 0.1, zero_charges: 0.08 }, type: 'partielle',

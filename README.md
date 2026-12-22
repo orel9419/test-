@@ -440,6 +440,19 @@ Le coût monte de 5 à 25 % avec l'optimisation (primes versées sous forme d'he
 
 Rien n'est compté deux fois. La réforme remplace l'option « heures sup libres » du temps de travail, et inversement ; le jeu ne demande le remplacement que pour cette option. Elle tient compte des heures sup qui disparaissent si la durée légale augmente, et de l'annualisation à 1 623 heures par an, qui exonère déjà d'impôt et de cotisations les heures au-delà (mais pas de CSG).
 
+### Baisser les pensions au-dessus de 1 700 € (France)
+
+Réforme du thème « Retraites », votée dans la loi de financement de la Sécurité sociale (PLFSS) : baisser de **5 %, 7 % ou 10 %** les pensions de retraite supérieures à 1 700 € bruts par mois.
+- **Qui est concerné ?** Le seuil est presque égal à la pension moyenne (1 705 € bruts fin 2024, DREES). Mais cette moyenne est tirée vers le haut par les fortes pensions : fin 2020, 34 % des retraités touchaient au plus 1 000 € bruts et 8 % plus de 3 000 €. Le jeu en déduit qu'environ 42 % des retraités, un peu plus de 7 millions de personnes, dépassent 1 700 € en 2026, et que la pension médiane est d'environ 1 500 €.
+- **Clause anti-effet de seuil** : aucune pension ne descend sous 1 700 €. Sans elle, avec 10 %, une pension de 1 750 € tomberait à 1 575 €, sous une pension de 1 699 € laissée intacte. Exemples avec 5, 7 ou 10 % : une pension de 2 000 € perd 100, 140 ou 200 € par mois ; une de 3 000 € perd 150, 210 ou 300 €.
+- **Par personne, pas par foyer** : un couple qui touche deux pensions de 1 600 € est épargné, une veuve seule à 1 800 € est touchée.
+- **Économie** : environ 12, 16 ou 23 Md€ bruts par an au départ ; elle suit ensuite la masse des pensions, car le seuil est revalorisé comme les pensions (sinon l'inflation ferait entrer chaque année de nouveaux retraités dans la baisse). Environ 22 % de ce montant manque en CSG, CRDS, Casa et impôt sur le revenu : il reste 9, 13 ou 18 Md€ nets. Dans les simulations, le PIB est plus bas de 0,2 à 0,4 % la première année, car les retraités dépensent l'essentiel de leur pension ; l'écart se résorbe ensuite.
+- **Seules les pensions de droit direct baissent**, de base et complémentaires ; la réversion et le minimum vieillesse ne changent pas. Les complémentaires Agirc-Arrco (101 Md€ en 2025, le quart des pensions) sont gérées par les syndicats et le patronat.
+- **Politique et droit** : la mesure est très impopulaire chez les retraités, qui votent beaucoup. Elle n'a de majorité dans l'Assemblée élue en 2024 pour aucune des trois options ; le 49.3 reste possible pour un PLFSS, au risque d'une motion de censure. Le Conseil constitutionnel peut la censurer en partie (15, 20 ou 28 % de risque selon le taux), surtout pour les pensions complémentaires. Précédents réels : en France, gel des pensions de base au-dessus de 1 200 € (2014) et hausse de la CSG des retraités (2018) ; à l'étranger, baisses de pensions censurées en Lettonie, en Roumanie, au Portugal et en Grèce, contribution sur les pensions au-dessus de 1 350 € validée au Portugal parce que temporaire, prélèvement sur les pensions au-dessus de 100 000 € par an validé en Italie mais limité à trois ans.
+- **Le ménage type « Michel, retraité »** touche 1 705 € : il ne perd que les 5 € au-dessus du seuil. Le « retraité moyen » est juste au seuil, et l'effort porte sur les pensions plus élevées.
+
+Hypothèses : la répartition des pensions (loi log-normale calée sur l'Échantillon interrégimes de retraités 2020 de la DREES) garde la même forme depuis 2020 ; les recettes perdues (9 % de prélèvements sociaux, 13 % d'impôt) et les réactions politiques sont des estimations de jeu. Code : `src/engine/baissePensions.js` ; tests : `tests/baisse-pensions.test.js`.
+
 ### Produire en France
 
 L'onglet « Produire en France » (rubrique Économie) propose 13 dossiers où l'État demande à un grand groupe de produire en France : le paracétamol du **Doliprane** et des médicaments essentiels (Sanofi), la Twingo électrique (Renault), des batteries (Stellantis), des puces (STMicroelectronics), des munitions (Thales), des moteurs du Rafale (Safran), de l'hydrogène (Air Liquide), du cloud de confiance (Dassault Systèmes), de la maroquinerie (Hermès), des panneaux solaires (TotalEnergies), des pneus (Michelin), des transformateurs électriques (Schneider Electric).
@@ -724,6 +737,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   depenses.js           postes budgétaires et inertie
   finances.js           dette, taux moyen, prime de risque, règles budgétaires
   retraites.js          âge légal, effectifs, indexation
+  baissePensions.js     baisse des pensions au-dessus de 1 700 € : répartition des pensions, clause de seuil, chiffrage
   travail.js            temps de travail et heures supplémentaires
   menages.js            ménages types (euros par mois)
   social.js             popularité par groupe et ses composantes, griefs, risque de mouvement social

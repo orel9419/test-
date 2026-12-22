@@ -14,7 +14,9 @@
  * Les montants sans source sont des hypothèses de jeu, signalées comme telles.
  */
 import { masseSalarialePrivee, CIBLE_MIXTE, SCENARIOS_MIXTE, PARTS_FINANCEMENT } from '../engine/capitalisation.js';
+import { chiffrerBaissePensions, effetsBaissePensions, formaterEuros } from '../engine/baissePensions.js';
 
+const arrondi = (x, d = 0) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
 const rampe = (age, n) => Math.min(1, Math.max(0, (age + 1) / n));
 const prix = (e) => e.macro.niveauPrix / 100;
 const FR = ['france'];
@@ -72,6 +74,80 @@ export const REFORMES_FRANCE = [
     axes: { travail: 0.5, retraites: 0.2 },
     axesParOption: { plafonner: { travail: -0.3, rigueur: 0.2 } },
     chiffrage: 'Hypothèses de jeu : +0,06 % de population active, coût d\'environ 0,3 Md€ par an à terme.',
+  },
+  {
+    id: 'baisse_pensions_1700',
+    nom: 'Baisser les pensions de retraite au-dessus de 1 700 € par mois',
+    categorie: 'retraites', pays: FR, vehicule: 'PLFSS',
+    resume: 'Baisser de 5 %, 7 % ou 10 % les pensions de retraite supérieures à 1 700 € bruts par mois, sans jamais les faire passer sous ce seuil. Environ 4 retraités sur 10 sont concernés ; l\'économie brute va de 12 à 23 Md€ par an.',
+    pedagogie: 'Le seuil de 1 700 € paraît modeste, mais il est presque égal à la pension moyenne : 1 705 € bruts par mois fin 2024 pour les retraités vivant en France, selon la DREES. Cette moyenne est tirée vers le haut par les fortes pensions : fin 2020, 34 % des retraités touchaient au plus 1 000 € bruts et 8 % plus de 3 000 €. D\'après cette répartition, environ 42 % des retraités, un peu plus de 7 millions de personnes, dépassent 1 700 € en 2026, et la pension médiane est d\'environ 1 500 € (estimations du jeu). La baisse s\'applique par personne et non par foyer : un couple qui touche deux pensions de 1 600 € est épargné, une veuve seule à 1 800 € est touchée. Sans précaution, le seuil créerait une injustice : avec une baisse de 10 %, une pension de 1 750 € tomberait à 1 575 €, sous une pension de 1 699 € laissée intacte. Le jeu applique donc une clause anti-effet de seuil : aucune pension ne descend sous 1 700 €. Avec 5, 7 ou 10 %, une pension de 2 000 € perd 100, 140 ou 200 € par mois, une pension de 3 000 € perd 150, 210 ou 300 €. Chaque euro de pension en moins ne rapporte pas un euro à l\'État : environ 22 centimes lui revenaient déjà en CSG, CRDS et impôt sur le revenu, et les retraités dépensent l\'essentiel de leur pension, ce qui freine un peu l\'activité. Les pensions de base (régime général, fonctionnaires) sont fixées par la loi ; les complémentaires Agirc-Arrco, environ 101 Md€ par an, soit le quart des pensions et la moitié de la retraite d\'un ancien cadre, sont gérées par les syndicats et le patronat : l\'État devrait négocier avec eux ou prélever une contribution équivalente. Le seuil suit la revalorisation des pensions ; sinon, l\'inflation ferait entrer chaque année de nouveaux retraités dans la baisse, comme un barème d\'impôt gelé. Jusqu\'ici, les gouvernements ont préféré jouer sur la revalorisation (gel des pensions au-dessus de 1 200 € en 2014, sous-indexations) ou sur la CSG (hausse de 2018, en partie annulée la même année). À comparer : un point de sous-indexation de toutes les pensions rapporte environ 4 Md€ par an.',
+    pour: ['Rendement élevé et immédiat : environ 12 à 23 Md€ bruts par an, 9 à 18 Md€ nets de CSG et d\'impôt', 'Près de 6 retraités sur 10 épargnés, dont tous les petits retraités : l\'effort porte sur les pensions les plus élevées', 'Les pensions sont le premier poste de dépense publique (environ 14 % du PIB), et le niveau de vie moyen des retraités est proche de celui de l\'ensemble de la population'],
+    contre: ['Une baisse en euros de pensions déjà versées, à des personnes qui ne peuvent plus changer de carrière ni d\'épargne : rupture de confiance', 'Une classe moyenne de retraités entre 1 700 et 2 500 € touchée, et un seuil apprécié par personne, pas par foyer : des retraités seuls paient, des couples aisés non', 'Une économie nette d\'environ 78 % de l\'économie brute, et moins de consommation la première année', 'Risque juridique : des baisses de pensions ont été censurées en Lettonie, en Roumanie, au Portugal et en Grèce ; les complémentaires relèvent des partenaires sociaux'],
+    exemples: [
+      'Portugal (2013) : contribution extraordinaire de solidarité sur les pensions au-dessus de 1 350 € par mois, de 3,5 % (entre 1 350 et 1 800 €) jusqu\'à 40 % sur les plus hautes, validée par le Tribunal constitutionnel parce qu\'exceptionnelle et temporaire (arrêt 187/2013) ; en décembre 2013, la baisse de 10 % des pensions publiques au-dessus de 600 € a en revanche été censurée (arrêt 862/2013)',
+      'Lettonie (2009) : baisse de 10 % des pensions (70 % pour les retraités qui travaillaient), censurée par la Cour constitutionnelle, qui a ordonné de rembourser les retraités',
+      'Roumanie (2010) : baisse de 15 % des pensions censurée par la Cour constitutionnelle ; la baisse de 25 % des salaires des fonctionnaires a été maintenue',
+      'Grèce (2010-2015) : baisses répétées des pensions principales et complémentaires ; celles de 2012 jugées inconstitutionnelles par le Conseil d\'État en juin 2015 (arrêt 2287/2015)',
+      'Italie (2019-2021) : prélèvement de solidarité sur les pensions au-dessus de 100 000 € par an, qui ne peut pas les faire descendre sous ce seuil ; validé par la Cour constitutionnelle, mais limité à trois ans au lieu de cinq (arrêt 234/2020)',
+      'France (2014 et 2018) : pensions de base gelées un an, sauf pour les retraités touchant moins de 1 200 € au total ; puis CSG des retraités relevée de 1,7 point, avant d\'être ramenée à 6,6 % pour une partie d\'entre eux en décembre 2018',
+    ],
+    sources: [
+      { texte: 'DREES : Les retraités et les retraites, édition 2026 (pension moyenne fin 2024)', url: 'https://drees.solidarites-sante.gouv.fr/sites/default/files/2026-10/Les%20retrait%C3%A9s%20et%20les%20retraites%20-%20%C3%89dition%202026.pdf' },
+      { texte: 'DREES : distribution des pensions, données 2020 de l\'Échantillon interrégimes de retraités', url: 'https://drees.solidarites-sante.gouv.fr/communique-de-presse/250617_DATA_distribution-des-pensions-retraite' },
+      { texte: 'JeChange : 34 % des pensions sous 1 000 € bruts, 8 % au-dessus de 3 000 €, 1 % au-dessus de 5 150 € (DREES, fin 2020)', url: 'https://www.jechange.fr/credit/news/retraite-34-pourcent-pensions-sous-1000-euros-8-pourcent-plus-3000-pyramide' },
+      { texte: 'Agirc-Arrco : résultats 2025 (101 Md€ d\'allocations, 14 millions de retraités)', url: 'https://www.agirc-arrco.fr/storage/20260331_CP_Resultats-Agirc-Arrco-2025.pdf' },
+      { texte: 'Vie publique : loi de financement rectificative de la Sécurité sociale pour 2014 (gel des pensions)', url: 'https://www.vie-publique.fr/loi/20719-protection-sociale-securite-sociale-pacte-de-responsabilite-et-de-sol' },
+      { texte: 'Conseil constitutionnel : décision n° 2014-698 DC du 6 août 2014', url: 'https://www.conseil-constitutionnel.fr/decision/2014/2014698DC.htm' },
+      { texte: 'Conseil constitutionnel : décision n° 2017-756 DC du 21 décembre 2017 (hausse de la CSG)', url: 'https://www.conseil-constitutionnel.fr/decision/2017/2017756DC.htm' },
+      { texte: 'Ministère de l\'Économie : loi portant mesures d\'urgence économiques et sociales (CSG des retraités, décembre 2018)', url: 'https://www.economie.gouv.fr/mesures-pouvoir-dachat' },
+      { texte: 'Tribunal constitutionnel portugais : arrêt 187/2013 du 5 avril 2013 (texte publié par Observador)', url: 'https://s3.observador.pt/wp-content/uploads/2015/05/acordao-tc-5-de-abril-2013.pdf' },
+      { texte: 'Diário de Notícias : le Tribunal constitutionnel censure la baisse des pensions (décembre 2013)', url: 'https://www.dn.pt/arquivo/diario-de-noticias/constitucional-chumba-corte-de-pensoes.html' },
+      { texte: 'ESCR-Net : Cour constitutionnelle de Lettonie, affaire 2009-43-01', url: 'https://www.escr-net.org/caselaw/2010/case-no-2009-43-01-compliance-first-part-section-3-state-pensions-and-state-allowance/' },
+      { texte: 'Jurist : la Cour constitutionnelle roumaine censure la baisse des pensions (juin 2010)', url: 'https://www.jurist.org/news/2010/06/romania-high-court-rules-pension-cuts-unconstitutional/' },
+      { texte: 'EPLO : contrôle juridictionnel des baisses de pensions, arrêt 2287/2015 du Conseil d\'État grec', url: 'https://www.eplopublications.eu/publication/judicial-review-pension-cuts-supreme-administrative-court-judgment-22872015' },
+      { texte: 'Cour constitutionnelle italienne : arrêt 234/2020', url: 'https://www.cortecostituzionale.it/scheda-pronuncia/2020/234' },
+    ],
+    options: [
+      { id: 'baisse5', nom: 'Baisser de 5 % les pensions au-dessus de 1 700 €', description: 'Environ 12 Md€ bruts par an, 9 Md€ nets. Une pension de 2 000 € perd 100 € par mois, une de 3 000 € perd 150 €. Les pensions entre 1 700 et 1 789 € sont ramenées à 1 700 €.' },
+      { id: 'baisse7', nom: 'Baisser de 7 % les pensions au-dessus de 1 700 €', description: 'Environ 16 Md€ bruts par an, 13 Md€ nets. 2 000 € : 140 € de moins par mois ; 3 000 € : 210 € de moins. Entre 1 700 et 1 828 €, retour à 1 700 €.' },
+      { id: 'baisse10', nom: 'Baisser de 10 % les pensions au-dessus de 1 700 €', description: 'Environ 23 Md€ bruts par an, 18 Md€ nets. 2 000 € : 200 € de moins par mois ; 3 000 € : 300 € de moins. Entre 1 700 et 1 889 €, retour à 1 700 €.' },
+    ],
+    delai: 2,
+    effets: (e, o) => effetsBaissePensions(e, o),
+    note(e, a) {
+      const c = chiffrerBaissePensions(e, a.option);
+      const k = a.facteur ?? 1;
+      return `${arrondi(c.concernes, 1)} millions de retraités concernés (${arrondi(c.part * 100)} %) · baisse moyenne ${arrondi(c.baisseMoyenne * k)} € par mois · économie ${arrondi(c.brute * k, 1)} Md€ par an, ${arrondi(c.nette * k, 1)} Md€ nets de CSG et d'impôt · seuil ${formaterEuros(c.seuil)} € bruts`;
+    },
+    reaction: (e, o) => ({
+      baisse5: { chocs: { retraites: -12, salaries: -2, fonctionnaires: -2 }, opinion: { retraites: -4 }, grief: { retraites: 12 }, credibilite: 0.12, instabilite: 0.06 },
+      baisse7: { chocs: { retraites: -15, salaries: -3, fonctionnaires: -3 }, opinion: { retraites: -5 }, grief: { retraites: 16 }, credibilite: 0.16, instabilite: 0.09 },
+      baisse10: { chocs: { retraites: -19, salaries: -4, fonctionnaires: -4 }, opinion: { retraites: -6 }, grief: { retraites: 21 }, credibilite: 0.2, instabilite: 0.12 },
+    }[o] ?? {}),
+    axes: { social: -0.6, retraites: 0.4, rigueur: 0.55, fiscal: 0.1 },
+    axesParOption: {
+      baisse5: { social: -0.5, retraites: 0.4, rigueur: 0.5, fiscal: 0.1 },
+      baisse10: { social: -0.8, retraites: 0.45, rigueur: 0.6, fiscal: 0.1 },
+    },
+    // Corrections fortes à droite et au centre : leurs positions générales (rigueur, retraites) les feraient
+    // soutenir la baisse, mais les retraités forment une grande part de leur électorat (estimation de jeu)
+    positionsGroupesParOption: {
+      baisse5: { RN: -0.5, UDR: -1, DR: -1.2, LIOT: -0.5, HOR: -1, EPR: -0.8, DEM: -0.7, SOC: -0.2 },
+      baisse7: { RN: -0.6, UDR: -1.1, DR: -1.3, LIOT: -0.6, HOR: -1.2, EPR: -1, DEM: -0.8, SOC: -0.3 },
+      baisse10: { RN: -0.7, UDR: -1.2, DR: -1.8, LIOT: -0.7, HOR: -1.5, EPR: -1.3, DEM: -1.1, SOC: -0.4 },
+    },
+    chiffrage: 'Pensions de droit direct : environ 369 Md€ en 2026 (17,6 millions de retraités, pension moyenne de 1 748 € bruts, d\'après la DREES 2026). Répartition : loi log-normale calée sur l\'Échantillon interrégimes de retraités 2020 de la DREES (34 % des retraités à 1 000 € ou moins, 8 % au-dessus de 3 000 €), qui redonne la pension moyenne de 2020 et le 1 % au-dessus de 5 150 € ; hypothèse : forme inchangée depuis 2020. Part au-dessus de 1 700 € en 2026 : environ 42 %. Économie brute : environ 3,2 %, 4,4 % ou 6,2 % des pensions de droit direct, soit 12, 16 ou 23 Md€ par an. Recettes perdues (hypothèses de jeu) : 9 % de prélèvements sociaux (CSG à 6,6 ou 8,3 %, CRDS, Casa, cotisation maladie des complémentaires) et 13 % d\'impôt sur le revenu (taux marginal moyen d\'environ 16 %). Économie nette : environ 78 % de l\'économie brute, avant l\'effet de la baisse de consommation sur l\'activité.',
+    fiche: [
+      ['Coût initial', 'Aucun investissement : les caisses de retraite recalculent environ 7 millions de pensions et appliquent le nouveau montant au paiement suivant.'],
+      ['Coût annuel', 'Aucun coût : une économie brute d\'environ 12 Md€ (5 %), 16 Md€ (7 %) ou 23 Md€ par an (10 %), qui suit ensuite l\'évolution des pensions.'],
+      ['Financement', 'Sans objet : la mesure rapporte. Environ 22 % de l\'économie brute manque toutefois en CSG, CRDS et impôt sur le revenu : il reste environ 9, 13 ou 18 Md€ nets par an.'],
+      ['Déficit et dette', 'Déficit plus bas d\'environ 6, 8 ou 11 Md€ la première année, le temps que l\'activité absorbe la baisse de consommation, puis de 9, 12 ou 17 Md€ par an (0,3 à 0,5 point de PIB). Une économie durable, appréciée des agences de notation.'],
+      ['PIB et croissance', 'Les retraités dépensent l\'essentiel de leur pension : environ 0,2 à 0,4 point de PIB en moins la première année (multiplicateur de 0,5 pour les transferts dans le modèle), effet qui s\'estompe en deux à trois ans.'],
+      ['Emploi', 'Effet faible : environ 20 000 à 40 000 emplois en moins au plus fort, un à deux ans après l\'entrée en vigueur (chômage plus élevé de 0,07 à 0,13 point dans le modèle), surtout dans le commerce et les services. Aucun effet sur l\'âge de départ.'],
+      ['Court, moyen, long terme', 'Court terme : choc pour plus de 7 millions de retraités, manifestations, recours devant le Conseil constitutionnel. Moyen terme : une économie stable, qui suit la masse des pensions. Long terme : les nouveaux retraités sont aussi concernés, car le seuil suit les pensions ; une majorité suivante peut annuler la mesure.'],
+      ['Réactions', 'Retraités et syndicats opposés ; Rassemblement national, gauche et une grande partie de la droite contre ; centre partagé ; agences de notation et Commission européenne favorables à une économie structurelle.'],
+      ['Risques', 'Censure partielle : le Conseil constitutionnel peut écarter la baisse des pensions complémentaires, gérées par les partenaires sociaux, ou la juger disproportionnée ; motion de censure si le texte passe par le 49.3 ; injustices entre retraités seuls et couples, le seuil étant apprécié par personne.'],
+    ],
   },
 
   // ======================================================================
