@@ -39,5 +39,6 @@ export default defineConfig({
   resolve: { alias: { '@typo': fileURLToPath(new URL('./src/ui/typo', import.meta.url)) } },
   build: { sourcemap: false },
   base: './',
-  test: { include: ['tests/**/*.test.js'] },
+  // Certains tests jouent des parties entières ou des centaines de tirages : 20 s, pour les ordinateurs lents ou occupés
+  test: { include: ['tests/**/*.test.js'], testTimeout: 20_000 },
 });
