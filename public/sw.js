@@ -6,7 +6,7 @@
  * - fichiers de l'application (noms uniques à chaque version) : le cache
  *   d'abord, puis le réseau.
  */
-const CACHE = 'chef-de-gouvernement-v67';
+const CACHE = 'chef-de-gouvernement-v68';
 const ESSENTIELS = ['./', './index.html', './theme-initial.js', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
 
 self.addEventListener('install', (ev) => {
@@ -17,6 +17,16 @@ self.addEventListener('install', (ev) => {
 self.addEventListener('activate', (ev) => {
   ev.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
+});
+
+// Au tout premier passage, la page se charge avant que ce programme ne soit actif :
+// elle lui envoie ensuite la liste de ses fichiers, gardés ici pour le jeu hors connexion.
+self.addEventListener('message', (ev) => {
+  if (ev.data?.type !== 'garder' || !Array.isArray(ev.data.fichiers)) return;
+  const fichiers = ev.data.fichiers.filter((u) => typeof u === 'string' && u.startsWith(`${self.location.origin}/`)).slice(0, 200);
+  ev.waitUntil(caches.open(CACHE).then((c) => Promise.all(fichiers.map(async (u) => {
+    if (!(await c.match(u))) await c.add(u).catch(() => { /* fichier disparu : sans lui, le jeu en ligne marche quand même */ });
+  }))));
 });
 
 self.addEventListener('fetch', (ev) => {

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { etatInstallation, suivreInstallation, installer } from '../installation.js';
 import { fichierRacine } from '../emplacement.js';
-import { PAYS, PAYS_A_VENIR, contexte } from '../donnees.js';
+import { PAYS_JOUABLES, PAYS_A_VENIR } from '../pays.js';
+import { Jeu, useJeuPret } from '../chargement.js';
 import { MODES } from '../../model/parametres.js';
 import { SUCCES } from '../../engine/succes.js';
 import { nombre, pct } from '../format.js';
@@ -15,13 +16,12 @@ import { avancementCourt } from '../parties.js';
 import { mouvementReduit } from '../options.js';
 import { jouerSon } from '../sons.js';
 import { tourDeJeu } from '../../engine/calendrier.js';
-import { CAMPS, CAMP_DEFAUT, creerPartie } from '../../engine/index.js';
+import { CAMPS, CAMP_DEFAUT } from '../../data/camps.js';
 import { chiffresParlants, parSeconde } from '../../engine/concret.js';
 import ChoixCamp from '../composants/ChoixCamp.jsx';
 
 /** Réglages conseillés pour découvrir le jeu. */
 const DEFAUT = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement', camp: CAMP_DEFAUT };
-const NOMS = { france: 'France', allemagne: 'Allemagne', etatsUnis: 'États-Unis' };
 const ROLES = [
   { id: 'chef_gouvernement', nom: 'Premier ministre', lieu: 'Matignon', aide: 'Faire voter le budget et les réformes, survivre aux motions de censure.' },
   { id: 'president', nom: 'Président', lieu: 'Élysée', aide: 'Nommer le Premier ministre, dissoudre, convoquer un référendum, mener la diplomatie.' },
@@ -48,7 +48,7 @@ function choixMemorise() {
   try { c = JSON.parse(lirePreference(CLE_CHOIX) || '{}') || {}; } catch { c = {}; }
   const parmi = (v, valeurs, sinon) => (valeurs.includes(v) ? v : sinon);
   return {
-    pays: parmi(c.pays, Object.keys(PAYS), DEFAUT.pays),
+    pays: parmi(c.pays, Object.keys(PAYS_JOUABLES), DEFAUT.pays),
     role: parmi(c.role, ROLES.map((r) => r.id), DEFAUT.role),
     mode: parmi(c.mode, Object.keys(AIDE_MODE), DEFAUT.mode),
     camp: parmi(c.camp, Object.keys(CAMPS), DEFAUT.camp),
@@ -100,7 +100,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
   const lieu = sauvegarde && !nouvelle ? { pays: sauvegarde.partie.pays, role: sauvegarde.partie.role } : { pays, role };
   const palais = lieu.pays === 'france' ? (lieu.role === 'president' ? 'elysee' : 'matignon') : lieu.pays;
   const trophees = useMemo(() => progressionTrophees(lireTrophees(stockageNavigateur()), SUCCES.length), [fenetre]);
-  const titreRole = france ? ROLES.find((r) => r.id === role).nom : PAYS[pays].role;
+  const titreRole = france ? ROLES.find((r) => r.id === role).nom : PAYS_JOUABLES[pays].role;
 
   /** Les portes s'ouvrent, puis la partie commence. */
   const entrer = (suite) => {
@@ -133,7 +133,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
             <div className="accueil-reprise">
               <button type="button" className="bouton-jouer" onClick={() => entrer(onReprendre)}>
                 <strong>Reprendre ma partie</strong>
-                <small>{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} », ` : ''}{NOMS[sauvegarde.partie.pays]}, {sauvegarde.partie.tour > 1 ? `tour ${tourDeJeu(sauvegarde.partie)}` : 'début de partie'}, sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</small>
+                <small>{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} », ` : ''}{PAYS_JOUABLES[sauvegarde.partie.pays]?.nom}, {sauvegarde.partie.tour > 1 ? `tour ${tourDeJeu(sauvegarde.partie)}` : 'début de partie'}, sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</small>
               </button>
               {autres.map((f) => (
                 <button key={f.id} type="button" className="bouton-verre" onClick={() => onReprendreFiche(f)} title={f.fige ? 'Repartir de cette copie figée' : 'Reprendre cette partie'}>
@@ -144,7 +144,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
             </div>
           ) : (
             <div className="accueil-reglages">
-              <Choix libelle="Pays" classe="trois" valeur={pays} onChoisir={(p) => regler({ pays: p })} options={Object.entries(PAYS).map(([id, p]) => ({ id, nom: NOMS[id], icone: p.donnees.meta.drapeau }))} />
+              <Choix libelle="Pays" classe="trois" valeur={pays} onChoisir={(p) => regler({ pays: p })} options={Object.entries(PAYS_JOUABLES).map(([id, p]) => ({ id, nom: p.nom, icone: p.drapeau }))} />
               {france && <Choix libelle="Votre rôle" classe="deux" valeur={role} onChoisir={(r) => regler({ role: r })} options={ROLES.map((r) => ({ id: r.id, nom: r.nom, detail: r.lieu, aide: r.aide }))} />}
               <Choix libelle="Difficulté" classe="trois compact" valeur={mode} onChoisir={(m) => regler({ mode: m })} options={Object.keys(AIDE_MODE).map((m) => ({ id: m, nom: MODES[m].nom, aide: AIDE_MODE[m] }))} />
               <p className="accueil-aide">{AIDE_MODE[mode]}</p>
@@ -235,25 +235,25 @@ function TuileMode({ ton, icone, nom, texte, onClick }) {
 
 /** Les chiffres réels du pays au jour des données, et la dette qui court pendant la lecture. */
 function EtatDuPays({ pays, role, camp }) {
-  const p = useMemo(() => creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: 'facile', graine: 1, calendrier: 'horizon2050', role: pays === 'france' ? role : 'chef_gouvernement', camp: pays === 'france' ? camp : undefined, rythme: 'semestre' }), [pays, role, camp]);
-  const parlant = chiffresParlants(p);
-  const date = new Date(PAYS[pays].donnees.meta.derniere_mise_a_jour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const devise = p.statique.devise ?? '€';
+  const pret = useJeuPret(); // les chiffres viennent du moteur, qui arrive juste après l'accueil
+  const p = useMemo(() => (pret ? Jeu.creerPartie({ pays, donnees: Jeu.PAYS[pays].donnees, contexte: Jeu.contexte, mode: 'facile', graine: 1, calendrier: 'horizon2050', role: pays === 'france' ? role : 'chef_gouvernement', camp: pays === 'france' ? camp : undefined, rythme: 'semestre' }) : null), [pret, pays, role, camp]);
+  const parlant = p ? chiffresParlants(p) : {};
+  const date = p && new Date(Jeu.PAYS[pays].donnees.meta.derniere_mise_a_jour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const faits = [
-    { nom: 'Dette publique', valeur: pct(p.finances.detteRatio, 0), detail: 'du PIB', concret: parlant.dette },
-    { nom: 'Déficit', valeur: pct(p.finances.deficitRatio, 1), detail: 'du PIB', concret: parlant.deficit },
-    { nom: 'Chômage', valeur: pct(p.macro.chomage, 1), detail: 'des actifs', concret: parlant.chomage },
-    { nom: 'Inflation', valeur: pct(p.macro.inflation, 1), detail: 'sur un an', concret: parlant.inflation },
-    { nom: 'Votre popularité', valeur: pct(p.social.popularite, 0), detail: 'd\'opinions favorables', concret: parlant.popularite },
+    { nom: 'Dette publique', valeur: p && pct(p.finances.detteRatio, 0), detail: 'du PIB', concret: parlant.dette },
+    { nom: 'Déficit', valeur: p && pct(p.finances.deficitRatio, 1), detail: 'du PIB', concret: parlant.deficit },
+    { nom: 'Chômage', valeur: p && pct(p.macro.chomage, 1), detail: 'des actifs', concret: parlant.chomage },
+    { nom: 'Inflation', valeur: p && pct(p.macro.inflation, 1), detail: 'sur un an', concret: parlant.inflation },
+    { nom: 'Votre popularité', valeur: p && pct(p.social.popularite, 0), detail: 'd\'opinions favorables', concret: parlant.popularite },
   ];
   return (
-    <section className="accueil-etat accueil-large" aria-labelledby="titre-etat">
+    <section className="accueil-etat accueil-large" aria-labelledby="titre-etat" aria-busy={!p}>
       <h2 id="titre-etat">Le pays qui vous attend</h2>
-      <p className="muet">{NOMS[pays]}, situation réelle au {date}. Votre partie démarre d'ici.</p>
-      <dl className="accueil-faits">
-        {faits.map((f) => <div key={f.nom}><dt>{f.nom}</dt><dd><strong>{f.valeur}</strong> <span>{f.detail}</span></dd>{f.concret && <dd className="petit muet">{f.concret}</dd>}</div>)}
+      <p className="muet">{PAYS_JOUABLES[pays].nom}, situation réelle{date ? ` au ${date}` : ''}. Votre partie démarre d'ici.</p>
+      <dl className={`accueil-faits ${p ? '' : 'en-attente'}`}>
+        {faits.map((f) => <div key={f.nom}><dt>{f.nom}</dt><dd><strong>{f.valeur ?? '…'}</strong> <span>{f.detail}</span></dd>{f.concret && <dd className="petit muet">{f.concret}</dd>}</div>)}
       </dl>
-      <Compteur key={pays} rythme={parSeconde(p.finances.deficit)} devise={devise} />
+      {p && <Compteur key={pays} rythme={parSeconde(p.finances.deficit)} devise={p.statique.devise ?? '€'} />}
       <p className="petit muet">Bientôt : {PAYS_A_VENIR.map((x) => `${x.drapeau} ${x.nom}`).join(', ')}.</p>
     </section>
   );

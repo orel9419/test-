@@ -85,3 +85,14 @@
 .mise-en-page { animation: entree-jeu 0.5s ease-out; } @keyframes entree-jeu { from { opacity: 0; } }
 [data-animations="reduites"] :is(.accueil *, .mise-en-page) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :is(.accueil *, .mise-en-page) { animation: none !important; transition: none !important; } }
+
+/* ==========================================================================
+   Avant l'accueil : le titre s'affiche dès que ces styles arrivent, sans
+   attendre le programme (la page est encore vide). Même décor quand une partie
+   doit s'ouvrir et que le moteur n'est pas encore là.
+   ========================================================================== */
+#racine:empty, .attente { position: fixed; inset: 0; z-index: 110; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center; color: #f4f6fb; background: radial-gradient(120% 80% at 50% 0, #2b3f74, #17254a 55%, #101a33); }
+#racine:empty::before, .attente-titre { content: 'Chef de gouvernement'; font-family: var(--titre); font-weight: 600; font-size: clamp(2.1rem, 7vw, 3.4rem); line-height: 1.05; letter-spacing: -0.015em; margin: 0; }
+#racine:empty::after, .attente-titre::after { content: ''; display: block; width: 64px; height: 4px; margin: 0.9rem auto 0; background: #d9b25f; border-radius: 2px; }
+.attente > p { margin: 0; } .attente > .attente-titre + p { max-width: 34rem; line-height: 1.5; } .attente:not([role="alertdialog"]) > p + p { animation: attente-parait 0.3s ease-out 0.25s both; } @keyframes attente-parait { from { opacity: 0; } }
+.attente .ligne { justify-content: center; } .attente .bouton:not(.principal) { background: transparent; color: inherit; border-color: rgba(255, 255, 255, 0.45); }

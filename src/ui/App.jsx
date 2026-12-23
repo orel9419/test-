@@ -1,66 +1,30 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe, suiviFeuilleDeRoute, rupturesFeuilleDeRoute, signerFeuilleDeRoute, dechirerPromesses, renoncerPromesse } from '../engine/index.js';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Jeu, jeuPret, useJeuPret, chargerJeu, garderHorsConnexion } from './chargement.js';
+import { chiffresParlants } from '../engine/concret.js';
 import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, trimestresCouverts, voteBudgetPendantLeTour } from '../engine/calendrier.js';
+import { combien } from '../engine/accord.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
-import { PAYS, contexte } from './donnees.js';
 import { sauvegarderLocal, chargerLocal, effacerLocal, importerJSON, lirePreference, ecrirePreference, lienValide, telechargerTexte, exporterJSON } from './sauvegarde.js';
 import { ouvrirBibliotheque, demanderConservation, TAILLE_MAX_BIBLIOTHEQUE, ErreurBibliotheque } from './bibliotheque.js';
 import { pct, nombre, md, definirDevise } from './format.js';
 import Nombre from './composants/Nombre.jsx';
 import Jauge from './composants/Jauge.jsx';
 import Notifications from './composants/Notifications.jsx';
-import Conseiller from './composants/Conseiller.jsx';
 import VisiteGuidee from './composants/VisiteGuidee.jsx';
 import ModaleSauvegarde from './composants/ModaleSauvegarde.jsx';
-import EnregistrerPartie from './composants/EnregistrerPartie.jsx';
-import MesParties from './composants/MesParties.jsx';
 import Modale from './composants/Modale.jsx';
 import Options from './composants/Options.jsx';
 import APropos from './composants/APropos.jsx';
 import SalleTrophees from './composants/SalleTrophees.jsx';
-import SignerFeuille from './composants/SignerFeuille.jsx';
-import { RappelParole, RuptureParole } from './composants/FeuilleDeRoute.jsx';
+import Attente from './composants/Attente.jsx';
 import { enregistrerTrophees, stockageNavigateur } from './trophees.js';
 import { lireOptions, ecrireOptions, appliquerOptions, ONGLETS_AVANCES, codeDePartie, graineDepuisCode } from './options.js';
 import { partager } from './partage.js';
-import Accueil from './ecrans/Accueil.jsx';
-import TableauDeBord from './ecrans/TableauDeBord.jsx';
-import Budget from './ecrans/Budget.jsx';
-import Fiscalite from './ecrans/Fiscalite.jsx';
-import Reformes from './ecrans/Reformes.jsx';
-import Parlement from './ecrans/Parlement.jsx';
-import Entreprises from './ecrans/Entreprises.jsx';
-import Opinion from './ecrans/Opinion.jsx';
-import Diplomatie from './ecrans/Diplomatie.jsx';
-import GrandsRendezVous from './ecrans/GrandsRendezVous.jsx';
-import Evenements from './ecrans/Evenements.jsx';
-import Menages from './ecrans/Menages.jsx';
-import Journal from './ecrans/Journal.jsx';
-import RevuePresse from './ecrans/RevuePresse.jsx';
-import Sources from './ecrans/Sources.jsx';
-import FinDePartie from './ecrans/FinDePartie.jsx';
-import Objectifs from './ecrans/Objectifs.jsx';
-import BilanTour from './ecrans/BilanTour.jsx';
-import { aFeter } from './compteRendu.js';
-import Scenes from './composants/Scenes.jsx';
-import { scenesDuTour } from './scenes.js';
 import { preparerSons, jouerSon } from './sons.js';
-import Classements from './ecrans/Classements.jsx';
-import Communication from './ecrans/Communication.jsx';
-import Armees from './ecrans/Armees.jsx';
-import Dissuasion from './ecrans/Dissuasion.jsx';
-import GroupeAeronaval from './ecrans/GroupeAeronaval.jsx';
-import Securite from './ecrans/Securite.jsx';
-import Express from './express/Express.jsx';
-import Hangar from './composants/Hangar.jsx';
-import Geopolitique from './ecrans/Geopolitique.jsx';
-import ProduireEnFrance from './ecrans/ProduireEnFrance.jsx';
-import FondsSouverain from './ecrans/FondsSouverain.jsx';
-import Institutions from './ecrans/Institutions.jsx';
-import CommerceExterieur from './ecrans/CommerceExterieur.jsx';
-import Energie, { nombreDecisionsEnergie } from './ecrans/Energie.jsx';
-import Ressources, { nombreDecisionsRessources } from './ecrans/Ressources.jsx';
-import { combien } from '../engine/accord.js';
+import Accueil from './ecrans/Accueil.jsx';
+
+/** Mode Express : chargé à part, pour qu'un lien vers le défi du jour s'ouvre vite. */
+const Express = lazy(() => import('./express/Express.jsx'));
 
 const ONGLETS = [
   { id: 'tableau', nom: 'Tableau de bord', court: 'Accueil', icone: '📊' },
@@ -123,12 +87,12 @@ const ONGLETS_PAROLE = ['reformes', 'budget', 'fiscalite', 'parlement', 'eveneme
 /** Promesses que ces décisions vont rompre pendant le tour. */
 function rupturesDe(partie, decisions) {
   if (!partie?.promesses || partie.termine) return [];
-  try { return rupturesFeuilleDeRoute(partie, decisions); } catch (err) { console.error(err); return []; }
+  try { return Jeu.rupturesFeuilleDeRoute(partie, decisions); } catch (err) { console.error(err); return []; }
 }
 /** Où en est la feuille de route avec ces décisions (null s'il n'y en a pas). */
 function suiviDe(partie, decisions) {
   if (!partie?.promesses || partie.termine) return null;
-  try { return suiviFeuilleDeRoute(partie, decisions); } catch (err) { console.error(err); return null; }
+  try { return Jeu.suiviFeuilleDeRoute(partie, decisions); } catch (err) { console.error(err); return null; }
 }
 
 export default function App() {
@@ -143,6 +107,22 @@ export default function App() {
     return null;
   });
   const [hangar, setHangar] = useState(false);
+  // Moteur et écrans : demandés dès que l'accueil est affiché (le mode Express s'en passe)
+  const pret = useJeuPret();
+  const [attente, setAttente] = useState(null); // 'charge' | 'echec' : une action attend le moteur
+  useEffect(() => {
+    if (express || pret) return undefined;
+    const t = setTimeout(() => {
+      chargerJeu().then(() => import('./express/Express.jsx')).then(garderHorsConnexion).catch(() => { /* réessayé quand on en a besoin */ });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [express, pret]);
+  /** Exécute une action qui a besoin du moteur ou des écrans : tout de suite, ou dès leur arrivée. */
+  const avecJeu = useCallback((action) => {
+    if (jeuPret()) { action(); return; }
+    setAttente('charge');
+    chargerJeu().then(() => { setAttente(null); action(); }, () => setAttente('echec'));
+  }, []);
   const quitterExpress = useCallback(() => {
     setExpress(null);
     try { if (window.location.search) window.history.replaceState(null, '', window.location.pathname); } catch { /* sans historique */ }
@@ -241,8 +221,8 @@ export default function App() {
     clearTimeout(minuterie.current);
     minuterie.current = setTimeout(() => {
       try {
-        setApercu(apercuDecisions(partie, { budget: decisions.budget, ciblesPIB: decisions.ciblesPIB, ciblesMd: decisions.ciblesMd, impots: decisions.impots, reformes: decisions.reformes, partCourtTerme: decisions.partCourtTerme }));
-        setPrevision(previsionPolitique(partie, decisions));
+        setApercu(Jeu.apercuDecisions(partie, { budget: decisions.budget, ciblesPIB: decisions.ciblesPIB, ciblesMd: decisions.ciblesMd, impots: decisions.impots, reformes: decisions.reformes, partCourtTerme: decisions.partCourtTerme }));
+        setPrevision(Jeu.previsionPolitique(partie, decisions));
       } catch (err) {
         console.error(err);
       }
@@ -262,7 +242,7 @@ export default function App() {
   const ruptures = aJour ? parole.ruptures : [];
 
   const mode = partie ? MODES[normaliserMode(partie.mode)] : null;
-  const conseils = useMemo(() => (partie && !partie.termine && mode?.conseiller ? calculerConseils(partie, prevision, decisions) : []), [partie, prevision, mode, decisions]);
+  const conseils = useMemo(() => (partie && !partie.termine && mode?.conseiller ? Jeu.calculerConseils(partie, prevision, decisions) : []), [partie, prevision, mode, decisions]);
 
   /** Coupe ou rétablit les sons ; un froissement de papier confirme leur retour. */
   const basculerSons = useCallback(() => {
@@ -276,9 +256,9 @@ export default function App() {
   }, []);
   const fermerNotification = useCallback((id) => setNotifications((n) => n.filter((x) => x.id !== id)), []);
 
-  const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, camp, code }) => {
+  const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, camp, code }) => avecJeu(() => {
     const graine = graineDepuisCode(code) ?? Math.floor(Math.random() * 2 ** 31);
-    const p = creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: m, graine, calendrier, role, intensite, camp, rythme: 'semestre' });
+    const p = Jeu.creerPartie({ pays, donnees: Jeu.PAYS[pays].donnees, contexte: Jeu.contexte, mode: m, graine, calendrier, role, intensite, camp, rythme: 'semestre' });
     try { window.scrollTo({ top: 0 }); } catch { /* environnement sans fenêtre */ }
     setPartie(p);
     setDecisions(decisionsInitiales(p));
@@ -287,11 +267,10 @@ export default function App() {
     setLien(null);
     sauvegarderLocal(p, decisionsInitiales(p), null);
     if (p.mode === 'facile' && !lirePreference('cdg:visite')) setVisite(true);
-    notifier([{ type: 'info', duree: 9000, icone: p.statique.drapeau, titre: `Vous prenez vos fonctions : ${p.statique.chefGouvernement.titre}`, texte: `${libellePeriodePartie(p)} · mode ${MODES[p.mode].nom}. Un tour de jeu dure ${nomPeriode(p) === 'semestre' ? 'six mois' : 'trois mois'}. ${p.evenements.enAttente.length ? `${combien(p.evenements.enAttente.length, 'dossier vous attend', 'dossiers vous attendent')} déjà.` : ''}` }]);
-  }, [notifier]);
+  }), [avecJeu]);
 
   /** Reprend une sauvegarde ; « l » : la partie de « Mes parties » qu'elle mettra à jour, s'il y en a une. */
-  const reprendre = useCallback((s, l = null) => {
+  const reprendre = useCallback((s, l = null) => avecJeu(() => {
     enregistrerTrophees(stockageNavigateur(), s.partie?.succes ?? [], { mode: s.partie?.mode, role: s.partie?.role });
     const d = { ...DECISIONS_VIDES, ...(s.decisions ?? decisionsInitiales(s.partie)) };
     const lienRepris = lienValide(l);
@@ -301,7 +280,7 @@ export default function App() {
     setOnglet('tableau');
     setPrecedent(null);
     sauvegarderLocal(s.partie, d, lienRepris);
-  }, []);
+  }), [avecJeu]);
 
   /** Après chaque tour : la partie enregistrée sous un nom suit la partie en cours. */
   const suivreLien = useCallback((p, d, l) => {
@@ -358,7 +337,7 @@ export default function App() {
     const avant = partie;
     let apres;
     try {
-      apres = jouerTour(partie, decisions);
+      apres = Jeu.jouerTour(partie, decisions);
     } catch (err) {
       // Partie endommagée (sauvegarde modifiée à la main, par exemple) : le jeu reste utilisable
       console.error(err);
@@ -371,9 +350,9 @@ export default function App() {
     if (MODES[normaliserMode(avant.mode)]?.annulerTour) setPrecedent({ partie: avant, decisions });
     setPartie(apres);
     setDecisions(suivantes);
-    setBilan({ avant, apres, fete: aFeter(avant, apres) });
+    setBilan({ avant, apres, fete: Jeu.aFeter(avant, apres) });
     // Votes au Parlement et soirées électorales : mis en scène avant le bilan
-    const aJouer = options.scenes === false ? [] : scenesDuTour(avant, apres);
+    const aJouer = options.scenes === false ? [] : Jeu.scenesDuTour(avant, apres);
     setScenes(aJouer.length ? aJouer : null);
     sauvegarderLocal(apres, suivantes, lien);
     suivreLien(apres, suivantes, lien);
@@ -409,14 +388,14 @@ export default function App() {
     suivreLien(p, decisions, lien);
   }, [decisions, lien, suivreLien]);
   const ouvrirFeuille = useCallback(() => setFenetre('feuille'), []);
-  const signerFeuille = useCallback((choix) => { setFenetre(null); changerFeuille(signerFeuilleDeRoute(partie, choix)); }, [partie, changerFeuille]);
-  const dechirerFeuille = useCallback(() => { jouerSon('dechirer'); changerFeuille(dechirerPromesses(partie)); }, [partie, changerFeuille]);
+  const signerFeuille = useCallback((choix) => { setFenetre(null); changerFeuille(Jeu.signerFeuilleDeRoute(partie, choix)); }, [partie, changerFeuille]);
+  const dechirerFeuille = useCallback(() => { jouerSon('dechirer'); changerFeuille(Jeu.dechirerPromesses(partie)); }, [partie, changerFeuille]);
   const renoncer = useCallback((ids) => {
     const liste = [ids].flat();
     const slogans = partie.promesses.liste.filter((p) => p.statut === 'en_cours' && liste.includes(p.id)).map((p) => `« ${p.slogan} »`);
     jouerSon('dechirer');
     setFenetre(null);
-    changerFeuille(liste.reduce((p, id) => renoncerPromesse(p, id), partie));
+    changerFeuille(liste.reduce((p, id) => Jeu.renoncerPromesse(p, id), partie));
     notifier([{ type: 'alerte', icone: '📜', titre: slogans.length > 1 ? 'Vous renoncez à vos promesses' : 'Vous renoncez à votre promesse', texte: `${slogans.join(' ')} L'opinion vous en veut, deux fois moins que si vous l'aviez trahie.` }]);
   }, [partie, changerFeuille, notifier]);
 
@@ -460,7 +439,7 @@ export default function App() {
         if (r.fiches.length === 1) {
           demanderReprise(r.fiches[0], `Partie importée dans Mes parties sous « ${r.fiches[0].nom} ».${ignorees} `);
         } else {
-          setMesParties(true);
+          avecJeu(() => setMesParties(true));
           setMessage(`${r.fiches.length} parties importées dans Mes parties.${ignorees}`);
         }
       }
@@ -468,7 +447,7 @@ export default function App() {
       setMessage(err.message);
     }
     cible.value = '';
-  }, [biblio, reprendre, ranger, demanderReprise]);
+  }, [biblio, reprendre, ranger, demanderReprise, avecJeu]);
 
   /* --- Mes parties : enregistrer, renommer, supprimer, télécharger ------------------------ */
   // Partie visée par la fenêtre « Enregistrer » : celle en cours, ou à l'accueil la dernière jouée
@@ -538,7 +517,7 @@ export default function App() {
   const fenetresParties = (
     <>
       {mesParties && (
-        <MesParties
+        <Jeu.MesParties
           fiches={fiches}
           stockage={biblio?.type ?? null}
           enCours={partie ? { partie, lien } : sauvegardeExistante ? { partie: sauvegardeExistante.partie, lien: sauvegardeExistante.lien, accueil: true } : null}
@@ -555,7 +534,7 @@ export default function App() {
         />
       )}
       {enregistrement && sourceEnregistrement && (
-        <EnregistrerPartie
+        <Jeu.EnregistrerPartie
           partie={sourceEnregistrement.partie}
           lien={sourceEnregistrement.lien}
           fiche={sourceEnregistrement.lien ? fiches.find((f) => f.id === sourceEnregistrement.lien.id) : null}
@@ -588,7 +567,7 @@ export default function App() {
   const fermerVisite = useCallback(() => { setVisite(false); ecrirePreference('cdg:visite', '1'); }, []);
 
   if (express) {
-    return <Express key={express.quotidien ? 'defi' : 'libre'} quotidien={express.quotidien} onQuitter={quitterExpress} onChanger={(q) => setExpress({ quotidien: q })} />;
+    return <Suspense fallback={<Attente />}><Express key={express.quotidien ? 'defi' : 'libre'} quotidien={express.quotidien} onQuitter={quitterExpress} onChanger={(q) => setExpress({ quotidien: q })} /></Suspense>;
   }
 
   if (!partie) {
@@ -599,13 +578,13 @@ export default function App() {
           sauvegarde={sauvegardeExistante}
           onReprendre={() => reprendre(sauvegardeExistante, sauvegardeExistante.lien)}
           fiches={fiches}
-          onMesParties={() => setMesParties(true)}
+          onMesParties={() => avecJeu(() => setMesParties(true))}
           onReprendreFiche={(f) => demanderReprise(f)}
           onImporter={importer}
           onColler={() => setSauvegarde('import')}
           onOptions={() => setFenetre('options')}
           onExpress={(q) => setExpress({ quotidien: q })}
-          onHangar={() => setHangar({ partie: partie ?? chargerLocal()?.partie ?? null })}
+          onHangar={() => avecJeu(() => setHangar({ partie: chargerLocal()?.partie ?? null }))}
           onAPropos={() => setFenetre('apropos')}
           sons={options.sons !== false}
           onSons={basculerSons}
@@ -613,10 +592,11 @@ export default function App() {
         />
         {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
         {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} />}
-        {hangar && <Hangar onFermer={() => setHangar(false)} partie={hangar.partie} />}
-        <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(fenetre || hangar || sauvegarde || mesParties || enregistrement || garde)} />
+        {hangar && <Jeu.Hangar onFermer={() => setHangar(false)} partie={hangar.partie} />}
+        <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(fenetre || hangar || sauvegarde || mesParties || enregistrement || garde || attente)} />
         {sauvegarde && <ModaleSauvegarde mode="import" onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage(null); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
         {fenetresParties}
+        {attente && <Attente echec={attente === 'echec'} onFermer={() => setAttente(null)} />}
       </>
     );
   }
@@ -661,9 +641,9 @@ export default function App() {
     institutions: (decisions.questionConfiance && partie.pays === 'france' ? 1 : 0) + (decisions.congres ? 1 : 0) + (decisions.cohabitation && decisions.cohabitation !== 'promulguer' ? 1 : 0),
     relocalisation: decisions.relocalisations?.length ?? 0,
     fonds: decisions.fondsAllocation ? 1 : 0,
-    energie: nombreDecisionsEnergie(decisions.energie),
-    ressources: nombreDecisionsRessources(decisions.matieres),
-    commerce: nombreDecisionsCommerce(decisions.commerce),
+    energie: Jeu.nombreDecisionsEnergie(decisions.energie),
+    ressources: Jeu.nombreDecisionsRessources(decisions.matieres),
+    commerce: Jeu.nombreDecisionsCommerce(decisions.commerce),
     armees: decisions.defense ? Object.values(decisions.defense.programmes ?? {}).filter((o) => o !== 'nominal').length + Object.keys(decisions.defense.operations ?? {}).length + (decisions.defense.exports?.length ?? 0) + (decisions.defense.commandes?.length ?? 0) : 0,
     dissuasion: decisions.defense?.dissuasion ? 1 : 0,
     parlement: trimestreBudget ? 'budget' : null,
@@ -677,7 +657,7 @@ export default function App() {
           <span className="titre">{s.drapeau} {s.nom}</span>
           <span className="muet petit identite-role">{s.chefGouvernement.titre}</span>
           <span className="identite-suite">
-            {campDe(partie) && partie.pays === 'france' && <span className="etiquette etiquette-camp" title={`Votre camp : ${campDe(partie).nom}${campDe(partie).reel ? ' (situation réelle)' : campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}`}>{campDe(partie).court}</span>}
+            {Jeu.campDe(partie) && partie.pays === 'france' && <span className="etiquette etiquette-camp" title={`Votre camp : ${Jeu.campDe(partie).nom}${Jeu.campDe(partie).reel ? ' (situation réelle)' : Jeu.campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}`}>{Jeu.campDe(partie).court}</span>}
             <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>
             {partie.bacASable && <span className="etiquette">bac à sable</span>}
           </span>
@@ -704,7 +684,7 @@ export default function App() {
       {message && <div className="alerte bonne" style={{ margin: '0.6rem 1.2rem' }} role="status">{message} <button type="button" className="bouton petit" onClick={() => setMessage(null)}>OK</button></div>}
 
       {partie.termine ? (
-        <FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); setLien(null); setPartie(null); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(continuerPartie(partie)) : null} />
+        <Jeu.FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); setLien(null); setPartie(null); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(Jeu.continuerPartie(partie)) : null} />
       ) : (
         <div className="mise-en-page">
           <nav className="navigation" aria-label="Rubriques">
@@ -738,39 +718,39 @@ export default function App() {
                 })}
               </div>
             )}
-            {onglet === 'communication' && <Communication {...props} allerA={setOnglet} />}
-            {onglet === 'armees' && <Armees {...props} allerA={setOnglet} />}
-            {onglet === 'gan' && <GroupeAeronaval {...props} allerA={setOnglet} />}
-            {onglet === 'dissuasion' && <Dissuasion {...props} allerA={setOnglet} />}
-            {onglet === 'securite' && <Securite {...props} allerA={setOnglet} />}
-            {cohabitationJoueur(partie) && ['budget', 'fiscalite', 'reformes', 'entreprises', 'relocalisation'].includes(onglet) && (
+            {onglet === 'communication' && <Jeu.Communication {...props} allerA={setOnglet} />}
+            {onglet === 'armees' && <Jeu.Armees {...props} allerA={setOnglet} />}
+            {onglet === 'gan' && <Jeu.GroupeAeronaval {...props} allerA={setOnglet} />}
+            {onglet === 'dissuasion' && <Jeu.Dissuasion {...props} allerA={setOnglet} />}
+            {onglet === 'securite' && <Jeu.Securite {...props} allerA={setOnglet} />}
+            {Jeu.cohabitationJoueur(partie) && ['budget', 'fiscalite', 'reformes', 'entreprises', 'relocalisation'].includes(onglet) && (
               <div className="alerte critique petit" style={{ marginBottom: '0.8rem' }}>
                 <strong>Cohabitation :</strong> le Gouvernement détermine et conduit la politique de la nation (article 20). Le budget, les impôts et les réformes lui appartiennent : vos choix dans cet onglet ne s'appliquent pas. <button type="button" className="lien" onClick={() => setOnglet('institutions')}>Répondre à ses textes (onglet Institutions)</button>
               </div>
             )}
-            {ONGLETS_PAROLE.includes(onglet) && <RappelParole ruptures={ruptures} allerA={setOnglet} />}
-            {onglet === 'institutions' && <Institutions {...props} allerA={setOnglet} />}
-            {onglet === 'geopolitique' && <Geopolitique {...props} allerA={setOnglet} />}
-            {onglet === 'relocalisation' && <ProduireEnFrance {...props} />}
-            {onglet === 'fonds' && <FondsSouverain {...props} allerA={setOnglet} />}
-            {onglet === 'commerce' && <CommerceExterieur {...props} allerA={setOnglet} />}
-            {onglet === 'energie' && <Energie {...props} allerA={setOnglet} />}
-            {onglet === 'ressources' && <Ressources {...props} allerA={setOnglet} />}
-            {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} editionLue={editionLue} onValider={demanderValidation} suivi={suivi} onSigner={ouvrirFeuille} onDechirer={dechirerFeuille} onRenoncer={renoncer} />}
-            {onglet === 'budget' && <Budget {...props} />}
-            {onglet === 'fiscalite' && <Fiscalite {...props} />}
-            {onglet === 'reformes' && <Reformes {...props} />}
-            {onglet === 'parlement' && <Parlement {...props} />}
-            {onglet === 'entreprises' && <Entreprises {...props} allerA={setOnglet} />}
-            {onglet === 'opinion' && <Opinion {...props} />}
-            {onglet === 'diplomatie' && <Diplomatie {...props} />}
-            {onglet === 'classements' && <Classements partie={partie} />}
-            {onglet === 'rendezvous' && <GrandsRendezVous {...props} allerA={setOnglet} />}
-            {onglet === 'evenements' && <Evenements {...props} allerA={setOnglet} onValider={demanderValidation} />}
-            {onglet === 'menages' && <Menages {...props} />}
-            {onglet === 'presse' && <RevuePresse partie={partie} allerA={setOnglet} />}
-            {onglet === 'journal' && <Journal partie={partie} />}
-            {onglet === 'sources' && <Sources partie={partie} />}
+            {ONGLETS_PAROLE.includes(onglet) && <Jeu.RappelParole ruptures={ruptures} allerA={setOnglet} />}
+            {onglet === 'institutions' && <Jeu.Institutions {...props} allerA={setOnglet} />}
+            {onglet === 'geopolitique' && <Jeu.Geopolitique {...props} allerA={setOnglet} />}
+            {onglet === 'relocalisation' && <Jeu.ProduireEnFrance {...props} />}
+            {onglet === 'fonds' && <Jeu.FondsSouverain {...props} allerA={setOnglet} />}
+            {onglet === 'commerce' && <Jeu.CommerceExterieur {...props} allerA={setOnglet} />}
+            {onglet === 'energie' && <Jeu.Energie {...props} allerA={setOnglet} />}
+            {onglet === 'ressources' && <Jeu.Ressources {...props} allerA={setOnglet} />}
+            {onglet === 'tableau' && <Jeu.TableauDeBord {...props} allerA={setOnglet} conseils={conseils} editionLue={editionLue} onValider={demanderValidation} suivi={suivi} onSigner={ouvrirFeuille} onDechirer={dechirerFeuille} onRenoncer={renoncer} />}
+            {onglet === 'budget' && <Jeu.Budget {...props} />}
+            {onglet === 'fiscalite' && <Jeu.Fiscalite {...props} />}
+            {onglet === 'reformes' && <Jeu.Reformes {...props} />}
+            {onglet === 'parlement' && <Jeu.Parlement {...props} />}
+            {onglet === 'entreprises' && <Jeu.Entreprises {...props} allerA={setOnglet} />}
+            {onglet === 'opinion' && <Jeu.Opinion {...props} />}
+            {onglet === 'diplomatie' && <Jeu.Diplomatie {...props} />}
+            {onglet === 'classements' && <Jeu.Classements partie={partie} />}
+            {onglet === 'rendezvous' && <Jeu.GrandsRendezVous {...props} allerA={setOnglet} />}
+            {onglet === 'evenements' && <Jeu.Evenements {...props} allerA={setOnglet} onValider={demanderValidation} />}
+            {onglet === 'menages' && <Jeu.Menages {...props} />}
+            {onglet === 'presse' && <Jeu.RevuePresse partie={partie} allerA={setOnglet} />}
+            {onglet === 'journal' && <Jeu.Journal partie={partie} />}
+            {onglet === 'sources' && <Jeu.Sources partie={partie} />}
           </main>
           <aside className="colonne-droite">
             <div className="carte">
@@ -821,8 +801,8 @@ export default function App() {
               <button type="button" className="bouton principal grand bouton-valider" onClick={demanderValidation} title="Raccourci : Ctrl + Entrée" disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
               {precedent && <button type="button" className="bouton" style={{ width: '100%', marginTop: '0.5rem' }} onClick={annulerTour}>↩ Annuler le dernier {periode}</button>}
             </div>
-            {mode.conseiller && onglet !== 'tableau' && <Conseiller conseils={conseils} allerA={setOnglet} pays={partie.pays} compact />}
-            <Objectifs partie={partie} />
+            {mode.conseiller && onglet !== 'tableau' && <Jeu.Conseiller conseils={conseils} allerA={setOnglet} pays={partie.pays} compact />}
+            <Jeu.Objectifs partie={partie} />
           </aside>
         </div>
       )}
@@ -832,8 +812,8 @@ export default function App() {
           <button type="button" className="bouton principal" onClick={demanderValidation} disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
         </div>
       )}
-      {scenes && <Scenes scenes={scenes} onFin={finDesScenes} />}
-      {bilan && !scenes && <BilanTour avant={bilan.avant} apres={bilan.apres} fete={bilan.fete} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
+      {scenes && <Jeu.Scenes scenes={scenes} onFin={finDesScenes} />}
+      {bilan && !scenes && <Jeu.BilanTour avant={bilan.avant} apres={bilan.apres} fete={bilan.fete} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
       {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
@@ -857,8 +837,8 @@ export default function App() {
       {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
       {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} />}
       {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
-      {fenetre === 'feuille' && <SignerFeuille partie={partie} onSigner={signerFeuille} onFermer={() => setFenetre(null)} />}
-      {fenetre === 'rupture' && <RuptureParole partie={partie} ruptures={aRompre} onRevenir={() => setFenetre(null)} onRenoncer={renoncer} onRompre={() => { setFenetre(null); validerTour(); }} />}
+      {fenetre === 'feuille' && <Jeu.SignerFeuille partie={partie} onSigner={signerFeuille} onFermer={() => setFenetre(null)} />}
+      {fenetre === 'rupture' && <Jeu.RuptureParole partie={partie} ruptures={aRompre} onRevenir={() => setFenetre(null)} onRenoncer={renoncer} onRompre={() => { setFenetre(null); validerTour(); }} />}
       {fenetre === 'confirmer' && (
         <Modale titre={`Valider le ${periode} ?`} onFermer={() => setFenetre(null)} largeur={460}>
           <p className="petit" style={{ margin: 0 }}>{evenementsSansReponse} événement{evenementsSansReponse > 1 ? 's attendent' : ' attend'} encore votre décision. Sans réponse, le premier choix proposé s'appliquera.</p>

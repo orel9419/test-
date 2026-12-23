@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { apercuCamp, CAMPS, CAMP_DEFAUT, ORIENTATIONS } from '../../engine/index.js';
+import { CAMPS, CAMP_DEFAUT, ORIENTATIONS } from '../../data/camps.js';
 import { PARTIS } from '../../data/partis.js';
-import { PAYS } from '../donnees.js';
+import { Jeu, useJeuPret } from '../chargement.js';
 
 const COULEURS = Object.fromEntries(PARTIS.france.map((p) => [p.id, p.couleur]));
 const ENTENTE = (x) => (x >= 65 ? 'bonne' : x >= 50 ? 'correcte' : x >= 40 ? 'fraîche' : 'tendue');
@@ -13,9 +13,11 @@ const liste = (groupes) => groupes.map((g) => `${CAMPS[g.id]?.court ?? g.id} (${
  */
 export default function ChoixCamp({ camp, onChoisir, role = 'chef_gouvernement' }) {
   const c = CAMPS[camp] ?? CAMPS[CAMP_DEFAUT];
-  const a = useMemo(() => apercuCamp(c.id, PAYS.france.donnees), [c.id]);
+  // Les rapports de force viennent du moteur : ils s'affichent dès qu'il est arrivé
+  const pret = useJeuPret();
+  const a = useMemo(() => (pret ? Jeu.apercuCamp(c.id, Jeu.PAYS.france.donnees) : null), [c.id, pret]);
   const president = role === 'president';
-  const programme = a.programmes[0];
+  const programme = a?.programmes[0];
   return (
     <div className="choix-camp">
       <div className="choix-orientations" role="radiogroup" aria-label="Orientation politique et parti">
@@ -39,12 +41,13 @@ export default function ChoixCamp({ camp, onChoisir, role = 'chef_gouvernement' 
           <strong>{c.nom}</strong> <span className={`etiquette ${c.reel ? 'etiquette-reel' : ''}`}>{c.reel ? 'situation réelle' : c.coalition === 'centrale' ? 'même coalition que la réalité' : 'scénario fictif'}</span>
         </p>
         <p className="apercu-camp-texte">{c.texte}</p>
-        <div className="apercu-camp-chiffres">
+        {!a && <p className="petit muet" role="status"><span className="sablier" aria-hidden="true" /> Le décompte des voix arrive…</p>}
+        {a && <div className="apercu-camp-chiffres">
           <div><strong>{a.gouvernement.sieges}<span> / {a.total}</span></strong><span>députés au gouvernement</span></div>
           <div><strong>{a.censure}<span> / {a.majorite}</span></strong><span>voix de censure au départ</span></div>
           <div><strong>{a.partDepart} %</strong><span>au 2ᵈ tour 2027, contre {a.adversaire.court}</span></div>
-        </div>
-        <details className="apercu-camp-details">
+        </div>}
+        {a && <details className="apercu-camp-details">
           <summary>Soutiens, arbitres de la censure, entente, programme</summary>
           <ul className="apercu-camp-liste">
             <li><span aria-hidden="true">🏛️</span> {president ? 'Votre gouvernement' : 'Gouvernement'} : {liste(a.gouvernement.groupes)}{a.soutien.sieges ? ` ; soutien sans participer : ${liste(a.soutien.groupes)}` : ''}.</li>
@@ -54,7 +57,7 @@ export default function ChoixCamp({ camp, onChoisir, role = 'chef_gouvernement' 
             {programme && <li><span aria-hidden="true">📜</span> Programme de référence : celui de {programme.nom}, avec un objectif « tenir vos engagements ».</li>}
           </ul>
           {!c.reel && <p className="tres-petit muet">L'Assemblée reste celle élue en 2024 ; seuls les soutiens changent. {a.coalition.arbitres}</p>}
-        </details>
+        </details>}
       </div>
     </div>
   );

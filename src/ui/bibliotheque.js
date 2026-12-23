@@ -13,7 +13,7 @@
  * mémoire de la page (perdue à la fermeture : le joueur en est averti).
  * Tout reste dans le navigateur : rien n'est envoyé à un serveur.
  */
-import { resumerPartie, INDICATEURS_COMPARAISON } from '../engine/comparaison.js';
+import { INDICATEURS_COMPARAISON } from '../engine/indicateursComparaison.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { lireJSONNonFiable, validerSauvegarde, SauvegardeInvalide, PAYS_AUTORISES } from './securite.js';
 import { texteSauvegarde, lireSauvegardeTexte, nomFichier, VERSION_SAUVEGARDE } from './sauvegarde.js';
@@ -353,8 +353,9 @@ export async function ouvrirBibliotheque({ stockage = null, maintenant = () => n
     const voulu = nettoyerNom(nom);
     const autres = fiches.filter((f) => f.id !== existante?.id).map((f) => f.nom);
     const nomFinal = existante && !voulu ? existante.nom : nomUnique(voulu || nomParDefaut(partie), autres);
+    // Le résumé a besoin du moteur, que l'accueil ne charge pas d'avance
     let resume;
-    try { resume = lireResume(resumerPartie(partie)); } catch { resume = null; }
+    try { resume = lireResume((await import('../engine/comparaison.js')).resumerPartie(partie)); } catch { resume = null; }
     resume ??= lireResume({ pays: partie.pays, nomPays: partie.statique?.nom, tour: partie.tourJeu ?? partie.tour, nbTours: partie.nbTours, mode: partie.mode });
     const texte = texteSauvegarde(partie, decisions);
     const instant = maintenant().toISOString();
