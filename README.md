@@ -4,7 +4,7 @@ Jeu de simulation en français : vous dirigez le gouvernement d'un pays réel (F
 
 Application 100 % front-end (React + Vite), sans serveur, sans compte et sans mesure d'audience. Sauvegarde automatique dans le navigateur, parties nommées à reprendre et à comparer, export et import en JSON.
 
-**Jouer en ligne** : https://orel9419.github.io/test-/ · **Mode Express** : https://orel9419.github.io/test-/?express · **Défi du jour** : https://orel9419.github.io/test-/?defi (une fois GitHub Pages activé, voir « Publier le jeu »). Le bouton « Jouer maintenant » lance une partie en France, comme Premier ministre, en mode Facile avec visite guidée ; « Personnaliser la partie » donne accès à tous les réglages.
+**Jouer en ligne** : https://orel9419.github.io/test-/ · **Mode Express** : https://orel9419.github.io/test-/?express · **Défi du jour** : https://orel9419.github.io/test-/?defi (une fois GitHub Pages activé, voir « Publier le jeu »). Sur l'accueil, trois gestes suffisent (pays, rôle, difficulté) avant « Prendre mes fonctions » ; « Changer de camp » et « Plus de réglages » donnent accès au reste.
 
 ## Lancer le jeu
 
@@ -121,7 +121,7 @@ Le jeu n'a ni serveur ni compte : rien ne quitte le navigateur du joueur. La pag
 
 **Un tour = un semestre (six mois).** Le premier tour couvre la fin 2026 (octobre à décembre) ; ensuite, chaque tour va de janvier à juin ou de juillet à décembre. Le moteur simule toujours deux trimestres par tour : vos décisions s'appliquent au premier, les rendez-vous datés (budget, élections, sommets) tombent à leur date, et chaque tour se conclut par un bilan et une revue de presse. Par défaut, la partie dure **jusqu'en 2050** (49 tours, de fin 2026 à fin 2050). Vous pouvez aussi jouer un seul mandat : 11 tours pour la France, 9 pour l'Allemagne, 5 pour les États-Unis (jusqu'à la présidentielle de novembre 2028). Les parties enregistrées avant le passage aux semestres continuent au trimestre. À chaque tour, vous pouvez :
 
-1. **Consulter le tableau de bord** : en tête, la carte **« Solidité du pouvoir »** (note sur 100, popularité et sa variation, projection pour la prochaine élection décisive, menace de censure ou état de la coalition) ; puis PIB, croissance, inflation, chômage, dette, déficit, charge d'intérêts, taux à 10 ans et écart avec l'Allemagne, popularité, rapport de force parlementaire, cohésion sociale, émissions, effort de R&D, influence. Chaque indicateur a une infobulle explicative.
+1. **Prendre place au bureau** (tableau de bord) : les objets posés sur la table mènent aux dossiers, au budget, au journal ou au téléphone, et un membre du cabinet indique la prochaine chose utile à faire (voir « Vivre le pouvoir »). Dessous, les cadrans du pouvoir, dont la **« Solidité du pouvoir »** (note sur 100, popularité et sa variation, projection pour la prochaine élection décisive, menace de censure ou état de la coalition) ; puis PIB, croissance, inflation, chômage, dette, déficit, charge d'intérêts, taux à 10 ans et écart avec l'Allemagne, popularité, rapport de force parlementaire, cohésion sociale, émissions, effort de R&D, influence. Chaque indicateur a une infobulle explicative.
 2. **Répartir le budget** entre 15 postes, avec des curseurs en volume (hors inflation). Le panneau d'impact estime en temps réel l'effet sur le solde, la croissance, le chômage, la popularité par groupe et le revenu de chaque ménage type. Une **inertie** réaliste s'applique : on réduit plus vite un investissement qu'une masse salariale. Chaque poste peut aussi se piloter **en % du PIB** (bouton « Piloter en : % du PIB » au-dessus du tableau ; jusqu'à 10 % du PIB, ou une fois et demie le niveau de départ pour la santé et les solidarités ; les retraites restent pilotées par leurs règles). On peut aussi fixer les crédits d'un ministère **en milliards, au milliard près** (bouton « milliards (Md€) », Md$ aux États-Unis) : on tape le montant de l'année ou on l'ajuste par pas de 1 ou 10 Md€. L'enveloppe est fixée en euros courants : l'inflation la grignote en volume, comme un « gel en valeur ». Elle fixe les crédits ordinaires du poste ; les mesures (réformes, plans, événements) s'y ajoutent, et la part de l'assurance chômage qui suit la conjoncture n'en fait pas partie. Elle va de la moitié à une fois et demie le niveau de départ (au moins 1 Md€, et jusqu'à 10 % du PIB), sans descendre sous 30 % du niveau de départ en volume ; comme pour une cible en % du PIB, le délai pour l'atteindre dépend de l'inertie du mode de jeu. Un poste se pilote soit en % du PIB, soit en milliards : fixer l'un remplace l'autre. Un encadré met en avant les priorités : l'effort total de **recherche et développement** (public et privé : l'État paie la part publique, chaque euro public entraîne environ 0,40 € de recherche privée, hypothèse de jeu), la **défense** et la **sécurité et justice**. La cible suit le PIB et passe par le vote du budget ; le délai pour l'atteindre est affiché. Au-delà d'un doublement de l'effort de départ, chaque euro supplémentaire rapporte moins au stock de recherche ou d'équipements (capacité d'absorption). En France, la **politique industrielle** se règle de la même façon, de 0,2 % du PIB (ordre de grandeur de France 2030) à 10 % : le supplément est réparti entre aides à l'investissement, formation, innovation, énergie et foncier, alimente un capital industriel aidé qui s'use, et fait monter la part de l'industrie dans le PIB (jusqu'à 8 points, rendements fortement décroissants, hypothèse de jeu).
 3. **Fixer les impôts** (TVA, impôt sur le revenu, impôt sur les sociétés, CSG, cotisations, taxes sur l'énergie, successions), la part de dette émise à court terme, et annoncer une **trajectoire de déficit** (la tenir renforce la crédibilité, la manquer coûte cher).
 4. **Proposer des réformes**, par exemple :
@@ -197,6 +197,38 @@ Le jeu n'a ni serveur ni compte : rien ne quitte le navigateur du joueur. La pag
 11. **Trancher les événements**, avec 2 à 4 choix chacun : escalade dans le golfe Persique, dégradation de la note, mouvement social, blocages agricoles, sécheresse, crise de coalition, recours à Karlsruhe…
 12. **Valider le semestre** (bouton ou **Ctrl + Entrée**) et lire le bilan chiffré.
 13. **Enregistrer, comparer, reprendre** : donnez un nom à la partie (bouton 💾 en haut de l'écran), gardez une copie figée avant un grand choix, puis comparez vos stratégies et reprenez-les plus tard dans « 📂 Mes parties » (voir plus bas).
+
+### Vivre le pouvoir
+
+Décider plutôt que remplir un tableur. Tout ce qui suit s'appuie sur les mêmes calculs que le reste du jeu : c'est la façon de les vivre qui change.
+
+- **Le cabinet** : sept conseillers fictifs par pays (direction, économie, opinion, diplomatie, sécurité, social, industrie), chacun avec son portrait. Ils portent les dossiers, donnent leur avis et racontent les suites. Ils ne représentent aucune personne réelle.
+- **Le bureau** (Matignon, l'Élysée, la Chancellerie ou la Maison-Blanche) : le décor suit la partie. La saison, la météo politique, les manifestations sous la fenêtre et les maquettes des grands chantiers changent avec vos choix.
+- **Les dossiers** : chaque événement devient un dossier illustré, porté par un conseiller. Les effets de chaque choix sont calculés sur une copie de la partie : chiffrés en mode Facile, donnés par leur sens en Intermédiaire, tus en Expert.
+- **Les votes** : l'hémicycle s'allume groupe par groupe et le groupe décisif parle en dernier ; le 49.3 et la motion de censure se dépouillent jusqu'au seuil de la majorité.
+- **Les soirées électorales** : compte à rebours, 20 heures, résultats.
+- **Le bilan du semestre** : la Une du journal, une carte par décision (« Vos décisions, leurs suites », avec « Revoir le vote »), quatre chiffres marquants, puis l'ordre du jour suivant.
+- **Les sons** (papier, plume, tampon, marteau, gong, applaudissements…) sont fabriqués par le navigateur : aucun fichier à télécharger. Un bouton 🔊 les coupe, sur l'accueil comme en partie.
+
+Les scènes se passent d'un clic, se désactivent dans « Options », et se réduisent si l'appareil demande moins d'animations.
+
+#### Feuille de route : trois promesses, jugées deux ans plus tard
+
+Sous le bureau, vous pouvez signer jusqu'à trois promesses parmi 17 (selon le pays) :
+
+- dix **caps chiffrés** (chômage, pouvoir d'achat, déficit, dette, défense, recherche, climat, commerce extérieur, réacteurs, lois votées), jugés à l'échéance. La cible part de ce que donnerait la politique en place, simulée sans nouvelle décision : promettre ce qui arriverait de toute façon n'est pas une promesse ;
+- sept **lignes rouges** (pas de 49.3, aucun impôt relevé, école et hôpital, retraites, paix sociale, pas de shutdown, frein à l'endettement), trahies au premier écart. Deux au plus.
+
+| Effet sur la popularité (points, avant pondération) | Cap | Ligne rouge |
+|---|---|---|
+| Signature | +1 | +1 |
+| Promesse tenue | +4 | +3 |
+| Promesse trahie | −6 | −7 |
+| Renoncement annoncé | −3 | −3,5 |
+
+Elles pèsent aussi sur la crédibilité, le Parlement, les urnes, la presse et le score. Chaque carte montre où vous en êtes (aujourd'hui, à ce rythme, promis) et les leviers utiles. Avant de valider un tour, le jeu prévient si une décision rompt une promesse ; on peut revenir en arrière, y renoncer publiquement ou passer outre.
+
+Repères réels : les gouvernements étudiés tiennent en moyenne 67 % de leurs promesses ([Pétry et Collette, 2009](https://link.springer.com/chapter/10.1007%2F978-0-387-89672-4_5)), et une promesse rompue pèse plus qu'une promesse tenue ([Naurin, Soroka et Markwat, 2019](https://api.isr.umich.edu/?p=198685)). Chaque promesse du jeu cite un précédent et sa source (`src/data/promesses.js`).
 
 ### Choisir son camp au démarrage (France)
 
@@ -635,7 +667,8 @@ Le navigateur peut effacer ces données : quand on vide les données de navigati
 
 ### Pour rendre le jeu agréable
 
-- un écran d'accueil avec **partie rapide** (un bouton) ou **partie personnalisée** (pays, mode, durée, effets, rôle) ;
+- un **accueil illustré** (la cour du palais, le matin en thème clair, le soir en thème sombre) avec le pays, le rôle et la difficulté, puis un seul grand bouton, visible sans défiler ; camp, durée, effets et code de partie dans deux fenêtres ; les choix sont mémorisés, et une partie en cours devient le bouton principal ;
+- un **chargement en deux temps** : l'accueil s'affiche d'abord (108 Ko de programme compressé, au lieu de 930), le moteur et les écrans arrivent pendant que l'on fait ses choix (voir « Chargement ») ;
 - un onglet Entreprises avec les **40 valeurs du CAC 40** (composition inchangée depuis le 22 décembre 2025 selon Euronext et la presse : entrée d'Euronext en septembre 2025, d'Eiffage en décembre 2025), des fleurons non cotés (EDF, Naval Group) et Dassault Aviation, avec un filtre « CAC 40 » ;
 - un **code de partie** (celui du départ : il ne change pas en cours de partie) : avec le même code, les mêmes réglages et les mêmes décisions, on vit les mêmes événements, ce qui permet de se lancer des défis ; le résultat final se **partage** en un geste (feuille de partage du téléphone ou copie) ;
 - un **menu unique** (☰) : enregistrer la partie sous un nom, Mes parties, sauvegarder, charger, options, visite guidée, partager le jeu, à propos ;
@@ -644,14 +677,14 @@ Le navigateur peut effacer ces données : quand on vide les données de navigati
 - une navigation simplifiée en rubriques (Tableau de bord, Gouverner, Régalien, Politique et opinion avec les institutions, Économie avec « Produire en France » et les entreprises, Monde avec la géopolitique, les classements internationaux et les grands rendez-vous, Journal et sources ; les ménages types et les sources détaillées en interface complète), avec des sous-onglets ; le jeu retient le dernier sous-onglet ouvert dans chaque rubrique ;
 - un **tableau de bord** dont les indicateurs sont rangés en quatre groupes (économie ; finances publiques, avec le fonds souverain s'il existe ; politique et société ; monde, souveraineté et climat), et des graphiques qui s'adaptent à la largeur de l'écran (textes lisibles sur téléphone) ;
 - un **conseiller** signale chaque trimestre les urgences (budget qui ne passe pas, censure, shutdown, plafond de la dette, élection proche, risque social, fleuron en difficulté, marge d'électricité trop faible avant l'hiver) avec un bouton « Agir » qui mène au bon onglet ; il suggère aussi le sujet d'allocution le plus porteur ;
-- une **visite guidée** en dix étapes au premier tour du mode Facile (bouton « ? » pour la relancer), dont une sur l'énergie ; elle s'efface sous les fenêtres (confirmation, bilan) au lieu de les recouvrir, laisse de la place en bas de page pour qu'aucun bouton ne reste caché dessous, et se ferme d'elle-même une fois le premier tour joué ;
+- une **visite guidée** en onze étapes au premier tour du mode Facile (bouton « ? » pour la relancer), dont une sur l'énergie ; elle s'efface sous les fenêtres (confirmation, bilan) au lieu de les recouvrir, laisse de la place en bas de page pour qu'aucun bouton ne reste caché dessous, et se ferme d'elle-même une fois le premier tour joué ;
 - des **chiffres animés** qui clignotent en vert ou en rouge selon que la variation est favorable ;
 - un **bilan de fin de tour** animé, des **notifications** (votes, élections, réformes, entreprises) et des **confettis** quand vous gagnez une élection, réussissez des Jeux ou débloquez un succès ; les notifications donnent le nom complet de la réforme adoptée et racontent le vote du budget (vote, ou 49.3 suivi d'une motion de censure, avec le nombre de voix nécessaires) ;
 - un encadré **« Ce semestre »** qui liste vos décisions en préparation onglet par onglet (réformes, crédits des ministères, impôts, énergie, armées…) : chaque puce mène à son onglet, et les événements à trancher sont signalés en tête ;
 - un bouton de validation qui affiche « Le semestre se joue… » pendant le calcul (utile sur les téléphones lents) et ignore un second clic ;
 - des libellés qui suivent le rythme de la partie (« ce semestre », « à la validation du tour ») ; la variation de popularité de la solidité du pouvoir couvre tout le dernier tour joué ; les décimales s'écrivent à la française (« 51,4 % ») dans le journal, les résultats d'élection, les objectifs et le conseiller ;
 - sur téléphone et tablette, où la colonne de droite passe sous chaque onglet, la liste des objectifs démarre repliée avec un résumé (« 3 sur 15 atteints ou en bonne voie ») : chaque page est plus courte d'environ 1 400 px ;
-- 16 **succès** à débloquer (premier budget, sous les 3 %, la dette recule, le peuple a tranché, des Jeux réussis…) ;
+- 17 **succès** à débloquer (premier budget, sous les 3 %, la dette recule, le peuple a tranché, des Jeux réussis…) ;
 - les animations respectent le réglage système « réduire les animations ».
 
 ### Moins de répétitions
@@ -760,6 +793,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   opinion.js            baromètre de satisfaction et intentions de vote
   elections.js          élections du calendrier, législatives, municipales, Länder, mi-mandat, Congrès, référendum
   horizon.js            partie jusqu'en 2050 : scrutins récurrents, recalage après une élection anticipée
+  indicateursComparaison.js  indicateurs suivis d'une partie à l'autre (sans dépendance, lu dès l'accueil)
   comparaison.js        comparer des parties : fiche légère de chaque partie, 2 à 4 parties au même trimestre ou au dernier trimestre joué, réformes communes, courbes
   classements.js        classements internationaux : PIB mondial, zone euro, dette et déficit des pays de l'euro, comparatif (chômage, R&D, natalité, dépenses sociales)
   presse.js             revue de presse : médias fictifs, regards sur les réformes et l'actualité (dont l'électricité), Une, baromètre, attitude des titres
@@ -770,6 +804,9 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   camps.js              camp politique choisi au démarrage : coalition, accueil, programme, présidentielle
   calendrier.js         rythme semestriel (deux trimestres par tour), libellés des périodes
   concret.js            chiffres parlants : par habitant, par seconde, en nombre de personnes, en budgets de ministères
+  promesses.js          feuille de route : cibles simulées, suivi, ruptures, jugement (parole.js : lectures légères, partagées avec les votes et la presse)
+  enjeux.js             effets de chaque choix d'un dossier, lus sur une copie de la partie
+  accord.js             accords en nombre, énumérations, nombres dans les textes du moteur
   g7.js                 sommets du G7 : agenda, positions, consensus, concessions, bilatérales, effets
   entreprises.js        Bourse (krachs compris), climat des affaires, souveraineté, fleurons, État stratège
   capitalisation.js     retraite par capitalisation : fonds, rendements, double charge, projection sur 30 ans
@@ -782,6 +819,16 @@ src/data/               catalogues : réformes (dont reformesFrance.js, reformes
                         événements, partis, entreprises et programmes, grands rendez-vous
 src/express/            mode Express : cartes de décision et moteur (déterministe, testé)
 src/ui/                 interface React (écrans, composants, sauvegarde, options, partage, installation)
+  chargement.js         chargement en deux temps : « Jeu » (complet.js) est rempli après l'affichage de l'accueil
+  complet.js            tout ce dont une partie a besoin : moteur, données des pays, écrans
+  pays.js               les pays jouables tels que l'accueil les présente (donnees.js : leurs données)
+  bureau.js             état du bureau (décor, objets, mot du cabinet) ; composants Bureau.jsx et BureauDecor.jsx
+  scenes.js             votes et soirées électorales à mettre en scène ; Scenes.jsx, SceneVote.jsx, SceneElection.jsx, Chambre.jsx
+  compteRendu.js        bilan du semestre : temps forts, faits, chiffres marquants, ordre du jour
+  feuille.js            présentation de la feuille de route ; FeuilleDeRoute.jsx, SignerFeuille.jsx, ParoleTenue.jsx
+  sons.js               sons fabriqués par le navigateur (Web Audio)
+  typo/                 typographie française appliquée à tout texte affiché (espaces insécables, guillemets, milliers)
+  polices/              Spectral (Production Type), licence libre OFL : trois fichiers de 22 à 23 Ko
   bibliotheque.js       « Mes parties » : parties nommées (IndexedDB, repli sur le stockage local puis la mémoire), copies figées, export et import contrôlés
   parties.js            présentation des parties : lettres et couleurs des comparaisons, avancement, dates
   composants/           dont MesParties.jsx, EnregistrerPartie.jsx et ComparaisonParties.jsx (bibliothèque et comparaison)
@@ -790,6 +837,20 @@ src/ui/express/         interface du mode Express et image de score à partager
 public/                 manifeste de l'application, service worker (hors connexion), icônes
 tests/                  tests unitaires (Vitest)
 ```
+
+### Chargement
+
+L'accueil n'importe ni le moteur, ni les données, ni les écrans (un test le vérifie : `tests/chargement.test.js`). `App.jsx` les utilise à travers l'objet `Jeu` : `Jeu.jouerTour(…)`, `<Jeu.TableauDeBord />`. Pour ajouter un écran, on l'exporte dans `src/ui/complet.js`.
+
+Mesures sur un téléphone moyen simulé (processeur ralenti quatre fois), deux essais par réseau, le moins bon retenu :
+
+| | Réseau lent (1,6 Mbit/s) | 4G correcte (9 Mbit/s) |
+|---|---|---|
+| Premier affichage | 6,1 s → 0,9 s | 1,8 s → 0,4 s |
+| Bouton « Prendre mes fonctions » | 5,9 s → 1,5 s | 1,6 s → 0,5 s |
+| Moteur et écrans prêts | 5,9 s → 6,5 s | 1,6 s → 1,9 s |
+
+Un clic plus rapide que le réseau montre « Vos dossiers arrivent… », et un échec propose de recharger. À la fin du chargement, la page donne au service worker la liste des fichiers reçus : le jeu s'ouvre hors connexion dès la première visite. Les modèles 3D et la carte du monde, plus lourds, ne sont gardés qu'une fois affichés.
 
 ### Principales équations (pas trimestriel)
 
@@ -809,7 +870,7 @@ Un tour de jeu enchaîne deux pas trimestriels (un seul pour le premier tour, d'
 
 1. Créer `countries/<pays>.json` sur le modèle de `france.json` : macroéconomie, finances publiques (dont dépenses par fonction et recettes par prélèvement), retraites, travail, politique (groupes parlementaires et sièges), international, recherche et climat. Chaque valeur doit porter `source`, `url`, `date` et `statut`.
 2. Créer `src/model/pays/<pays>.js` sur le modèle de `france.js`. Il construit l'état de départ : montants des 15 postes, rendements des prélèvements, paramètres des retraites, ménages types, groupes sociaux, calendrier (échéances, nombre de tours), règles budgétaires, partenaires.
-3. L'enregistrer dans `PROFILS` (`src/engine/etatInitial.js`) et dans `PAYS` (`src/ui/donnees.js`).
+3. L'enregistrer dans `PROFILS` (`src/engine/etatInitial.js`), dans `PAYS` (`src/ui/donnees.js`) et dans `PAYS_JOUABLES` (`src/ui/pays.js`), et lui donner un cabinet (`src/data/cabinet.js`).
 4. Ajouter ses partis dans `src/data/partis.js` (positions sur les 9 axes, posture, seuil de censure) et, si le régime est nouveau (présidentiel, minoritaire), ses règles dans `src/engine/politique.js` et ses pondérations dans `src/engine/score.js`.
 5. Ajouter ses fleurons et programmes dans `src/data/entreprises.js`, ses familles politiques et thèmes de départ dans `src/engine/opinion.js`, ses grands rendez-vous dans `countries/_grands-evenements.json` et `src/data/grandsEvenements.js`.
 6. Ajouter le pays à `scripts/update-data.mjs` (codes Eurostat et ISO), puis lancer `npm test`.
@@ -919,4 +980,5 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Nucléaire : l'état de chaque réacteur, les coûts et les durées des prolongations, l'effet de série des EPR2, les probabilités de retard et de surcoût, et les capacités des piscines sont des hypothèses de jeu calées sur les chiffres d'EDF, de la CRE, de l'ASNR et d'Orano. Le prêt de la Caisse des dépôts est compté dans la dette publique du jeu, alors qu'en comptabilité nationale il n'entre pas directement dans la dette « de Maastricht ». Les modèles 3D de l'EPR et de l'EPR2 sont simplifiés : les plans détaillés ne sont pas publics, et la disposition de l'EPR2 reprend celle de l'EPR avec les différences connues (enceinte unique à peau métallique, trois trains de sauvegarde, maintenance des circuits à l'arrêt). L'arrêt de Flamanville 3 pour sa première visite complète (du 26 septembre 2026 à l'automne 2027 environ) est montré dans sa fiche et sa 3D ; le moteur le compte, comme les autres arrêts programmés, dans la disponibilité moyenne du parc, calée sur la production réelle et les prévisions d'EDF.
 - Grands défis : montants, délais, montée en charge, effets sur les échanges, la dépendance aux métaux, les émissions et les dégâts climatiques sont des hypothèses de jeu, chiffrées dans chaque fiche. Les crédits de recherche publique passent par le stock de connaissances du moteur : au bout de huit à dix ans, la croissance supplémentaire peut y couvrir la dépense, une hypothèse favorable, car les retombées réelles de la recherche sont lentes et incertaines.
 - Rendez-vous reconduits : la reconduction tacite est une simplification de jeu (un gouvernement redécide en réalité chaque année du format d'un sommet). Les effets d'un choix reconduit se répètent à l'identique chaque année, y compris ceux de « ne pas organiser le sommet » (climat des affaires en baisse de 2 points par an), et le délai de cinq ans est une hypothèse de jeu. La carte « dégradation de la note » ne voit que les dégradations du second trimestre d'un tour semestriel ; celles du premier trimestre sont signalées par les notifications et la presse.
+- Feuille de route : les points de popularité, l'échéance de deux ans (un mandat réel en dure quatre ou cinq) et la difficulté des cibles sont des choix de jeu ; la part de 67 % vient d'une moyenne d'études aux méthodes différentes. « Lois votées » n'est pas proposée aux États-Unis : après les élections de mi-mandat, presque aucun texte n'y trouve de majorité dans le jeu.
 - Pays jouables : France, Allemagne, États-Unis. La Suède, le Danemark, le Royaume-Uni, l'Italie, l'Espagne, les Pays-Bas, le Canada et le Japon sont à ajouter selon la procédure ci-dessus.
