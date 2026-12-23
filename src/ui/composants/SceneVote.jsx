@@ -4,6 +4,7 @@ import Portrait from './Portrait.jsx';
 import { conseiller } from '../../data/cabinet.js';
 import { jouerSon, roulement } from '../sons.js';
 import { mouvementReduit } from '../options.js';
+import { positionDuGroupe } from '../scenes.js';
 
 const VOTES = {
   pour: { couleur: '#2fc6a4', nom: 'pour', signe: '✓' },
@@ -158,7 +159,7 @@ export default function SceneVote({ scene: s, onFin, derniere }) {
       <div className="scene-annonce" role="status" aria-live="polite">
         {etape.type === 'entree' && <p>Les députés rejoignent leur place…</p>}
         {etape.type === 'suspense' && <p className="suspense">Tout repose sur <strong>{g.nom}</strong> ({g.sieges} sièges)…</p>}
-        {etape.type === 'groupe' && <p><span className="pastille-groupe" style={{ background: g.couleur }} /> <strong>{g.nom}</strong> : {g.vote === 'partage' ? `${g.pour} pour, ${g.contre} contre` : g.vote === 'abstention' ? `${g.sieges} abstentions` : `${g.sieges} ${VOTES[g.vote].nom}`}{etape.id === s.decisif && <span className="mention-decisive">vote décisif</span>}</p>}
+        {etape.type === 'groupe' && <p><span className="pastille-groupe" style={{ background: g.couleur }} /> <strong>{g.nom}</strong> : {positionDuGroupe(g)}{etape.id === s.decisif && <span className="mention-decisive">vote décisif</span>}</p>}
         {etape.type === 'votant' && <p><span className="pastille-groupe" style={{ background: v.couleur }} /> <strong>{v.nom}</strong> : {v.sieges} voix pour la censure</p>}
         {etape.type === 'engagement' && <p>{s.motion.article === '49.3' ? <>Le texte est adopté <strong>sans vote</strong>, sauf si une motion de censure réunit la majorité absolue des députés, soit {s.motion.majorite} voix.</> : <>L'opposition dépose une motion sans que vous ayez engagé votre responsabilité : elle doit réunir {s.motion.majorite} voix.</>}</p>}
         {etape.type === 'resultat' && <><p className="scene-conclusion">{s.conclusion}</p>{s.suite && <p className="petit">{s.suite}</p>}</>}

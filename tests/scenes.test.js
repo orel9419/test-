@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { creerPartie, jouerTour } from '../src/engine/index.js';
-import { scenesDuTour, groupeDecisif, ordreSuspense } from '../src/ui/scenes.js';
+import { scenesDuTour, groupeDecisif, ordreSuspense, positionDuGroupe } from '../src/ui/scenes.js';
 import france from '../countries/france.json';
 import allemagne from '../countries/allemagne.json';
 import etatsUnis from '../countries/etats-unis.json';
@@ -36,6 +36,16 @@ describe('scènes du vote', () => {
         if (s.decisif) expect(s.ordre.at(-1)).toBe(s.decisif);
       }
     }
+  });
+
+  it('annonce le vote de chaque groupe avec ses défections, et rien ne se perd', () => {
+    expect(positionDuGroupe({ sieges: 215, pour: 79, contre: 136 })).toBe('79 pour, 136 contre');
+    expect(positionDuGroupe({ sieges: 16, pour: 0, contre: 16 })).toBe('16 contre');
+    expect(positionDuGroupe({ sieges: 34, pour: 0, contre: 0 })).toBe('34 abstentions');
+    expect(positionDuGroupe({ sieges: 1, pour: 0, contre: 0 })).toBe('1 abstention');
+    const groupes = Object.values(PARTIES).flat().filter((x) => x.s.type === 'vote').flatMap((x) => x.s.groupes);
+    expect(groupes.some((g) => g.pour > 0 && g.contre > 0)).toBe(true);
+    for (const g of groupes) expect(somme(positionDuGroupe(g).match(/\d+/g), Number), g.id).toBe(g.sieges);
   });
 
   it('enchaîne le 49.3 et la motion de censure, avec le bon total', () => {

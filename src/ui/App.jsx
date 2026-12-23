@@ -625,9 +625,9 @@ export default function App() {
   const visible = (id) => !reserveFrance(id) && (!essentielle || !ONGLETS_AVANCES.includes(id) || id === onglet);
   const rubriques = RUBRIQUES.map((r) => ({ ...r, onglets: r.onglets.filter(visible) })).filter((r) => r.onglets.length > 0);
   const ongletsRubrique = rubriques.find((r) => r.id === rubrique.id)?.onglets ?? [onglet];
-  /** Badge d'un sous-onglet : nombre de décisions en préparation, ou mention. */
+  /** Badge d'un sous-onglet : nombre de décisions en préparation (pour les événements, ce qu'il reste à trancher), ou mention. */
   const badge = (id) => ({
-    evenements: nbEvenements,
+    evenements: evenementsSansReponse,
     reformes: decisions.reformes.length + (decisions.referendum ? 1 : 0),
     budget: postesModifies,
     fiscalite: impotsModifies,
@@ -649,6 +649,9 @@ export default function App() {
     parlement: trimestreBudget ? 'budget' : null,
     presse: derniereEdition !== null && derniereEdition !== editionLue && onglet !== 'presse' ? 'nouveau' : null,
   }[id] ?? null);
+  // Dossiers tranchés et décisions préparées, toutes rubriques confondues (le groupe aéronaval est déjà compté avec la géopolitique)
+  const nbTranches = nbEvenements - evenementsSansReponse;
+  const nbPretes = ONGLETS.filter((o) => !['evenements', 'gan'].includes(o.id) && !reserveFrance(o.id)).reduce((n, o) => n + (typeof badge(o.id) === 'number' ? badge(o.id) : 0), nbTranches);
 
   return (
     <div>
@@ -690,13 +693,13 @@ export default function App() {
           <nav className="navigation" aria-label="Rubriques">
             {rubriques.map((r) => {
               const active = rubrique.id === r.id;
-              const evenementsIci = r.onglets.includes('evenements') && nbEvenements > 0;
+              const evenementsIci = r.onglets.includes('evenements') && evenementsSansReponse > 0;
               const compteur = r.onglets.reduce((n, id) => n + (typeof badge(id) === 'number' ? badge(id) : 0), 0);
               const nouveau = !active && r.onglets.some((id) => badge(id) === 'nouveau');
               return (
                 <button key={r.id} type="button" className={`onglet ${active ? 'actif' : ''}`} onClick={() => setOnglet(r.onglets.includes(dernierOnglet[r.id]) ? dernierOnglet[r.id] : r.onglets[0])} aria-current={active ? 'page' : undefined}>
                   <span className="onglet-contenu"><span className="onglet-icone" aria-hidden="true">{r.icone}</span><span className="nom-long">{r.nom}</span><span className="nom-court">{r.court}</span></span>
-                  {evenementsIci && <span className="pastille pulse">{nbEvenements}</span>}
+                  {evenementsIci && <span className="pastille pulse">{evenementsSansReponse}</span>}
                   {!evenementsIci && compteur > 0 && <span className="etiquette">{compteur}</span>}
                   {!evenementsIci && compteur === 0 && nouveau && <span className="point-nouveau" title="Nouvelle édition de la revue de presse"><span className="visuellement-cache">nouvelle édition</span></span>}
                 </button>
@@ -792,7 +795,7 @@ export default function App() {
                       ))}
                     </div>
                   </>
-                ) : <p className="petit muet" style={{ margin: '0.3rem 0' }}>Aucune décision pour l'instant. Vous pouvez aussi laisser le {periode} suivre son cours.</p>;
+                ) : <p className="petit muet" style={{ margin: '0.3rem 0' }}>Aucune {nbTranches > 0 ? 'autre ' : ''}décision pour l'instant. Vous pouvez aussi laisser le {periode} suivre son cours.</p>;
               })()}
               <p className="tres-petit muet" style={{ margin: '0.3rem 0 0.6rem' }}>Capital diplomatique : {partie.international.capitalDiplomatique} point{partie.international.capitalDiplomatique > 1 ? 's' : ''}.</p>
               {apercu && (
@@ -808,7 +811,7 @@ export default function App() {
       )}
       {!partie.termine && (
         <div className="barre-validation-mobile">
-          <span className="petit">{evenementsSansReponse > 0 ? <strong>{combien(evenementsSansReponse, 'dossier')} à trancher</strong> : decisions.reformes.length ? combien(decisions.reformes.length, 'réforme prête', 'réformes prêtes') : 'Aucune décision prête'}</span>
+          <span className="petit">{evenementsSansReponse > 0 ? <strong>{combien(evenementsSansReponse, 'dossier')} à trancher</strong> : nbPretes ? combien(nbPretes, 'décision prête', 'décisions prêtes') : 'Aucune décision prête'}</span>
           <button type="button" className="bouton principal" onClick={demanderValidation} disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
         </div>
       )}

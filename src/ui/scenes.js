@@ -42,6 +42,13 @@ function voixDuGroupe(pays, d) {
   return { pour: 0, contre: 0 };
 }
 
+/** Le vote d'un groupe en toutes lettres, défections comprises : « 16 contre », « 79 pour, 136 contre ». */
+export function positionDuGroupe(g) {
+  const abstentions = g.sieges - g.pour - g.contre;
+  return [[g.pour, 'pour'], [g.contre, 'contre'], [abstentions, abstentions > 1 ? 'abstentions' : 'abstention']]
+    .filter(([n]) => n > 0).map(([n, nom]) => `${n} ${nom}`).join(', ');
+}
+
 /**
  * Groupe sans lequel le résultat aurait été différent : un groupe hors du
  * gouvernement, de préférence celui qu'on ne pouvait pas deviner (les pivots).
