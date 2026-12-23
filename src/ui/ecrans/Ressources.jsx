@@ -190,7 +190,7 @@ function TableauPrix({ r }) {
                 <td className="nombre chiffres">{prixLisible(p)}</td>
                 <td className={`nombre chiffres ${p.variationTour === null ? 'muet' : classeVariation(p.variationTour, false)}`}>{variation(p.variationTour)}</td>
                 <td className={`nombre chiffres ${p.variationAn === null ? 'muet' : classeVariation(p.variationAn, false)}`}>{variation(p.variationAn)}</td>
-                <td className={`nombre chiffres ${classeVariation(p.indice - 100, false)}`}>{signe(p.indice - 100, 0, ' %')}</td>
+                <td className={`nombre chiffres ${classeVariation(p.indice - 100, false, 0)}`}>{signe(p.indice - 100, 0, ' %')}</td>
               </tr>
             ))}
           </tbody>

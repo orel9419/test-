@@ -21,7 +21,7 @@ function BarreTheme({ nom, description, valeur, depart }) {
         <div style={{ left: 0, width: `${valeur}%`, background: 'var(--accent)', transition: 'width 0.6s ease' }} />
         <div style={{ left: `${depart}%`, width: 2, background: 'var(--encre-2)' }} title="Niveau de départ" />
       </div>
-      <span className="chiffres petit" style={{ textAlign: 'right' }}>{nombre(valeur, 0)} <span className={classeVariation(d)}>({signe(d, 0)})</span></span>
+      <span className="chiffres petit" style={{ textAlign: 'right' }}>{nombre(valeur, 0)} <span className={classeVariation(d, true, 0)}>({signe(d, 0)})</span></span>
     </div>
   );
 }

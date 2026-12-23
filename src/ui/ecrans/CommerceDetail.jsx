@@ -30,7 +30,7 @@ function CelluleSolde({ valeur, depart, max }) {
     <td className="cellule-solde">
       <div className="ligne espace tres-petit">
         <span className={`chiffres ${classeVariation(valeur)}`}>{soldeMd(valeur)}</span>
-        {depart !== undefined && Math.abs(valeur - depart) >= 0.05 && <span className={`chiffres ${classeVariation(valeur - depart)}`} title="Depuis le départ">{signe(valeur - depart, 1)}</span>}
+        {depart !== undefined && Math.abs(valeur - depart) >= 0.05 && <span className={`chiffres ${classeVariation(valeur - depart, true, 1)}`} title="Depuis le départ">{signe(valeur - depart, 1)}</span>}
       </div>
       <BarreSolde valeur={valeur} max={max} />
     </td>
@@ -123,7 +123,7 @@ export function TableauPartenaires({ r }) {
       <td className="nombre chiffres">{nombre(p.m, 1)}</td>
       <td className="nombre chiffres">{p.energie > 0.05 ? nombre(p.energie, 1) : <span className="muet">—</span>}</td>
       <CelluleSolde valeur={p.solde} depart={p.solde0} max={max} />
-      <td className="nombre chiffres">{p.relation === null ? <span className="muet">—</span> : <span className={classeVariation(p.relation)}>{signe(p.relation, 0)}</span>}</td>
+      <td className="nombre chiffres">{p.relation === null ? <span className="muet">—</span> : <span className={classeVariation(p.relation, true, 0)}>{signe(p.relation, 0)}</span>}</td>
     </tr>
   );
   const total = (nom, t) => (
@@ -256,17 +256,17 @@ export function EffetsCommerce({ r, allerPolitique }) {
         </div>
         <div className="tuile">
           <span className="libelle">Croissance <Info texte="Effet sur le niveau du PIB si ce gain se maintient : chaque milliard d'exportations nettes en plus relève l'activité d'environ 0,7 milliard (une partie des exportations est faite de composants importés). L'impulsion passe au trimestre suivant." /></span>
-          <span className={`valeur chiffres ${classeVariation(ef.effetPIB)}`}>{signe(ef.effetPIB, 2, ' pt')}</span>
+          <span className={`valeur chiffres ${classeVariation(ef.effetPIB, true, 2)}`}>{signe(ef.effetPIB, 2, ' pt')}</span>
           <span className="variation muet">de PIB à terme</span>
         </div>
         <div className="tuile">
           <span className="libelle">Industrie <Info texte="Valeur ajoutée industrielle : environ 30 centimes par euro d'exportations nettes de produits manufacturés en plus (hypothèse de jeu). Compté dans la part de l'industrie (onglet Souveraineté)." /></span>
-          <span className={`valeur chiffres ${classeVariation(ef.gainIndustrie)}`}>{signe(ef.gainIndustrie, 2, ' pt')}</span>
+          <span className={`valeur chiffres ${classeVariation(ef.gainIndustrie, true, 2)}`}>{signe(ef.gainIndustrie, 2, ' pt')}</span>
           <span className="variation muet">de PIB</span>
         </div>
         <div className="tuile">
           <span className="libelle">Emplois <Info texte="Environ un emploi pour 400 000 € d'exportations nettes en plus (ordre de grandeur). Le chômage suit l'activité dans le moteur macroéconomique." /></span>
-          <span className={`valeur chiffres ${classeVariation(ef.emplois)}`}>{signe(ef.emplois, 0)}</span>
+          <span className={`valeur chiffres ${classeVariation(ef.emplois, true, 0)}`}>{signe(ef.emplois, 0)}</span>
           <span className="variation muet">environ</span>
         </div>
         <div className="tuile">
@@ -276,7 +276,7 @@ export function EffetsCommerce({ r, allerPolitique }) {
         </div>
         <div className="tuile">
           <span className="libelle">Compétitivité-prix <Info texte="Écart cumulé entre l'inflation sous-jacente française et celle de la zone euro depuis le départ. Des prix qui montent moins vite qu'ailleurs rendent les produits français plus attractifs (élasticités de −0,6 pour les exportations, +0,4 pour les importations, hypothèses de jeu)." /></span>
-          <span className={`valeur chiffres ${classeVariation(gainComp)}`}>{signe(gainComp, 1, ' %')}</span>
+          <span className={`valeur chiffres ${classeVariation(gainComp, true, 1)}`}>{signe(gainComp, 1, ' %')}</span>
           <span className="variation muet">{gainComp >= 0 ? 'prix relatifs plus bas' : 'prix relatifs plus élevés'} que la zone euro</span>
         </div>
       </div>

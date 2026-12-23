@@ -37,20 +37,20 @@ function Chiffrage({ resultat, partie }) {
     <div className="carte compacte" style={{ background: 'var(--surface-2)' }}>
       <div className="petit"><strong>Effet après 3 ans</strong> (simulation avec et sans la réforme, effets économiques seuls) :</div>
       <div className="grille-2 petit" style={{ gap: '0.3rem 1rem', marginTop: '0.3rem' }}>
-        <span>Solde public : <strong className={classeVariation(f.soldeMd)}>{signe(f.soldeMd, 1)} Md{devise()}/an</strong></span>
-        <span>Dette : <strong className={classeVariation(f.dettePct, false)}>{signe(f.dettePct, 2)} pt de PIB</strong></span>
-        <span>PIB : <strong className={classeVariation(f.pib)}>{signe(f.pib, 2)} %</strong></span>
-        <span>Chômage : <strong className={classeVariation(f.chomage, false)}>{signe(f.chomage, 2)} pt</strong></span>
+        <span>Solde public : <strong className={classeVariation(f.soldeMd, true, 1)}>{signe(f.soldeMd, 1)} Md{devise()}/an</strong></span>
+        <span>Dette : <strong className={classeVariation(f.dettePct, false, 2)}>{signe(f.dettePct, 2)} pt de PIB</strong></span>
+        <span>PIB : <strong className={classeVariation(f.pib, true, 2)}>{signe(f.pib, 2)} %</strong></span>
+        <span>Chômage : <strong className={classeVariation(f.chomage, false, 2)}>{signe(f.chomage, 2)} pt</strong></span>
       </div>
       <p className="tres-petit muet" style={{ margin: '0.3rem 0 0' }}>
         Concrètement : {Math.abs(f.soldeMd) >= 0.05 ? `${f.soldeMd >= 0 ? 'une économie' : 'un coût'} d'environ ${montant(Math.abs(parHabitant(partie, f.soldeMd)), devise())} par habitant et par an pour les finances publiques` : 'un effet négligeable sur les finances publiques'}
         {Math.abs(f.chomage) >= 0.005 && partie.macro.populationActive ? `, ≈ ${effectif(partie.macro.populationActive * Math.abs(f.chomage) / 100)} chômeurs ${f.chomage < 0 ? 'de moins' : 'de plus'}` : ''}.
       </p>
       <div className="tres-petit" style={{ marginTop: '0.4rem' }}>
-        Popularité : {Object.entries(f.groupes).map(([g, v]) => <span key={g} className={classeVariation(v)} style={{ marginRight: 8 }}>{GROUPES[g].nom.split(' ')[0]} {signe(v, 1)}</span>)}
+        Popularité : {Object.entries(f.groupes).map(([g, v]) => <span key={g} className={classeVariation(v, true, 1)} style={{ marginRight: 8 }}>{GROUPES[g].nom.split(' ')[0]} {signe(v, 1)}</span>)}
       </div>
       <div className="tres-petit" style={{ marginTop: '0.2rem' }}>
-        Ménages : {partie.menages.map((m) => <span key={m.id} className={classeVariation(f.menages[m.id])} style={{ marginRight: 8 }}>{m.nom.split(',')[0]} {signe(f.menages[m.id], 0)} {devise()}</span>)}
+        Ménages : {partie.menages.map((m) => <span key={m.id} className={classeVariation(f.menages[m.id], true, 0)} style={{ marginRight: 8 }}>{m.nom.split(',')[0]} {signe(f.menages[m.id], 0)} {devise()}</span>)}
       </div>
     </div>
   );
@@ -273,7 +273,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
               {SOURCES[source].bilan.map((l) => (
                 <div key={l.libelle} className={`ligne espace petit ${l.total ? 'total' : ''} ${l.horsBudget ? 'muet' : ''}`}>
                   <span>{l.libelle}</span>
-                  <strong className={l.horsBudget ? '' : classeVariation(l.montant)}>{l.horsBudget ? '' : signe(l.montant, 1)}{l.horsBudget ? `${String(l.montant).replace('.', ',')} Md€ par an` : ' Md€'}</strong>
+                  <strong className={l.horsBudget ? '' : classeVariation(l.montant, true, 1)}>{l.horsBudget ? '' : signe(l.montant, 1)}{l.horsBudget ? `${String(l.montant).replace('.', ',')} Md€ par an` : ' Md€'}</strong>
                 </div>
               ))}
               <p className="tres-petit muet" style={{ margin: 0 }}>Montants annoncés pour 2027. Le jeu les répartit en six réformes (filtre ci-dessous) et passe par les réformes existantes pour les retraites et l'assurance chômage (12 Md€). Les options « prudentes » retiennent la moitié des recettes annoncées : comparez les deux pour mesurer ce qui se joue sur le déficit.</p>

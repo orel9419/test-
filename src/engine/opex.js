@@ -17,6 +17,7 @@ import { creerAleatoire } from './aleatoire.js';
 import { appliquerChocs } from './social.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
+import { combien, enumeration } from './accord.js';
 
 const actif = (e) => e.pays === 'france';
 const aleaOpex = (e, sel = 0) => creerAleatoire(((e.graine ^ Math.imul(e.tour + 29, 3266489917)) + sel) >>> 0);
@@ -118,7 +119,7 @@ export function engagerForces(e, opId, unites = []) {
     g.trimestres = 0;
   }
   x.encours.push(o);
-  e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Opération — ${op.nom} : ${prev.engageables.map((u) => minuscule(u.nom)).join(', ')} engagé(s) pour environ ${op.duree} trimestre(s) ; chances de succès estimées à ${Math.round(o.chance * 100)} %.${absents ? ` Non disponibles : ${absents}.` : ''}` });
+  e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Opération — ${op.nom} : ${enumeration(prev.engageables.map((u) => minuscule(u.nom)))}, pour environ ${combien(op.duree, 'trimestre')} ; chances de succès estimées à ${Math.round(o.chance * 100)} %.${absents ? ` Non disponibles : ${absents}.` : ''}` });
   return { engagees: o.unites, indisponibles: prev.indisponibles, chance: o.chance };
 }
 

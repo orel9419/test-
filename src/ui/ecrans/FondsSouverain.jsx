@@ -101,12 +101,12 @@ export default function FondsSouverain({ partie, decisions, majDecisions, allerA
             </div>
             <div className="tuile">
               <span className="libelle">Plus-values <Info texte="Valeur du fonds moins les apports : ce que les marchés et les dividendes ont rapporté (ou coûté)." /></span>
-              <span className={`valeur chiffres ${classeVariation(r.gain)}`}>{signe(r.gain, 1, ' Md€')}</span>
+              <span className={`valeur chiffres ${classeVariation(r.gain, true, 1)}`}>{signe(r.gain, 1, ' Md€')}</span>
               <span className={`variation ${classeVariation(r.gain)}`}>{signe(gainPct, 1, ' %')} des apports</span>
             </div>
             <div className="tuile">
               <span className="libelle">Rendement annuel <Info texte="Performance d'une part du fonds, hors apports, ramenée à un an (il faut au moins un an d'historique). Repère : sur longue période, les actions mondiales ont rapporté de l'ordre de 6 à 8 % par an, avec de fortes baisses certaines années." /></span>
-              <span className={`valeur chiffres ${r.rendementAnnuel !== null ? classeVariation(r.rendementAnnuel) : ''}`}>{r.rendementAnnuel !== null ? signe(r.rendementAnnuel, 1, ' %') : '—'}</span>
+              <span className={`valeur chiffres ${r.rendementAnnuel !== null ? classeVariation(r.rendementAnnuel, true, 1) : ''}`}>{r.rendementAnnuel !== null ? signe(r.rendementAnnuel, 1, ' %') : '—'}</span>
               <span className="variation muet">dividendes réinvestis : {md(r.dividendes, 1)}</span>
             </div>
           </div>
@@ -131,8 +131,8 @@ export default function FondsSouverain({ partie, decisions, majDecisions, allerA
                       <td><span style={{ width: 10, height: 10, borderRadius: 3, background: p.couleur, display: 'inline-block', marginRight: 6 }} />{p.nom}<div className="tres-petit muet">{p.zone}</div></td>
                       <td className="chiffres">{md(p.valeur, 1)}</td>
                       <td className="chiffres">{pct(p.part * 100, 0)}</td>
-                      <td className={`chiffres ${classeVariation(p.niveau - 100)}`}>{signe(p.niveau - 100, 1, ' %')}</td>
-                      <td className={`chiffres ${p.dernier !== null ? classeVariation(p.dernier) : ''}`}>{p.dernier !== null ? signe(p.dernier, 1, ' %') : '—'}</td>
+                      <td className={`chiffres ${classeVariation(p.niveau - 100, true, 1)}`}>{signe(p.niveau - 100, 1, ' %')}</td>
+                      <td className={`chiffres ${p.dernier !== null ? classeVariation(p.dernier, true, 1) : ''}`}>{p.dernier !== null ? signe(p.dernier, 1, ' %') : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

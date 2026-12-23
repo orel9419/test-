@@ -1,10 +1,18 @@
-import React, { useEffect, useRef } from 'react';
-import { nombre, signe, classeVariation, pct, md } from '../format.js';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { nombre, signe, classeVariation, pct, md, devise } from '../format.js';
 import Nombre from '../composants/Nombre.jsx';
+import Portrait from '../composants/Portrait.jsx';
+import Enjeux from '../composants/Enjeux.jsx';
+import Scenes from '../composants/Scenes.jsx';
+import Confettis from '../composants/Confettis.jsx';
+import Vignette from '../composants/Vignette.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
+import { tempsForts, faitsMarquants, autresNouvelles, chiffresMarquants, ordreDuJour, sceneUne } from '../compteRendu.js';
 import { mediasDuPays, variationsParlantes } from '../../engine/index.js';
+import { conseiller } from '../../data/cabinet.js';
 import { Ton, Climat, regardsContrastes } from '../composants/Presse.jsx';
 import { libellePeriodePartie, nomPeriode, dureeTrimestres } from '../../engine/calendrier.js';
+import { mot } from '../../engine/accord.js';
 
 /** Étoiles de la note du tour. */
 function Etoiles({ n, periode = 'trimestre' }) {
@@ -17,150 +25,193 @@ function Etoiles({ n, periode = 'trimestre' }) {
 
 /** Valeur qui défile de son niveau précédent à son nouveau niveau à l'ouverture du bilan. */
 function NombreDepuis({ depart, valeur, format }) {
-  const [v, setV] = React.useState(depart);
+  const [v, setV] = useState(depart);
   useEffect(() => { const t = setTimeout(() => setV(valeur), 120); return () => clearTimeout(t); }, [valeur]);
   return <Nombre valeur={v} format={format} duree={900} />;
 }
 
-/** Bilan du tour écoulé (semestre ou trimestre), affiché après validation : la Une, la note, la stature, les chiffres. */
-export default function BilanTour({ avant, apres, onFermer, onAnnuler, onLirePresse }) {
-  const bouton = useRef(null);
-  useEffect(() => { bouton.current?.focus(); }, []);
+/** Répartition d'un vote : pour, abstentions, contre. */
+function BarreVote({ vote }) {
+  const total = Math.max(1, vote.pour + vote.contre + vote.abstention);
+  return (
+    <div className="bilan-vote" role="img" aria-label={`${vote.pour} pour, ${vote.abstention} abstentions, ${vote.contre} contre`}>
+      <span className="pour" style={{ flexGrow: vote.pour / total }}>{vote.pour}</span>
+      {vote.abstention > 0 && <span className="abstention" style={{ flexGrow: vote.abstention / total }}>{vote.abstention / total > 0.07 ? vote.abstention : ''}</span>}
+      <span className="contre" style={{ flexGrow: vote.contre / total }}>{vote.contre}</span>
+    </div>
+  );
+}
+
+/** Un temps fort du tour, raconté par le conseiller concerné. */
+function TempsFort({ carte: c, pays, onRevoir }) {
+  const personne = conseiller(pays, c.domaine);
+  return (
+    <li className={`temps-fort domaine-${c.domaine} ${c.sens < 0 ? 'revers' : ''}`}>
+      <Portrait personne={personne} taille={56} humeur={c.sens < 0 ? 'inquiet' : c.sens > 0 ? 'sourire' : 'neutre'} />
+      <div>
+        <p className="temps-fort-etiquette">{c.etiquette}</p>
+        <h4>{c.titre}</h4>
+        {c.choix && <p className="temps-fort-choix">{c.genre === 'dossier' ? <><span className="visuellement-cache">Votre choix : </span>{c.choix}</> : <strong>{c.choix}</strong>}</p>}
+        {c.vote && <BarreVote vote={c.vote} />}
+        {c.reformes && (
+          <ul className="temps-fort-reformes">
+            {c.reformes.map((x) => <li key={x.id} className={x.adoptee ? 'oui' : 'non'}><strong>{x.nom}</strong>{x.option && <> : {x.option.charAt(0).toLowerCase() + x.option.slice(1)}</>}. <span className="muet">{x.note}</span></li>)}
+          </ul>
+        )}
+        {c.suite && <p className="temps-fort-suite">{c.suite}</p>}
+        {c.enjeux?.length > 0 && <Enjeux enjeux={c.enjeux} />}
+        {c.scene && <button type="button" className="lien-bouton" onClick={() => onRevoir(c.scene)}>{c.scene.type === 'election' ? 'Revoir la soirée' : 'Revoir le vote'}</button>}
+      </div>
+    </li>
+  );
+}
+
+const CARTES_VISIBLES = 6;
+
+/** Bilan du tour écoulé (semestre ou trimestre), affiché après validation : la Une, la note, les temps forts, les chiffres, l'ordre du jour. */
+export default function BilanTour({ avant, apres, fete = false, onFermer, onAnnuler, onLirePresse }) {
+  const fenetre = useRef(null);
+  const [scene, setScene] = useState(null); // vote ou soirée électorale que l'on revoit
+  const [tout, setTout] = useState(false);
+  // Le focus va à la fenêtre, pas au bouton du bas : le bilan s'ouvre sur sa Une
+  useEffect(() => { fenetre.current?.focus({ preventScroll: true }); }, []);
   const h0 = avant.historique.at(-1), h1 = apres.historique.at(-1);
   const r = apres.resultatsTour ?? {};
-  // Les décisions des agences et du juge constitutionnel sont affichées à part
-  // Réponses des entreprises (« Produire en France ») : mises en avant, donc retirées de la liste
-  const relocalisations = (r.relocalisations ?? []).filter((x) => x.texte);
-  const misEnAvant = [r.cohabitation?.texte, r.navette && r.navette.issue !== 'accord' ? `Navette — ${r.navette.texte}` : null].filter(Boolean);
-  // Un tour semestriel couvre deux trimestres simulés : le journal des deux
-  const duTour = (t) => t >= avant.tour && t < Math.max(avant.tour + 1, apres.tour);
   const periode = nomPeriode(avant);
-  const libelle = libellePeriodePartie(avant);
-  const entrees = apres.journal.filter((j) => duTour(j.tour) && !j.texte.startsWith('Notation — ') && !j.texte.startsWith('Institutions — Article 49') && !misEnAvant.includes(j.texte) && !(apres.resultatsTour?.constitution ?? []).some((c) => c.texte === j.texte) && !relocalisations.some((x) => j.texte === `Produire en France — ${x.texte}`));
-  const note = noteTrimestre(h0, h1, r);
+  const libelle = periode === 'semestre' ? libellePeriodePartie(avant) : h1.trimestre;
+  const { cartes, faits, aussi, agenda } = useMemo(() => {
+    const cartes = tempsForts(avant, apres); const faits = faitsMarquants(avant, apres);
+    return { cartes, faits, aussi: autresNouvelles(avant, apres, cartes, faits), agenda: ordreDuJour(apres) };
+  }, [avant, apres]);
+  const note = noteTrimestre(h0, h1, r, periode, cartes.filter((c) => c.genre === 'election' && c.sens < 0).map((c) => c.scene.genre));
   // La Une est celle de la revue de presse du tour (à défaut : la Une calculée sur les indicateurs)
   const edition = apres.presse?.editions?.at(-1);
   const presse = edition && !edition.depart && edition.tour === avant.tour ? edition : null;
-  const une = presse ? { titre: presse.une.titre, sousTitre: presse.une.chapo } : uneDuTrimestre(h0, h1, r, apres);
+  const une = presse ? { ...presse.une, sousTitre: presse.une.chapo } : uneDuTrimestre(h0, h1, r, apres);
   const medias = Object.fromEntries(mediasDuPays(apres.pays).map((m) => [m.id, m]));
   const commente = presse ? (presse.sujets.find((s) => s.reforme && !s.reforme.rejet && s.regards?.length >= 2) ?? presse.sujets.find((s) => s.regards?.length >= 2)) : null;
   const regards = commente ? regardsContrastes(commente.regards, medias).visibles : [];
-  const serie = serieBonsTrimestres(apres.historique, note.etoiles);
-  const statureAvant = stature(avant.historique);
-  const statureApres = stature(apres.historique);
-  const gain = statureApres.total - statureAvant.total;
-  const promotion = statureApres.rang > statureAvant.rang;
+  const serie = note.revers ? 0 : serieBonsTrimestres(apres.historique, note.etoiles);
+  const avantStature = stature(avant.historique);
+  const rang = stature(apres.historique);
+  const promotion = rang.rang > avantStature.rang;
   // Chiffres parlants : les variations ramenées à une échelle humaine (chômeurs, euros par habitant…)
   const parlant = variationsParlantes(apres, h0, h1);
   const lignes = [
-    ['Croissance sur un an', h1.croissanceA, h1.croissanceA - h0.croissanceA, pct, true, 'croissanceA'],
-    ['Inflation', h1.inflation, h1.inflation - h0.inflation, pct, false, 'inflation'],
-    ['Chômage', h1.chomage, h1.chomage - h0.chomage, pct, false, 'chomage'],
-    ['Déficit (% du PIB)', h1.deficit, h1.deficit - h0.deficit, pct, false, 'deficit'],
-    ['Dette (% du PIB)', h1.dette, h1.dette - h0.dette, pct, false, 'dette'],
-    ['Charge d\'intérêts', h1.interets, h1.interets - h0.interets, (x) => md(x, 1), false, 'interets'],
-    ['Taux à 10 ans', h1.taux10, h1.taux10 - h0.taux10, (x) => pct(x, 2), false, 'taux10'],
-    ['Popularité', h1.popularite, h1.popularite - h0.popularite, (x) => pct(x, 0), true, 'popularite'],
-    ['Cohésion sociale', h1.cohesion, h1.cohesion - h0.cohesion, (x) => nombre(x, 0), true, 'cohesion'],
-  ];
+    { cle: 'croissanceA', nom: 'Croissance sur un an', f: pct, bon: true, unite: ' pt' },
+    { cle: 'chomage', nom: 'Chômage', f: pct, bon: false, unite: ' pt' },
+    { cle: 'deficit', nom: 'Déficit (% du PIB)', f: pct, bon: false, unite: ' pt' },
+    { cle: 'dette', nom: 'Dette (% du PIB)', f: pct, bon: false, unite: ' pt' },
+    { cle: 'inflation', nom: 'Inflation', f: pct, bon: false, unite: ' pt' },
+    { cle: 'popularite', nom: 'Popularité', f: (x) => pct(x, 0), bon: true, unite: ' pt' },
+    { cle: 'taux10', nom: 'Taux à 10 ans', f: (x) => pct(x, 2), bon: false, d: 2, unite: ' pt' },
+    { cle: 'interets', nom: 'Charge d\'intérêts', f: (x) => md(x, 1), bon: false, unite: ` Md${devise()}` },
+    { cle: 'cohesion', nom: 'Cohésion sociale', f: (x) => nombre(x, 0), bon: true, unite: '' },
+  ].map((l) => ({ d: 1, ...l, v: h1[l.cle], ecart: h1[l.cle] - h0[l.cle] }));
+  const marquants = chiffresMarquants(h0, h1).map((x) => lignes.find((l) => l.cle === x.cle));
+  const autres = lignes.filter((l) => !marquants.includes(l));
+  const tuile = (l) => {
+    const stable = Math.abs(l.ecart) < 0.5 * 10 ** -l.d;
+    return (
+      <div key={l.cle} role="row" className={`bilan-tuile ${note.meilleur?.cle === l.cle ? 'meilleur' : ''} ${note.pire?.cle === l.cle ? 'pire' : ''}`}>
+        <span role="cell" className="bilan-tuile-nom">{l.nom}</span>
+        <span role="cell" className="bilan-tuile-valeur"><NombreDepuis depart={l.v - l.ecart} valeur={l.v} format={l.f} /></span>
+        <span role="cell" className="bilan-tuile-variation"><span className={classeVariation(l.ecart, l.bon, l.d)}>{stable ? 'stable' : <><span aria-hidden="true">{l.ecart > 0 ? '▲' : '▼'}</span> {signe(l.ecart, l.d, l.unite)}</>}</span>{!stable && parlant[l.cle] && <span className="bilan-tuile-concret">{parlant[l.cle]}</span>}</span>
+      </div>
+    );
+  };
+  const visibles = tout || cartes.length <= CARTES_VISIBLES + 1 ? cartes : cartes.slice(0, CARTES_VISIBLES);
+  const touche = (ev) => {
+    if (scene) return;
+    if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.target === fenetre.current || ev.ctrlKey || ev.metaKey))) { ev.preventDefault(); onFermer(); }
+  };
   return (
-    <div className="voile" role="dialog" aria-modal="true" aria-labelledby="titre-bilan" onKeyDown={(ev) => ev.key === 'Escape' && onFermer()}>
-      <div className="modale pile entree-modale">
-        <div className="calendrier-transition" aria-hidden="true">
-          <span className="ancien">{periode === 'semestre' ? libelle : (h0.trimestre === 'Départ' ? 'Départ' : h0.trimestre)}</span>
-          <span className="fleche">→</span>
-          <span className="nouveau">{apres.termine ? (apres.horizon ? 'Fin de la partie' : 'Fin du mandat') : periode === 'semestre' ? libellePeriodePartie(apres) : `${h1.trimestre} terminé`}</span>
-        </div>
-        <h2 id="titre-bilan" className="visuellement-cache">Bilan du {periode} : {periode === 'semestre' ? libelle : h1.trimestre}</h2>
-        <article className={`bilan-une ton-${note.etoiles >= 4 ? 'bon' : note.etoiles <= 2 ? 'mauvais' : 'neutre'}`} aria-label={`La Une du ${periode}`}>
-          <p className="bilan-une-journal"><span>{presse ? 'La revue de presse' : `La Gazette du ${periode}`}</span><span>{periode === 'semestre' ? libelle : h1.trimestre}</span></p>
-          <p className="bilan-une-titre">{une.titre}</p>
-          {une.sousTitre && <p className="bilan-une-sous-titre">{une.sousTitre}</p>}
-          {presse && (
-            <div className="bilan-presse">
+    <>
+      <div className="voile voile-bilan" role="dialog" aria-modal="true" aria-labelledby="titre-bilan" onKeyDown={touche}>
+        {fete && <Confettis declencheur={1} />}
+        <div className="modale bilan-tour entree-modale" ref={fenetre} tabIndex={-1}>
+          <h2 id="titre-bilan" className="visuellement-cache">Bilan du {periode} : {libelle}</h2>
+          <div className="bilan-tete">
+            <article className="bilan-une" aria-label={`La Une du ${periode}`}>
+              <p className="bilan-une-journal"><span>{presse ? 'La revue de presse' : `La Gazette du ${periode}`}</span><span>{libelle}</span></p>
+              <div className="bilan-gravure"><Vignette scene={sceneUne(une)} pays={apres.pays} /></div>
+              <h3 className="bilan-une-titre">{une.titre}</h3>
+              {une.sousTitre && <p className="bilan-une-sous-titre">{une.sousTitre}</p>}
               {commente && (
-                <>
-                  <p className="tres-petit bilan-presse-sujet">Ce qu'en dit la presse{commente.titre !== une.titre ? ` — ${commente.titre}` : ''}</p>
-                  <ul className="bilan-presse-regards">
-                    {regards.map((x, i) => <li key={`${x.media}-${i}`}><strong>{medias[x.media]?.nom ?? x.media}</strong> <Ton ton={x.ton} /> « {x.titre} »</li>)}
-                  </ul>
-                </>
+                <div className="bilan-presse">
+                  {commente.titre !== une.titre && <p className="bilan-presse-sujet">{commente.titre}</p>}
+                  <ul>{regards.map((x, i) => <li key={`${x.media}-${i}`}><strong>{medias[x.media]?.nom ?? x.media}</strong> <Ton ton={x.ton} /> « {x.titre} »</li>)}</ul>
+                </div>
               )}
-              <div className="ligne espace">
-                <Climat c={presse.climat} compact />
-                {onLirePresse && <button type="button" className="bouton petit" onClick={onLirePresse}>📰 Lire la revue de presse</button>}
+              {presse && (
+                <div className="ligne espace bilan-une-pied">
+                  <Climat c={presse.climat} compact />
+                  {onLirePresse && <button type="button" className="bouton petit" onClick={onLirePresse}>Lire toute la presse</button>}
+                </div>
+              )}
+            </article>
+            <aside className="bilan-note">
+              <Etoiles n={note.etoiles} periode={periode} />
+              <p className="bilan-note-libelle">{note.libelle}</p>
+              <ul className="bilan-note-points">
+                {note.meilleur && <li className="oui">Point fort : {note.meilleur.nom}</li>}
+                {note.pire && <li className="non">Point faible : {note.pire.nom}</li>}
+              </ul>
+              <div className="bilan-stature">
+                <p><strong>{rang.titre}</strong>{promotion ? <span className="bilan-promotion">Nouveau titre !</span> : <span className="muet">+{rang.total - avantStature.total} {mot(rang.total - avantStature.total, 'point')}</span>}</p>
+                <div className="bilan-barre" aria-hidden="true"><span style={{ width: `${Math.round(rang.progression * 100)}%` }} /></div>
+                <p className="tres-petit muet">{rang.suivant ? `Encore ${rang.reste} ${mot(rang.reste, 'point')} pour devenir « ${rang.suivant} »` : 'Rang le plus élevé atteint'}</p>
               </div>
-            </div>
+              {serie >= 2 && <p className="bilan-serie">🔥 {periode === 'semestre' ? `Pas un faux pas depuis ${dureeTrimestres(serie)}` : `${serie} trimestres réussis d'affilée`}</p>}
+              {(r.succes ?? []).map((x) => <p key={x.id} className="bilan-succes"><span aria-hidden="true">{x.icone}</span><span><strong>Succès : {x.nom}</strong>{x.description && <small>{x.description}</small>}</span></p>)}
+            </aside>
+          </div>
+
+          {cartes.length > 0 && (
+            <section aria-labelledby="titre-temps-forts">
+              <h3 id="titre-temps-forts">Vos décisions, leurs suites</h3>
+              <ul className="temps-forts">{visibles.map((c) => <TempsFort key={c.cle} carte={c} pays={apres.pays} onRevoir={setScene} />)}</ul>
+              {cartes.length > visibles.length && <button type="button" className="bouton" onClick={() => setTout(true)}>Voir les {cartes.length - visibles.length} autres décisions</button>}
+            </section>
           )}
-        </article>
-        <div className="bilan-recompense">
-          <div className="bilan-note">
-            <Etoiles n={note.etoiles} periode={periode} />
-            <strong>{periode === 'semestre' ? note.libelle.replace('Trimestre', 'Semestre').replace('trimestre', 'semestre') : note.libelle}</strong>
-            <span className="petit muet">{note.meilleur ? `Point fort : ${note.meilleur.nom}` : ''}{note.meilleur && note.pire ? ' · ' : ''}{note.pire ? `Point faible : ${note.pire.nom}` : ''}</span>
+
+          <section aria-labelledby="titre-chiffres">
+            <h3 id="titre-chiffres">{periode === 'semestre' ? 'Le pays, six mois plus tard' : 'Le pays, trois mois plus tard'}</h3>
+            <div className="bilan-indicateurs marquants" role="table" aria-label={`Indicateurs qui ont le plus bougé ce ${periode}`}>{marquants.map(tuile)}</div>
+            <details className="bilan-details">
+              <summary>Les autres chiffres</summary>
+              <div className="bilan-indicateurs" role="table" aria-label="Autres indicateurs">{autres.map(tuile)}</div>
+            </details>
+          </section>
+
+          {(faits.length > 0 || aussi.length > 0) && (
+            <section aria-labelledby="titre-faits">
+              <h3 id="titre-faits">Pendant ce temps</h3>
+              {faits.length > 0 && <ul className="bilan-faits">{faits.map((f) => <li key={f.cle} className={f.sens > 0 ? 'bon' : f.sens < 0 ? 'mauvais' : ''}><span aria-hidden="true">{f.icone}</span><span>{f.texte}</span></li>)}</ul>}
+              {aussi.length > 0 && (
+                <details className="bilan-details" open={faits.length === 0}>
+                  <summary>{faits.length ? 'Et aussi' : 'Dans l\'actualité'} ({aussi.length})</summary>
+                  <ul className="petit bilan-aussi">{aussi.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                </details>
+              )}
+            </section>
+          )}
+
+          {agenda && (
+            <section className="bilan-agenda" aria-labelledby="titre-agenda">
+              <h3 id="titre-agenda">Déjà sur votre bureau</h3>
+              <ul>{agenda.dossiers.slice(0, 4).map((d) => <li key={d.id}><Portrait personne={conseiller(apres.pays, d.domaine)} taille={36} /><span>{d.titre}</span></li>)}</ul>
+              {agenda.nombre > 4 && <p className="petit muet">et {agenda.nombre - 4} {mot(agenda.nombre - 4, 'autre dossier', 'autres dossiers')}</p>}
+            </section>
+          )}
+
+          <div className="bilan-pied">
+            <button type="button" className="bouton principal" onClick={onFermer}>{apres.termine ? 'Voir le bilan de la partie' : periode === 'semestre' ? `Passer au ${libellePeriodePartie(apres).replace(/^./, (c) => c.toLowerCase())}` : 'Continuer'}</button>
+            {onAnnuler && !apres.termine && <button type="button" className="bouton" onClick={onAnnuler}>↩ Rejouer<span className="large-seulement"> ce {periode}</span></button>}
           </div>
-          <div className="bilan-progression">
-            {serie >= 2 && <span className="bilan-serie">🔥 {periode === 'semestre' ? `Bons résultats depuis ${dureeTrimestres(serie)}` : `${serie} trimestres réussis d'affilée`}</span>}
-            <div className="bilan-stature">
-              <div className="ligne espace petit">
-                <span>Stature : <strong>{statureApres.titre}</strong>{promotion && <span className="bilan-promotion"> · nouveau titre !</span>}</span>
-                <span className="muet">+{gain} point{gain > 1 ? 's' : ''}</span>
-              </div>
-              <div className="bilan-barre" aria-hidden="true"><span style={{ width: `${Math.round(statureApres.progression * 100)}%` }} /></div>
-              <span className="tres-petit muet">{statureApres.suivant ? `Encore ${statureApres.reste} point${statureApres.reste > 1 ? 's' : ''} pour devenir « ${statureApres.suivant} »` : 'Rang le plus élevé atteint'}</span>
-            </div>
-          </div>
-        </div>
-        {(r.succes ?? []).length > 0 && (
-          <div className="ligne">{r.succes.map((x) => <span key={x.id} className="succes-badge" title={x.description}>{x.icone} {x.nom}</span>)}</div>
-        )}
-        {apres.termine && <div className={`alerte ${apres.issue?.type === 'defaite' ? 'critique' : 'bonne'}`}><strong>{apres.issue?.texte}</strong></div>}
-        {r.budget && (
-          <div className={`alerte ${r.budget.adopte ? 'bonne' : 'critique'}`}>
-            <strong>Budget :</strong> {r.budget.pour} pour, {r.budget.contre} contre{r.budget.abstention ? `, ${r.budget.abstention} abstentions` : ''}{r.budget.senat !== null && r.budget.senat !== undefined ? ` ; Sénat : ${r.budget.senat} voix (60 nécessaires)` : ''}{r.budget.procedure === '49.3' ? ', adopté par le 49.3' : ''} — {r.budget.adopte ? 'adopté' : 'rejeté'}.
-            {r.budget.censure && <> Censure : {r.budget.censure.voix} voix sur {r.budget.censure.majorite} — {r.budget.censure.adoptee ? 'adoptée' : 'rejetée'}.</>}
-          </div>
-        )}
-        {(r.constitution ?? []).map((c) => (
-          <div key={c.id} className={`alerte ${c.decision === 'totale' ? 'critique' : c.decision === 'conforme' ? 'bonne' : ''}`}><strong>⚖️ Contrôle de constitutionnalité :</strong> {c.texte}</div>
-        ))}
-        {(r.notation ?? []).filter((d) => d.action !== 'maintien').map((d) => (
-          <div key={d.agence} className={`alerte ${d.action === 'degradation' ? 'critique' : d.action === 'relevement' ? 'bonne' : ''}`}><strong>📉 Notation :</strong> {d.texte}</div>
-        ))}
-        {(r.notation ?? []).some((d) => d.action === 'maintien') && (
-          <p className="petit muet" style={{ margin: 0 }}>Notation : {r.notation.filter((d) => d.action === 'maintien').map((d) => `${d.nom} maintient ${d.note}`).join(' ; ')}.</p>
-        )}
-        {r.institutions?.confiance && !r.institutions.confiance.erreur && (
-          <div className={`alerte ${r.institutions.confiance.accordee ? 'bonne' : 'critique'}`}><strong>⚖️ Question de confiance (49.1) :</strong> {r.institutions.confiance.pour} pour, {r.institutions.confiance.contre} contre — {r.institutions.confiance.accordee ? 'confiance accordée.' : 'confiance refusée, le Gouvernement démissionne (article 50).'}</div>
-        )}
-        {r.cohabitation && <div className={`alerte ${r.cohabitation.type === 'adoption' ? '' : 'bonne'}`}><strong>⚖️ Cohabitation :</strong> {r.cohabitation.texte.replace(/^Cohabitation — /, '')}</div>}
-        {r.navette && r.navette.issue !== 'accord' && <div className="alerte"><strong>🏛️ Sénat :</strong> {r.navette.texte}</div>}
-        {relocalisations.map((x) => (
-          <div key={x.id} className={`alerte ${x.accepte ? 'bonne' : ''}`}><strong>🇫🇷 Produire en France :</strong> {x.texte}</div>
-        ))}
-        {(r.alertes ?? []).map((a, i) => <div key={i} className="alerte">{a.texte ?? (a.type === 'mobilisation' ? 'Un mouvement social a éclaté.' : a.type)}</div>)}
-        <div className="bilan-indicateurs" role="table" aria-label={`Indicateurs du ${periode}`}>
-          <div role="row" className="visuellement-cache"><span role="columnheader">Indicateur</span><span role="columnheader">Niveau</span><span role="columnheader">Variation</span></div>
-          {lignes.map(([nom, v, d, f, fav, cle]) => (
-            <div key={nom} role="row" className={`bilan-tuile ${note.meilleur?.cle === cle ? 'meilleur' : ''} ${note.pire?.cle === cle ? 'pire' : ''}`}>
-              <span role="cell" className="bilan-tuile-nom">{nom}</span>
-              <span role="cell" className="bilan-tuile-valeur"><NombreDepuis depart={v - d} valeur={v} format={f} /></span>
-              <span role="cell" className={`bilan-tuile-variation ${classeVariation(d, fav)}`}>{signe(d, nom.includes('Taux') ? 2 : 1)} {Math.abs(d) >= (nom.includes('Taux') ? 0.005 : 0.05) && <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span>}{parlant[cle] && <span className="bilan-tuile-concret">{parlant[cle]}</span>}</span>
-            </div>
-          ))}
-        </div>
-        {entrees.length > 0 && (
-          <div>
-            <h3>Ce qui s'est passé</h3>
-            <ul className="petit" style={{ paddingLeft: '1.1rem' }}>{entrees.map((j, i) => <li key={i}>{j.texte}</li>)}</ul>
-          </div>
-        )}
-        {apres.evenements.enAttente.length > 0 && !apres.termine && <p className="petit"><strong>{apres.evenements.enAttente.length} nouvel(s) événement(s)</strong> vous attendent pour le prochain {periode}.</p>}
-        <div className="ligne">
-          <button ref={bouton} type="button" className="bouton principal" onClick={onFermer}>Continuer</button>
-          {onAnnuler && !apres.termine && <button type="button" className="bouton" onClick={onAnnuler}>↩ Annuler ce {periode} (mode Facile)</button>}
         </div>
       </div>
-    </div>
+      {scene && <Scenes scenes={[scene]} rejouer onFin={() => setScene(null)} />}
+    </>
   );
 }

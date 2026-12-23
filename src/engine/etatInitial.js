@@ -14,7 +14,7 @@ import { structurelSchuldenbremse } from './finances.js';
 import { initialiserMenages } from './menages.js';
 import { initialiserSocial } from './social.js';
 import { initialiserInternational } from './international.js';
-import { libelleTrimestre } from './calendrier.js';
+import { libelleTrimestre, dateEnLettres } from './calendrier.js';
 
 export const PROFILS = { france: profilFrance, allemagne: profilAllemagne, etatsUnis: profilEtatsUnis };
 
@@ -232,7 +232,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
   e.social = initialiserSocial(e);
   e.international = initialiserInternational(e, p);
 
-  e.journal.push({ tour: 1, trimestre: libelleTrimestre(e.trimestre), type: 'info', texte: `Prise de fonctions. Données de départ mises à jour le ${p.dateDonnees}.` });
+  e.journal.push({ tour: 1, trimestre: libelleTrimestre(e.trimestre), type: 'info', texte: `Prise de fonctions. Données de départ mises à jour le ${dateEnLettres(p.dateDonnees)}.` });
   return e;
 }
 

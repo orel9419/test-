@@ -82,6 +82,17 @@ describe('soirées électorales', () => {
     expect(us.some((s) => s.genre === 'presidentielle' && s.duel.length === 2)).toBe(true);
   });
 
+  it('annonce les Länder qui changent de tête, avec le bon pluriel', () => {
+    const { avant, apres } = PARTIES.allemagne.find((x) => x.s.genre === 'landtag');
+    const scrutin = apres.elections.historique.find((r) => r.type === 'landtag' && r.tour >= avant.tour);
+    const land = (nom, conserve) => ({ ...scrutin.laender[0], nom, conserve });
+    const annonce = (laender) => scenesDuTour(avant, { ...apres, elections: { ...apres.elections, historique: [{ ...scrutin, laender }] } }).find((s) => s.genre === 'landtag').annonce;
+    expect(annonce([land('Berlin', false), land('Hesse', true), land('Saxe', true)])).toBe('1 Land sur 3 change de tête');
+    expect(annonce([land('Berlin', false), land('Hesse', false), land('Saxe', true)])).toBe('2 Länder sur 3 changent de tête');
+    expect(annonce([land('Berlin', false)])).toBe('Le parti sortant perd la tête');
+    expect(annonce([land('Berlin', true)])).toBe('Les gouvernements sortants gardent la tête');
+  });
+
   it('ne laisse aucun texte ni aucun nombre cassé', () => {
     for (const pays of Object.keys(DONNEES)) for (const { s } of PARTIES[pays]) {
       expect(JSON.stringify(s), `${pays} ${s.cle}`).not.toMatch(/undefined|NaN/);

@@ -65,6 +65,7 @@ export function nbToursDeJeu(e) {
   return tourDeJeu(e) - 1 + compterTours(e.trimestre, Math.max(0, e.nbTours - e.tour + 1), 'semestre');
 }
 
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 /**
@@ -89,7 +90,6 @@ export function libellePeriodePartie(e) {
 
 /** Mois couverts par le tour en cours, par exemple « janvier à juin 2027 ». */
 export function moisDuTour(e) {
-  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   const q = e.trimestre;
   const n = trimestresDuTourPartie(e);
   const debut = (q.t - 1) * 3;
@@ -165,4 +165,12 @@ export function moisDebut({ t }) {
 export function contientMois(trimestre, mois) {
   const debut = moisDebut(trimestre);
   return mois >= debut && mois < debut + 3;
+}
+
+/** « 2026-12-02 » → « 2 décembre 2026 » (un texte déjà lisible est rendu tel quel). */
+export function dateEnLettres(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  if (!m) return iso ?? '';
+  const jour = Number(m[3]);
+  return `${jour === 1 ? '1er' : jour} ${MOIS[Number(m[2]) - 1]} ${m[1]}`;
 }

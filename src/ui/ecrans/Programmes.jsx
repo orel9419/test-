@@ -77,7 +77,7 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
               </div>
               {ch && ch !== 'calcul' && (
                 <div className="tres-petit">
-                  Dans deux ans, par rapport à votre politique actuelle : solde public <span className={classeVariation(ch.soldeMd)}>{signe(ch.soldeMd, 1)} Md{devise()}</span> par an, dette <span className={classeVariation(-ch.dettePct)}>{signe(ch.dettePct, 1)} pt</span>, PIB <span className={classeVariation(ch.pib)}>{signe(ch.pib, 2)} %</span>, chômage <span className={classeVariation(-ch.chomage)}>{signe(ch.chomage, 2)} pt</span>, inflation {signe(ch.inflation, 2)} pt, popularité <span className={classeVariation(ch.popularite)}>{signe(ch.popularite, 1)} pt</span>.
+                  Dans deux ans, par rapport à votre politique actuelle : solde public <span className={classeVariation(ch.soldeMd, true, 1)}>{signe(ch.soldeMd, 1)} Md{devise()}</span> par an, dette <span className={classeVariation(-ch.dettePct)}>{signe(ch.dettePct, 1)} pt</span>, PIB <span className={classeVariation(ch.pib, true, 2)}>{signe(ch.pib, 2)} %</span>, chômage <span className={classeVariation(-ch.chomage)}>{signe(ch.chomage, 2)} pt</span>, inflation {signe(ch.inflation, 2)} pt, popularité <span className={classeVariation(ch.popularite, true, 1)}>{signe(ch.popularite, 1)} pt</span>.
                 </div>
               )}
               <div className="ligne">

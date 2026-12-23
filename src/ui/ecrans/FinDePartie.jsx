@@ -68,7 +68,7 @@ export default function FinDePartie({ partie, codePartie, nomEnregistrement = nu
       <div className="carte">
         <h3>Ce que votre mandat a changé pour les ménages types</h3>
         <table className="petit"><tbody>{partie.menages.map((m) => (
-          <tr key={m.id}><td>{m.nom}</td><td className="nombre">{euros(m.revenuNet0)} → {euros(m.revenuReel)}</td><td className={`nombre ${classeVariation(m.delta)}`}>{signe(m.delta, 0)} {devise()}/mois</td></tr>
+          <tr key={m.id}><td>{m.nom}</td><td className="nombre">{euros(m.revenuNet0)} → {euros(m.revenuReel)}</td><td className={`nombre ${classeVariation(m.delta, true, 0)}`}>{signe(m.delta, 0)} {devise()}/mois</td></tr>
         ))}</tbody></table>
       </div>
       <div className="ligne">

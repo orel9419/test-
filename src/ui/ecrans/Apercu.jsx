@@ -9,8 +9,8 @@ export default function Apercu({ apercu, partie, titre = 'Impact estimé de vos 
   const ligne = (libelle, a, b, d = 1, unite = '', favorable = true) => (
     <tr>
       <td>{libelle}</td>
-      <td className={`nombre ${classeVariation(a, favorable)}`}>{signe(a, d, unite)}</td>
-      <td className={`nombre ${classeVariation(b, favorable)}`}>{signe(b, d, unite)}</td>
+      <td className={`nombre ${classeVariation(a, favorable, d)}`}>{signe(a, d, unite)}</td>
+      <td className={`nombre ${classeVariation(b, favorable, d)}`}>{signe(b, d, unite)}</td>
     </tr>
   );
   const u = apercu.unAn, i = apercu.immediat;
@@ -35,8 +35,8 @@ export default function Apercu({ apercu, partie, titre = 'Impact estimé de vos 
         <summary>Détail par groupe et par ménage type (dans un an)</summary>
         <table className="petit">
           <tbody>
-            {Object.entries(u.groupes).map(([g, v]) => <tr key={g}><td>{GROUPES[g].nom}</td><td className={`nombre ${classeVariation(v)}`}>{signe(v, 1)} pt</td></tr>)}
-            {partie.menages.map((m) => <tr key={m.id}><td>{m.nom}</td><td className={`nombre ${classeVariation(u.menages[m.id])}`}>{signe(u.menages[m.id], 0)} {devise()}/mois</td></tr>)}
+            {Object.entries(u.groupes).map(([g, v]) => <tr key={g}><td>{GROUPES[g].nom}</td><td className={`nombre ${classeVariation(v, true, 1)}`}>{signe(v, 1)} pt</td></tr>)}
+            {partie.menages.map((m) => <tr key={m.id}><td>{m.nom}</td><td className={`nombre ${classeVariation(u.menages[m.id], true, 0)}`}>{signe(u.menages[m.id], 0)} {devise()}/mois</td></tr>)}
           </tbody>
         </table>
       </details>

@@ -223,7 +223,7 @@ export default function CommerceExterieur({ partie, decisions, majDecisions, all
                   <td className="nombre chiffres">{x.importations ? nombre(x.importations, 1) : '—'}</td>
                   <td className="nombre chiffres">{x.energie ? nombre(x.energie, 1) : '—'}</td>
                   <td className="nombre chiffres">{Number.isFinite(x.electricite) ? nombre(x.electricite, 1) : '—'}</td>
-                  <td className={`nombre chiffres ${classeVariation(x.solde)}`}>{signe(x.solde, 1)}</td>
+                  <td className={`nombre chiffres ${classeVariation(x.solde, true, 1)}`}>{signe(x.solde, 1)}</td>
                   <td className="tres-petit muet">{x.reel ? x.source : 'Simulation'}</td>
                 </tr>
               ))}

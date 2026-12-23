@@ -4,14 +4,14 @@
  * version précédente du site ; calculs purs, testables.
  */
 
-/** Indicateurs notés : sens favorable, variation qui compte pour un « point », poids. */
+/** Indicateurs notés : sens favorable, variation qui compte pour un « point », poids ; `visible` : plus petite variation affichée (« 0,1 » par défaut). */
 export const CRITERES = [
   { cle: 'croissanceA', nom: 'la croissance', sens: 1, seuil: 0.1, poids: 1 },
   { cle: 'chomage', nom: 'le chômage', sens: -1, seuil: 0.05, poids: 1.2 },
   { cle: 'deficit', nom: 'le déficit', sens: -1, seuil: 0.1, poids: 1 },
   { cle: 'dette', nom: 'la dette', sens: -1, seuil: 0.5, poids: 0.6 },
   { cle: 'inflation', nom: 'l\'inflation', sens: -1, seuil: 0.1, poids: 0.5 },
-  { cle: 'taux10', nom: 'les taux d\'emprunt', sens: -1, seuil: 0.05, poids: 0.6 },
+  { cle: 'taux10', nom: 'les taux d\'emprunt', sens: -1, seuil: 0.05, poids: 0.6, visible: 0.005 },
   { cle: 'popularite', nom: 'la popularité', sens: 1, seuil: 1, poids: 1.2 },
   { cle: 'cohesion', nom: 'la cohésion sociale', sens: 1, seuil: 1, poids: 0.6 },
 ];
@@ -25,14 +25,15 @@ export function ecartsIndicateurs(avant, apres) {
   return CRITERES.filter((c) => fini(avant?.[c.cle]) && fini(apres?.[c.cle])).map((c) => {
     const delta = apres[c.cle] - avant[c.cle];
     const normalise = (c.sens * delta) / c.seuil;
-    return { ...c, delta, normalise, points: c.poids * borne(normalise, -2, 2) };
+    return { ...c, delta, normalise, points: c.poids * borne(normalise, -2, 2), bouge: Math.abs(delta) >= (c.visible ?? 0.05) };
   });
 }
 
 /** Points des résultats du tour : budget, censure, notation, succès, mouvements sociaux. */
 export function pointsResultats(r = {}) {
   let p = 0;
-  if (r.budget) p += r.budget.adopte ? 1 : -2;
+  // Un budget passé en force (49.3, ordonnances) vaut moins qu'un budget voté
+  if (r.budget) p += !r.budget.adopte ? -2 : r.budget.pour > r.budget.contre ? 1 : 0.3;
   if (r.budget?.censure?.adoptee) p -= 3;
   for (const n of r.notation ?? []) p += n.action === 'degradation' ? -1.5 : n.action === 'relevement' ? 1.5 : 0;
   p += Math.min(2, (r.succes ?? []).length);
@@ -46,15 +47,31 @@ export function etoiles(points) {
   return points >= 5 ? 5 : points >= 2 ? 4 : points >= -1 ? 3 : points >= -4 ? 2 : 1;
 }
 
-export const LIBELLES_NOTE = { 5: 'Trimestre historique', 4: 'Excellent trimestre', 3: 'Trimestre solide', 2: 'Trimestre difficile', 1: 'Trimestre noir' };
+/** Libellé de la note : « contrasté » quand de vrais succès et de vrais revers se compensent. */
+export function libelleNote(n, periode = 'trimestre', contraste = false) {
+  const P = periode.charAt(0).toUpperCase() + periode.slice(1);
+  return { 5: `${P} historique`, 4: `Très bon ${periode}`, 3: contraste ? `${P} contrasté` : `${P} honorable`, 2: `${P} difficile`, 1: `${P} noir` }[n];
+}
 
-/** Note du trimestre : étoiles, libellé, point fort et point faible. */
-export function noteTrimestre(avant, apres, resultats) {
+/** Scrutins qui décident de qui gouverne : les perdre pèse plus que perdre une élection locale. */
+const SCRUTINS_NATIONAUX = new Set(['presidentielle', 'legislatives', 'mi_mandat', 'referendum']);
+
+/**
+ * Note du tour : étoiles, libellé, point fort et point faible.
+ * @param {string[]} scrutinsPerdus  genres des élections perdues pendant le tour
+ */
+export function noteTrimestre(avant, apres, resultats, periode = 'trimestre', scrutinsPerdus = []) {
   const ecarts = ecartsIndicateurs(avant, apres);
-  const points = ecarts.reduce((s, x) => s + x.points, 0) + pointsResultats(resultats);
-  const tries = [...ecarts].sort((a, b) => b.points - a.points);
-  const n = etoiles(points);
-  return { points, etoiles: n, libelle: LIBELLES_NOTE[n], meilleur: tries[0]?.points > 0.3 ? tries[0] : null, pire: tries.at(-1)?.points < -0.3 ? tries.at(-1) : null };
+  const nationaux = scrutinsPerdus.filter((g) => SCRUTINS_NATIONAUX.has(g)).length;
+  const points = ecarts.reduce((s, x) => s + x.points, 0) + pointsResultats(resultats) - 2 * nationaux - (scrutinsPerdus.length - nationaux);
+  // Point fort et point faible : seulement des chiffres dont la variation se voit à l'écran
+  const tries = ecarts.filter((x) => x.bouge).sort((a, b) => b.points - a.points);
+  // Un gouvernement renversé, une note dégradée ou un scrutin national perdu : le tour ne peut pas être « très bon »
+  const revers = !!resultats?.budget?.censure?.adoptee || (resultats?.notation ?? []).some((x) => x.action === 'degradation') || nationaux > 0;
+  const n = Math.min(revers ? 3 : scrutinsPerdus.length ? 4 : 5, etoiles(points));
+  const gains = ecarts.reduce((t, x) => t + Math.max(0, x.points), 0);
+  const pertes = ecarts.reduce((t, x) => t + Math.max(0, -x.points), 0);
+  return { points, etoiles: n, revers, libelle: libelleNote(n, periode, revers || (gains >= 2 && pertes >= 2)), meilleur: tries[0]?.points > 0.3 ? tries[0] : null, pire: tries.at(-1)?.points < -0.3 ? tries.at(-1) : null };
 }
 
 /** Série de trimestres réussis d'affilée (au moins trois étoiles, sur les seuls indicateurs). */

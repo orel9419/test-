@@ -162,12 +162,12 @@ function Impact({ partie, allerA }) {
         </div>
         <div className="tuile">
           <span className="libelle">Apport de vos réformes électriques <Info texte="Ce que les EPR2 du programme, la prolongation du parc, les SMR et les interconnexions changent aux ventes d'électricité, par rapport au même parc sans ces réformes. Une production en plus sans débouché fait baisser les prix sans rien vendre de plus : l'apport peut être négatif." /></span>
-          <span className={`valeur chiffres ${classeVariation(ef.apportReformes ?? 0)}`}>{signe(ef.apportReformes ?? 0, 2, ' Md€')}</span>
+          <span className={`valeur chiffres ${classeVariation(ef.apportReformes ?? 0, true, 2)}`}>{signe(ef.apportReformes ?? 0, 2, ' Md€')}</span>
           <span className="variation muet">{signe(ef.twhReformes ?? 0, 1, ' TWh exportés')}{ech.gwInterconnexions > 0.05 ? ` · ${nombre(ech.gwInterconnexions, 1)} GW de lignes nouvelles` : ''}</span>
         </div>
         <div className="tuile">
           <span className="libelle">Pétrole et gaz importés en moins <Info texte="Émissions évitées par vos décisions (électrification, réformes, politique industrielle) converties en pétrole et en gaz que la France n'achète plus. Électrifier une voiture ou un chauffage remplace environ 2,5 MWh de fossiles par MWh d'électricité." /></span>
-          <span className={`valeur chiffres ${classeVariation(ae.fossiles)}`}>{signe(ae.fossiles, 2, ' Md€')}</span>
+          <span className={`valeur chiffres ${classeVariation(ae.fossiles, true, 2)}`}>{signe(ae.fossiles, 2, ' Md€')}</span>
           <span className="variation muet">{evitees > 0.05 ? `${nombre(evitees, 1)} Mt de CO2 évitées par vos choix d'électricité` : 'électrification au rythme de référence'}</span>
         </div>
         <div className="tuile">
@@ -182,7 +182,7 @@ function Impact({ partie, allerA }) {
         </div>
       </div>
       <p className="petit" style={{ margin: 0 }}>
-        Au total, l'énergie apporte <strong className={`chiffres ${classeVariation(total)}`}>{signe(total, 1, ' Md€')}</strong> par an au solde commercial
+        Au total, l'énergie apporte <strong className={`chiffres ${classeVariation(total, true, 1)}`}>{signe(total, 1, ' Md€')}</strong> par an au solde commercial
         {' '}(électricité {signe(ae.electricite, 1, ' Md€')}, pétrole et gaz {signe(ae.fossiles, 1, ' Md€')}, autres décisions {signe(ae.autres, 1, ' Md€')}).
         {sature
           ? " La France produit plus qu'elle ne peut vendre : sans débouché, un réacteur de plus ne rapporte rien. Deux leviers : électrifier les usages (rythme d'électrification ci-dessous), ce qui remplace du pétrole et du gaz importés, ou construire des lignes vers les voisins (réforme « Interconnexions électriques »)."

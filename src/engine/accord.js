@@ -9,3 +9,15 @@ export const mot = (n, singulier, pluriel = `${singulier}s`) => (estPluriel(n) ?
 
 /** Le nombre et le mot accordé : combien(3, 'trimestre') → « 3 trimestres ». */
 export const combien = (n, singulier, pluriel) => `${n} ${mot(n, singulier, pluriel)}`;
+
+/** « A », « A et B », « A, B et C ». */
+export const enumeration = (liste) => (liste.length < 2 ? (liste[0] ?? '') : `${liste.slice(0, -1).join(', ')} et ${liste[liste.length - 1]}`);
+
+/** Termine une phrase par un point, sauf si elle a déjà sa ponctuation finale. */
+export const finDePhrase = (texte) => (/[.!?…]$/.test(texte.trim()) ? texte.trim() : `${texte.trim()}.`);
+
+/** Un nombre dans une phrase du moteur : virgule décimale et vrai signe moins (« −0,1 »). */
+export const nombreTexte = (x, decimales = 1) => {
+  const s = Math.abs(x).toFixed(decimales).replace('.', ',');
+  return x < 0 && /[1-9]/.test(s) ? `−${s}` : s;
+};

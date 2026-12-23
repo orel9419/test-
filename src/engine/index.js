@@ -25,6 +25,7 @@
  */
 import { creerEtatInitial } from './etatInitial.js';
 import { creerAleatoire } from './aleatoire.js';
+import { nombreTexte } from './accord.js';
 import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres } from './calendrier.js';
 import { majMonde, tauxDirecteur } from './monde.js';
 import { majReformes, adopterReforme, reformesDisponibles } from './reformes.js';
@@ -237,7 +238,7 @@ function echeancesLegales(e) {
     const hausse = (p.hausseCotisationPrevue.nouveauTaux - p.tauxCotisation) * p.rendementPointCotisation;
     const cot = e.impots.cotisations;
     cot.taux = Math.min(cot.bornes[1], cot.taux + hausse / cot.R0 * 100);
-    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(tr), type: 'loi', texte: `La cotisation retraite passe de ${p.tauxCotisation} % à ${p.hausseCotisationPrevue.nouveauTaux} % (+${hausse.toFixed(1).replace('.', ',')} Md€ par an), comme prévu par la projection de la loi en vigueur.` });
+    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(tr), type: 'loi', texte: `La cotisation retraite passe de ${nombreTexte(p.tauxCotisation)} % à ${nombreTexte(p.hausseCotisationPrevue.nouveauTaux)} % (+${nombreTexte(hausse)} Md€ par an), comme prévu par la projection de la loi en vigueur.` });
   }
 }
 
@@ -641,8 +642,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     if (notes.length) e.resultatsTour.notation = notes;
   }
   if (bilan) {
-    const regles = bilan.regles.map((r) => `${r.nom} : ${r.realise.toFixed(1).replace('.', ',')} % pour un objectif de ${r.cible.toFixed(1).replace('.', ',')} % (${r.respect ? 'respectée' : 'NON respectée'})`).join(' ; ');
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'bilan', texte: `Bilan ${bilan.annee} : déficit de ${bilan.deficit.toFixed(1).replace('.', ',')} % du PIB, dette de ${bilan.dette.toFixed(1).replace('.', ',')} %. ${regles}` });
+    const regles = bilan.regles.map((r) => `${r.nom} : ${nombreTexte(r.realise)} % pour un objectif de ${nombreTexte(r.cible)} % (règle ${r.respect ? 'tenue' : 'non tenue'})`).join(' ; ');
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'bilan', texte: `Bilan ${bilan.annee} : déficit de ${nombreTexte(bilan.deficit)} % du PIB, dette de ${nombreTexte(bilan.dette)} %. ${regles}` });
   }
 
   // --- 9. Stocks, climat, ménages, opinion -------------------------------------

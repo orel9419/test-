@@ -51,12 +51,12 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
         <div className="tuile">
           <span className="libelle">Climat des affaires<Info texte="100 = moyenne de long terme (comme l'indicateur de l'Insee). Il baisse avec la fiscalité des entreprises, le coût du travail, l'instabilité politique, les contributions exceptionnelles et les nationalisations ; il monte avec la croissance, la crédibilité budgétaire et les programmes industriels. Il pèse sur l'investissement, donc sur la croissance potentielle." /></span>
           <span className="valeur chiffres"><Nombre valeur={x.climatAffaires} format={(v) => nombre(v, 0)} favorableSiHausse /></span>
-          <span className={`variation ${classeVariation(x.climatAffaires - h0.climat)}`}>{signe(x.climatAffaires - h0.climat, 1)} depuis le départ</span>
+          <span className={`variation ${classeVariation(x.climatAffaires - h0.climat, true, 1)}`}>{signe(x.climatAffaires - h0.climat, 1)} depuis le départ</span>
         </div>
         <div className="tuile">
           <span className="libelle">Souveraineté économique<Info texte="De 0 à 100 (estimation de jeu) : contrôle public des actifs stratégiques (énergie, défense, technologies critiques), actions spécifiques, programmes d'investissement. Elle protège contre les rachats hostiles et les ruptures d'approvisionnement." /></span>
           <span className="valeur chiffres"><Nombre valeur={x.souverainete} format={(v) => `${nombre(v, 0)}/100`} favorableSiHausse /></span>
-          <span className={`variation ${classeVariation(x.souverainete - x.souverainete0)}`}>{signe(x.souverainete - x.souverainete0, 1)} depuis le départ</span>
+          <span className={`variation ${classeVariation(x.souverainete - x.souverainete0, true, 1)}`}>{signe(x.souverainete - x.souverainete0, 1)} depuis le départ</span>
         </div>
         <div className="tuile">
           <span className="libelle">Portefeuille public (modélisé)<Info texte="Valeur de marché des participations de l'État dans les fleurons suivis par le jeu. Acheter des actions augmente la dette sans creuser le déficit (opération financière au sens de Maastricht) ; les vendre la réduit." /></span>
@@ -97,7 +97,7 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
                     <div className="tres-petit muet">{d.secteur}{d.note ? ` · ${d.note}` : ''}</div>
                   </td>
                   <td className="nombre">{pct(f.partEtat, 0)} {d.statutPart && <Badge provenance={{ statut: d.statutPart, texte: 'Participation non confirmée pendant la collecte des données' }} />}</td>
-                  <td className="nombre">{md(f.valeurMarche, 0)}<div className={`tres-petit ${classeVariation(f.valeur - 100)}`}>{signe(f.valeur - 100, 0)} %</div></td>
+                  <td className="nombre">{md(f.valeurMarche, 0)}<div className={`tres-petit ${classeVariation(f.valeur - 100, true, 0)}`}>{signe(f.valeur - 100, 0)} %</div></td>
                   <td style={{ minWidth: 80 }}><Jauge valeur={f.sante / 100} couleur={f.sante < 35 ? 'var(--critique)' : 'var(--accent)'} libelle={`Santé financière ${Math.round(f.sante)}/100`} /></td>
                   <td style={{ minWidth: 80 }}><Jauge valeur={f.relation / 100} libelle={`Relation avec l'État ${Math.round(f.relation)}/100`} /></td>
                   <td>

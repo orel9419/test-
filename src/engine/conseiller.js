@@ -12,7 +12,8 @@ import { resumeNotation } from './notation.js';
 import { risqueConstitutionnel } from './constitution.js';
 import { trouverReforme } from './reformes.js';
 import { apercuAllocution, SUJETS_ALLOCUTION, actionsCommunication } from './communication.js';
-import { combien, mot } from './accord.js';
+import { combien, mot, finDePhrase, enumeration } from './accord.js';
+import { fleuron } from './entreprises.js';
 
 const NIVEAUX = { alerte: 3, attention: 2, idee: 1 };
 
@@ -105,12 +106,12 @@ export function conseils(e, prevision = null, decisions = null) {
   }
   if (x && x.climatAffaires < 93) c.push({ niveau: 'attention', titre: 'Les entreprises hésitent à investir', texte: `Climat des affaires : ${x.climatAffaires.toFixed(0)} (100 = moyenne). Stabilité fiscale, rencontres avec les dirigeants et programmes industriels peuvent l'améliorer.`, onglet: 'entreprises' });
   const fragile = x?.fleurons.filter((fl) => fl.sante < 35);
-  if (fragile?.length) c.push({ niveau: 'attention', titre: 'Un fleuron national en difficulté', texte: `Santé financière basse : ${fragile.map((fl) => fl.id).join(', ')}. Une prise de participation ou une action spécifique peut le protéger d'un rachat.`, onglet: 'entreprises' });
+  if (fragile?.length) c.push({ niveau: 'attention', titre: 'Un fleuron national en difficulté', texte: `Santé financière basse : ${enumeration(fragile.map((fl) => fleuron(e, fl.id)?.nom ?? fl.id))}. Une prise de participation ou une action spécifique peut le protéger d'un rachat.`, onglet: 'entreprises' });
   // --- Événements et grands rendez-vous -------------------------------------------
   // Seuls les dossiers encore sans réponse : une fois tranchés, le rappel disparaît
   const sansReponse = e.evenements.enAttente.filter((ev) => !decisions?.evenements?.[ev.id]);
   const rdv = sansReponse.filter((ev) => ev.grandRendezVous);
-  if (rdv.length) c.push({ cle: 'rendezvous', niveau: 'idee', titre: `Grand rendez-vous ce ${periode}`, texte: `${rdv.map((ev) => ev.titre).join(' ; ')}. Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
+  if (rdv.length) c.push({ cle: 'rendezvous', niveau: 'idee', titre: `Grand rendez-vous ce ${periode}`, texte: `${finDePhrase(rdv.map((ev) => ev.titre).join(' ; '))} Vos choix pèsent sur l'influence et la fierté nationale.`, onglet: 'evenements' });
   const autres = sansReponse.length - rdv.length;
   if (autres > 0) c.push({ cle: 'evenements', niveau: 'attention', titre: `${autres} dossier${autres > 1 ? 's' : ''} en attente de décision`, texte: 'Sans choix de votre part, la première option s\'appliquera.', onglet: 'evenements' });
   // --- Électricité : l'hiver approche avec une marge faible ------------------------------

@@ -10,6 +10,7 @@ import { trimestreDuTour, moisDuTrimestre } from '../engine/calendrier.js';
 import { campDe, familleCamp, FAMILLES_COURT, adversairePresidentielle } from '../engine/camps.js';
 import { FAMILLES } from '../engine/opinion.js';
 import { mediasDuPays } from '../engine/presse.js';
+import { combien, mot } from '../engine/accord.js';
 import { groupesOrdonnes } from './composants/Hemicycle.jsx';
 
 const NB = '\u00a0';
@@ -232,7 +233,7 @@ function sceneScrutin(avant, apres, r) {
     return {
       ...s, victoire: perdus === 0, sousTitre: r.laender.length > 2 ? `${r.laender.length} Länder` : r.laender.map((l) => l.nom).join(' et '), resume: `Les Länder siègent au Bundesrat : ${r.resume.match(/Bundesrat : (\d+) voix/)?.[1] ?? '?'} voix y soutiennent votre politique (estimation).`,
       regions: r.laender.map((l) => ({ nom: l.nom, conserve: l.conserve, barres: Object.entries(l.parts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => ({ nom: NOMS_ALLEMANDS[k] ?? k, part: v, couleur: COULEURS_SCENE[k], camp: k === 'CDUCSU' })) })),
-      annonce: perdus === 0 ? 'Les gouvernements sortants gardent la tête' : perdus === r.laender.length && perdus === 1 ? 'Le parti sortant perd la tête' : `${perdus} Land${perdus > 1 ? 'er' : ''} sur ${r.laender.length} change${perdus > 1 ? 'nt' : ''} de tête`,
+      annonce: perdus === 0 ? 'Les gouvernements sortants gardent la tête' : perdus === r.laender.length && perdus === 1 ? 'Le parti sortant perd la tête' : `${combien(perdus, 'Land', 'Länder')} sur ${r.laender.length} ${mot(perdus, 'change', 'changent')} de tête`,
     };
   }
   const barres = [...r.resultats].filter((x) => x.part >= 0.5).sort((a, b) => (b.sieges ?? b.part) - (a.sieges ?? a.part)).map((x) => ({ ...x, couleur: couleurResultat(apres.pays, x.nom), camp: camp.includes(x.nom) || /votre camp/.test(x.nom) }));

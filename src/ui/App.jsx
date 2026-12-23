@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe } from '../engine/index.js';
 import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, trimestresCouverts, voteBudgetPendantLeTour } from '../engine/calendrier.js';
-import { trouverReforme } from '../engine/reformes.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
 import { sauvegarderLocal, chargerLocal, effacerLocal, importerJSON, lirePreference, ecrirePreference, lienValide, telechargerTexte, exporterJSON } from './sauvegarde.js';
@@ -10,7 +9,6 @@ import { pct, nombre, md, definirDevise } from './format.js';
 import Nombre from './composants/Nombre.jsx';
 import Jauge from './composants/Jauge.jsx';
 import Notifications from './composants/Notifications.jsx';
-import Confettis from './composants/Confettis.jsx';
 import Conseiller from './composants/Conseiller.jsx';
 import VisiteGuidee from './composants/VisiteGuidee.jsx';
 import ModaleSauvegarde from './composants/ModaleSauvegarde.jsx';
@@ -41,6 +39,7 @@ import Sources from './ecrans/Sources.jsx';
 import FinDePartie from './ecrans/FinDePartie.jsx';
 import Objectifs from './ecrans/Objectifs.jsx';
 import BilanTour from './ecrans/BilanTour.jsx';
+import { aFeter } from './compteRendu.js';
 import Scenes from './composants/Scenes.jsx';
 import { scenesDuTour } from './scenes.js';
 import { preparerSons, jouerSon } from './sons.js';
@@ -116,47 +115,6 @@ function decisionsInitiales(partie) {
   };
 }
 
-/** Le vote du budget raconté simplement : vote, 49.3 et motion de censure, ordonnances ou rejet. */
-function notificationBudget(b) {
-  const vote = `${b.pour} pour, ${b.contre} contre`;
-  const senat = b.senat !== null && b.senat !== undefined ? ` ; Sénat : ${b.senat} voix` : '';
-  if (b.censure) {
-    return b.censure.adoptee
-      ? { type: 'alerte', icone: '⚠️', duree: 9000, titre: 'Motion de censure adoptée', texte: `Faute de majorité (pointage : ${vote}), vous avez engagé la responsabilité du gouvernement (article 49.3). La motion de censure a réuni ${b.censure.voix} voix, il en fallait ${b.censure.majorite} : le gouvernement est renversé et son budget tombe avec lui.` }
-      : { type: 'bon', icone: '🏛️', duree: 9000, titre: 'Budget adopté par le 49.3', texte: `Faute de majorité (pointage : ${vote}), vous avez engagé la responsabilité du gouvernement (article 49.3). La motion de censure n'a réuni que ${b.censure.voix} voix sur les ${b.censure.majorite} nécessaires : le budget est considéré comme adopté, sans vote.` };
-  }
-  if (b.adopte && b.procedure === 'ordonnances' && b.pour <= b.contre) return { type: 'alerte', titre: 'Budget mis en œuvre par ordonnances', texte: `Rejeté au vote (${vote}), il s'applique quand même par ordonnances (article 47) : c'est légal, mais très contesté.` };
-  if (b.adopte) return { type: 'bon', titre: 'Budget adopté', texte: `Voté par le Parlement : ${vote}${senat}.` };
-  return { type: 'alerte', titre: 'Budget rejeté', texte: `${vote}${senat}. En attendant, les crédits et les impôts de l'an dernier sont reconduits.` };
-}
-
-/** Notifications à afficher après un tour : succès, élections, votes, entreprises, grands événements. */
-function notificationsDuTour(avant, apres) {
-  const n = [];
-  const r = apres.resultatsTour ?? {};
-  let fete = false;
-  for (const s of r.succes ?? []) { n.push({ type: 'succes', icone: s.icone, titre: `Succès débloqué : ${s.nom}`, texte: s.description }); fete = true; }
-  const nouvelles = (apres.elections?.historique ?? []).slice((avant.elections?.historique ?? []).length);
-  for (const el of nouvelles) {
-    n.push({ type: el.victoireCamp === false ? 'alerte' : 'election', titre: el.nom, texte: el.resume, duree: 9000 });
-    if (el.victoireCamp) fete = true;
-  }
-  if (r.budget) n.push(notificationBudget(r.budget));
-  for (const x of (r.reformes ?? []).filter((x) => !x.erreur && !x.censurePartielle)) n.push({ type: 'bon', titre: x.referendum ? 'Réforme adoptée par référendum' : 'Réforme adoptée', texte: trouverReforme(x.id)?.nom ?? x.id.replace(/_/g, ' ') });
-  for (const c of (r.constitution ?? []).filter((x) => x.decision === 'totale' || x.decision === 'partielle')) n.push({ type: 'alerte', icone: '⚖️', titre: c.decision === 'totale' ? 'Réforme censurée' : 'Censure partielle', texte: c.texte, duree: 9000 });
-  for (const d of (r.notation ?? []).filter((x) => x.action === 'degradation' || x.action === 'relevement')) n.push({ type: d.action === 'degradation' ? 'alerte' : 'succes', icone: d.action === 'degradation' ? '📉' : '📈', titre: d.action === 'degradation' ? 'Note dégradée' : 'Note relevée', texte: d.texte });
-  if (r.referendum && !r.referendum.adopte) n.push({ type: 'alerte', titre: 'Référendum perdu', texte: `${r.referendum.nom} : ${nombre(100 - r.referendum.oui, 1)} % de non.` });
-  for (const x of (r.entreprises ?? []).filter((x) => x.texte)) n.push({ type: 'entreprise', titre: 'Entreprises', texte: x.texte });
-  for (const [id, g] of Object.entries(apres.grandsEvenements ?? {})) {
-    if (g.reussite !== undefined && avant.grandsEvenements?.[id]?.reussite === undefined) {
-      const coupe = id === 'cdm2038';
-      n.push({ type: g.reussite ? 'succes' : 'alerte', icone: g.reussite ? (coupe ? '⚽' : '🥇') : '😬', titre: g.reussite ? (coupe ? 'Une Coupe du monde réussie !' : 'Des Jeux réussis !') : (coupe ? 'Une Coupe du monde ternie' : 'Des Jeux ternis'), texte: g.reussite ? 'Le pays rayonne : influence et fierté nationale en hausse.' : 'Incidents et polémiques : l\'image du pays en souffre.' });
-      if (g.reussite) fete = true;
-    }
-  }
-  return { liste: n, fete };
-}
-
 export default function App() {
   const [options, setOptions] = useState(lireOptions);
   // Mode Express : ouvert directement par un lien partagé (?express ou ?defi)
@@ -185,12 +143,10 @@ export default function App() {
   }, [onglet]);
   const [bilan, setBilan] = useState(null);
   const [scenes, setScenes] = useState(null); // votes et soirées électorales à jouer avant le bilan
-  const feteEnAttente = useRef(false);
   const [apercu, setApercu] = useState(null);
   const [prevision, setPrevision] = useState(null);
   const [message, setMessage] = useState(null);
   const [notifications, setNotifications] = useState([]);
-  const [fete, setFete] = useState(0);
   const [precedent, setPrecedent] = useState(null);
   const [visite, setVisite] = useState(false);
   const [calcul, setCalcul] = useState(false); // le tour est en train de se jouer
@@ -233,7 +189,6 @@ export default function App() {
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const minuterie = useRef(null);
   const compteur = useRef(0);
-  const attente = useRef([]);
 
   // Options : appliquées au document, mémorisées, et thème « comme l'appareil » suivi en direct
   useEffect(() => {
@@ -380,7 +335,7 @@ export default function App() {
     if (MODES[normaliserMode(avant.mode)]?.annulerTour) setPrecedent({ partie: avant, decisions });
     setPartie(apres);
     setDecisions(suivantes);
-    setBilan({ avant, apres });
+    setBilan({ avant, apres, fete: aFeter(avant, apres) });
     // Votes au Parlement et soirées électorales : mis en scène avant le bilan
     const aJouer = options.scenes === false ? [] : scenesDuTour(avant, apres);
     setScenes(aJouer.length ? aJouer : null);
@@ -388,12 +343,6 @@ export default function App() {
     suivreLien(apres, suivantes, lien);
     // Salle des trophées : les succès du tour restent acquis d'une partie à l'autre
     enregistrerTrophees(stockageNavigateur(), apres.resultatsTour?.succes ?? [], { mode: apres.mode, role: apres.role });
-    // Les notifications s'affichent à la fermeture du bilan, pour ne pas le masquer
-    const { liste, fete: celebrer } = notificationsDuTour(avant, apres);
-    attente.current = liste;
-    const celebration = celebrer || (apres.termine && apres.issue?.type !== 'defaite');
-    if (aJouer.length) feteEnAttente.current = celebration; // les confettis attendent la fin des scènes
-    else if (celebration) setFete((k) => k + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [partie, decisions, lien, suivreLien, options.scenes]);
 
@@ -414,9 +363,8 @@ export default function App() {
   const finDesScenes = useCallback(() => {
     setScenes(null);
     jouerSon('papier');
-    if (feteEnAttente.current) { feteEnAttente.current = false; setFete((k) => k + 1); }
   }, []);
-  const fermerBilan = useCallback(() => { setBilan(null); notifier(attente.current); attente.current = []; }, [notifier]);
+  const fermerBilan = useCallback(() => setBilan(null), []);
 
   const annulerTour = useCallback(() => {
     if (!precedent) return;
@@ -427,7 +375,6 @@ export default function App() {
     setPrecedent(null);
     setBilan(null);
     setScenes(null);
-    attente.current = [];
     notifier([{ type: 'info', icone: '↩️', titre: 'Tour annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
   }, [precedent, notifier, lien, suivreLien]);
 
@@ -680,7 +627,7 @@ export default function App() {
             <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>
             {partie.bacASable && <span className="etiquette">bac à sable</span>}
           </span>
-          <span className="petit identite-date">{partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : <><strong>{libellePeriodePartie(partie).replace(/ \(.*\)$/, '')}<span className="large-seulement">{libellePeriodePartie(partie).match(/ \(.*\)$/)?.[0] ?? ''}</span></strong> <span className="muet">tour {tourDeJeu(partie)}<span className="large-seulement"> sur </span><span className="etroit-seulement">/</span>{nbToursDeJeu(partie)}</span></>}</span>
+          <span className="petit identite-date">{partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : <><strong>{libellePeriodePartie(partie).replace(/ \(.*\)$/, '')}<span className="large-seulement">{libellePeriodePartie(partie).match(/ \(.*\)$/)?.[0] ?? ''}</span></strong> <span className="muet"><span className="large-seulement">tour </span><span className="etroit-seulement">· </span>{tourDeJeu(partie)}<span className="large-seulement"> sur </span><span className="etroit-seulement">/</span>{nbToursDeJeu(partie)}</span></>}</span>
         </div>
         <div className="indicateurs" aria-label="Indicateurs clés">
           <div title={parlant.popularite}>Popularité<strong><Nombre valeur={partie.social.popularite} format={(v) => pct(v, 0)} favorableSiHausse /></strong></div>
@@ -694,7 +641,7 @@ export default function App() {
             <span aria-hidden="true">💾</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
           </button>
           <button type="button" className="bouton bouton-son" onClick={basculerSons} aria-pressed={options.sons !== false} title={options.sons === false ? 'Activer les sons' : 'Couper les sons'} aria-label="Sons">{options.sons === false ? '🔇' : '🔊'}</button>
-          <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
+          <button type="button" className="bouton bouton-visite" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
           <button type="button" className="bouton" onClick={() => setFenetre('menu')} aria-haspopup="dialog">☰ Menu</button>
         </div>
         <div className="progression-mandat" title={`${partie.horizon ? `Partie jusqu'en ${partie.horizon}` : 'Mandat'} : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
@@ -831,7 +778,7 @@ export default function App() {
         </div>
       )}
       {scenes && <Scenes scenes={scenes} onFin={finDesScenes} />}
-      {bilan && !scenes && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
+      {bilan && !scenes && <BilanTour avant={bilan.avant} apres={bilan.apres} fete={bilan.fete} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
       {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
@@ -883,7 +830,6 @@ export default function App() {
       )}
       {fenetresParties}
       <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(bilan || fenetre || sauvegarde || quitter || visite || mesParties || enregistrement || garde)} />
-      <Confettis declencheur={fete} />
     </div>
   );
 }
