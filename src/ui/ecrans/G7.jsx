@@ -5,6 +5,7 @@ import { MODES, normaliserMode } from '../../model/parametres.js';
 import Info from '../composants/Info.jsx';
 import { pct } from '../format.js';
 import { dureeTrimestres } from '../../engine/calendrier.js';
+import { combien } from '../../engine/accord.js';
 
 const LIBELLE_ISSUE = { ambitieux: 'Accord ambitieux', compromis: 'Compromis', echec: 'Échec' };
 
@@ -127,7 +128,7 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
                 return <button key={m} type="button" className={`puce ${choisi ? 'active' : ''}`} aria-pressed={choisi} disabled={!choisi && (bilaterales.length >= 2 || capitalApres < 1)} onClick={() => basculer('bilaterales', m, 2)}>{MEMBRES_G7[m].drapeau} {MEMBRES_G7[m].nom}</button>;
               })}
             </div>
-            <span className="tres-petit muet">Capital diplomatique restant après vos choix : {Math.max(0, capitalApres)} point(s). Une bilatérale rend ce dirigeant nettement plus conciliant sur tous les dossiers.</span>
+            <span className="tres-petit muet">Capital diplomatique restant après vos choix : {combien(Math.max(0, capitalApres), 'point')}. Une bilatérale rend ce dirigeant nettement plus conciliant sur tous les dossiers.</span>
           </div>
         </div>
       )}

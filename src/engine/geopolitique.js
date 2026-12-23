@@ -11,6 +11,7 @@ import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
 import { ANNEE_MIN_FRANCE_LIBRE } from './defense.js';
+import { combien } from './accord.js';
 
 const actif = (e) => e.pays === 'france';
 const aleaGeo = (e, sel = 0) => creerAleatoire(((e.graine ^ Math.imul(e.tour + 17, 2246822519)) + sel) >>> 0);
@@ -110,7 +111,7 @@ export function deplacerGroupe(e, destination, numero = 1) {
   if (g.position === destination) return { erreur: 'Le groupe aéronaval y est déjà.' };
   const pa = porteAvionsDuGroupe(e, numero) ?? porteAvions(e);
   if (!t.base && !pa.disponible) return { erreur: pa.motif ?? 'Aucun porte-avions disponible.' };
-  if (!t.base && g.maintenance > 0) return { erreur: `Entretien en cours à Toulon : encore ${g.maintenance} trimestre(s).` };
+  if (!t.base && g.maintenance > 0) return { erreur: `Entretien en cours à Toulon : encore ${combien(g.maintenance, 'trimestre')}.` };
   if (!t.base && g.potentiel < t.usure) return { erreur: 'Potentiel insuffisant : le groupe doit rentrer à Toulon pour son entretien.' };
   const depart = THEATRES[g.position]?.court ?? g.position;
   g.position = destination;
@@ -171,7 +172,7 @@ export function majGeopolitique(e) {
       presence(e, g.position, g);
       // Potentiel épuisé : retour obligatoire et entretien
       if (g.potentiel < 15) {
-        e.journal.push({ tour: e.tour, trimestre: lib, type: 'alerte', texte: `Géopolitique — Après ${g.trimestresEnMer} trimestre(s) en mer, ${nom.charAt(0).toLowerCase()}${nom.slice(1)} rentre à Toulon pour son entretien.` });
+        e.journal.push({ tour: e.tour, trimestre: lib, type: 'alerte', texte: `Géopolitique — Après ${combien(g.trimestresEnMer, 'trimestre')} en mer, ${nom.charAt(0).toLowerCase()}${nom.slice(1)} rentre à Toulon pour son entretien.` });
         g.position = 'toulon';
         g.trimestresEnMer = 0;
         g.maintenance = 1;

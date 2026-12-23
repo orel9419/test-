@@ -6,6 +6,7 @@ import { GROUPE_AERONAVAL } from '../../data/geopolitique.js';
 import { SOURCES_OPEX } from '../../data/opex.js';
 import { PARTENAIRES } from '../../data/diplomatie.js';
 import { md } from '../format.js';
+import { combien } from '../../engine/accord.js';
 
 const Visionneuse3D = lazy(() => import('../3d/Visionneuse3D.jsx'));
 
@@ -77,7 +78,7 @@ function CarteMonde({ theatres, groupes, choisi, onChoisir, bases = [], operatio
           <g key={b.id} className={`carte-base ${b.presents.length ? 'occupee' : ''}`} transform={`translate(${x},${y}) scale(${k})`}>
             <rect x="-4.5" y="-4.5" width="9" height="9" transform="rotate(45)" />
             {icones && <text y="17" textAnchor="middle">{icones}</text>}
-            <title>{`${b.nom}${icones ? ` : ${b.presents.length} unité(s) déployée(s)` : ''}`}</title>
+            <title>{`${b.nom}${icones ? ` : ${combien(b.presents.length, 'unité déployée', 'unités déployées')}` : ''}`}</title>
           </g>
         );
       })}
@@ -88,7 +89,7 @@ function CarteMonde({ theatres, groupes, choisi, onChoisir, bases = [], operatio
             <path d="M0,-9 L2.6,-2.6 L9,0 L2.6,2.6 L0,9 L-2.6,2.6 L-9,0 L-2.6,-2.6 Z" />
             <text y="-12" textAnchor="middle">{o.court}</text>
             <text y="21" textAnchor="middle" className="icones">{o.unites.map((u) => u.icone).join('')}</text>
-            <title>{`${o.nom} : encore ${o.restants} trimestre(s)`}</title>
+            <title>{`${o.nom} : encore ${combien(o.restants, 'trimestre')}`}</title>
           </g>
         );
       })}
@@ -158,8 +159,8 @@ function FicheGroupe({ g, numero, plusieurs, destination, nomTheatre, onAnnuler 
       <div className="petit">Potentiel (équipages, munitions, maintenance) : <strong>{Math.round(g.potentiel)} %</strong>
         <div className="jauge-potentiel"><div style={{ width: `${g.potentiel}%` }} className={g.potentiel < 30 ? 'bas' : ''} /></div>
       </div>
-      <div className="ligne espace petit"><span>En mer depuis</span><strong>{g.trimestresEnMer} trimestre(s)</strong></div>
-      {g.maintenance > 0 && <p className="petit alerte" style={{ margin: 0 }}>Entretien à Toulon : encore {g.maintenance} trimestre(s).</p>}
+      <div className="ligne espace petit"><span>En mer depuis</span><strong>{combien(g.trimestresEnMer, 'trimestre')}</strong></div>
+      {g.maintenance > 0 && <p className="petit alerte" style={{ margin: 0 }}>Entretien à Toulon : encore {combien(g.maintenance, 'trimestre')}.</p>}
       {destination && <p className="petit alerte bonne" style={{ margin: 0 }}>Ordre donné : {destination === 'toulon' ? 'rentrer à Toulon' : `appareiller pour ${nomTheatre(destination)}`} (à la validation du tour). <button type="button" className="lien" onClick={onAnnuler}>Annuler</button></p>}
     </div>
   );
@@ -207,7 +208,7 @@ function Deploiements({ d, opex, decisions, majDecisions }) {
   return (
     <div className="carte pile deploiements">
       <h3 style={{ margin: 0 }}>🪖 Forces projetables et bases alliées <Info texte="Comme le groupe aéronaval, chaque unité déployée coûte, s'use et doit revenir en métropole pour récupérer. Sa présence apaise la tension du théâtre voisin et renforce l'influence et les relations avec le pays hôte. Une base alliée n'accueille que si les relations restent suffisantes ; les missions de l'OTAN supposent d'en être membre. Effectifs, coûts et effets : hypothèses de jeu." /></h3>
-      <p className="petit muet" style={{ margin: 0 }}>Déployées : {d.unites.filter((u) => u.position !== 'metropole' && !u.enOperation).length} unité(s) sur {d.unites.length} · coût de présence environ {md(d.coutAnnuel, 2)} par an{d.unites.some((u) => u.enOperation) ? ` · en opération : ${d.unites.filter((u) => u.enOperation).length} (environ ${md(d.coutOpex, 2)} par an)` : ''}.{d.horsOtan && <strong className="negatif"> La France a quitté l'OTAN : les missions de l'Alliance (Roumanie, Estonie, Lituanie) lui sont fermées.</strong>}</p>
+      <p className="petit muet" style={{ margin: 0 }}>Déployées : {combien(d.unites.filter((u) => u.position !== 'metropole' && !u.enOperation).length, 'unité')} sur {d.unites.length} · coût de présence environ {md(d.coutAnnuel, 2)} par an{d.unites.some((u) => u.enOperation) ? ` · en opération : ${d.unites.filter((u) => u.enOperation).length} (environ ${md(d.coutOpex, 2)} par an)` : ''}.{d.horsOtan && <strong className="negatif"> La France a quitté l'OTAN : les missions de l'Alliance (Roumanie, Estonie, Lituanie) lui sont fermées.</strong>}</p>
       <div className="grille-deploiements">
         {d.unites.map((u) => {
           const ordre = ordres[u.id];
@@ -218,10 +219,10 @@ function Deploiements({ d, opex, decisions, majDecisions }) {
               <div className="ligne espace"><strong className="petit">{u.icone} {u.nom}</strong><span className="etiquette">{u.type === 'air' ? 'Air' : 'Terre'}</span></div>
               <span className="tres-petit muet">{u.description}</span>
               <div className="ligne espace petit"><span>Position</span><strong>{u.lieu ?? nomBase(u.position)}{u.position !== 'metropole' ? ` · ${u.trimestres} trim.` : ''}</strong></div>
-              <div className="tres-petit">Potentiel : <strong>{Math.round(u.potentiel)} %</strong>{u.repos > 0 ? ` · remise en condition : ${u.repos} trimestre(s)` : ''}
+              <div className="tres-petit">Potentiel : <strong>{Math.round(u.potentiel)} %</strong>{u.repos > 0 ? ` · remise en condition : ${combien(u.repos, 'trimestre')}` : ''}
                 <div className="jauge-potentiel"><div style={{ width: `${u.potentiel}%` }} className={u.potentiel < 40 ? 'bas' : ''} /></div>
               </div>
-              {u.enOperation && <span className="tres-petit alerte">🎖️ Engagée en opération : retour en métropole dans {u.restants} trimestre(s), à la fin de l'opération.</span>}
+              {u.enOperation && <span className="tres-petit alerte">🎖️ Engagée en opération : retour en métropole dans {combien(u.restants, 'trimestre')}, à la fin de l'opération.</span>}
               {u.retiree && <span className="tres-petit alerte">✈️ {u.retrait.texte}</span>}
               {!u.enOperation && !u.retiree && <label className="tres-petit">Ordre :
                 <select value={ordre ?? ''} onChange={(ev) => donner(u.id, ev.target.value || null)} style={{ marginLeft: 6, maxWidth: '100%' }}>

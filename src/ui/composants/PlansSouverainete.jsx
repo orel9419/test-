@@ -5,6 +5,7 @@ import { tableauSouverainete, RYTHMES } from '../../engine/index.js';
 import { PROGRAMME_SOUVERAINETE } from '../../data/reformesSouverainete.js';
 import { nombre } from '../format.js';
 import { nomPeriode } from '../../engine/calendrier.js';
+import { mot } from '../../engine/accord.js';
 
 const md = (x, d = 1) => `${nombre(x, d)} Md€`;
 const PROCEDURES = {
@@ -125,7 +126,7 @@ export default function PlansSouverainete({ partie, liste, decisions, majDecisio
           </div>
           <p className="tres-petit" style={{ margin: 0 }}>
             {t.fonds.poches.map((x) => `${x.nom} ${md(x.montant)}`).join(' · ')}.
-            {t.fonds.formule?.encoursMoyen > 0 && t.fonds.encours > 0 && ` Environ ${nombre((t.fonds.encours * 1e3) / t.fonds.formule.encoursMoyen, 1)} million(s) d'épargnants.`}
+            {t.fonds.formule?.encoursMoyen > 0 && t.fonds.encours > 0 && ` Environ ${nombre((t.fonds.encours * 1e3) / t.fonds.formule.encoursMoyen, 1)} ${mot((t.fonds.encours * 1e3) / t.fonds.formule.encoursMoyen, 'million')} d'épargnants.`}
           </p>
         </div>
       )}

@@ -4,6 +4,7 @@ import { PROGRAMMES, STATUTS_MESURE } from '../../data/programmes.js';
 import Info from '../composants/Info.jsx';
 import { nombre, signe, classeVariation, devise } from '../format.js';
 import { nomPeriode } from '../../engine/calendrier.js';
+import { combien } from '../../engine/accord.js';
 
 /**
  * Programmes de personnalités politiques : mesures emblématiques reliées au
@@ -38,7 +39,7 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
     <details className="carte pile">
       <summary><strong>Programmes des personnalités</strong> <span className="muet petit">({ordonnes.map((p) => p.nom.split(' ').slice(1).join(' ')).join(', ')}) : les tester dans le jeu</span></summary>
       {camp && engagements?.nom && (
-        <p className="petit" style={{ margin: 0 }}>⭐ <strong>Votre camp ({camp.court})</strong> a pour programme de référence celui de {engagements.nom} : {mesuresProgrammeEnVigueur(partie)} mesure(s) sur {engagements.mesures.length} en vigueur. Les appliquer fait progresser l'objectif « tenir vos engagements » ; vos électeurs y sont attentifs.</p>
+        <p className="petit" style={{ margin: 0 }}>⭐ <strong>Votre camp ({camp.court})</strong> a pour programme de référence celui de {engagements.nom} : {combien(mesuresProgrammeEnVigueur(partie), 'mesure')} sur {engagements.mesures.length} en vigueur. Les appliquer fait progresser l'objectif « tenir vos engagements » ; vos électeurs y sont attentifs.</p>
       )}
       <p className="petit muet">
         Mesures emblématiques reliées aux réformes du jeu, avec leurs sources. Les programmes pour 2027 sortent au fil des semaines (mise à jour : 2 décembre 2026) et peu sont complets : le statut de chaque mesure indique si elle figure dans un programme publié, si elle a été annoncée publiquement, ou si elle reste à vérifier. Le jeu simplifie et ne reprend aucune citation.
@@ -72,7 +73,7 @@ export default function Programmes({ partie, liste, decisions, majDecisions }) {
                 </ul>
               )}
               <div className={`petit ${vote.adopte ? 'positif' : 'negatif'}`}>
-                Assemblée : {vote.pour} pour, {vote.contre} contre → {vote.adopte ? 'majorité probable' : 'rejet probable'}{constitutionnelles ? ` ; ${constitutionnelles} révision(s) constitutionnelle(s) : trois cinquièmes requis` : ''}.
+                Assemblée : {vote.pour} pour, {vote.contre} contre → {vote.adopte ? 'majorité probable' : 'rejet probable'}{constitutionnelles ? ` ; ${combien(constitutionnelles, 'révision constitutionnelle', 'révisions constitutionnelles')} : trois cinquièmes requis` : ''}.
               </div>
               {ch && ch !== 'calcul' && (
                 <div className="tres-petit">

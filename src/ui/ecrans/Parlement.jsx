@@ -5,6 +5,7 @@ import { nombre, pct } from '../format.js';
 import { exerciceBudgetaire, profilsPremierMinistre } from '../../engine/politique.js';
 import { resumeInstitutions } from '../../engine/index.js';
 import { voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
+import { combien } from '../../engine/accord.js';
 
 const POSTURES = { gouvernement: 'Gouvernement', soutien: 'Soutien', pivot: 'Pivot', opposition: 'Opposition' };
 
@@ -61,7 +62,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
           <h3>Rapport de force <Info texte="Pour devenir loi, un texte doit passer la Chambre (majorité simple) puis le Sénat, où 60 voix sont nécessaires pour clore les débats (obstruction ou « filibuster »). Exception : la réconciliation budgétaire, à la majorité simple, une fois par exercice, pour des mesures de recettes et de dépenses (règle Byrd), jamais pour la Social Security." /></h3>
           <p className="petit">{pol.gouvernementDivise ? <strong className="negatif">Gouvernement divisé : les démocrates contrôlent au moins une chambre.</strong> : 'Votre camp contrôle la Chambre et le Sénat.'}</p>
           <p className="petit">Réconciliation pour l'exercice {fy} : {pol.reconciliations.includes(fy) ? <strong>déjà utilisée</strong> : <strong className="positif">disponible</strong>}.</p>
-          {pol.shutdown && <div className="alerte critique"><strong>Shutdown en cours</strong> depuis {pol.shutdown.trimestres} trimestre(s) : environ 750 000 agents fédéraux au chômage technique.</div>}
+          {pol.shutdown && <div className="alerte critique"><strong>Shutdown en cours</strong> depuis {combien(pol.shutdown.trimestres, 'trimestre')} : environ 750 000 agents fédéraux au chômage technique.</div>}
           <div className={`alerte ${f.margePlafond < 0 ? 'critique' : f.margePlafond < 900 ? '' : 'bonne'}`}>
             <strong>Plafond de la dette :</strong> {nombre(partie.statique.regles.nationale.plafond, 0)} Md$ ; dette brute {nombre(f.detteBrute ?? 0, 0)} Md$ ; marge {nombre(f.margePlafond ?? 0, 0)} Md$.
             {f.margePlafond < 900 && (
@@ -174,7 +175,7 @@ export default function Parlement(props) {
             return (
             <div className="carte pile" style={{ background: 'var(--surface-2)' }}>
               <strong className="petit">Matignon : nommer le Premier ministre <Info texte="Prérogative du président (article 8 de la Constitution). Le profil du Premier ministre change la position des groupes : qui entre au gouvernement, qui le soutient sans y participer, qui arbitre la censure. Chaque changement ajoute de l'instabilité ; le nouveau gouvernement bénéficie d'un semestre de répit avant une censure." /></strong>
-              <span className="tres-petit muet">Actuellement : {profils[partie.politique.premierMinistre?.profil ?? 'camp']?.nom}{partie.politique.nominations ? ` · ${partie.politique.nominations} nomination(s) depuis le début` : ''}{partie.politique.gouvernementsRenverses ? ` · ${partie.politique.gouvernementsRenverses} gouvernement(s) renversé(s)` : ''}</span>
+              <span className="tres-petit muet">Actuellement : {profils[partie.politique.premierMinistre?.profil ?? 'camp']?.nom}{partie.politique.nominations ? ` · ${combien(partie.politique.nominations, 'nomination')} depuis le début` : ''}{partie.politique.gouvernementsRenverses ? ` · ${combien(partie.politique.gouvernementsRenverses, 'gouvernement renversé', 'gouvernements renversés')}` : ''}</span>
               <select value={decisions.nominationPM ?? ''} onChange={(ev) => majDecisions({ nominationPM: ev.target.value || null })} aria-label="Profil du prochain Premier ministre">
                 <option value="">Garder le Premier ministre actuel</option>
                 {Object.entries(profils).filter(([id]) => id !== (partie.politique.premierMinistre?.profil ?? 'camp')).map(([id, p]) => <option key={id} value={id}>Nommer un Premier ministre {p.nom.charAt(0).toLowerCase() + p.nom.slice(1)}</option>)}

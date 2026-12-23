@@ -27,6 +27,7 @@
 import { masseSalarialePrivee, etatCapitalisationInitial } from '../engine/capitalisation.js';
 import { partHeuresSupRestantes } from '../engine/travail.js';
 import { libelleTrimestre } from '../engine/calendrier.js';
+import { mot } from '../engine/accord.js';
 
 const FR = ['france'];
 const prix = (e) => e.macro.niveauPrix / 100;
@@ -538,7 +539,7 @@ export const REFORMES_TRAVAIL_SANTE_EUROPE = [
     note(e) {
       const t = e.capitalisation?.transition;
       const montant = t?.financement === 'age' ? t.points / 100 * masseSalarialePrivee(e) : 0;
-      return `âge légal ${arrondi(e.retraites.ageLegal, 2)} ans, vers 68 · capitalisation ${arrondi(t?.points ?? 0, 1)} point(s) sur ${arrondi(CIBLE_40, 1)} · cotisations versées aux comptes ${arrondi(montant, 1)} Md€ par an · économies dues à l'âge ≈ ${arrondi(economiesAge(e), 1)} Md€ par an`;
+      return `âge légal ${arrondi(e.retraites.ageLegal, 2)} ans, vers 68 · capitalisation ${arrondi(t?.points ?? 0, 1)} ${mot(t?.points ?? 0, 'point')} sur ${arrondi(CIBLE_40, 1)} · cotisations versées aux comptes ${arrondi(montant, 1)} Md€ par an · économies dues à l'âge ≈ ${arrondi(economiesAge(e), 1)} Md€ par an`;
     },
     reaction(e, o) {
       return {

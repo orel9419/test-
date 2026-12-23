@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Politique de sécurité du contenu (CSP), ajoutée à la page construite
@@ -33,7 +34,9 @@ const politiqueDeSecurite = () => ({
 
 // Application 100 % front-end : `base: './'` permet d'ouvrir le build depuis n'importe quel dossier.
 export default defineConfig({
-  plugins: [react(), politiqueDeSecurite()],
+  // Le JSX passe par src/ui/typo, qui soigne la typographie de tout texte affiché
+  plugins: [react({ jsxImportSource: '@typo' }), politiqueDeSecurite()],
+  resolve: { alias: { '@typo': fileURLToPath(new URL('./src/ui/typo', import.meta.url)) } },
   build: { sourcemap: false },
   base: './',
   test: { include: ['tests/**/*.test.js'] },

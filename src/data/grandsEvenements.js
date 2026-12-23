@@ -277,7 +277,7 @@ export const GRANDS_EVENEMENTS = [
 function bilanJeuxAlpes(e, alea) {
   const p = prep(e, 'jo2030');
   const q = qualiteChantier(e, 'jo2030');
-  const proba = 0.62 + ({ renforcee: 0.15, europeenne: 0.1 }[p.securite] ?? 0) + (p.budget === 'prestige' ? 0.08 : 0) - 0.25 * e.social.risqueGlobal + (q === null ? 0 : (q - 0.75) * 0.8);
+  const proba = 0.62 + ({ renforcee: 0.15, europeenne: 0.1 }[p.securite] ?? 0) + (p.budget === 'prestige' ? 0.08 : 0) - 0.25 * (e.social.risqueGlobal / 100) + (q === null ? 0 : (q - 0.75) * 0.8);
   const ok = reussite(e, 'jo2030', alea, proba);
   const b = bilanJeux(ok, 'Les Jeux d\'hiver des Alpes françaises');
   // Déficit du comité d'organisation : la garantie publique joue (État et régions à parts égales)
@@ -299,7 +299,7 @@ function voteCoupeDuMonde(e, alea, bonus) {
 /** Bilan de la Coupe du monde : qualité des chantiers, préparation, et parcours des Bleus. */
 function bilanCoupeDuMonde(e, alea, bonus = 0) {
   const q = qualiteChantier(e, 'cdm2038');
-  const proba = borner(0.6 + (q === null ? -0.05 : (q - 0.75) * 0.8) + bonus - 0.25 * e.social.risqueGlobal, 0.2, 0.95);
+  const proba = borner(0.6 + (q === null ? -0.05 : (q - 0.75) * 0.8) + bonus - 0.25 * (e.social.risqueGlobal / 100), 0.2, 0.95);
   const ok = alea.tirage(proba);
   const parcours = alea.uniforme();
   const titre = parcours < 0.14;

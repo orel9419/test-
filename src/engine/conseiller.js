@@ -12,6 +12,7 @@ import { resumeNotation } from './notation.js';
 import { risqueConstitutionnel } from './constitution.js';
 import { trouverReforme } from './reformes.js';
 import { apercuAllocution, SUJETS_ALLOCUTION, actionsCommunication } from './communication.js';
+import { combien, mot } from './accord.js';
 
 const NIVEAUX = { alerte: 3, attention: 2, idee: 1 };
 
@@ -58,10 +59,10 @@ export function conseils(e, prevision = null, decisions = null) {
     c.push({ niveau: pol.coalition.satisfaction < 22 ? 'alerte' : 'attention', titre: 'Le SPD perd patience', texte: `Satisfaction du partenaire : ${Math.round(pol.coalition.satisfaction)}/100. Deux trimestres sous 20 et la coalition se rompt. Respectez l'accord de coalition (retraites à 48 %, investissements).`, onglet: 'parlement' });
   }
   // --- États-Unis : shutdown, plafond de la dette ----------------------------------
-  if (pol.shutdown) c.push({ niveau: 'alerte', titre: 'Shutdown en cours', texte: `Les administrations non essentielles sont fermées depuis ${pol.shutdown.trimestres} trimestre(s) : environ −0,15 point de PIB par trimestre. Une loi de financement provisoire sera retentée.`, onglet: 'parlement' });
+  if (pol.shutdown) c.push({ niveau: 'alerte', titre: 'Shutdown en cours', texte: `Les administrations non essentielles sont fermées depuis ${combien(pol.shutdown.trimestres, 'trimestre')} : environ −0,15 point de PIB par trimestre. Une loi de financement provisoire sera retentée.`, onglet: 'parlement' });
   if (f.margePlafond !== undefined && f.margePlafond < 900) {
     const reste = f.margePlafond / Math.max(1, f.deficit / 4);
-    c.push({ niveau: f.margePlafond < 0 ? 'alerte' : 'attention', titre: 'Plafond de la dette', texte: f.margePlafond < 0 ? 'Le plafond est atteint : le Trésor vit de mesures exceptionnelles. Négociez avec le Congrès ou passez par la réconciliation.' : `Il reste ${Math.round(f.margePlafond)} Md$ avant le plafond, soit environ ${Math.max(0, reste).toFixed(1).replace('.', ',')} trimestre(s) de déficit.`, onglet: 'parlement' });
+    c.push({ niveau: f.margePlafond < 0 ? 'alerte' : 'attention', titre: 'Plafond de la dette', texte: f.margePlafond < 0 ? 'Le plafond est atteint : le Trésor vit de mesures exceptionnelles. Négociez avec le Congrès ou passez par la réconciliation.' : `Il reste ${Math.round(f.margePlafond)} Md$ avant le plafond, soit environ ${Math.max(0, reste).toFixed(1).replace('.', ',')} ${mot(reste, 'trimestre')} de déficit.`, onglet: 'parlement' });
   }
   // --- Marchés -----------------------------------------------------------------------
   if (f.spread > 120 || f.crise) {
@@ -89,10 +90,10 @@ export function conseils(e, prevision = null, decisions = null) {
     }
   }
   // --- Climat social ------------------------------------------------------------------
-  const groupes = Object.entries(e.social.groupes);
-  const pire = groupes.sort((a, b) => a[1].popularite - b[1].popularite)[0];
-  if (e.social.risqueGlobal > 0.45) {
-    c.push({ niveau: e.social.risqueGlobal > 0.65 ? 'alerte' : 'attention', titre: 'Risque de mouvement social', texte: `Risque élevé (${Math.round(e.social.risqueGlobal * 100)} %). Le groupe le plus mécontent : ${GROUPES[pire[0]]?.nom ?? pire[0]} (${Math.round(pire[1].popularite)} %). Une compensation ciblée (onglet Ménages pour mesurer) peut désamorcer la colère.`, onglet: 'menages' });
+  // Le risque se lit groupe par groupe, sur 100 : au-delà de 55, un mouvement peut éclater (voir social.js)
+  const [idPire, pire] = Object.entries(e.social.groupes).sort((a, b) => b[1].risque - a[1].risque)[0];
+  if (!e.social.mobilisation && pire.risque > 35) {
+    c.push({ niveau: pire.risque > 55 ? 'alerte' : 'attention', titre: 'Risque de mouvement social', texte: `${GROUPES[idPire]?.nom ?? idPire} : risque de ${Math.round(pire.risque)} sur 100, popularité de ${Math.round(pire.popularite)} %. Au-delà de 55, un mouvement peut éclater. Une compensation ciblée (onglet Ménages pour mesurer) peut désamorcer la colère.`, onglet: 'menages' });
   }
   // --- Entreprises --------------------------------------------------------------------
   const x = e.entreprises;

@@ -5,6 +5,7 @@ import { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, paramet
 import { md, nombre, pct } from '../format.js';
 import { CIBLE_40, SCENARIOS_68 } from '../../data/reformesTravailSanteEurope.js';
 import { nomPeriode } from '../../engine/calendrier.js';
+import { mot } from '../../engine/accord.js';
 
 /** Paramètres des réformes de capitalisation (mêmes valeurs que le catalogue). */
 const PILIERS = { '2_employeur': { employeur: 2, salarie: 0 }, '1_1': { employeur: 1, salarie: 1 }, '2_2': { employeur: 2, salarie: 2 }, '1_3': { employeur: 1, salarie: 3 } };
@@ -51,7 +52,7 @@ export default function Capitalisation({ partie, decisions, majDecisions }) {
   const projection = useMemo(() => projeterCapitalisation(parametresProjection(e, { volatilite: volatilite ?? allocation.volatilite, probaKrach: krach / 100 })), [e, volatilite, krach, allocation.volatilite]);
   const encours = Object.values(partie.capitalisation?.encours ?? {}).reduce((s, x) => s + x, 0);
   const nomMixte = c.transition?.financement === 'age' ? '68 ans et 40 % de capitalisation' : 'Système mixte';
-  const actifs = Object.entries(NOMS).filter(([k]) => c[k]).map(([k, n]) => [k, k === 'transition' && c.transition?.cible ? `${nomMixte} (${c.transition.points > 0 ? `${nombre(c.transition.points, 1)} point(s) sur ${nombre(c.transition.cible, 1)}` : `bascule vers ${nombre(c.transition.cible, 1)} points`})` : n]);
+  const actifs = Object.entries(NOMS).filter(([k]) => c[k]).map(([k, n]) => [k, k === 'transition' && c.transition?.cible ? `${nomMixte} (${c.transition.points > 0 ? `${nombre(c.transition.points, 1)} ${mot(c.transition.points, 'point')} sur ${nombre(c.transition.cible, 1)}` : `bascule vers ${nombre(c.transition.cible, 1)} points`})` : n]);
   // Système mixte : double charge une fois la bascule achevée (euros d'aujourd'hui)
   const mixte = c.transition?.cible ? { ...c.transition, chargeFinale: c.transition.cible / 100 * 0.25 * e.macro.pibNominal / (e.macro.niveauPrix / 100), fin: anneeFinBascule(partie, c.transition) } : null;
   const annee0 = partie.trimestre.annee;

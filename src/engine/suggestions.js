@@ -68,9 +68,9 @@ export function suggestionsReformes(e) {
   if (f.spread > 120 || f.crise) {
     const regles = votables.filter((c) => !pris.has(c.id) && (['regles', 'dette'].includes(c.categorie) || (c.axes.rigueur ?? 0) >= 0.6));
     retenir(meilleur(regles, (c) => (c.axes.rigueur ?? 0) + c.opinion / 10), `Les marchés s'inquiètent (écart de taux ${Math.round(f.spread)} pb) : une règle budgétaire crédible les rassure.`);
-  } else if ((soc?.risqueGlobal ?? 0) > 0.45) {
+  } else if (Math.max(0, ...Object.values(soc?.groupes ?? {}).map((g) => g.risque ?? 0)) > 35) { // risque par groupe, sur 100
     const apaiser = votables.filter((c) => !pris.has(c.id) && (c.axes.social ?? 0) >= 0.3 && c.opinion > 0);
-    retenir(meilleur(apaiser, (c) => c.opinion), `Le climat social se tend (risque ${Math.round(soc.risqueGlobal * 100)} %) : une mesure sociale désamorce la colère.`);
+    retenir(meilleur(apaiser, (c) => c.opinion), `Le climat social se tend (risque de ${Math.round(Math.max(...Object.values(soc.groupes).map((g) => g.risque ?? 0)))} sur 100 dans le groupe le plus mécontent) : une mesure sociale désamorce la colère.`);
   } else if ((e.macro?.chomage ?? 0) > 7.5) {
     const emploi = votables.filter((c) => !pris.has(c.id) && ((c.axes.travail ?? 0) >= 0.5 || (c.axes.marche ?? 0) >= 0.5) && c.opinion > -4);
     retenir(meilleur(emploi, (c) => (c.axes.travail ?? 0) + (c.axes.marche ?? 0) + c.opinion / 10), `Le chômage est à ${e.macro.chomage.toFixed(1).replace('.', ',')} % : une réforme du travail ou de la concurrence crée des emplois à terme.`);

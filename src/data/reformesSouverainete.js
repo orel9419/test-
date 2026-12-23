@@ -23,6 +23,7 @@
  * les répartitions sont des hypothèses de jeu, signalées comme telles.
  */
 import { initialiserPlan, piloterPlan, depensesPlan, etatPlan, arreterPlan, ajouterCredits } from '../engine/plans.js';
+import { mot } from '../engine/accord.js';
 
 const FR = ['france'];
 const prix = (e) => e.macro.niveauPrix / 100;
@@ -851,7 +852,7 @@ export const REFORMES_SOUVERAINETE = [
     effets: (e, o) => effetsAlimentation(e, o),
     note(e) {
       const p = etatPlan(e, 'autosuffisance_alimentaire');
-      return p ? `${notePlan(e, 'autosuffisance_alimentaire')} · auto-approvisionnement +${arrondi(gainAlimentaire(p), 1)} point(s)` : null;
+      return p ? `${notePlan(e, 'autosuffisance_alimentaire')} · auto-approvisionnement +${arrondi(gainAlimentaire(p), 1)} ${mot(gainAlimentaire(p), 'point')}` : null;
     },
     reaction: (e, o) => (o === 'cible'
       ? { chocs: { agriculteurs: 5, salaries: 1 }, compensation: { agriculteurs: 2 }, credibilite: -0.01 }
@@ -967,7 +968,7 @@ export const REFORMES_SOUVERAINETE = [
     effets: (e, o, age) => effetsEducation(e, o, age),
     note(e) {
       const p = etatPlan(e, 'education_metiers_demain');
-      return p ? `${notePlan(e, 'education_metiers_demain')} · ${arrondi(ingenieursParAn(e) / 1000, 1)} millier(s) d'ingénieurs par an` : null;
+      return p ? `${notePlan(e, 'education_metiers_demain')} · ${arrondi(ingenieursParAn(e) / 1000, 1)} ${mot(ingenieursParAn(e) / 1000, 'millier')} d'ingénieurs par an` : null;
     },
     reaction: (e, o) => ({
       complet: { chocs: { jeunes: 4, fonctionnaires: 2, salaries: 1, entrepreneurs: 2 }, credibilite: -0.04 },

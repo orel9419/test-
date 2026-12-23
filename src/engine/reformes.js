@@ -6,6 +6,7 @@ import { REFORMES } from '../data/reformes.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
 import { borner } from '../model/outils.js';
+import { combien } from './accord.js';
 
 export function trouverReforme(id) {
   return REFORMES.find((r) => r.id === id);
@@ -161,7 +162,7 @@ export function adopterReforme(e, id, option, alea, facteur = 1) {
   if (facteur !== 1) { entree.facteur = facteur; entree.censurePartielle = true; }
   e.reformes.actives.push(entree);
   e.reformes.historique.push({ id, option, tour: e.tour });
-  e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'reforme', texte: `Réforme adoptée : ${def.nom} — ${entree.libelleOption}. Entrée en vigueur : ${def.delai ? `dans ${def.delai} trimestre(s)` : 'immédiate'}.` });
+  e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'reforme', texte: `Réforme adoptée : ${def.nom} — ${entree.libelleOption}. Entrée en vigueur : ${def.delai ? `dans ${combien(def.delai, 'trimestre')}` : 'immédiate'}.` });
   if (!def.delai) appliquerSiEcheance(e, entree, alea);
   return entree;
 }

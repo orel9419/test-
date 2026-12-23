@@ -15,6 +15,7 @@
  */
 
 import { OPERATIONS_ANTITERRORISTES, SOURCES_TERRORISME } from './terrorisme.js';
+import { combien } from '../engine/accord.js';
 
 export const SOURCES_OPEX = {
   finul: { titre: 'Nations unies : le Conseil de sécurité prolonge une dernière fois la FINUL, jusqu\'au 31 décembre 2026 (résolution 2790, 28 août 2025)', url: 'https://press.un.org/en/2025/sc16159.doc.htm' },
@@ -145,6 +146,6 @@ export const CRISES_OPEX = Object.entries(OPEX).map(([id, op]) => ({
   description: op.crise.description,
   choix: op.crise.choix.map((c) => ({
     id: c.id, texte: c.texte,
-    effets: () => (c.unites ? { envoiForces: { operation: id, unites: [...c.unites] }, texte: `Opération lancée pour environ ${op.duree} trimestre(s).` } : { ...c.effets }),
+    effets: () => (c.unites ? { envoiForces: { operation: id, unites: [...c.unites] }, texte: `Opération lancée pour environ ${combien(op.duree, 'trimestre')}.` } : { ...c.effets }),
   })),
 }));

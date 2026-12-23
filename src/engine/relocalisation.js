@@ -13,6 +13,7 @@ import { appliquerChocs } from './social.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
+import { mot } from './accord.js';
 
 const actif = (e) => e.pays === 'france';
 const aleaReloc = (e, sel) => creerAleatoire(((e.graine ^ Math.imul(e.tour + 29, 3266489917)) + sel) >>> 0);
@@ -68,7 +69,7 @@ export function demanderProduction(e, id, levier) {
     e.relocalisation.dossiers[id] = { statut: 'chantier', tour: e.tour, fin: e.tour + d.delai, levier };
     if (e.entreprises) e.entreprises.engagements.push({ id: `relocalisation:${id}`, montant: d.investissement, debut: e.tour, fin: e.tour + d.delai });
     appliquerEffetsEntreprise(e, { entreprise: { id: d.entreprise, relation: levier === 'contrainte' ? 0 : 5 } });
-    texte = `${nom} accepte : ${d.demande.charAt(0).toLowerCase()}${d.demande.slice(1)} Mise en service prévue dans ${d.delai} trimestre(s).`;
+    texte = `${nom} accepte : ${d.demande.charAt(0).toLowerCase()}${d.demande.slice(1)} Mise en service prévue dans ${d.delai} ${mot(d.delai, 'trimestre')}.`;
   } else {
     e.relocalisation.dossiers[id] = { statut: 'refuse', tour: e.tour, levier };
     appliquerEffetsEntreprise(e, { entreprise: { id: d.entreprise, relation: -3 } });

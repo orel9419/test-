@@ -15,6 +15,7 @@ import { creerAleatoire } from './aleatoire.js';
 import { appliquerChocs } from './social.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
+import { combien } from './accord.js';
 
 const actif = (e) => e.pays === 'france';
 const aleaGuerre = (e, sel = 0) => creerAleatoire(((e.graine ^ Math.imul(e.tour + 113, 2246822519)) + 0x27d4eb2f + sel) >>> 0);
@@ -226,7 +227,7 @@ export const EVENEMENTS_GUERRE_ECO = [
     description: (e) => {
       const cible = e.guerreEconomique?.cibleTreve ?? 'etatsUnis';
       const c = e.guerreEconomique?.conflits?.[cible];
-      return `${NOMS_CAPITALE[cible]} propose de suspendre les mesures de part et d'autre et d'ouvrir des négociations. La guerre économique dure depuis ${c?.trimestres ?? 0} trimestre(s) : vos mesures sont d'intensité ${c?.niveau ?? 0}/3, ses représailles d'intensité ${c?.riposte ?? 0}/3.`;
+      return `${NOMS_CAPITALE[cible]} propose de suspendre les mesures de part et d'autre et d'ouvrir des négociations. La guerre économique dure depuis ${combien(c?.trimestres ?? 0, 'trimestre')} : vos mesures sont d'intensité ${c?.niveau ?? 0}/3, ses représailles d'intensité ${c?.riposte ?? 0}/3.`;
     },
     choix: [
       { id: 'accepter', texte: 'Accepter la trêve', effets: (e) => ({ treve: e.guerreEconomique?.cibleTreve ?? 'etatsUnis', texte: 'Les deux camps suspendent leurs mesures ; les échanges reprennent peu à peu.' }) },

@@ -30,6 +30,7 @@ import { projectionPresidentielle } from './objectifs.js';
 import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
 import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT } from './camps.js';
+import { mot } from './accord.js';
 
 const AXES = ['social', 'fiscal', 'retraites', 'travail', 'ecologie', 'europe', 'marche', 'securite', 'rigueur'];
 const POSTURE = { gouvernement: 1.5, soutien: 0.5, pivot: -0.3, opposition: -1.5 };
@@ -511,7 +512,7 @@ function voterBudgetEtatsUnis(e, procedure) {
     pol.tauxDebutAnnee = Object.fromEntries(Object.entries(e.impots).map(([id, c]) => [id, c.taux]));
     if (pol.shutdown) {
       pol.shutdowns.push({ ...pol.shutdown, fin: e.tour });
-      note += ` Fin du shutdown après ${pol.shutdown.trimestres} trimestre(s).`;
+      note += ` Fin du shutdown après ${pol.shutdown.trimestres} ${mot(pol.shutdown.trimestres, 'trimestre')}.`;
       pol.shutdown = null;
     }
   } else {

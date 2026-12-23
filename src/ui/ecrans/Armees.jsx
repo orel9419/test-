@@ -79,6 +79,7 @@ import { resumeDefense, porteAvions, flotte } from '../../engine/index.js';
 import { SOURCES_DEFENSE } from '../../data/defense.js';
 import { libelleTrimestre } from '../../engine/calendrier.js';
 import { md, nombre, pct } from '../format.js';
+import { combien } from '../../engine/accord.js';
 
 /** Décisions de défense en préparation (fusion avec l'existant). */
 export function majDefense(majDecisions, modif) {
@@ -288,7 +289,7 @@ export default function Armees({ partie, decisions, majDecisions, allerA }) {
               </div>
             );
           })}
-          <p className="tres-petit muet" style={{ margin: 0 }}>Capital diplomatique disponible : {partie.international.capitalDiplomatique} point(s).</p>
+          <p className="tres-petit muet" style={{ margin: 0 }}>Capital diplomatique disponible : {combien(partie.international.capitalDiplomatique, 'point')}.</p>
         </div>
       )}
       <p className="tres-petit muet">Sources générales : <a href={SOURCES_DEFENSE.plf2027.url} target="_blank" rel="noreferrer">{SOURCES_DEFENSE.plf2027.titre}</a> · <a href={SOURCES_DEFENSE.actualisation.url} target="_blank" rel="noreferrer">{SOURCES_DEFENSE.actualisation.titre}</a>. Coûts des options et effets : hypothèses de jeu.</p>

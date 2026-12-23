@@ -4,6 +4,7 @@ import { PARTENAIRES, ACTIONS_DIPLOMATIQUES } from '../../data/diplomatie.js';
 import Info from '../composants/Info.jsx';
 import G7 from './G7.jsx';
 import { nombre, md } from '../format.js';
+import { combien, mot } from '../../engine/accord.js';
 
 /** Barre de relation divergente (−100 à +100). */
 function Relation({ valeur }) {
@@ -47,7 +48,7 @@ export default function Diplomatie({ partie, decisions, majDecisions }) {
         </div>
         <div className="carte pile">
           <h3>Influence internationale : {nombre(i.influence, 0)}/100</h3>
-          <p className="petit">Capital diplomatique disponible pour ce tour : <strong>{i.capitalDiplomatique}</strong> point(s), dont <strong>{Math.max(0, restant)}</strong> non engagé(s). Vous en regagnez 2 par trimestre (3 si l'influence dépasse 70), dans la limite de 4 points.</p>
+          <p className="petit">Capital diplomatique disponible pour ce tour : <strong>{i.capitalDiplomatique}</strong> {mot(i.capitalDiplomatique, 'point')}, dont <strong>{Math.max(0, restant)}</strong> non {mot(restant, 'engagé')}. Vous en regagnez 2 par trimestre (3 si l'influence dépasse 70), dans la limite de 4 points.</p>
           {i.safe > 0 && <p className="petit">Dette de défense financée par les prêts européens SAFE : {md(i.safe, 1)}.</p>}
           {i.facteurEnergie < 1 && <p className="petit">Accords énergétiques : prix de l'énergie importée réduit de {nombre((1 - i.facteurEnergie) * 100, 1)} %.</p>}
           {i.recettesExterieures !== 0 && <p className="petit">Effet net des accords européens sur le budget : {md(i.recettesExterieures, 1)} par an.</p>}
@@ -73,7 +74,7 @@ export default function Diplomatie({ partie, decisions, majDecisions }) {
         const impossible = !choisie && a.cout > restant;
         return (
           <div key={a.id} className="carte pile">
-            <div className="ligne espace"><strong>{a.nom}</strong><span className="etiquette">{a.cout} point(s)</span></div>
+            <div className="ligne espace"><strong>{a.nom}</strong><span className="etiquette">{combien(a.cout, 'point')}</span></div>
             <p className="petit">{a.description}</p>
             {a.options && (
               <div className="ligne">

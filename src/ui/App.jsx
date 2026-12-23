@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe } from '../engine/index.js';
-import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, voteBudgetPendantLeTour } from '../engine/calendrier.js';
+import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, trimestresCouverts, voteBudgetPendantLeTour } from '../engine/calendrier.js';
 import { trouverReforme } from '../engine/reformes.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
@@ -59,6 +59,7 @@ import Institutions from './ecrans/Institutions.jsx';
 import CommerceExterieur from './ecrans/CommerceExterieur.jsx';
 import Energie, { nombreDecisionsEnergie } from './ecrans/Energie.jsx';
 import Ressources, { nombreDecisionsRessources } from './ecrans/Ressources.jsx';
+import { combien } from '../engine/accord.js';
 
 const ONGLETS = [
   { id: 'tableau', nom: 'Tableau de bord', court: 'Accueil', icone: '📊' },
@@ -295,7 +296,7 @@ export default function App() {
     setLien(null);
     sauvegarderLocal(p, decisionsInitiales(p), null);
     if (p.mode === 'facile' && !lirePreference('cdg:visite')) setVisite(true);
-    notifier([{ type: 'info', duree: 9000, icone: p.statique.drapeau, titre: `Vous prenez vos fonctions : ${p.statique.chefGouvernement.titre}`, texte: `${libellePeriodePartie(p)} · mode ${MODES[p.mode].nom}. Un tour de jeu dure ${nomPeriode(p) === 'semestre' ? 'six mois' : 'trois mois'}. ${p.evenements.enAttente.length ? `${p.evenements.enAttente.length} dossier(s) vous attendent déjà.` : ''}` }]);
+    notifier([{ type: 'info', duree: 9000, icone: p.statique.drapeau, titre: `Vous prenez vos fonctions : ${p.statique.chefGouvernement.titre}`, texte: `${libellePeriodePartie(p)} · mode ${MODES[p.mode].nom}. Un tour de jeu dure ${nomPeriode(p) === 'semestre' ? 'six mois' : 'trois mois'}. ${p.evenements.enAttente.length ? `${combien(p.evenements.enAttente.length, 'dossier vous attend', 'dossiers vous attendent')} déjà.` : ''}` }]);
   }, [notifier]);
 
   /** Reprend une sauvegarde ; « l » : la partie de « Mes parties » qu'elle mettra à jour, s'il y en a une. */
@@ -662,11 +663,16 @@ export default function App() {
   return (
     <div>
       <header className="entete">
-        <span className="titre">{s.drapeau} {s.nom}</span>
-        <span className="muet petit">
-          {partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : `${libellePeriodePartie(partie)} · tour ${tourDeJeu(partie)}/${nbToursDeJeu(partie)}`} · {s.chefGouvernement.titre}{partie.pays === 'france' && campDe(partie) && <> <span className="etiquette etiquette-camp" title={`Votre camp : ${campDe(partie).nom}${campDe(partie).reel ? ' (situation réelle)' : campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}`}>{campDe(partie).court}</span></>} · <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>{partie.bacASable && <> <span className="etiquette">bac à sable</span></>}
-        </span>
-        <div className="progression-mandat" title={partie.horizon ? `Partie jusqu'en ${partie.horizon} : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})` : `Mandat : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
+        <div className="identite">
+          <span className="titre">{s.drapeau} {s.nom}</span>
+          <span className="muet petit identite-role">{s.chefGouvernement.titre}</span>
+          <span className="identite-suite">
+            {campDe(partie) && partie.pays === 'france' && <span className="etiquette etiquette-camp" title={`Votre camp : ${campDe(partie).nom}${campDe(partie).reel ? ' (situation réelle)' : campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}`}>{campDe(partie).court}</span>}
+            <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>
+            {partie.bacASable && <span className="etiquette">bac à sable</span>}
+          </span>
+          <span className="petit identite-date">{partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : <><strong>{libellePeriodePartie(partie).replace(/ \(.*\)$/, '')}<span className="large-seulement">{libellePeriodePartie(partie).match(/ \(.*\)$/)?.[0] ?? ''}</span></strong> <span className="muet">tour {tourDeJeu(partie)}<span className="large-seulement"> sur </span><span className="etroit-seulement">/</span>{nbToursDeJeu(partie)}</span></>}</span>
+        </div>
         <div className="indicateurs" aria-label="Indicateurs clés">
           <div title={parlant.popularite}>Popularité<strong><Nombre valeur={partie.social.popularite} format={(v) => pct(v, 0)} favorableSiHausse /></strong></div>
           <div title={parlant.deficit}>Déficit<strong><Nombre valeur={f.deficitRatio} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
@@ -682,6 +688,7 @@ export default function App() {
           <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
           <button type="button" className="bouton" onClick={() => setFenetre('menu')} aria-haspopup="dialog">☰ Menu</button>
         </div>
+        <div className="progression-mandat" title={`${partie.horizon ? `Partie jusqu'en ${partie.horizon}` : 'Mandat'} : tour ${tourDeJeu(partie)} sur ${nbToursDeJeu(partie)} (un tour = ${periode === 'semestre' ? 'six mois' : 'trois mois'})`}><Jauge valeur={(partie.tour - 1) / partie.nbTours} libelle={partie.horizon ? `Avancement jusqu'en ${partie.horizon}` : 'Avancement du mandat'} /></div>
       </header>
 
       {message && <div className="alerte bonne" style={{ margin: '0.6rem 1.2rem' }} role="status">{message} <button type="button" className="bouton petit" onClick={() => setMessage(null)}>OK</button></div>}
@@ -738,7 +745,7 @@ export default function App() {
             {onglet === 'commerce' && <CommerceExterieur {...props} allerA={setOnglet} />}
             {onglet === 'energie' && <Energie {...props} allerA={setOnglet} />}
             {onglet === 'ressources' && <Ressources {...props} allerA={setOnglet} />}
-            {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} />}
+            {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} editionLue={editionLue} onValider={demanderValidation} />}
             {onglet === 'budget' && <Budget {...props} />}
             {onglet === 'fiscalite' && <Fiscalite {...props} />}
             {onglet === 'reformes' && <Reformes {...props} />}
@@ -780,7 +787,7 @@ export default function App() {
                   </p>
                 );
               })()}
-              {trimestreBudget && <p className="petit" style={{ margin: '0.3rem 0' }}><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> {periode === 'semestre' ? (us ? 'en septembre' : 'en décembre') : 'ce trimestre'}</p>}
+              {trimestreBudget && <p className="petit" style={{ margin: '0.3rem 0' }}><strong>{us ? 'Vote des crédits fédéraux' : `Vote du budget ${partie.trimestre.annee + 1}`}</strong> {periode === 'semestre' ? (us ? (trimestresCouverts(partie).some((q) => q.t === 3) ? 'en septembre' : 'ce semestre') : 'en décembre') : 'ce trimestre'}</p>}
               {(() => {
                 const enPreparation = ONGLETS.filter((o) => o.id !== 'evenements' && !reserveFrance(o.id) && typeof badge(o.id) === 'number' && badge(o.id) > 0);
                 return enPreparation.length ? (
@@ -803,14 +810,14 @@ export default function App() {
               <button type="button" className="bouton principal grand bouton-valider" onClick={demanderValidation} title="Raccourci : Ctrl + Entrée" disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
               {precedent && <button type="button" className="bouton" style={{ width: '100%', marginTop: '0.5rem' }} onClick={annulerTour}>↩ Annuler le dernier {periode}</button>}
             </div>
-            {mode.conseiller && onglet !== 'tableau' && <Conseiller conseils={conseils} allerA={setOnglet} compact />}
+            {mode.conseiller && onglet !== 'tableau' && <Conseiller conseils={conseils} allerA={setOnglet} pays={partie.pays} compact />}
             <Objectifs partie={partie} />
           </aside>
         </div>
       )}
       {!partie.termine && (
         <div className="barre-validation-mobile">
-          <span className="petit">{libellePeriodePartie(partie)}{decisions.reformes.length ? ` · ${decisions.reformes.length} réforme(s)` : ''}{nbEvenements ? ` · ${nbEvenements} événement(s)` : ''}</span>
+          <span className="petit">{evenementsSansReponse > 0 ? <strong>{combien(evenementsSansReponse, 'dossier')} à trancher</strong> : decisions.reformes.length ? combien(decisions.reformes.length, 'réforme prête', 'réformes prêtes') : 'Aucune décision prête'}</span>
           <button type="button" className="bouton principal" onClick={demanderValidation} disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
         </div>
       )}

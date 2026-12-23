@@ -30,7 +30,7 @@ h2 { font-size: 1.45rem; }
 
 /* --- Dossiers --------------------------------------------------------------- */
 .vignette { display: block; width: 100%; height: 100%; }
-.dossier { background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 4px rgba(10, 20, 40, 0.05), 0 14px 34px rgba(10, 20, 40, 0.09); scroll-margin-top: 5.5rem; animation: dossier-ouvre 0.38s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.dossier { background: var(--surface); border: 1px solid var(--bordure); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 4px rgba(10, 20, 40, 0.05), 0 14px 34px rgba(10, 20, 40, 0.09); scroll-margin-top: 5rem; animation: dossier-ouvre 0.38s cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes dossier-ouvre { from { opacity: 0; transform: translateY(14px) rotateX(6deg); } }
 .dossier-bandeau { position: relative; height: 132px; background: var(--surface-3); }
 .dossier-onglet { position: absolute; left: 1.1rem; bottom: -1px; display: inline-flex; align-items: center; gap: 0.4rem; background: var(--surface); color: var(--ton); font-weight: 700; font-size: 0.85rem; padding: 0.42rem 0.95rem 0.3rem; border-radius: 12px 12px 0 0; }
@@ -68,7 +68,7 @@ h2 { font-size: 1.45rem; }
 .cabinet-synthese { color: var(--encre-2); }
 .tampon { position: absolute; right: 0.4rem; top: -1.3rem; transform: rotate(-7deg); pointer-events: none; font-family: var(--titre); font-weight: 700; font-size: 1.12rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ton); background: var(--surface); border: 3px double var(--ton); border-radius: 7px; padding: 0.02rem 0.55rem 0; animation: tampon 0.3s cubic-bezier(0.3, 1.5, 0.6, 1); }
 @keyframes tampon { from { opacity: 0; transform: rotate(-22deg) scale(2.4); } 60% { opacity: 1; transform: rotate(-7deg) scale(0.92); } }
-.dossier-ferme { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-left: 5px solid var(--ton); border-radius: 12px; padding: 0.65rem 0.95rem 0.65rem 0.75rem; cursor: pointer; box-shadow: var(--ombre); scroll-margin-top: 5.5rem; transition: transform 0.15s, box-shadow 0.15s; }
+.dossier-ferme { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--bordure); border-left: 5px solid var(--ton); border-radius: 12px; padding: 0.65rem 0.95rem 0.65rem 0.75rem; cursor: pointer; box-shadow: var(--ombre); scroll-margin-top: 5rem; transition: transform 0.15s, box-shadow 0.15s; }
 .dossier-ferme:hover { transform: translateX(3px); box-shadow: 0 8px 20px rgba(10, 20, 40, 0.12); }
 .dossier-ferme-texte { display: grid; gap: 0.1rem; }
 .dossier-ferme-texte strong { font-family: var(--titre); font-size: 1.08rem; line-height: 1.2; }

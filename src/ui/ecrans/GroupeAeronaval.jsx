@@ -3,6 +3,7 @@ import Info from '../composants/Info.jsx';
 import { resumeGeopolitique, compositionGroupes } from '../../engine/index.js';
 import { GROUPE_AERONAVAL } from '../../data/geopolitique.js';
 import { md } from '../format.js';
+import { combien } from '../../engine/accord.js';
 
 const Visionneuse3D = lazy(() => import('../3d/Visionneuse3D.jsx'));
 const NOMS = { fda: 'frégate de défense aérienne', fremm: 'FREMM (dont une anti-sous-marine avec son Caïman Marine)', sna: 'sous-marin nucléaire d\'attaque', brf: 'ravitailleur', pha: 'porte-hélicoptères amphibie' };
@@ -59,8 +60,8 @@ export default function GroupeAeronaval({ partie, decisions, majDecisions, aller
                   <div className="petit">Potentiel (équipages, munitions, maintenance) : <strong>{Math.round(e.potentiel ?? 100)} %</strong>
                     <div className="jauge-potentiel"><div style={{ width: `${e.potentiel ?? 100}%` }} className={(e.potentiel ?? 100) < 30 ? 'bas' : ''} /></div>
                   </div>
-                  {e.trimestresEnMer > 0 && <div className="ligne espace petit"><span>En mer depuis</span><strong>{e.trimestresEnMer} trimestre(s)</strong></div>}
-                  {e.maintenance > 0 && <p className="petit alerte" style={{ margin: 0 }}>Entretien à Toulon : encore {e.maintenance} trimestre(s).</p>}
+                  {e.trimestresEnMer > 0 && <div className="ligne espace petit"><span>En mer depuis</span><strong>{combien(e.trimestresEnMer, 'trimestre')}</strong></div>}
+                  {e.maintenance > 0 && <p className="petit alerte" style={{ margin: 0 }}>Entretien à Toulon : encore {combien(e.maintenance, 'trimestre')}.</p>}
                   <p className="petit" style={{ margin: 0 }}>Escorte : {Object.entries(g.escorte).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${NOMS[k]}${n > 1 && k !== 'fremm' ? 's' : ''}`).join(', ') || 'aucune'}.</p>
                   {g.manques.length > 0 && <p className="petit negatif" style={{ margin: 0 }}>Il manque : {g.manques.join(', ')}. <button type="button" className="lien" onClick={() => allerA?.('armees')}>Commander des bâtiments (Armées)</button></p>}
                   {g.destination && <p className="petit alerte bonne" style={{ margin: 0 }}>Ordre donné : {g.destination === 'toulon' ? 'rentrer à Toulon' : `appareiller pour ${nomTheatre(g.destination)}`} (à la validation du tour). <button type="button" className="lien" onClick={() => majDecisions({ [g.cle]: null })}>Annuler</button></p>}

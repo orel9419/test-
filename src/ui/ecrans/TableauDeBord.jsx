@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 import Tuile from '../composants/Tuile.jsx';
 import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import { nombre, pct, md, signe, classeVariation } from '../format.js';
@@ -7,8 +8,10 @@ import Conseiller from '../composants/Conseiller.jsx';
 import ImpactReformes from '../composants/ImpactReformes.jsx';
 import { ALaUne } from '../composants/Presse.jsx';
 import SoliditePouvoir from '../composants/SoliditePouvoir.jsx';
+import Bureau from '../composants/Bureau.jsx';
 import NoteSouveraine from '../composants/NoteSouveraine.jsx';
 import { chiffresParlants, resumeElectricite } from '../../engine/index.js';
+import { motDuCabinet } from '../bureau.js';
 
 /** Explications pédagogiques des indicateurs. */
 export const EXPLICATIONS = {
@@ -30,7 +33,19 @@ export const EXPLICATIONS = {
   commerce: 'Exportations moins importations de biens, au rythme du dernier trimestre (ramené à un an). Déficitaire depuis le début des années 2000 : −69,2 Md€ en 2025 (Douanes). Détail année après année : rubrique Économie, onglet « Commerce extérieur ».',
 };
 
-export default function TableauDeBord({ partie, decisions, apercu, allerA, conseils }) {
+/** Chiffres affichés selon la famille choisie : l'essentiel d'abord, tout le reste à un geste. */
+const FAMILLES_TUILES = {
+  essentiel: { nom: 'L\'essentiel', tuiles: ['croissance', 'chomage', 'inflation', 'deficit', 'dette', 'popularite', 'taux', 'commerce'] },
+  economie: { nom: 'Économie', tuiles: ['pib', 'croissance', 'inflation', 'chomage', 'recherche', 'bourse'] },
+  finances: { nom: 'Finances', tuiles: ['dette', 'deficit', 'interets', 'taux', 'commerce', 'fonds'] },
+  societe: { nom: 'Société', tuiles: ['popularite', 'soutien', 'cohesion'] },
+  monde: { nom: 'Monde et climat', tuiles: ['influence', 'souverainete', 'emissions', 'electricite'] },
+  tout: { nom: 'Tout', tuiles: ['pib', 'croissance', 'inflation', 'chomage', 'recherche', 'bourse', 'dette', 'deficit', 'interets', 'taux', 'commerce', 'fonds', 'popularite', 'soutien', 'cohesion', 'influence', 'souverainete', 'emissions', 'electricite'] },
+};
+
+export default function TableauDeBord({ partie, decisions, apercu, prevision, allerA, conseils, editionLue, onValider }) {
+  const [famille, setFamille] = useState(() => (lirePreference('cdg:chiffres') in FAMILLES_TUILES ? lirePreference('cdg:chiffres') : 'essentiel'));
+  const choisirFamille = (id) => { setFamille(id); ecrirePreference('cdg:chiffres', id); };
   const h = partie.historique;
   const fonds = partie.reformes.actives.find((x) => x.id === 'fonds_souverain')?.pilotage;
   const derniereAnneeCommerce = partie.commerce?.historique?.[partie.commerce.historique.length - 1];
@@ -57,28 +72,45 @@ export default function TableauDeBord({ partie, decisions, apercu, allerA, conse
   if (fr && (pol.siegesCenseurs ?? 0) >= pol.majorite - 15) alertes.push({ niveau: 'critique', texte: `Censure imminente : ${pol.siegesCenseurs} députés hostiles pour ${pol.majorite} nécessaires.` });
   if (pol.coalition && pol.coalition.satisfaction < 30) alertes.push({ niveau: 'critique', texte: `La coalition vacille : satisfaction du SPD à ${nombre(pol.coalition.satisfaction, 0)}/100.` });
   for (const [id, g] of Object.entries(s.groupes)) if (g.risque > 45) alertes.push({ niveau: '', texte: `Risque de mobilisation élevé chez les ${GROUPES[id].nom.toLowerCase()} (${nombre(g.risque, 0)}/100).` });
-  const sansReponse = partie.evenements.enAttente.filter((ev) => !decisions?.evenements?.[ev.id]).length;
-  if (sansReponse) alertes.push({ cle: 'evenements', niveau: '', texte: `${sansReponse} événement${sansReponse > 1 ? 's' : ''} à trancher.`, lien: 'evenements' });
+  // Les dossiers à trancher et le sujet du dialogue sont déjà sur le bureau : le cabinet parle du reste
+  const { sujet } = motDuCabinet(partie, { decisions, conseils, prevision });
+  const conseilsAffiches = conseils?.filter((c) => !['evenements', 'rendezvous'].includes(c.cle) && c.titre !== sujet);
   // Une alerte déjà portée par le conseiller (même sujet) n'est pas répétée
   const alertesAffichees = alertes.filter((a) => !a.cle || !conseils?.some((c) => c.cle === a.cle));
 
   const monde = partie.monde;
   const conflit = { actif: 'conflit en cours', escalade: 'escalade', desescalade: 'désescalade', apaise: 'apaisement' }[monde.conflit];
 
+  // Rien à comparer tant qu'aucun tour n'a été joué
+  const depuis = (texte) => (h.length >= 2 ? texte : undefined);
+  const tuiles = {
+    pib: <Tuile libelle="PIB" nombre={m.pibNominal} format={(v) => md(v, 0)} favorableSiHausse info={EXPLICATIONS.pib} serie={serie('pib')} concret={parlant.pib} />,
+    croissance: <Tuile libelle="Croissance (1 an)" nombre={m.croissanceAnnuelle} format={(v) => pct(v)} favorableSiHausse variation={depuis(`${signe(m.croissanceTrimestrielle, 2)} % au dernier trimestre`)} classe={classeVariation(m.croissanceTrimestrielle)} info={EXPLICATIONS.croissance} serie={serie('croissanceA')} concret={parlant.croissance} />,
+    inflation: <Tuile libelle="Inflation" nombre={m.inflation} format={(v) => pct(v)} favorableSiHausse={false} variation={depuis(`${signe(der.inflation - prec.inflation)} pt`)} classe={classeVariation(der.inflation - prec.inflation, false)} info={EXPLICATIONS.inflation} serie={serie('inflation')} concret={parlant.inflation} />,
+    chomage: <Tuile libelle="Chômage" nombre={m.chomage} format={(v) => pct(v)} favorableSiHausse={false} variation={depuis(`${signe(der.chomage - prec.chomage)} pt`)} classe={classeVariation(der.chomage - prec.chomage, false)} info={EXPLICATIONS.chomage} serie={serie('chomage')} concret={parlant.chomage} />,
+    recherche: <Tuile libelle="Effort de R&D" valeur={`${nombre(partie.recherche?.effortPctPIB, 2)} %`} info={EXPLICATIONS.innovation} />,
+    bourse: partie.entreprises && <Tuile libelle={`Bourse (${partie.entreprises.indice.nom})`} nombre={partie.entreprises.indice.valeur} format={(v) => nombre(v, partie.entreprises.indice.base100 ? 1 : 0)} favorableSiHausse variation={`climat des affaires ${nombre(partie.entreprises.climatAffaires, 0)}`} info="Indice boursier (base 100 au départ quand le niveau réel n'a pas été collecté) et climat des affaires (100 = moyenne de long terme). Détails dans l'onglet Entreprises." serie={partie.entreprises.historique.map((x) => x.indice)} />,
+    dette: <Tuile libelle={us ? 'Dette fédérale (détenue par le public)' : 'Dette publique'} nombre={f.detteRatio} format={(v) => `${nombre(v)} %`} favorableSiHausse={false} variation={md(f.dette, 0)} info={EXPLICATIONS.dette} serie={serie('dette')} alerte={f.detteRatio > 130} concret={parlant.dette} />,
+    deficit: <Tuile libelle={us ? 'Déficit fédéral' : 'Déficit public'} nombre={f.deficitRatio} format={(v) => `${nombre(v)} %`} favorableSiHausse={false} variation={`${md(f.deficit, 0)} par an`} info={EXPLICATIONS.deficit} serie={serie('deficit')} concret={parlant.deficit} />,
+    interets: <Tuile libelle="Charge d'intérêts" nombre={f.interets} format={(v) => md(v, 0)} favorableSiHausse={false} variation={`${nombre(f.interetsRatio)} % du PIB`} info={EXPLICATIONS.interets} serie={serie('interets')} concret={parlant.interets} />,
+    taux: <Tuile libelle="Taux à 10 ans" nombre={f.taux10} format={(v) => pct(v, 2)} favorableSiHausse={false} variation={us ? `prime de risque ${Math.round(f.spread)} pb` : `écart ${Math.round(f.spread)} pb`} info={EXPLICATIONS.taux} serie={serie('taux10')} alerte={f.spread > 250} />,
+    commerce: partie.commerce && <Tuile libelle="Balance commerciale" nombre={partie.commerce.solde} format={(v) => signe(v, 1, ' Md€')} favorableSiHausse variation={derniereAnneeCommerce ? `${derniereAnneeCommerce.annee} : ${signe(derniereAnneeCommerce.solde, 1, ' Md€')}` : 'par an, au rythme actuel'} classe={derniereAnneeCommerce ? classeVariation(derniereAnneeCommerce.solde) : ''} info={EXPLICATIONS.commerce} serie={serie('soldeCommercial').filter((v) => v !== null && v !== undefined)} />,
+    fonds: fonds && <Tuile libelle="Fonds souverain" valeur={md(fonds.capital, 0)} variation={`${fonds.capital - (fonds.apports ?? fonds.capital) >= 0 ? '+' : '−'}${md(Math.abs(fonds.capital - (fonds.apports ?? fonds.capital)), 1)} de plus-values · ${md(fonds.flux, 0)} investis par an`} info="Valeur du fonds souverain, placé en actions (CAC 40, S&P 500, STOXX Europe 600, marchés émergents). Évolution détaillée : rubrique Économie, onglet « Fonds souverain ». Ces actifs ne réduisent pas la dette brute, qui reste la référence européenne." />,
+    popularite: <Tuile libelle="Popularité" nombre={s.popularite} format={(v) => pct(v, 0)} favorableSiHausse variation={depuis(`${signe(der.popularite - prec.popularite)} pt`)} classe={classeVariation(der.popularite - prec.popularite)} info={EXPLICATIONS.popularite} serie={serie('popularite')} concret={parlant.popularite} />,
+    soutien: <Tuile libelle={soutienLibelle} valeur={soutienValeur} info={EXPLICATIONS.soutien} />,
+    cohesion: <Tuile libelle="Cohésion sociale" valeur={`${nombre(s.cohesion, 0)}/100`} variation={`risque social ${nombre(s.risqueGlobal, 0)}/100`} info={EXPLICATIONS.cohesion} serie={serie('cohesion')} />,
+    influence: <Tuile libelle="Influence" nombre={partie.international.influence} format={(v) => `${nombre(v, 0)}/100`} favorableSiHausse info={EXPLICATIONS.influence} serie={serie('influence')} />,
+    souverainete: partie.entreprises && <Tuile libelle="Souveraineté économique" nombre={partie.entreprises.souverainete} format={(v) => `${nombre(v, 0)}/100`} favorableSiHausse info="Contrôle public des actifs stratégiques, actions spécifiques et programmes de l'État stratège (estimation de jeu)." serie={partie.entreprises.historique.map((x) => x.souverainete)} />,
+    emissions: <Tuile libelle="Émissions" valeur={`${nombre(partie.climat.emissions, 0)} Mt`} variation={partie.climat.objectif2030 ? `objectif 2030 : ${partie.climat.objectif2030} Mt` : 'pas d\'objectif fédéral'} info={EXPLICATIONS.emissions} serie={serie('emissions')} concret={parlant.emissions} />,
+    electricite: elec && <Tuile libelle="Électricité bas carbone" valeur={pct(elec.partBasCarbone, 0)} variation={`${nombre(elec.production, 0)} TWh produits par an · ${elec.exportations >= 0 ? 'exportations' : 'importations'} ${nombre(Math.abs(elec.exportations), 0)} TWh`} concret={partie.pays === 'france' ? `${elec.reacteurs + (elec.epr2 ?? 0)} réacteurs en service${elec.epr2 > 0 ? ` (dont ${elec.epr2} EPR2)` : ''} · marge d'hiver ${signe(elec.marge, 1)} GW` : `marge d'hiver ${signe(elec.marge, 1)} GW`} alerte={elec.marge < 0} info="Part du nucléaire, de l'hydraulique, de l'éolien, du solaire et des bioénergies dans la production d'électricité, au rythme du trimestre (en équivalent annuel). La marge d'hiver compare la puissance disponible à la pointe de consommation : négative, elle expose aux coupures. Mix, centrales et leviers : onglet Énergie." serie={(partie.electricite?.trimestres ?? []).map((x) => x.partBasCarbone).filter((v) => v !== undefined)} />,
+  };
+
   return (
     <div className="pile">
-      <div className="ligne espace">
-        <h2>Tableau de bord</h2>
-        <span className="muet petit">Données de départ au {new Date(partie.statique.dateDonnees).toLocaleDateString('fr-FR')}</span>
-      </div>
+      <h2 className="visuellement-cache">Tableau de bord</h2>
+      <Bureau partie={partie} decisions={decisions} conseils={conseils} prevision={prevision} editionLue={editionLue} allerA={allerA} onValider={onValider} />
       <SoliditePouvoir partie={partie} allerA={allerA} />
-      {partie.notation && (
-        <div className="ligne espace bande-notation">
-          <NoteSouveraine partie={partie} compact />
-          <button type="button" className="lien tres-petit" onClick={() => allerA?.('fiscalite')}>Détail et prochaines revues</button>
-        </div>
-      )}
-      {conseils?.length > 0 && <Conseiller conseils={conseils} allerA={allerA} />}
+      {conseilsAffiches?.length > 0 && <Conseiller conseils={conseilsAffiches} allerA={allerA} pays={partie.pays} />}
       {alertesAffichees.length > 0 && (
         <div className="pile">
           {alertesAffichees.map((a, i) => (
@@ -90,42 +122,29 @@ export default function TableauDeBord({ partie, decisions, apercu, allerA, conse
       )}
       <ALaUne partie={partie} allerA={allerA} />
 
-      <h3 className="titre-groupe-tuiles">Économie</h3>
-      <div className="grille-tuiles">
-        <Tuile libelle="PIB" nombre={m.pibNominal} format={(v) => md(v, 0)} favorableSiHausse info={EXPLICATIONS.pib} serie={serie('pib')} concret={parlant.pib} />
-        <Tuile libelle="Croissance (1 an)" nombre={m.croissanceAnnuelle} format={(v) => pct(v)} favorableSiHausse variation={`${signe(m.croissanceTrimestrielle, 2)} % au dernier trimestre`} classe={classeVariation(m.croissanceTrimestrielle)} info={EXPLICATIONS.croissance} serie={serie('croissanceA')} concret={parlant.croissance} />
-        <Tuile libelle="Inflation" nombre={m.inflation} format={(v) => pct(v)} favorableSiHausse={false} variation={`${signe(der.inflation - prec.inflation)} pt`} classe={classeVariation(der.inflation - prec.inflation, false)} info={EXPLICATIONS.inflation} serie={serie('inflation')} concret={parlant.inflation} />
-        <Tuile libelle="Chômage" nombre={m.chomage} format={(v) => pct(v)} favorableSiHausse={false} variation={`${signe(der.chomage - prec.chomage)} pt`} classe={classeVariation(der.chomage - prec.chomage, false)} info={EXPLICATIONS.chomage} serie={serie('chomage')} concret={parlant.chomage} />
-        <Tuile libelle="Effort de R&D" valeur={`${nombre(partie.recherche?.effortPctPIB, 2)} %`} info={EXPLICATIONS.innovation} />
-        {partie.entreprises && <Tuile libelle={`Bourse (${partie.entreprises.indice.nom})`} nombre={partie.entreprises.indice.valeur} format={(v) => nombre(v, partie.entreprises.indice.base100 ? 1 : 0)} favorableSiHausse variation={`climat des affaires ${nombre(partie.entreprises.climatAffaires, 0)}`} info="Indice boursier (base 100 au départ quand le niveau réel n'a pas été collecté) et climat des affaires (100 = moyenne de long terme). Détails dans l'onglet Entreprises." serie={partie.entreprises.historique.map((x) => x.indice)} />}
-      </div>
-      <h3 className="titre-groupe-tuiles">Finances publiques</h3>
-      <div className="grille-tuiles">
-        <Tuile libelle={us ? 'Dette fédérale (détenue par le public)' : 'Dette publique'} nombre={f.detteRatio} format={(v) => `${nombre(v)} %`} favorableSiHausse={false} variation={md(f.dette, 0)} info={EXPLICATIONS.dette} serie={serie('dette')} alerte={f.detteRatio > 130} concret={parlant.dette} />
-        <Tuile libelle={us ? 'Déficit fédéral' : 'Déficit public'} nombre={f.deficitRatio} format={(v) => `${nombre(v)} %`} favorableSiHausse={false} variation={`${md(f.deficit, 0)} par an`} info={EXPLICATIONS.deficit} serie={serie('deficit')} concret={parlant.deficit} />
-        <Tuile libelle="Charge d'intérêts" nombre={f.interets} format={(v) => md(v, 0)} favorableSiHausse={false} variation={`${nombre(f.interetsRatio)} % du PIB`} info={EXPLICATIONS.interets} serie={serie('interets')} concret={parlant.interets} />
-        <Tuile libelle="Taux à 10 ans" nombre={f.taux10} format={(v) => pct(v, 2)} favorableSiHausse={false} variation={us ? `prime de risque ${Math.round(f.spread)} pb` : `écart ${Math.round(f.spread)} pb`} info={EXPLICATIONS.taux} serie={serie('taux10')} alerte={f.spread > 250} />
-        {partie.commerce && <Tuile libelle="Balance commerciale" nombre={partie.commerce.solde} format={(v) => signe(v, 1, ' Md€')} favorableSiHausse variation={derniereAnneeCommerce ? `${derniereAnneeCommerce.annee} : ${signe(derniereAnneeCommerce.solde, 1, ' Md€')}` : 'par an, au rythme actuel'} classe={derniereAnneeCommerce ? classeVariation(derniereAnneeCommerce.solde) : ''} info={EXPLICATIONS.commerce} serie={serie('soldeCommercial').filter((v) => v !== null && v !== undefined)} />}
-        {fonds && <Tuile libelle="Fonds souverain" valeur={md(fonds.capital, 0)} variation={`${fonds.capital - (fonds.apports ?? fonds.capital) >= 0 ? '+' : '−'}${md(Math.abs(fonds.capital - (fonds.apports ?? fonds.capital)), 1)} de plus-values · ${md(fonds.flux, 0)} investis par an`} info="Valeur du fonds souverain, placé en actions (CAC 40, S&P 500, STOXX Europe 600, marchés émergents). Évolution détaillée : rubrique Économie, onglet « Fonds souverain ». Ces actifs ne réduisent pas la dette brute, qui reste la référence européenne." />}
-      </div>
-      <h3 className="titre-groupe-tuiles">Politique et société</h3>
-      <div className="grille-tuiles">
-        <Tuile libelle="Popularité" nombre={s.popularite} format={(v) => pct(v, 0)} favorableSiHausse variation={`${signe(der.popularite - prec.popularite)} pt`} classe={classeVariation(der.popularite - prec.popularite)} info={EXPLICATIONS.popularite} serie={serie('popularite')} concret={parlant.popularite} />
-        <Tuile libelle={soutienLibelle} valeur={soutienValeur} info={EXPLICATIONS.soutien} />
-        <Tuile libelle="Cohésion sociale" valeur={`${nombre(s.cohesion, 0)}/100`} variation={`risque social ${nombre(s.risqueGlobal, 0)}/100`} info={EXPLICATIONS.cohesion} serie={serie('cohesion')} />
-      </div>
-      <h3 className="titre-groupe-tuiles">Monde, souveraineté et climat</h3>
-      <div className="grille-tuiles">
-        <Tuile libelle="Influence" nombre={partie.international.influence} format={(v) => `${nombre(v, 0)}/100`} favorableSiHausse info={EXPLICATIONS.influence} serie={serie('influence')} />
-        {partie.entreprises && <Tuile libelle="Souveraineté économique" nombre={partie.entreprises.souverainete} format={(v) => `${nombre(v, 0)}/100`} favorableSiHausse info="Contrôle public des actifs stratégiques, actions spécifiques et programmes de l'État stratège (estimation de jeu)." serie={partie.entreprises.historique.map((x) => x.souverainete)} />}
-        <Tuile libelle="Émissions" valeur={`${nombre(partie.climat.emissions, 0)} Mt`} variation={partie.climat.objectif2030 ? `objectif 2030 : ${partie.climat.objectif2030} Mt` : 'pas d\'objectif fédéral'} info={EXPLICATIONS.emissions} serie={serie('emissions')} concret={parlant.emissions} />
-        {elec && <Tuile libelle="Électricité bas carbone" valeur={pct(elec.partBasCarbone, 0)} variation={`${nombre(elec.production, 0)} TWh produits par an · ${elec.exportations >= 0 ? 'exportations' : 'importations'} ${nombre(Math.abs(elec.exportations), 0)} TWh`} concret={partie.pays === 'france' ? `${elec.reacteurs + (elec.epr2 ?? 0)} réacteurs en service${elec.epr2 > 0 ? ` (dont ${elec.epr2} EPR2)` : ''} · marge d'hiver ${signe(elec.marge, 1)} GW` : `marge d'hiver ${signe(elec.marge, 1)} GW`} alerte={elec.marge < 0} info="Part du nucléaire, de l'hydraulique, de l'éolien, du solaire et des bioénergies dans la production d'électricité, au rythme du trimestre (en équivalent annuel). La marge d'hiver compare la puissance disponible à la pointe de consommation : négative, elle expose aux coupures. Mix, centrales et leviers : onglet Énergie." serie={(partie.electricite?.trimestres ?? []).map((x) => x.partBasCarbone).filter((v) => v !== undefined)} />}
-      </div>
+      <section className="chiffres-cles" aria-label="Vos chiffres">
+        <div className="ligne espace chiffres-entete">
+          <h3>Vos chiffres</h3>
+          <div className="segments" role="group" aria-label="Choisir les chiffres à afficher">
+            {Object.entries(FAMILLES_TUILES).map(([id, f]) => <button key={id} type="button" className={`segment ${famille === id ? 'actif' : ''}`} aria-pressed={famille === id} onClick={() => choisirFamille(id)}>{f.nom}</button>)}
+          </div>
+        </div>
+        <div className="grille-tuiles" key={famille}>
+          {(FAMILLES_TUILES[famille] ?? FAMILLES_TUILES.essentiel).tuiles.map((id) => tuiles[id] && React.cloneElement(tuiles[id], { key: id }))}
+        </div>
+        {partie.notation && ['essentiel', 'finances', 'tout'].includes(famille) && (
+          <div className="ligne espace bande-notation">
+            <NoteSouveraine partie={partie} compact />
+            <button type="button" className="lien tres-petit" onClick={() => allerA?.('fiscalite')}>Détail et prochaines revues</button>
+          </div>
+        )}
+      </section>
 
       <ImpactReformes partie={partie} allerA={allerA} />
 
       <div className="carte petit">
         <strong>Contexte mondial :</strong> énergie à l'indice {nombre(monde.energie, 0)} (100 = avant la guerre en Iran, {conflit}) · {us ? <>taux directeur de la Fed {pct(monde.tauxFed, 3)}</> : <>taux de la BCE {pct(monde.tauxBCE, 2)} · inflation de la zone euro {pct(monde.inflationZE)}</>}.
+        <span className="muet"> Données de départ au {new Date(partie.statique.dateDonnees).toLocaleDateString('fr-FR')}.</span>
         {apercu && <span className="muet"> Vos décisions en préparation : déficit à un an {signe(-apercu.unAn.deficitPct, 2)} pt de PIB, chômage {signe(apercu.unAn.chomage, 2)} pt.</span>}
       </div>
 

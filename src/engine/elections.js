@@ -13,6 +13,7 @@ import { intentions as intentionsCourantes, FAMILLES } from './opinion.js';
 import { appliquerChocs } from './social.js';
 import { projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT } from './camps.js';
+import { combien } from './accord.js';
 
 /** Le joueur joue-t-il le bloc central (situation réelle) ? Les textes d'origine sont alors conservés. */
 const campReel = (e) => (campDe(e)?.id ?? CAMP_DEFAUT) === CAMP_DEFAUT || familleCamp(e) === 'centre';
@@ -102,7 +103,7 @@ function regionalesFrance(e, alea) {
     type: 'regionales', nom: 'Élections régionales et départementales',
     resultats: Object.entries(loc).map(([k, v]) => ({ nom: FAMILLES.france[k]?.nom ?? k, part: v })),
     victoireCamp: centre >= ref + 2,
-    resume: `RN ${loc.RN.toFixed(0)} %, ${campReel(e) ? 'bloc central' : `votre camp (${FAMILLES_COURT[fam] ?? fam})`} ${centre.toFixed(0)} %. Le RN remporte ${regionsRN} région(s) sur 13 en métropole.${centre < ref - 2 ? ' Revers net pour le camp gouvernemental.' : ''}`,
+    resume: `RN ${loc.RN.toFixed(0)} %, ${campReel(e) ? 'bloc central' : `votre camp (${FAMILLES_COURT[fam] ?? fam})`} ${centre.toFixed(0)} %. Le RN remporte ${combien(regionsRN, 'région')} sur 13 en métropole.${centre < ref - 2 ? ' Revers net pour le camp gouvernemental.' : ''}`,
   });
 }
 

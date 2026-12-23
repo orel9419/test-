@@ -3,6 +3,7 @@ import Info from './Info.jsx';
 import { resumeChantiers } from '../../engine/index.js';
 import { libelleTrimestre } from '../../engine/calendrier.js';
 import { md, pct } from '../format.js';
+import { combien } from '../../engine/accord.js';
 
 const etoiles = (q) => '★'.repeat(Math.round(q * 5)) + '☆'.repeat(5 - Math.round(q * 5));
 
@@ -26,7 +27,7 @@ export default function Chantiers({ partie, decisions, majDecisions }) {
             <span className="tres-petit muet">Jour J : {libelleTrimestre(c.jourJ)} · attribution avant {libelleTrimestre(c.dateLimite)}</span>
           </div>
           <p className="petit muet" style={{ margin: 0 }}>{c.description}</p>
-          {c.qualite !== null && <p className="petit" style={{ margin: 0 }}>Qualité d'ensemble : <strong>{etoiles(c.qualite)}</strong>{c.incidents ? ` · ${c.incidents} incident(s) de chantier` : ''}. Elle pèse sur la réussite de l'événement.</p>}
+          {c.qualite !== null && <p className="petit" style={{ margin: 0 }}>Qualité d'ensemble : <strong>{etoiles(c.qualite)}</strong>{c.incidents ? ` · ${combien(c.incidents, 'incident')} de chantier` : ''}. Elle pèse sur la réussite de l'événement.</p>}
           {c.lots.map((l) => {
             const prevu = prevus.find((x) => x.chantier === c.id && x.lot === l.id);
             return (

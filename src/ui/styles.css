@@ -122,7 +122,7 @@ input[type="number"] { background: var(--surface); border: 1px solid var(--axe);
   .colonne-droite { grid-column: 1 / -1; position: static; max-height: none; }
 }
 @media (max-width: 760px) {
-  .mise-en-page { grid-template-columns: minmax(0, 1fr); padding: 0.7rem; }
+  .mise-en-page { grid-template-columns: minmax(0, 1fr); padding: 0.55rem 0.7rem; }
   .navigation { position: static; flex-direction: row; overflow-x: auto; }
   .onglet { white-space: nowrap; }
   .entete .indicateurs { margin-left: 0; }
@@ -294,7 +294,17 @@ html.visite-ouverte .mise-en-page { padding-bottom: calc(var(--hauteur-visite, 2
 .succes-badge { display: inline-flex; gap: 0.3rem; align-items: center; padding: 0.25rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--attention) 22%, transparent); font-weight: 600; font-size: 0.85rem; animation: entree-modale 0.4s ease-out both; }
 
 /* En-tête : modes et avancement du mandat */
-.progression-mandat { width: 110px; }
+.identite { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: baseline; gap: 0.05rem 0.6rem; }
+.identite .titre { white-space: nowrap; }
+.identite-suite { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; align-self: center; }
+.identite-date { grid-column: 1 / -1; }
+.etroit-seulement { display: none; }
+@media (max-width: 760px) {
+  .large-seulement { display: none; } .etroit-seulement { display: inline; }
+  .identite { grid-template-columns: auto; } .identite .titre { font-size: 1.05rem; } .identite :is(.identite-role, .identite-suite) { display: none; }
+}
+.progression-mandat { position: absolute; left: 0; right: 0; bottom: -2px; }
+.progression-mandat .jauge { height: 3px; border-radius: 0; background: transparent; }
 .etiquette.mode-facile { background: color-mix(in srgb, var(--bon) 18%, transparent); color: var(--encre); }
 .etiquette.mode-intermediaire { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--encre); }
 .etiquette.mode-expert { background: color-mix(in srgb, var(--critique) 18%, transparent); color: var(--encre); }
@@ -363,9 +373,8 @@ body { background: var(--plan); }
 .barre-validation-mobile { display: none; }
 .installation { border-left: 4px solid var(--accent); }
 @media (max-width: 760px) {
-  .entete { position: static; gap: 0.5rem; }
+  .entete { position: static; gap: 0.4rem; padding-block: 0.45rem; }
   .entete .indicateurs { gap: 0.8rem; }
-  .progression-mandat { display: none; }
   .mise-en-page { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   .navigation {
     position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 40; flex-direction: row; gap: 0; overflow-x: auto;

@@ -13,6 +13,7 @@ import { UNITES, BASES, POTENTIEL_MIN, RECUPERATION } from '../data/deploiements
 import { OPEX } from '../data/opex.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
+import { combien } from './accord.js';
 
 const actif = (e) => e.pays === 'france';
 const nouvelleUnite = () => ({ position: 'metropole', potentiel: 100, trimestres: 0, repos: 0 });
@@ -70,7 +71,7 @@ export function deployerUnite(e, uniteId, baseId) {
     if (u.bases && !u.bases.includes(baseId)) return { erreur: u.motifBases ?? 'Cette unité ne peut pas être déployée sur cette base.' };
     const a = accesBase(e, baseId, u.type);
     if (!a.ok) return { erreur: a.motif };
-    if (g.repos > 0) return { erreur: `Remise en condition en métropole : encore ${g.repos} trimestre(s).` };
+    if (g.repos > 0) return { erreur: `Remise en condition en métropole : encore ${combien(g.repos, 'trimestre')}.` };
     if (g.potentiel < POTENTIEL_MIN + u.usure) return { erreur: 'Potentiel insuffisant : l\'unité doit d\'abord récupérer en métropole.' };
   }
   const depart = BASES[g.position]?.court ?? g.position;
@@ -124,7 +125,7 @@ export function majDeploiements(e) {
     g.potentiel = Math.max(0, g.potentiel - u.usure);
     g.trimestres += 1;
     if (g.potentiel < POTENTIEL_MIN) {
-      e.journal.push({ tour: e.tour, trimestre: lib, type: 'alerte', texte: `Déploiements — Après ${g.trimestres} trimestre(s) à ${b.court}, ${u.nom.charAt(0).toLowerCase()}${u.nom.slice(1)} rentre en métropole pour sa remise en condition.` });
+      e.journal.push({ tour: e.tour, trimestre: lib, type: 'alerte', texte: `Déploiements — Après ${combien(g.trimestres, 'trimestre')} à ${b.court}, ${u.nom.charAt(0).toLowerCase()}${u.nom.slice(1)} rentre en métropole pour sa remise en condition.` });
       g.position = 'metropole';
       g.trimestres = 0;
       g.repos = 1;

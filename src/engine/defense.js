@@ -11,6 +11,7 @@ import { appliquerEffetsEntreprise } from './entreprises.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
 import { creerAleatoire } from './aleatoire.js';
+import { combien } from './accord.js';
 
 const rang = (x) => x.annee * 4 + x.t;
 /** Le « France Libre » n'est jamais disponible avant 2032 (loi d'accélération comprise). */
@@ -217,7 +218,7 @@ export function prochainEssaiM51(e) {
 export function essaiM51(e) {
   const x = e.defense;
   if (domaineReserve(e)) return { type: 'erreur', texte: 'La dissuasion relève du seul président de la République.' };
-  if (e.tour < prochainEssaiM51(e)) return { type: 'erreur', texte: `Un tir d'essai par an au plus : encore ${prochainEssaiM51(e) - e.tour} trimestre(s) à attendre.` };
+  if (e.tour < prochainEssaiM51(e)) return { type: 'erreur', texte: `Un tir d'essai par an au plus : encore ${combien(prochainEssaiM51(e) - e.tour, 'trimestre')} à attendre.` };
   const n = x.essaisM51?.length ?? 0;
   const snle3g = essaiParSnle3G(e);
   const lanceur = snle3g ? SNLE_3G : LANCEURS_M51[n % LANCEURS_M51.length];

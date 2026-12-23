@@ -7,6 +7,7 @@ import { resumeInstitutions, risqueConstitutionnel } from '../../engine/index.js
 import { PALAIS, POUVOIRS_PRESIDENT, POUVOIRS_PREMIER_MINISTRE, COHABITATIONS, PRECEDENTS, SOURCES_INSTITUTIONS } from '../../data/institutions.js';
 import { nombre } from '../format.js';
 import { nomPeriode } from '../../engine/calendrier.js';
+import { mot } from '../../engine/accord.js';
 
 const Visionneuse3D = lazy(() => import('../3d/Visionneuse3D.jsx'));
 
@@ -289,7 +290,7 @@ export default function Institutions({ partie, decisions, majDecisions, allerA }
           <tbody>{COHABITATIONS.map((x) => <tr key={x.periode}><td>{x.periode}</td><td>{x.president}</td><td>{x.premierMinistre}</td></tr>)}</tbody>
         </table>
         <p className="tres-petit muet" style={{ margin: 0 }}>{PRECEDENTS.demission} {PRECEDENTS.article16} {PRECEDENTS.censure}</p>
-        {r.historique.length > 0 && <p className="petit" style={{ margin: 0 }}>Dans votre partie : {r.historique.map((h) => `cohabitation avec ${h.bloc === 'RN' ? 'le RN' : 'la gauche'} (tours ${h.debut} à ${h.fin}, ${h.adoptes} texte(s) adopté(s))`).join(' ; ')}.</p>}
+        {r.historique.length > 0 && <p className="petit" style={{ margin: 0 }}>Dans votre partie : {r.historique.map((h) => `cohabitation avec ${h.bloc === 'RN' ? 'le RN' : 'la gauche'} (tours ${h.debut} à ${h.fin}, ${h.adoptes} ${mot(h.adoptes, 'texte adopté', 'textes adoptés')})`).join(' ; ')}.</p>}
         {r.article16 && <p className="petit negatif" style={{ margin: 0 }}>L'article 16 a été appliqué dans votre partie (tour {r.article16.tour}).</p>}
       </div>
 
