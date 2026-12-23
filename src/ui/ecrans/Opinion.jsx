@@ -118,7 +118,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
               <div className="alerte bonne ligne espace"><span>Référendum prévu ce {nomPeriode(partie)} : <strong>{reformes.find((r) => r.id === decisions.referendum.id)?.nom}</strong></span><button type="button" className="bouton petit" onClick={() => majDecisions({ referendum: null })}>Annuler</button></div>
             ) : refPossible ? (
               <div className="ligne">
-                <select value={choixRef} onChange={(ev) => setChoixRef(ev.target.value)} aria-label="Réforme à soumettre au référendum" style={{ maxWidth: 420 }}>
+                <select value={choixRef} onChange={(ev) => setChoixRef(ev.target.value)} aria-label="Réforme à soumettre au référendum" style={{ maxWidth: 'min(100%, 420px)' }}>
                   <option value="">Choisir une réforme et une option…</option>
                   {reformes.map((r) => (
                     <optgroup key={r.id} label={r.nom}>

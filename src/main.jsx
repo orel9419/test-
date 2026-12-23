@@ -8,6 +8,7 @@ import './ui/scenes.css';
 import './ui/bureau.css';
 import './ui/accueil.css';
 import './ui/bilan.css';
+import './ui/feuille.css';
 
 createRoot(document.getElementById('racine')).render(
   <React.StrictMode>

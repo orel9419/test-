@@ -114,6 +114,9 @@ describe('le catalogue', () => {
     expect(ids('allemagne')).not.toContain('sans493');
     expect(ids('etatsUnis')).toContain('shutdown');
     expect(ids('etatsUnis')).not.toContain('schuldenbremse');
+    // Presque aucun texte ne trouve de majorité au Congrès : promettre des lois y serait un piège
+    expect(ids('etatsUnis')).not.toContain('textes');
+    expect(ids('allemagne')).toContain('textes');
   });
 
   it('chaque réforme qui rapporte plus d\'un milliard de prélèvements est classée : hausse d\'impôt, ou non et pourquoi', () => {

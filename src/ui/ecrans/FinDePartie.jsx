@@ -4,6 +4,7 @@ import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Jauge from '../composants/Jauge.jsx';
 import { LIBELLES_COMPOSANTES } from '../../engine/score.js';
 import { nombre, pct, signe, classeVariation, euros, devise } from '../format.js';
+import { ParoleDonnee } from '../composants/ParoleTenue.jsx';
 
 /** Écran de fin de partie : score pondéré, objectifs, trajectoires. */
 export default function FinDePartie({ partie, codePartie, nomEnregistrement = null, onEnregistrer, onMesParties, onNouvelle, onExporter, onContinuer }) {
@@ -13,7 +14,7 @@ export default function FinDePartie({ partie, codePartie, nomEnregistrement = nu
   const etiquettes = h.map((x) => x.trimestre);
   const d0 = h[0], d1 = h.at(-1);
   return (
-    <div className="accueil pile">
+    <div className="page-seule pile">
       <h1>{partie.issue?.type === 'defaite' ? (partie.horizon ? 'Fin prématurée de la partie' : 'Fin prématurée du mandat') : partie.horizon ? `Fin de la partie (${partie.horizon})` : 'Fin du mandat'}</h1>
       <div className={`alerte ${partie.issue?.type === 'defaite' ? 'critique' : 'bonne'}`}>{partie.issue?.texte}</div>
       {onContinuer && partie.issue?.type === 'defaite' && partie.tour <= partie.nbTours && (
@@ -35,6 +36,7 @@ export default function FinDePartie({ partie, codePartie, nomEnregistrement = nu
           ))}
         </div>
       )}
+      <ParoleDonnee partie={partie} />
       {(partie.succes ?? []).length > 0 && (
         <div className="carte">
           <h3>Succès obtenus ({partie.succes.length})</h3>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe } from '../engine/index.js';
+import { creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie, cohabitationJoueur, chiffresParlants, nombreDecisionsCommerce, campDe, suiviFeuilleDeRoute, rupturesFeuilleDeRoute, signerFeuilleDeRoute, dechirerPromesses, renoncerPromesse } from '../engine/index.js';
 import { libellePeriodePartie, tourDeJeu, nbToursDeJeu, nomPeriode, moisDuTour, trimestresCouverts, voteBudgetPendantLeTour } from '../engine/calendrier.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { PAYS, contexte } from './donnees.js';
@@ -18,6 +18,8 @@ import Modale from './composants/Modale.jsx';
 import Options from './composants/Options.jsx';
 import APropos from './composants/APropos.jsx';
 import SalleTrophees from './composants/SalleTrophees.jsx';
+import SignerFeuille from './composants/SignerFeuille.jsx';
+import { RappelParole, RuptureParole } from './composants/FeuilleDeRoute.jsx';
 import { enregistrerTrophees, stockageNavigateur } from './trophees.js';
 import { lireOptions, ecrireOptions, appliquerOptions, ONGLETS_AVANCES, codeDePartie, graineDepuisCode } from './options.js';
 import { partager } from './partage.js';
@@ -115,6 +117,20 @@ function decisionsInitiales(partie) {
   };
 }
 
+/** Onglets où une décision peut rompre une promesse : le rappel s'y affiche. */
+const ONGLETS_PAROLE = ['reformes', 'budget', 'fiscalite', 'parlement', 'evenements', 'entreprises', 'institutions'];
+
+/** Promesses que ces décisions vont rompre pendant le tour. */
+function rupturesDe(partie, decisions) {
+  if (!partie?.promesses || partie.termine) return [];
+  try { return rupturesFeuilleDeRoute(partie, decisions); } catch (err) { console.error(err); return []; }
+}
+/** Où en est la feuille de route avec ces décisions (null s'il n'y en a pas). */
+function suiviDe(partie, decisions) {
+  if (!partie?.promesses || partie.termine) return null;
+  try { return suiviFeuilleDeRoute(partie, decisions); } catch (err) { console.error(err); return null; }
+}
+
 export default function App() {
   const [options, setOptions] = useState(lireOptions);
   // Mode Express : ouvert directement par un lien partagé (?express ou ?defi)
@@ -131,7 +147,7 @@ export default function App() {
     setExpress(null);
     try { if (window.location.search) window.history.replaceState(null, '', window.location.pathname); } catch { /* sans historique */ }
   }, []);
-  const [fenetre, setFenetre] = useState(null); // 'menu' | 'options' | 'apropos' | 'confirmer' | null
+  const [fenetre, setFenetre] = useState(null); // 'menu' | 'options' | 'apropos' | 'trophees' | 'confirmer' | 'feuille' | 'rupture' | null
   const [partie, setPartie] = useState(null);
   const [decisions, setDecisions] = useState(DECISIONS_VIDES);
   const [onglet, setOnglet] = useState('tableau');
@@ -145,6 +161,8 @@ export default function App() {
   const [scenes, setScenes] = useState(null); // votes et soirées électorales à jouer avant le bilan
   const [apercu, setApercu] = useState(null);
   const [prevision, setPrevision] = useState(null);
+  const [parole, setParole] = useState(null); // promesses, avec les décisions en préparation : { partie, suivi, ruptures }
+  const [aRompre, setARompre] = useState([]); // promesses que la validation du tour romprait
   const [message, setMessage] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [precedent, setPrecedent] = useState(null);
@@ -232,6 +250,17 @@ export default function App() {
     return () => clearTimeout(minuterie.current);
   }, [partie, decisions]);
 
+  // Feuille de route : tout de suite sans les décisions, puis avec elles (après l'aperçu, pour ne pas le retarder)
+  const suiviDuTour = useMemo(() => suiviDe(partie, {}), [partie]);
+  useEffect(() => {
+    if (!suiviDuTour) return undefined;
+    const t = setTimeout(() => setParole({ partie, suivi: suiviDe(partie, decisions), ruptures: rupturesDe(partie, decisions) }), 420);
+    return () => clearTimeout(t);
+  }, [partie, decisions, suiviDuTour]);
+  const aJour = parole?.partie === partie;
+  const suivi = aJour ? parole.suivi : suiviDuTour;
+  const ruptures = aJour ? parole.ruptures : [];
+
   const mode = partie ? MODES[normaliserMode(partie.mode)] : null;
   const conseils = useMemo(() => (partie && !partie.termine && mode?.conseiller ? calculerConseils(partie, prevision, decisions) : []), [partie, prevision, mode, decisions]);
 
@@ -310,12 +339,19 @@ export default function App() {
 
   /** Événements encore sans réponse (le premier choix s'appliquerait par défaut). */
   const evenementsSansReponse = partie && !partie.termine ? partie.evenements.enAttente.filter((ev) => !decisions.evenements?.[ev.id]).length : 0;
+  const validerTourRef = useRef(null);
+  /** Dernier contrôle avant de jouer : ces décisions rompent-elles une promesse ? */
+  const validerSaufRupture = useCallback(() => {
+    const r = options.confirmer ? rupturesDe(partie, decisions) : [];
+    if (r.length) { setARompre(r); setFenetre('rupture'); return; }
+    setFenetre(null);
+    validerTourRef.current?.();
+  }, [partie, decisions, options.confirmer]);
   const demanderValidation = useCallback(() => {
     if (!partie || partie.termine) return;
     if (options.confirmer && evenementsSansReponse > 0) { setFenetre('confirmer'); return; }
-    validerTourRef.current?.();
-  }, [partie, options.confirmer, evenementsSansReponse]);
-  const validerTourRef = useRef(null);
+    validerSaufRupture();
+  }, [partie, options.confirmer, evenementsSansReponse, validerSaufRupture]);
 
   /** Joue le tour avec les décisions en cours, puis ouvre le bilan. */
   const calculerTour = useCallback(() => {
@@ -365,6 +401,24 @@ export default function App() {
     jouerSon('papier');
   }, []);
   const fermerBilan = useCallback(() => setBilan(null), []);
+
+  /** La feuille de route change sans jouer de tour (signée, déchirée, promesse abandonnée) : les décisions en préparation restent. */
+  const changerFeuille = useCallback((p) => {
+    setPartie(p);
+    sauvegarderLocal(p, decisions, lien);
+    suivreLien(p, decisions, lien);
+  }, [decisions, lien, suivreLien]);
+  const ouvrirFeuille = useCallback(() => setFenetre('feuille'), []);
+  const signerFeuille = useCallback((choix) => { setFenetre(null); changerFeuille(signerFeuilleDeRoute(partie, choix)); }, [partie, changerFeuille]);
+  const dechirerFeuille = useCallback(() => { jouerSon('dechirer'); changerFeuille(dechirerPromesses(partie)); }, [partie, changerFeuille]);
+  const renoncer = useCallback((ids) => {
+    const liste = [ids].flat();
+    const slogans = partie.promesses.liste.filter((p) => p.statut === 'en_cours' && liste.includes(p.id)).map((p) => `« ${p.slogan} »`);
+    jouerSon('dechirer');
+    setFenetre(null);
+    changerFeuille(liste.reduce((p, id) => renoncerPromesse(p, id), partie));
+    notifier([{ type: 'alerte', icone: '📜', titre: slogans.length > 1 ? 'Vous renoncez à vos promesses' : 'Vous renoncez à votre promesse', texte: `${slogans.join(' ')} L'opinion vous en veut, deux fois moins que si vous l'aviez trahie.` }]);
+  }, [partie, changerFeuille, notifier]);
 
   const annulerTour = useCallback(() => {
     if (!precedent) return;
@@ -694,6 +748,7 @@ export default function App() {
                 <strong>Cohabitation :</strong> le Gouvernement détermine et conduit la politique de la nation (article 20). Le budget, les impôts et les réformes lui appartiennent : vos choix dans cet onglet ne s'appliquent pas. <button type="button" className="lien" onClick={() => setOnglet('institutions')}>Répondre à ses textes (onglet Institutions)</button>
               </div>
             )}
+            {ONGLETS_PAROLE.includes(onglet) && <RappelParole ruptures={ruptures} allerA={setOnglet} />}
             {onglet === 'institutions' && <Institutions {...props} allerA={setOnglet} />}
             {onglet === 'geopolitique' && <Geopolitique {...props} allerA={setOnglet} />}
             {onglet === 'relocalisation' && <ProduireEnFrance {...props} />}
@@ -701,7 +756,7 @@ export default function App() {
             {onglet === 'commerce' && <CommerceExterieur {...props} allerA={setOnglet} />}
             {onglet === 'energie' && <Energie {...props} allerA={setOnglet} />}
             {onglet === 'ressources' && <Ressources {...props} allerA={setOnglet} />}
-            {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} editionLue={editionLue} onValider={demanderValidation} />}
+            {onglet === 'tableau' && <TableauDeBord {...props} allerA={setOnglet} conseils={conseils} editionLue={editionLue} onValider={demanderValidation} suivi={suivi} onSigner={ouvrirFeuille} onDechirer={dechirerFeuille} onRenoncer={renoncer} />}
             {onglet === 'budget' && <Budget {...props} />}
             {onglet === 'fiscalite' && <Fiscalite {...props} />}
             {onglet === 'reformes' && <Reformes {...props} />}
@@ -802,12 +857,14 @@ export default function App() {
       {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
       {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} />}
       {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
+      {fenetre === 'feuille' && <SignerFeuille partie={partie} onSigner={signerFeuille} onFermer={() => setFenetre(null)} />}
+      {fenetre === 'rupture' && <RuptureParole partie={partie} ruptures={aRompre} onRevenir={() => setFenetre(null)} onRenoncer={renoncer} onRompre={() => { setFenetre(null); validerTour(); }} />}
       {fenetre === 'confirmer' && (
         <Modale titre={`Valider le ${periode} ?`} onFermer={() => setFenetre(null)} largeur={460}>
           <p className="petit" style={{ margin: 0 }}>{evenementsSansReponse} événement{evenementsSansReponse > 1 ? 's attendent' : ' attend'} encore votre décision. Sans réponse, le premier choix proposé s'appliquera.</p>
           <div className="ligne">
             <button type="button" className="bouton principal" onClick={() => { setFenetre(null); setOnglet('evenements'); }}>Voir les événements</button>
-            <button type="button" className="bouton" onClick={() => { setFenetre(null); validerTour(); }}>Valider quand même</button>
+            <button type="button" className="bouton" onClick={validerSaufRupture}>Valider quand même</button>
           </div>
         </Modale>
       )}

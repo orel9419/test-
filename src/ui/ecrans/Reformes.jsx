@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, suggestionProgramme, parHabitant, montant, effectif } from '../../engine/index.js';
+import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, suggestionProgramme, parHabitant, montant, effectif, promessesEnCours } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import Apercu from './Apercu.jsx';
 import Capitalisation from './Capitalisation.jsx';
@@ -168,7 +168,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
             <label className="petit">Procédure :
               <select value={decisions.procedureReformes} onChange={(ev) => majDecisions({ procedureReformes: ev.target.value })} style={{ marginLeft: 6 }}>
                 <option value="vote">Vote ordinaire</option>
-                <option value="49.3">49.3 en cas de rejet (illimité pour les textes financiers, une fois par session sinon)</option>
+                <option value="49.3">49.3 en cas de rejet{promessesEnCours(partie).some((p) => p.id === 'sans493') ? ' : promesse rompue' : ''} (illimité pour les textes financiers, une fois par session sinon)</option>
               </select>
             </label>
           )}

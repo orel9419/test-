@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { previsionOpex, enjeuxEvenement, domaineEvenement, niveauIndices } from '../../engine/index.js';
+import { previsionOpex, enjeuxEvenement, domaineEvenement, niveauIndices, promessesEnCours } from '../../engine/index.js';
 import { OPEX, SOURCES_OPEX } from '../../data/opex.js';
 import { conseiller, DOMAINES } from '../../data/cabinet.js';
 import Portrait from '../composants/Portrait.jsx';
@@ -8,6 +8,7 @@ import Vignette, { sceneDossier } from '../composants/Vignette.jsx';
 import { jouerSon } from '../sons.js';
 import { mouvementReduit } from '../options.js';
 import { md } from '../format.js';
+import { promessesEnJeu } from '../feuille.js';
 import { nomPeriode, dureeTrimestres, dateDuTour, trimestreDuTour, moisDuTrimestre } from '../../engine/calendrier.js';
 
 /** Opération extérieure : forces demandées par un choix (disponibles ou non), chances de succès et coût. */
@@ -71,12 +72,25 @@ function Reconduits({ partie, reconduits, decisions, majDecisions }) {
   );
 }
 
+/** Promesse que romprait chaque choix du dossier ouvert (une simulation par choix, juste après l'affichage). */
+function useParoleEnJeu(partie, ev, ouvert) {
+  const [enJeu, setEnJeu] = useState({});
+  useEffect(() => {
+    setEnJeu({});
+    if (!ouvert || !promessesEnCours(partie).some((p) => p.type === 'ligne')) return undefined;
+    const t = setTimeout(() => { try { setEnJeu(promessesEnJeu(partie, ev)); } catch (err) { console.error(err); } }, 80);
+    return () => clearTimeout(t);
+  }, [partie, ev, ouvert]);
+  return enJeu;
+}
+
 /** Un dossier : le conseiller qui le présente, les choix, leurs enjeux et l'avis du cabinet. */
 function Dossier({ partie, ev, choix, decide, ouvert, numero, total, onOuvrir, onChoisir, reference }) {
   const pays = partie.pays;
   const niveau = niveauIndices(partie);
   const domaine = domaineEvenement(ev.id);
   const analyse = useMemo(() => (ouvert ? enjeuxEvenement(partie, ev) : null), [ouvert, partie, ev]);
+  const parole = useParoleEnJeu(partie, ev, ouvert);
   const presentateur = conseiller(pays, analyse?.domaine ?? domaine ?? 'direction');
   const plusTard = (ev.tour ?? partie.tour) > partie.tour;
   const flash = ev.menace || ev.guerreEconomique;
@@ -121,6 +135,7 @@ function Dossier({ partie, ev, choix, decide, ouvert, numero, total, onOuvrir, o
                 <span className="choix-dossier-titre">{c.texte}</span>
                 {c.unites && ev.opex && <ForcesPrevues partie={partie} opex={ev.opex} unites={c.unites} />}
                 <Enjeux enjeux={effet?.enjeux ?? []} niveau={niveau} incertain={effet?.incertain} />
+                {parole[c.id] && <span className="choix-parole"><span aria-hidden="true">✋</span> Rompt votre promesse : « {parole[c.id]} »</span>}
                 {avisDe(c.id).map((a) => {
                   const p = conseiller(pays, a.domaine);
                   return <span key={a.domaine} className="avis-conseiller"><Portrait personne={p} taille={34} humeur="sourire" /><span><strong>{p.nom}</strong> <span className="muet">({DOMAINES[a.domaine].nom.toLowerCase()})</span><br />« {a.phrase} »</span></span>;

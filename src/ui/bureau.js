@@ -120,9 +120,10 @@ const LIEUX = { france: (p) => (p.role === 'president' ? 'à l\'Élysée' : 'à 
  * de suite. Il suit l'ordre naturel d'un tour : trancher les dossiers, écarter
  * le danger le plus pressant, agir, puis valider.
  * `sujet` : titre du conseil dont il parle, pour ne pas le répéter ailleurs.
- * @returns {{ domaine: string, texte: string, humeur: string, sujet?: string, actions: Array<{ texte: string, onglet?: string, valider?: boolean }> }}
+ * `promettre` : 'premiere' ou 'suite' si une feuille de route est à signer (voir feuille.js).
+ * @returns {{ domaine: string, texte: string, humeur: string, sujet?: string, actions: Array<{ texte: string, onglet?: string, valider?: boolean, feuille?: boolean }> }}
  */
-export function motDuCabinet(partie, { decisions = null, conseils = [], prevision = null } = {}) {
+export function motDuCabinet(partie, { decisions = null, conseils = [], prevision = null, promettre = null } = {}) {
   const restants = sansReponse(partie, decisions);
   const n = restants.length;
   const periode = nomPeriode(partie);
@@ -143,6 +144,10 @@ export function motDuCabinet(partie, { decisions = null, conseils = [], previsio
   const p = decisionsPreparees(partie, decisions);
   const total = p.reformes + p.budget + p.communication + p.diplomatie;
   const valider = { texte: `Valider le ${periode}`, valider: true };
+  if (promettre && total === 0) {
+    return { domaine: 'opinion', humeur: 'sourire', actions: [{ texte: 'Choisir mes promesses', feuille: true }, { texte: 'Choisir une réforme', onglet: 'reformes' }],
+      texte: promettre === 'suite' ? 'Le pays a jugé votre parole. Il attend maintenant la suite : que promettez-vous ?' : 'Avant de réformer, dites où vous allez. Trois promesses, pas une de plus : les gens s\'en souviendront.' };
+  }
   const alerte = (conseils ?? []).find((c) => c.niveau === 'alerte' && !['evenements', 'rendezvous'].includes(c.cle));
   if (alerte && total === 0) {
     return { domaine: domaineOnglet(alerte.onglet), humeur: 'inquiet', sujet: alerte.titre, texte: `${alerte.titre}. ${alerte.texte}`, actions: [{ texte: 'Agir', onglet: alerte.onglet }, { texte: 'Choisir une réforme', onglet: 'reformes' }] };

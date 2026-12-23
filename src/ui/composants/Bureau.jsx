@@ -3,6 +3,7 @@ import BureauDecor from './BureauDecor.jsx';
 import Portrait from './Portrait.jsx';
 import { conseiller } from '../../data/cabinet.js';
 import { etatBureau, motDuCabinet } from '../bureau.js';
+import { invitationSignature } from '../feuille.js';
 import { jouerSon } from '../sons.js';
 
 /**
@@ -97,9 +98,9 @@ const Globe = () => (
 
 const HUMEURS = { sourire: 'sourire', inquiet: 'inquiet', neutre: 'neutre' };
 
-export default function Bureau({ partie, decisions, conseils, prevision, editionLue, allerA, onValider, children }) {
+export default function Bureau({ partie, decisions, conseils, prevision, editionLue, allerA, onValider, onSigner, children }) {
   const e = useMemo(() => etatBureau(partie, { decisions, conseils, prevision, editionLue }), [partie, decisions, conseils, prevision, editionLue]);
-  const mot = useMemo(() => motDuCabinet(partie, { decisions, conseils, prevision }), [partie, decisions, conseils, prevision]);
+  const mot = useMemo(() => motDuCabinet(partie, { decisions, conseils, prevision, promettre: invitationSignature(partie) }), [partie, decisions, conseils, prevision]);
   const qui = conseiller(partie.pays, mot.domaine);
   const palais = partie.pays === 'france' ? (partie.role === 'president' ? 'elysee' : 'matignon') : partie.pays;
   const nbReformes = e.prepares.reformes;
@@ -129,7 +130,7 @@ export default function Bureau({ partie, decisions, conseils, prevision, edition
         <p className="dialogue-nom"><strong>{qui.nom}</strong><span>{qui.fonction}</span></p>
         <p className="dialogue-mot">{mot.texte}</p>
         <div className="dialogue-actions">
-          {mot.actions.map((a, i) => <button key={a.texte} type="button" className={`bouton-dialogue ${i === 0 ? 'principal' : ''}`} onClick={() => (a.valider ? onValider?.() : allerA?.(a.onglet))}>{a.texte}</button>)}
+          {mot.actions.map((a, i) => <button key={a.texte} type="button" className={`bouton-dialogue ${i === 0 ? 'principal' : ''}`} onClick={() => (a.valider ? onValider?.() : a.feuille ? onSigner?.() : allerA?.(a.onglet))}>{a.texte}</button>)}
         </div>
       </div>
       {children}

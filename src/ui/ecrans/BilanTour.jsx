@@ -6,6 +6,7 @@ import Enjeux from '../composants/Enjeux.jsx';
 import Scenes from '../composants/Scenes.jsx';
 import Confettis from '../composants/Confettis.jsx';
 import Vignette from '../composants/Vignette.jsx';
+import { ParoleDuTour } from '../composants/ParoleTenue.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
 import { tempsForts, faitsMarquants, autresNouvelles, chiffresMarquants, ordreDuJour, sceneUne } from '../compteRendu.js';
 import { mediasDuPays, variationsParlantes } from '../../engine/index.js';
@@ -166,6 +167,8 @@ export default function BilanTour({ avant, apres, fete = false, onFermer, onAnnu
               {(r.succes ?? []).map((x) => <p key={x.id} className="bilan-succes"><span aria-hidden="true">{x.icone}</span><span><strong>Succès : {x.nom}</strong>{x.description && <small>{x.description}</small>}</span></p>)}
             </aside>
           </div>
+
+          <ParoleDuTour apres={apres} />
 
           {cartes.length > 0 && (
             <section aria-labelledby="titre-temps-forts">

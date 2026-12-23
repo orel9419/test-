@@ -1,0 +1,156 @@
+/* ==========================================================================
+   Feuille de route : trois promesses signées, suivies sous le bureau, jugées à
+   l'échéance. Le parchemin a ses propres jetons, en clair et en sombre.
+   ========================================================================== */
+:root {
+  --pch: #fcf6e4; --pch-carte: #fffdf7; --pch-bord: #d8c591; --pch-encre: #2b2416; --pch-encre-2: #5f5338;
+  --pch-bon: #1b6a35; --pch-moyen: #7f5200; --pch-mauvais: #a3261f; --pch-plume: #24356b; --pch-piste: #e6dab8;
+}
+:root[data-theme="dark"] {
+  --pch: #29251c; --pch-carte: #332e23; --pch-bord: #615436; --pch-encre: #f5ecd6; --pch-encre-2: #cfc2a0;
+  --pch-bon: #7fd79b; --pch-moyen: #f1c45e; --pch-mauvais: #ff9c8c; --pch-plume: #b9c8ff; --pch-piste: #4b4331;
+}
+/* Papier clair dans les deux thèmes : ce que l'on signe, ce que l'on rompt */
+.parchemin, .parole, .ruptures li {
+  --pch: #fcf6e4; --pch-carte: #fffdf7; --pch-bord: #d8c591; --pch-encre: #2b2416; --pch-encre-2: #5f5338;
+  --pch-bon: #1b6a35; --pch-moyen: #7f5200; --pch-mauvais: #a3261f; --pch-plume: #24356b;
+}
+:root[data-theme="dark"] :is(.parchemin, .parole, .ruptures li) { --pch: #efe6cf; --pch-carte: #f6efdc; --pch-bord: #c9b684; }
+:is(.feuille, .parole, .detail-promesse, .rappel-parole) p { margin: 0; }
+:is(.feuille, .parole, .detail-promesse, .rappel-parole) .lien-bouton { background: none; border: 0; padding: 0.15rem 0; min-height: 28px; font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; color: var(--accent); }
+:is(.feuille, .parole) .lien-bouton { color: var(--pch-plume); }
+.lien-bouton:hover { text-decoration-thickness: 2px; }
+.bouton-feuille { min-height: 46px; border: 0; border-radius: 999px; padding: 0.6rem 1.5rem; font-weight: 650; font-size: 1rem; cursor: pointer; background: #1d2c58; color: #fff; transition: background 0.15s, transform 0.12s; }
+.bouton-feuille:hover { background: #2b3f7a; transform: translateY(-1px); } .bouton-feuille:disabled { background: #b9ae92; color: #3d3627; cursor: default; transform: none; }
+:root[data-theme="dark"] .feuille .bouton-feuille { background: #e4c47c; color: #1b1406; } :root[data-theme="dark"] .feuille .bouton-feuille:hover { background: #f1d797; }
+
+/* --- Sous le bureau : l'invitation, puis les promesses en cours ------------- */
+.feuille { padding: 1rem 1.2rem 1.1rem; color: var(--pch-encre); background: var(--pch); border: 1px solid var(--pch-bord); border-radius: 16px; box-shadow: 0 10px 26px rgba(60, 44, 10, 0.1); }
+.feuille h3 { font-family: var(--titre); font-size: 1.4rem; line-height: 1.16; margin: 0; }
+.feuille .petit:not(.bouton) { color: var(--pch-encre-2); }
+.feuille.invitation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 1.3rem; align-items: center; }
+.invitation p { margin-top: 0.3rem; max-width: 60ch; }
+.rouleau { width: 112px; height: auto; display: block; }
+.feuille-entete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; }
+.feuille-dechirer { margin-left: auto !important; }
+.promesses { position: relative; list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.promesses.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .promesses.n1 { grid-template-columns: minmax(0, 1fr); }
+.promesse { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0.9rem 0.65rem; background: var(--pch-carte); border: 1px solid var(--pch-bord); border-top: 4px solid var(--ton); border-radius: 12px; }
+.promesse-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 0.6rem; font-size: 0.84rem; color: var(--pch-encre-2); }
+.etat-promesse { display: inline-flex; align-items: center; gap: 0.32rem; padding: 0.14rem 0.55rem; border-radius: 8px; font-weight: 700; font-size: 0.8rem; background: color-mix(in srgb, currentColor 11%, transparent); }
+.bon.etat-promesse { color: var(--pch-bon); } .moyen.etat-promesse { color: var(--pch-moyen); } .mauvais.etat-promesse { color: var(--pch-mauvais); } .neutre.etat-promesse { color: var(--pch-encre-2); }
+.promesse-slogan { font: 700 1.14rem/1.24 var(--titre); color: var(--pch-encre); text-wrap: balance; } .promesses:not(.n1) .promesse-slogan { min-height: 2.48em; }
+.promesse-chiffres { margin: 0; display: grid; gap: 0.08rem; } .promesse-chiffres > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.promesse-chiffres dt { font-size: 0.84rem; color: var(--pch-encre-2); white-space: nowrap; } .promesse-chiffres dd { margin: 0; font-weight: 700; font-size: 1.02rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.marque { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.45rem; vertical-align: -0.03em; }
+.marque.au-jour { border: 2px solid var(--pch-encre-2); } .marque.promis { width: 3px; height: 13px; border-radius: 1px; margin: 0 calc(0.45rem + 3.5px) 0 3.5px; background: var(--pch-plume); vertical-align: -0.16em; }
+:is(.marque.au-terme, .piste-au-terme) { background: var(--pch-encre-2); } :is(.marque.au-terme, .piste-au-terme).bon { background: var(--pch-bon); } :is(.marque.au-terme, .piste-au-terme).moyen { background: var(--pch-moyen); } :is(.marque.au-terme, .piste-au-terme).mauvais { background: var(--pch-mauvais); }
+.piste { position: relative; display: block; height: 10px; border-radius: 99px; background: var(--pch-piste); margin: 0.1rem 0 0.35rem; }
+.piste > span { position: absolute; }
+.piste-tenue { inset: 0 0 0 auto; border-radius: 0 99px 99px 0; background: color-mix(in srgb, var(--pch-bon) 34%, var(--pch-piste)); }
+.piste-cible { top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--pch-plume); }
+.piste-au-jour, .piste-au-terme { top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; }
+.piste-au-jour { background: var(--pch-carte); border: 2.5px solid var(--pch-encre-2); }
+.piste-au-terme { box-shadow: 0 0 0 2px var(--pch-carte); transition: left 0.5s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.unites { display: flex; gap: 0.4rem; }
+.unites span { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; border: 2px solid var(--pch-bord); font-weight: 800; font-size: 0.85rem; }
+.unites .prevu { border: 2px dashed var(--pch-bon); } .unites .fait { background: var(--pch-bon); border-color: var(--pch-bon); color: var(--pch-carte); }
+.promesse .promesse-alerte { color: var(--pch-mauvais); }
+.promesse-actions { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: auto !important; } .promesse-actions .lien-bouton { min-height: 26px; font-size: 0.84rem; } .promesse-actions .renoncer { color: var(--pch-encre-2); font-weight: 500; margin-left: auto; }
+.promesse-renoncer { display: grid; gap: 0.5rem; padding: 0.6rem 0.7rem; border-radius: 10px; background: var(--pch); border: 1px solid var(--pch-bord); }
+.points-parole { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; vertical-align: middle; }
+.points-parole .enjeu { background: color-mix(in srgb, var(--pch-encre-2) 10%, transparent); border-color: transparent; color: var(--pch-encre); } .points-parole .enjeu.bon strong { color: var(--pch-bon); } .points-parole .enjeu.mauvais strong { color: var(--pch-mauvais); }
+.promesse.jugee { border-top-color: var(--pch-bord); } .promesse.jugee .etat-promesse { font-size: 0.86rem; }
+
+/* --- La signature ------------------------------------------------------------ */
+.signer-feuille { display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 1.4rem; align-items: start; }
+.signer-choix { display: grid; gap: 1.3rem; }
+.signer-choix h3 { font-family: var(--titre); font-size: 1.22rem; margin: 0; } .famille-aide { margin: 0.1rem 0 0.6rem; color: var(--encre-2); }
+.cartes-promesses { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 226px), 1fr)); }
+.carte-promesse { border: 1px solid var(--bordure); border-radius: 12px; background: var(--surface); overflow: hidden; scroll-margin: 0.8rem 0; transition: border-color 0.15s, box-shadow 0.15s; }
+.carte-promesse:not(.ouverte):hover { border-color: var(--ton); box-shadow: 0 6px 16px rgba(10, 20, 40, 0.1); }
+.carte-promesse.retenue { border-color: var(--ton); background: color-mix(in srgb, var(--ton) 7%, var(--surface)); }
+.carte-promesse.ouverte { grid-column: 1 / -1; border: 2px solid var(--ton); box-shadow: 0 10px 26px rgba(10, 20, 40, 0.13); }
+.carte-promesse-tete { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.7rem; background: none; border: 0; text-align: left; cursor: pointer; }
+.carte-promesse-tete:focus-visible { outline: 3px solid color-mix(in srgb, var(--ton) 55%, transparent); outline-offset: -3px; border-radius: 11px; }
+.promesse-icone { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; font-size: 1.15rem; background: color-mix(in srgb, var(--ton) 14%, var(--surface)); }
+.carte-promesse-nom { flex: 1; font-weight: 650; line-height: 1.22; }
+.carte-promesse-repere { font-size: 0.84rem; color: var(--encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; } .carte-promesse-repere.retenu { color: var(--ton); font-weight: 700; }
+.detail-promesse { display: grid; gap: 0.85rem; padding: 0.15rem 1rem 1rem; animation: detail-ouvre 0.25s ease-out; }
+@keyframes detail-ouvre { from { opacity: 0; transform: translateY(-6px); } }
+.detail-avis { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--surface-2); }
+.detail-reperes { color: var(--encre-2); } .detail-reperes strong { color: var(--encre); }
+.detail-niveaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0.6rem; align-items: stretch; }
+.niveau-promesse { position: relative; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 2.3rem 0.8rem 0.9rem; border: 2px solid var(--bordure); border-radius: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.12s; }
+.niveau-promesse:hover { border-color: var(--ton); transform: translateY(-2px); } .niveau-promesse:focus-within { outline: 3px solid color-mix(in srgb, var(--ton) 45%, transparent); outline-offset: 2px; }
+.niveau-promesse.choisi { border-color: var(--ton); background: color-mix(in srgb, var(--ton) 9%, var(--surface)); }
+.niveau-promesse::after { content: ""; position: absolute; top: 0.75rem; right: 0.75rem; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--axe); display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; line-height: 1; }
+.niveau-promesse.choisi::after { content: "✓"; background: var(--ton); border-color: var(--ton); color: var(--surface); }
+.niveau-promesse.refuse { opacity: 0.55; cursor: not-allowed; transform: none; border-color: var(--bordure); }
+.niveau-nom { font-size: 0.82rem; font-weight: 650; color: var(--ton); } .niveau-slogan { font: 700 1.14rem/1.24 var(--titre); }
+.detail-refus { grid-column: 1 / -1; font-weight: 600; color: var(--texte-critique); } .detail-niveaux .lien-bouton { grid-column: 1 / -1; justify-self: start; }
+.detail-bas { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 0.9rem 1.4rem; align-items: start; }
+.balance-parole { width: 100%; border-collapse: collapse; font-size: 0.88rem; } .balance-parole caption { text-align: left; font-weight: 650; padding-bottom: 0.25rem; }
+.balance-parole :is(th, td) { padding: 0.24rem 0; border-top: 1px solid var(--bordure); font-weight: 400; text-align: left; } .balance-parole thead :is(th, td) { border-top: 0; font-size: 0.78rem; color: var(--encre-2); }
+.balance-parole :is(td, thead th + th) { text-align: right; width: 4.3rem; } .balance-parole td { font-variant-numeric: tabular-nums; font-weight: 650; }
+.precedent { padding-left: 1rem; border-left: 1px solid var(--bordure); } .precedent-titre { font-weight: 700; font-size: 0.88rem; padding-bottom: 0.2rem; } .precedent.tenu .precedent-titre { color: var(--texte-bon); } .precedent.rompu .precedent-titre { color: var(--texte-critique); }
+
+/* La feuille que l'on signe */
+.parchemin { position: sticky; top: 0; margin: 0; padding: 1.2rem 1.25rem 1rem; color: var(--pch-encre); background: linear-gradient(175deg, var(--pch-carte), var(--pch)); border: 1px solid var(--pch-bord); border-radius: 4px; box-shadow: 0 14px 34px rgba(60, 44, 10, 0.2); }
+.parchemin p { margin: 0; }
+.parchemin-titre { font: 700 1.5rem/1.1 var(--titre); text-align: center; } .parchemin-titre::after { content: ""; display: block; width: 62px; margin: 0.5rem auto 0.55rem; border-top: 3px double var(--pch-encre); }
+.parchemin-entete { font: 400 1.02rem/1.35 var(--titre); text-align: center; text-wrap: balance; }
+.parchemin ol { list-style: none; counter-reset: rang; margin: 0.8rem 0 0; padding: 0; }
+.parchemin li { counter-increment: rang; display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) auto; align-items: center; min-height: 58px; border-bottom: 1px solid var(--pch-bord); font: 400 1.02rem/1.25 var(--titre); }
+.parchemin li::before { content: counter(rang) "."; font-weight: 700; }
+.parchemin-slogan { background: none; border: 0; padding: 0.35rem 0; text-align: left; cursor: pointer; font: italic 400 1.15rem/1.24 var(--titre); color: var(--pch-plume); animation: encre 0.7s ease-out; }
+@keyframes encre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.parchemin-retirer { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--pch-encre-2); cursor: pointer; } .parchemin-retirer:hover { background: var(--pch-bord); }
+.parchemin.signe .parchemin-retirer { visibility: hidden; }
+.muet-parchemin { color: var(--pch-encre-2); font-size: 0.95rem; }
+.parchemin-bas { position: relative; height: 80px; margin-top: 0.3rem; }
+.paraphe { position: absolute; left: 4%; bottom: 8px; width: 62%; } .paraphe path { fill: none; stroke: var(--pch-plume); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.cachet { position: absolute; right: 2%; top: 0; width: 64px; opacity: 0; }
+.parchemin.signe .paraphe path { stroke-dashoffset: 0; animation: paraphe 0.95s ease-in-out; } @keyframes paraphe { from { stroke-dashoffset: 1; } }
+.parchemin.signe .cachet { opacity: 1; animation: cachet 0.3s 0.95s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; } @keyframes cachet { from { opacity: 0; transform: scale(2.6) rotate(-24deg); } }
+.parchemin .bouton-feuille { width: 100%; } .parchemin-note { color: var(--pch-encre-2); text-align: center; padding-top: 0.55rem; }
+
+/* --- Parole en danger, parole rompue ----------------------------------------- */
+.rappel-parole { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.65rem 0.9rem; margin-bottom: 0.8rem; border-radius: 10px; background: color-mix(in srgb, var(--critique) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--critique) 38%, transparent); }
+.rappel-parole p { flex: 1; } .rappel-parole p > span { display: block; } .rappel-parole .lien-bouton { flex: none; }
+.rupture-avis { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; align-items: center; } .rupture-avis p { margin: 0; font-size: 1.05rem; }
+.ruptures { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 0.7rem; }
+.ruptures li { display: grid; gap: 0.4rem; padding: 0.8rem 1rem 1.2rem; color: var(--pch-encre); background: var(--pch); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 95% 100%, 89% calc(100% - 8px), 82% calc(100% - 2px), 76% calc(100% - 10px), 69% calc(100% - 1px), 61% calc(100% - 8px), 54% 100%, 47% calc(100% - 7px), 39% calc(100% - 2px), 33% calc(100% - 10px), 26% 100%, 18% calc(100% - 7px), 11% calc(100% - 1px), 5% calc(100% - 9px), 0 calc(100% - 3px)); }
+.ruptures p { margin: 0; }
+
+.choix-parole { font-size: 0.86rem; font-weight: 650; line-height: 1.3; color: var(--texte-critique); padding: 0.4rem 0.55rem; border-radius: 9px; background: color-mix(in srgb, var(--critique) 9%, var(--surface)); }
+
+/* --- Le jugement : dans le bilan du tour et en fin de partie ------------------ */
+.paroles { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.parole { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.95rem 1.05rem 0.9rem; color: var(--pch-encre); background: linear-gradient(175deg, var(--pch-carte), var(--pch)); border: 1px solid var(--pch-bord); border-radius: 4px; box-shadow: 0 8px 22px rgba(60, 44, 10, 0.14); }
+.parole-theme { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; color: var(--pch-encre-2); }
+.parole .petit { color: var(--pch-encre-2); }
+.parole-verdict { align-self: flex-start; margin: 0.15rem 0 0.1rem !important; padding: 0.12rem 0.65rem 0.02rem; border: 3px double currentColor; border-radius: 7px; font: 700 1.2rem/1.35 var(--titre); letter-spacing: 0.04em; transform: rotate(-3deg); animation: verdict 0.36s calc(0.35s + var(--rang, 0) * 0.42s) cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+.parole-verdict.bon { color: var(--pch-bon); } .parole-verdict.moyen { color: var(--pch-moyen); } .parole-verdict.mauvais { color: var(--pch-mauvais); } .parole-verdict.neutre { color: var(--pch-encre-2); }
+@keyframes verdict { from { opacity: 0; transform: rotate(-18deg) scale(2.4); } }
+.parole .points-parole { margin-top: auto; padding-top: 0.2rem; }
+.paroles-avis { margin-bottom: 0.9rem; }
+.paroles-bilan { margin: 0 0 0.8rem; font-size: 1.02rem; }
+.paroles-jauge { position: relative; display: block; height: 14px; border-radius: 99px; background: var(--surface-3); margin: 1.5rem 0 1.7rem; max-width: 520px; } .paroles-jauge > span:first-child { display: block; height: 100%; border-radius: inherit; background: var(--bon); min-width: 14px; }
+.paroles-reel { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; background: var(--encre); } .paroles-jauge small { position: absolute; font-size: 0.8rem; white-space: nowrap; } .paroles-jauge small.vous { bottom: 100%; margin-bottom: 0.2rem; left: 0; font-weight: 700; } .paroles-jauge small.eux { top: 100%; margin-top: 0.25rem; transform: translateX(-50%); color: var(--encre-2); }
+
+@media (max-width: 1240px) { .promesses, .promesses.n2 { grid-template-columns: minmax(0, 1fr); } .promesses:not(.n1) .promesse-slogan { min-height: 0; } .promesse-chiffres { grid-template-columns: repeat(3, auto); justify-content: space-between; } .promesse-chiffres > div { display: block; } .promesse-chiffres dd { font-size: 1.12rem; } }
+@media (max-width: 860px) {
+  .feuille { padding: 0.9rem 0.95rem 1rem; } .feuille.invitation { grid-template-columns: auto minmax(0, 1fr); } .invitation .rouleau { width: 74px; align-self: start; } .invitation .bouton-feuille { grid-column: 1 / -1; margin-top: 0.4rem; }
+  .invitation > div { display: contents; } .invitation h3 { align-self: center; } .invitation p { grid-column: 1 / -1; }
+  .feuille-dechirer { margin-left: 0 !important; }
+  /* Au téléphone, les promesses se feuillettent d'un doigt : la suivante dépasse toujours un peu */
+  .promesses, .promesses.n2 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0.7rem -0.95rem 0; padding: 0 0.95rem 0.2rem; scroll-padding: 0 0.95rem; scrollbar-width: none; } .promesses::-webkit-scrollbar { display: none; }
+  .promesse { flex: 0 0 86%; scroll-snap-align: start; } .promesses:not(.n1) .promesse-slogan { min-height: 2.48em; } .promesses.n1 .promesse { flex-basis: 100%; }
+  .signer-feuille { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .detail-bas { grid-template-columns: minmax(0, 1fr); } .precedent { padding: 0.7rem 0 0; border-left: 0; border-top: 1px solid var(--bordure); }
+  .detail-promesse { padding: 0.15rem 0.75rem 0.9rem; }
+  .parchemin { top: auto; bottom: -1.3rem; margin: 0 -1.4rem -1.3rem; padding: 0.75rem 1.1rem calc(0.9rem + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; border-width: 1px 0 0; box-shadow: 0 -10px 28px rgba(30, 22, 5, 0.24); z-index: 2; }
+  .parchemin :is(.parchemin-titre, .parchemin-entete, .parchemin-note), .parchemin:not(.signe) .parchemin-bas, .parchemin li.vide:not(:first-child) { display: none; }
+  .parchemin ol { margin: 0 0 0.6rem; } .parchemin li { min-height: 40px; } .parchemin li.vide { grid-template-columns: minmax(0, 1fr); border: 0; text-align: center; } .parchemin li.vide::before { content: none; } .parchemin-slogan { font-size: 1rem; padding: 0.2rem 0; }
+  .rappel-parole { flex-wrap: wrap; } .rappel-parole p { flex-basis: calc(100% - 3rem); }
+}

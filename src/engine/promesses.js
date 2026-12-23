@@ -16,7 +16,7 @@ import { SITES_EPR2 } from '../data/nucleaire.js';
 import { IMPOTS } from '../model/impots.js';
 import { borner } from '../model/outils.js';
 import { enumeration, grandNombre, nombreTexte } from './accord.js';
-import { libelleTrimestre, trimestreDuTour } from './calendrier.js';
+import { compterTours, libelleTrimestre, rythmePartie, trimestreDuTour } from './calendrier.js';
 import { calendrierEPR2 } from './electricite.js';
 import { cohabitationJoueur } from './institutions.js';
 import { apercuLancement } from './nucleaire.js';
@@ -409,8 +409,10 @@ export function suivrePromesses(e, projeter, decisions = {}) {
   if (e.promesses.echeanceTour < e.tour) return null;
   const actives = feuille.some((p) => p.statut === 'en_cours');
   const fin = actives ? projeter(e, e.promesses.echeanceTour, decisions) : e;
+  const trimestres = e.promesses.echeanceTour - e.tour + 1;
+  const tours = compterTours(e.trimestre, trimestres, rythmePartie(e));
   return {
-    echeanceTour: e.promesses.echeanceTour, echeanceAnnee: e.promesses.echeanceAnnee, trimestres: e.promesses.echeanceTour - e.tour + 1,
+    echeanceTour: e.promesses.echeanceTour, echeanceAnnee: e.promesses.echeanceAnnee, trimestres, tours,
     dechirable: peutDechirer(e),
     promesses: feuille.map((p) => {
       const d = DEFINITIONS[p.id];
@@ -418,9 +420,16 @@ export function suivrePromesses(e, projeter, decisions = {}) {
       if (p.statut !== 'en_cours') return commun;
       const prevue = fin.promesses.liste.find((x) => x.id === p.id && x.signeTour === p.signeTour);
       if (p.type === 'cap') {
+        const valeur = mesurePromesse(e, p);
         const projection = (prevue.statut === 'en_cours' ? mesurePromesse(fin, p) : prevue.valeur) + derive(e, p.id, p.echeanceTour);
-        const reste = atteint(d, projection, p.cible) ? 0 : Math.abs(projection - p.cible) / Math.max(1e-6, Math.abs(p.cible - (d.entier ? 0 : p.tendance)));
-        return { ...commun, sens: d.sens, nomMesure: d.nomMesure, valeur: mesurePromesse(e, p), projection, allure: reste === 0 ? 'bonne' : reste <= TOLERANCE ? 'juste' : 'loin' };
+        const cap = { ...commun, sens: d.sens, nomMesure: d.nomMesure, entier: !!d.entier, valeur, projection };
+        if (d.entier) {
+          // Des unités à faire une par une : on compare ce qui reste à faire au temps qui reste, pas à une pente
+          const manque = p.cible - Math.max(valeur, projection);
+          return { ...cap, manque: Math.max(0, manque), allure: manque <= 0 ? 'bonne' : d.unParTour && manque > tours ? 'loin' : 'juste' };
+        }
+        const reste = atteint(d, projection, p.cible) ? 0 : Math.abs(projection - p.cible) / Math.max(1e-6, Math.abs(p.cible - p.tendance));
+        return { ...cap, allure: reste === 0 ? 'bonne' : reste <= TOLERANCE ? 'juste' : 'loin' };
       }
       const alerte = prevue.statut === 'trahie' ? { quand: prevue.finTour <= e.tour + 1 ? 'maintenant' : prevue.finLe, texte: prevue.motif } : null;
       return { ...commun, interdit: d.interdit, contrepartie: d.contreparties?.[e.pays] ?? d.contrepartie, alerte, allure: alerte ? 'loin' : 'bonne' };

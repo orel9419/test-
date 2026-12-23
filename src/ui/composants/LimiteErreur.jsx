@@ -24,7 +24,7 @@ export default class LimiteErreur extends React.Component {
     const { erreur } = this.state;
     if (!erreur) return this.props.children;
     return (
-      <div className="accueil pile" role="alert">
+      <div className="page-seule pile" role="alert">
         <h1>Oups, un écran a rencontré une erreur</h1>
         <p>Votre partie est sauvegardée dans ce navigateur à la fin de chaque tour. Rechargez la page pour la reprendre.</p>
         <div className="ligne">

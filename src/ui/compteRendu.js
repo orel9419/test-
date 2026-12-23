@@ -11,6 +11,7 @@ import { dureeTrimestres } from '../engine/calendrier.js';
 import { combien, mot, enumeration } from '../engine/accord.js';
 import { ecartsIndicateurs } from './bilan.js';
 import { scenesDuTour } from './scenes.js';
+import { habiller, promessesJugees } from './feuille.js';
 
 /** Conseiller qui porte une réforme, d'après sa catégorie. */
 const DOMAINE_CATEGORIE = {
@@ -123,6 +124,11 @@ export function tempsForts(avant, apres) {
   for (const s of scenes.filter((x) => x.type === 'election')) {
     cartes.push({ cle: s.cle, genre: 'election', domaine: 'opinion', etiquette: 'Élection', titre: s.titre, choix: s.annonce, suite: s.resume, sens: s.victoire === false ? -1 : s.victoire ? 1 : 0, scene: s });
   }
+  const signees = (r.promesses ?? []).filter((x) => x.statut === 'signee').map((x) => habiller(apres.promesses.liste.find((p) => p.id === x.id && p.signeTour === x.signeTour)));
+  if (signees.length) {
+    cartes.push({ cle: 'feuille', genre: 'parole', domaine: 'opinion', etiquette: 'Feuille de route', titre: signees.length > 1 ? 'Vos promesses sont publiques' : 'Votre promesse est publique',
+      choix: signees.map((p) => `« ${p.slogan} »`).join(' '), suite: `${signees.length > 1 ? 'Elles seront jugées' : 'Elle sera jugée'} fin ${signees[0].echeanceAnnee}.`, sens: 1 });
+  }
   if (r.budget) {
     const scene = scenes.find((s) => s.type === 'vote' && /^(Budget|Crédits)/.test(s.titre)) ?? null;
     cartes.push({
@@ -188,9 +194,9 @@ export function faitsMarquants(avant, apres) {
   return faits;
 }
 
-/** Vrai si le tour mérite des confettis : un succès, une élection gagnée, des Jeux réussis, une fin de partie sans défaite. */
+/** Vrai si le tour mérite des confettis : un succès, une promesse tenue, une élection gagnée, des Jeux réussis, une fin de partie sans défaite. */
 export function aFeter(avant, apres) {
-  if ((apres.resultatsTour?.succes ?? []).length) return true;
+  if ((apres.resultatsTour?.succes ?? []).length || promessesJugees(apres).some((p) => p.statut === 'tenue')) return true;
   if (scenesDuTour(avant, apres).some((s) => s.type === 'election' && s.victoire)) return true;
   if (Object.entries(apres.grandsEvenements ?? {}).some(([id, g]) => g.reussite && avant.grandsEvenements?.[id]?.reussite === undefined)) return true;
   return !!apres.termine && apres.issue?.type !== 'defaite';
@@ -204,7 +210,8 @@ export function autresNouvelles(avant, apres, cartes = tempsForts(avant, apres),
   const dossiers = cartes.filter((c) => c.genre === 'dossier').map((c) => `${c.titre} — `);
   // Un scrutin raconté par sa carte n'est pas répété dans la liste
   const scrutins = cartes.filter((c) => c.genre === 'election').map((c) => c.titre.toLowerCase());
-  const raconte = (j) => j.type === 'election' && scrutins.some((t) => { const nom = j.texte.split(' : ')[0].toLowerCase(); return t.includes(nom) || nom.includes(t); });
+  // Les promesses signées ou jugées ont leur place dans le bilan ; seul un renoncement, décidé entre deux tours, reste à signaler
+  const raconte = (j) => (j.type === 'promesse' && !/^Promesse abandonnée/.test(j.texte)) || (j.type === 'election' && scrutins.some((t) => { const nom = j.texte.split(' : ')[0].toLowerCase(); return t.includes(nom) || nom.includes(t); }));
   return (apres.journal ?? []).filter((j) => duTour(j.tour) && !exclus.test(j.texte) && !raconte(j) && !dossiers.some((d) => j.texte.startsWith(d)) && !dits.some((d) => j.texte === d || j.texte.endsWith(d))).map((j) => j.texte);
 }
 

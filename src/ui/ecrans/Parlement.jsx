@@ -3,7 +3,7 @@ import Hemicycle from '../composants/Hemicycle.jsx';
 import Info from '../composants/Info.jsx';
 import { nombre, pct } from '../format.js';
 import { exerciceBudgetaire, profilsPremierMinistre } from '../../engine/politique.js';
-import { resumeInstitutions } from '../../engine/index.js';
+import { resumeInstitutions, promessesEnCours } from '../../engine/index.js';
 import { voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
 import { combien } from '../../engine/accord.js';
 
@@ -126,6 +126,7 @@ export default function Parlement(props) {
   const groupes = prevision?.satisfactions ?? pol.groupes;
   const voteBudget = prevision?.budget;
   const t4 = voteBudgetPendantLeTour(partie);
+  const parole493 = fr && promessesEnCours(partie).some((p) => p.id === 'sans493'); // « Pas de 49.3 » signé dans la feuille de route
   const institutions = fr ? resumeInstitutions(partie) : null;
   const senatPrevu = prevision?.texte?.senatFrance;
   return (
@@ -160,10 +161,11 @@ export default function Parlement(props) {
           {t4 && (
             <label className="petit">Procédure pour le budget :
               <select value={decisions.procedureBudget} onChange={(ev) => majDecisions({ procedureBudget: ev.target.value })} style={{ display: 'block', width: '100%', marginTop: 4 }}>
-                <option value="auto">{fr ? 'Vote, puis 49.3 si nécessaire' : 'Vote au Bundestag'}</option>
-                <option value="compromis">{fr ? 'Compromis avec le PS (concessions sociales et fiscales), puis 49.3' : 'Compromis avec le SPD (concessions sociales)'}</option>
-                {fr && <option value="vote">Vote sans 49.3 (loi spéciale si rejet)</option>}
-                {fr && <option value="ordonnances">Ordonnances (article 47)</option>}
+                <option value="auto">{!fr ? 'Vote au Bundestag' : parole493 ? 'Vote, sans 49.3 : vous l\'avez promis' : 'Vote, puis 49.3 si nécessaire'}</option>
+                <option value="compromis">{fr ? `Compromis avec le PS (concessions sociales et fiscales)${parole493 ? '' : ', puis 49.3'}` : 'Compromis avec le SPD (concessions sociales)'}</option>
+                {fr && !parole493 && <option value="vote">Vote sans 49.3 (loi spéciale si rejet)</option>}
+                {parole493 && <option value="49.3">Vote, puis 49.3 si nécessaire : promesse rompue</option>}
+                {fr && <option value="ordonnances">Ordonnances (article 47){parole493 ? ' : promesse rompue' : ''}</option>}
               </select>
             </label>
           )}

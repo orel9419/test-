@@ -151,10 +151,10 @@ export const PROMESSES = [
     },
   },
   {
-    id: 'textes', type: 'cap', domaine: 'direction', icone: '🗳️', theme: 'Parlement', relatif: true, entier: true,
+    // Pas aux États-Unis : dans le jeu, presque aucun texte n'y trouve de majorité après les élections de mi-mandat
+    id: 'textes', type: 'cap', domaine: 'direction', icone: '🗳️', theme: 'Parlement', pays: ['france', 'allemagne'], relatif: true, entier: true, unParTour: true,
     sens: '>=', decimales: 0, unite: '', nomMesure: 'Lois votées, sans passage en force',
-    // Aux États-Unis, il faut 60 voix au Sénat, ou une loi de réconciliation (une par exercice budgétaire)
-    cibles: { france: [3, 4], allemagne: [2, 3], etatsUnis: [2, 3] },
+    cibles: { france: [3, 4], allemagne: [2, 3] },
     titre: (c) => `${enLettres(c).replace(/^./, (x) => x.toUpperCase())} lois votées`,
     slogan: (c) => `Je ferai voter ${enLettres(c)} lois, sans passage en force.`,
     groupes: { fonctionnaires: 0.8, retraites: 0.8, entrepreneurs: 0.6 },
@@ -164,7 +164,6 @@ export const PROMESSES = [
     precedents: {
       defaut: { tenue: null, texte: 'Sans majorité absolue, Élisabeth Borne a engagé le 49.3 vingt-trois fois en vingt mois.', source: 'Public Sénat', url: 'https://www.publicsenat.fr/actualites/politique/la-premiere-ministre-elisabeth-borne-a-demissionne' },
       allemagne: { tenue: true, texte: '2018-2021 : la grande coalition a tenu 73 % de ses 294 promesses en entier, et 5 % en partie. La suivante, rompue avant terme, 45 % et 7 %.', source: 'Bertelsmann Stiftung', url: 'https://www.bertelsmann-stiftung.de/de/unsere-projekte/monitoring-der-demokratie/projektnachrichten/versprechen-gehalten-schlussbilanz-zum-koalitionsvertrag-der-groko-2018-21' },
-      etatsUnis: { tenue: true, texte: '1994 : le « Contrat avec l\'Amérique » promet dix textes soumis au vote en cent jours. C\'est tenu, et la Chambre en adopte neuf. Trois seulement ont force de loi fin 1995.', source: 'Encyclopedia.com', url: 'https://www.encyclopedia.com/social-sciences-and-law/law/law/contract-america' },
     },
   },
 
@@ -209,8 +208,8 @@ export const PROMESSES = [
   },
   {
     id: 'retraite', type: 'ligne', domaine: 'social', icone: '👵', theme: 'Retraites', poids: 1.2,
-    titre: (c) => (c ? `Retraite : pas après ${c}` : 'Âge de la retraite'),
-    slogan: (c) => (c ? `L'âge de la retraite ne dépassera pas ${c}.` : 'Je ne reculerai pas l\'âge de la retraite.'),
+    titre: (c) => (c ? `Retraite : pas après ${c} ans` : 'Âge de la retraite'),
+    slogan: (c) => (c ? `L'âge de la retraite ne dépassera pas ${c} ans.` : 'Je ne reculerai pas l\'âge de la retraite.'),
     groupes: { salaries: 1.1, fonctionnaires: 1 },
     interdit: 'Trahie dès que l\'âge légal dépasse ce plafond.',
     contreparties: {

@@ -9,9 +9,11 @@ import ImpactReformes from '../composants/ImpactReformes.jsx';
 import { ALaUne } from '../composants/Presse.jsx';
 import SoliditePouvoir from '../composants/SoliditePouvoir.jsx';
 import Bureau from '../composants/Bureau.jsx';
+import FeuilleDeRoute from '../composants/FeuilleDeRoute.jsx';
 import NoteSouveraine from '../composants/NoteSouveraine.jsx';
 import { chiffresParlants, resumeElectricite } from '../../engine/index.js';
 import { motDuCabinet } from '../bureau.js';
+import { invitationSignature } from '../feuille.js';
 
 /** Explications pédagogiques des indicateurs. */
 export const EXPLICATIONS = {
@@ -43,7 +45,7 @@ const FAMILLES_TUILES = {
   tout: { nom: 'Tout', tuiles: ['pib', 'croissance', 'inflation', 'chomage', 'recherche', 'bourse', 'dette', 'deficit', 'interets', 'taux', 'commerce', 'fonds', 'popularite', 'soutien', 'cohesion', 'influence', 'souverainete', 'emissions', 'electricite'] },
 };
 
-export default function TableauDeBord({ partie, decisions, apercu, prevision, allerA, conseils, editionLue, onValider }) {
+export default function TableauDeBord({ partie, decisions, apercu, prevision, allerA, conseils, editionLue, onValider, suivi = null, onSigner, onDechirer, onRenoncer }) {
   const [famille, setFamille] = useState(() => (lirePreference('cdg:chiffres') in FAMILLES_TUILES ? lirePreference('cdg:chiffres') : 'essentiel'));
   const choisirFamille = (id) => { setFamille(id); ecrirePreference('cdg:chiffres', id); };
   const h = partie.historique;
@@ -73,7 +75,7 @@ export default function TableauDeBord({ partie, decisions, apercu, prevision, al
   if (pol.coalition && pol.coalition.satisfaction < 30) alertes.push({ niveau: 'critique', texte: `La coalition vacille : satisfaction du SPD à ${nombre(pol.coalition.satisfaction, 0)}/100.` });
   for (const [id, g] of Object.entries(s.groupes)) if (g.risque > 45) alertes.push({ niveau: '', texte: `Risque de mobilisation élevé chez les ${GROUPES[id].nom.toLowerCase()} (${nombre(g.risque, 0)}/100).` });
   // Les dossiers à trancher et le sujet du dialogue sont déjà sur le bureau : le cabinet parle du reste
-  const { sujet } = motDuCabinet(partie, { decisions, conseils, prevision });
+  const { sujet } = motDuCabinet(partie, { decisions, conseils, prevision, promettre: invitationSignature(partie) });
   const conseilsAffiches = conseils?.filter((c) => !['evenements', 'rendezvous'].includes(c.cle) && c.titre !== sujet);
   // Une alerte déjà portée par le conseiller (même sujet) n'est pas répétée
   const alertesAffichees = alertes.filter((a) => !a.cle || !conseils?.some((c) => c.cle === a.cle));
@@ -108,7 +110,8 @@ export default function TableauDeBord({ partie, decisions, apercu, prevision, al
   return (
     <div className="pile">
       <h2 className="visuellement-cache">Tableau de bord</h2>
-      <Bureau partie={partie} decisions={decisions} conseils={conseils} prevision={prevision} editionLue={editionLue} allerA={allerA} onValider={onValider} />
+      <Bureau partie={partie} decisions={decisions} conseils={conseils} prevision={prevision} editionLue={editionLue} allerA={allerA} onValider={onValider} onSigner={onSigner} />
+      <FeuilleDeRoute partie={partie} suivi={suivi} allerA={allerA} onSigner={onSigner} onDechirer={onDechirer} onRenoncer={onRenoncer} />
       <SoliditePouvoir partie={partie} allerA={allerA} />
       {conseilsAffiches?.length > 0 && <Conseiller conseils={conseilsAffiches} allerA={allerA} pays={partie.pays} />}
       {alertesAffichees.length > 0 && (

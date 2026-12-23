@@ -38,7 +38,8 @@ export default function Options({ options, onChange, onFermer }) {
         choix={[['oui', 'Mis en scène'], ['non', 'Résultat directement']]}
         aide="Mis en scène : l'hémicycle se remplit siège par siège, et les soirées électorales commencent à 20 heures. Un clic suffit pour passer." />
       <Choix libelle="Avant de valider le tour" valeur={options.confirmer ? 'oui' : 'non'} onChange={(v) => onChange({ ...options, confirmer: v === 'oui' })}
-        choix={[['oui', 'Prévenir s\'il reste des événements'], ['non', 'Valider directement']]} />
+        choix={[['oui', 'Me prévenir'], ['non', 'Valider directement']]}
+        aide="Le jeu vous prévient s'il reste un dossier à trancher ou si vos décisions rompent une promesse." />
       <p className="tres-petit muet" style={{ margin: 0 }}>Ces réglages sont enregistrés dans ce navigateur uniquement.</p>
       <div className="ligne"><button type="button" className="bouton principal" onClick={onFermer}>Terminé</button></div>
     </Modale>

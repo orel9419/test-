@@ -81,6 +81,9 @@ function souffle(c, { t = 0, d = 0.12, v = 0.2, type = 'bandpass', f = 2000, f2 
 const SONS = {
   clic: (c) => souffle(c, { d: 0.03, v: 0.1, f: 3200, q: 1.2 }),
   papier: (c) => { souffle(c, { d: 0.16, v: 0.13, f: 2600, f2: 5200, q: 0.7, attaque: 0.05 }); souffle(c, { t: 0.09, d: 0.12, v: 0.08, f: 4200, f2: 2400, q: 0.7, attaque: 0.03 }); },
+  // Une plume sur le papier : cinq traits brefs
+  plume: (c) => { for (const [t, d, f] of [[0, 0.11, 5200], [0.15, 0.07, 6100], [0.26, 0.16, 4700], [0.47, 0.08, 5900], [0.6, 0.24, 4300]]) souffle(c, { t, d, v: 0.055, f, f2: f * 0.8, q: 1.6, attaque: 0.02 }); },
+  dechirer: (c) => { souffle(c, { d: 0.42, v: 0.2, f: 2100, f2: 5200, q: 0.5, attaque: 0.03 }); for (let i = 0; i < 9; i++) souffle(c, { t: i * 0.043, d: 0.03, v: 0.16, f: 1500 + i * 330, q: 1.4 }); },
   tampon: (c) => { note(c, { f: 150, f2: 55, d: 0.16, v: 0.55 }); souffle(c, { d: 0.07, v: 0.3, type: 'lowpass', f: 1400 }); souffle(c, { t: 0.13, d: 0.05, v: 0.06, f: 2400 }); },
   telephone: (c) => { for (const [f, t] of [[880, 0], [1175, 0.13], [880, 0.26], [880, 0.75], [1175, 0.88], [880, 1.01]]) note(c, { f, t, d: 0.12, v: 0.09, type: 'triangle' }); },
   marteau: (c) => { for (const t of [0, 0.32]) { souffle(c, { t, d: 0.05, v: 0.5, type: 'lowpass', f: 2200 }); note(c, { f: 240, f2: 130, t, d: 0.13, v: 0.4, type: 'triangle' }); } },
