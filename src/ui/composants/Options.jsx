@@ -1,5 +1,6 @@
 import React from 'react';
 import Modale from './Modale.jsx';
+import { jouerSon } from '../sons.js';
 
 /** Groupe de boutons à choix unique (plus lisible qu'une liste déroulante sur téléphone). */
 function Choix({ libelle, valeur, choix, onChange, aide }) {
@@ -31,6 +32,11 @@ export default function Options({ options, onChange, onFermer }) {
       <Choix libelle="Animations" valeur={options.animations} onChange={maj('animations')}
         choix={[['systeme', 'Comme l\'appareil'], ['reduites', 'Réduites']]}
         aide="Réduites : pas de chiffres animés, de confettis ni d'effets de transition." />
+      <Choix libelle="Sons" valeur={options.sons === false ? 'non' : 'oui'} onChange={(v) => { onChange({ ...options, sons: v === 'oui' }); if (v === 'oui') setTimeout(() => jouerSon('succes'), 60); }}
+        choix={[['oui', '🔊 Activés'], ['non', '🔇 Coupés']]} />
+      <Choix libelle="Votes et élections" valeur={options.scenes === false ? 'non' : 'oui'} onChange={(v) => onChange({ ...options, scenes: v === 'oui' })}
+        choix={[['oui', 'Mis en scène'], ['non', 'Résultat directement']]}
+        aide="Mis en scène : l'hémicycle se remplit siège par siège, et les soirées électorales commencent à 20 heures. Un clic suffit pour passer." />
       <Choix libelle="Avant de valider le tour" valeur={options.confirmer ? 'oui' : 'non'} onChange={(v) => onChange({ ...options, confirmer: v === 'oui' })}
         choix={[['oui', 'Prévenir s\'il reste des événements'], ['non', 'Valider directement']]} />
       <p className="tres-petit muet" style={{ margin: 0 }}>Ces réglages sont enregistrés dans ce navigateur uniquement.</p>

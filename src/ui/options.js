@@ -1,9 +1,10 @@
 /**
  * Options de l'interface, mémorisées dans le navigateur quand c'est possible :
- * thème, taille du texte, animations, interface essentielle ou complète,
- * confirmation avant de valider un trimestre.
+ * thème, taille du texte, animations, sons, scènes des votes et des élections,
+ * interface essentielle ou complète, confirmation avant de valider un tour.
  */
 import { lirePreference, ecrirePreference } from './sauvegarde.js';
+import { reglerSons } from './sons.js';
 
 const CLE = 'cdg:options';
 
@@ -11,6 +12,8 @@ export const OPTIONS_DEFAUT = {
   theme: 'auto',            // 'auto' | 'clair' | 'sombre'
   taille: 'normale',        // 'normale' | 'grande' | 'tres_grande'
   animations: 'systeme',    // 'systeme' | 'reduites'
+  sons: true,               // tampon, marteau, jingle : fabriqués par le navigateur
+  scenes: true,             // vote à l'Assemblée et soirées électorales mis en scène avant le bilan
   interface: 'essentielle', // 'essentielle' | 'complete'
   confirmer: true,          // demander confirmation s'il reste des événements à trancher
 };
@@ -48,6 +51,7 @@ export function appliquerOptions(o) {
   d.theme = themeEffectif(o);
   d.taille = o.taille;
   d.animations = o.animations;
+  reglerSons(o.sons !== false);
 }
 
 /** Vrai si les animations doivent être réduites (réglage du jeu ou du système). */

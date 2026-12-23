@@ -21,8 +21,8 @@ export function groupesOrdonnes(pays, groupes) {
   return [...groupes].sort((a, b) => ordre.indexOf(a.id) - ordre.indexOf(b.id)).map((g) => ({ id: g.id, nom: nomCourt(pays, g), sieges: g.sieges, couleur: g.couleur }));
 }
 
-/** Positions des sièges sur des arcs concentriques, triées de gauche à droite. */
-function positionsSieges(total) {
+/** Positions des sièges sur des arcs concentriques, triées de gauche à droite (dessin de 320 sur 170, centre en 160, 155). */
+export function positionsSieges(total) {
   const rangs = Math.max(6, Math.round(Math.sqrt(total / 2.2)));
   const r0 = 40, r1 = 140;
   const rayons = Array.from({ length: rangs }, (_, i) => r0 + (i * (r1 - r0)) / (rangs - 1));

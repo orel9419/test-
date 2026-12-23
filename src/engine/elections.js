@@ -142,6 +142,7 @@ const LAENDER = {
 function landtag(e, ech, alea) {
   const nat = intentionsCourantes(e);
   const resume = [];
+  const laender = [];
   for (const land of ech.laender ?? []) {
     const L = LAENDER[land];
     if (!L) continue;
@@ -153,10 +154,11 @@ function landtag(e, ech, alea) {
       e.politique.bundesrat.soutien = Math.max(0, e.politique.bundesrat.soutien - Math.round(L.voix / 2));
       if (L.dirigeant === 'SPD' && e.politique.coalition) e.politique.coalition.choc = (e.politique.coalition.choc ?? 0) - 8;
     }
+    laender.push({ nom: land, parts: r, premier, conserve });
     if (r.AFD > 20) e.politique.chocAfD = (e.politique.chocAfD ?? 0) + 0.5;
     resume.push(`${land} : ${premier === 'CDUCSU' ? 'CDU' : premier === 'AFD' ? 'AfD' : premier} en tête (CDU ${r.CDUCSU.toFixed(0)} %, SPD ${r.SPD.toFixed(0)} %, AfD ${r.AFD.toFixed(0)} %)${conserve ? '' : ' — le parti sortant perd la tête'}`);
   }
-  return enregistrer(e, { type: 'landtag', nom: `Élections régionales (${(ech.laender ?? []).join(', ')})`, resultats: [], victoireCamp: null, resume: `${resume.join(' ; ')}. Soutien estimé au Bundesrat : ${e.politique.bundesrat.soutien} voix.` });
+  return enregistrer(e, { type: 'landtag', nom: `Élections régionales (${(ech.laender ?? []).join(', ')})`, resultats: [], laender, victoireCamp: null, resume: `${resume.join(' ; ')}. Soutien estimé au Bundesrat : ${e.politique.bundesrat.soutien} voix.` });
 }
 
 // ---------------------------------------------------------------------------

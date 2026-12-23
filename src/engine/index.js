@@ -121,6 +121,7 @@ export { resumeMatieres, prixCourants, indicesPetroleGaz, partsCibles, ENERGIES_
 export { RESSOURCES, ORDRE_RESSOURCES, STRATEGIES as STRATEGIES_APPRO, STOCKS as STOCKS_STRATEGIQUES, SOURCES_MATIERES, APPROVISIONNEMENT } from '../data/matieres.js';
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
 export { reconductionDe, ANNEES_RECONDUCTION } from './evenements.js';
+export { enjeuxEvenement, domaineEvenement, niveauIndices, CAPITALES } from './enjeux.js';
 
 /**
  * Prévision des votes avec les décisions envisagées (curseurs, taux, réformes),

@@ -387,6 +387,7 @@ export function validerReformes(e, reformes, procedure = 'vote') {
     pol.chocInstabilite = (pol.chocInstabilite ?? 0) + 0.08;
     for (const g of pol.groupes) g.satisfaction = satisfaction(e, g, positions, saillance);
     const censure = motionCensure(e, -0.2);
+    noterMotion(e, censure, '49.3', 'Projet de loi de réformes');
     e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `49.3 sur le projet de loi de réformes. Motion de censure : ${censure.voix} voix (majorité requise : ${censure.majorite}). ${censure.adoptee ? 'ADOPTÉE : le gouvernement est renversé.' : 'Rejetée.'}` });
     if (censure.adoptee) return { acceptees: [], rejet: null, vote, censure };
     return apresNavette({ acceptees: reformes, rejet: null, vote, censure });
@@ -604,8 +605,14 @@ function gererPlafondDette(e, choix = 'negocier') {
   return null;
 }
 
-function resumeVote(v) {
-  return { adopte: v.adopte, pour: v.pour, contre: v.contre, abstention: v.abstention, detail: v.detail.map((d) => ({ id: d.id, vote: d.vote, sieges: d.sieges })) };
+export function resumeVote(v) {
+  return { adopte: v.adopte, pour: v.pour, contre: v.contre, abstention: v.abstention, detail: v.detail.map((d) => ({ id: d.id, vote: d.vote, sieges: d.sieges, ...(d.defections ? { defections: d.defections } : {}) })) };
+}
+
+/** Garde en mémoire le détail d'une motion de censure : l'interface en rejoue le dépouillement. */
+function noterMotion(e, censure, article, texte) {
+  const m = { tour: e.tour, article, texte, voix: censure.voix, majorite: censure.majorite, adoptee: censure.adoptee, detail: censure.detail.filter((d) => d.vote).map((d) => ({ id: d.id, sieges: d.sieges })) };
+  e.politique.motions = [...(e.politique.motions ?? []), m].slice(-8);
 }
 
 /**
@@ -650,6 +657,7 @@ export function voterBudget(e, procedure = 'auto') {
     if (procedure === '49.3' || procedure === 'auto' || procedure === 'compromis') {
       pol.chocInstabilite = (pol.chocInstabilite ?? 0) + 0.05;
       const censure = motionCensure(e);
+      noterMotion(e, censure, '49.3', `Budget ${e.trimestre.annee + 1}`);
       resultat.censure = censure;
       resultat.adopte = !censure.adoptee;
       resultat.procedure = '49.3';
@@ -810,6 +818,7 @@ export function majPolitique(e, alea, decisions = {}) {
     const censure = motionCensure(e, 0.4);
     const grace = (pol.graceJusqua ?? 0) >= e.tour;
     if (censure.adoptee && !grace && alea.tirage(0.5)) {
+      noterMotion(e, censure, '49.2', 'Motion de censure de l\'opposition');
       e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Motion de censure spontanée adoptée (${censure.voix} voix) : le gouvernement est renversé.` });
       defaite = { cause: 'censure', texte: 'Une motion de censure a renversé votre gouvernement.' };
     }

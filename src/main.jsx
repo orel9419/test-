@@ -4,6 +4,7 @@ import App from './ui/App.jsx';
 import LimiteErreur from './ui/composants/LimiteErreur.jsx';
 import { fichierRacine } from './ui/emplacement.js';
 import './ui/styles.css';
+import './ui/scenes.css';
 
 createRoot(document.getElementById('racine')).render(
   <React.StrictMode>

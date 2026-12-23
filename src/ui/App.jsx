@@ -41,6 +41,9 @@ import Sources from './ecrans/Sources.jsx';
 import FinDePartie from './ecrans/FinDePartie.jsx';
 import Objectifs from './ecrans/Objectifs.jsx';
 import BilanTour from './ecrans/BilanTour.jsx';
+import Scenes from './composants/Scenes.jsx';
+import { scenesDuTour } from './scenes.js';
+import { preparerSons, jouerSon } from './sons.js';
 import Classements from './ecrans/Classements.jsx';
 import Communication from './ecrans/Communication.jsx';
 import Armees from './ecrans/Armees.jsx';
@@ -180,6 +183,8 @@ export default function App() {
     try { window.scrollTo({ top: 0 }); } catch { /* environnement sans fenêtre */ }
   }, [onglet]);
   const [bilan, setBilan] = useState(null);
+  const [scenes, setScenes] = useState(null); // votes et soirées électorales à jouer avant le bilan
+  const feteEnAttente = useRef(false);
   const [apercu, setApercu] = useState(null);
   const [prevision, setPrevision] = useState(null);
   const [message, setMessage] = useState(null);
@@ -239,6 +244,14 @@ export default function App() {
     mq?.addEventListener?.('change', suivre);
     return () => mq?.removeEventListener?.('change', suivre);
   }, [options]);
+
+  // Les navigateurs n'autorisent le son qu'après un premier geste du joueur
+  useEffect(() => {
+    const geste = () => preparerSons();
+    window.addEventListener('pointerdown', geste, { once: true });
+    window.addEventListener('keydown', geste, { once: true });
+    return () => { window.removeEventListener('pointerdown', geste); window.removeEventListener('keydown', geste); };
+  }, []);
 
   // Monnaie de la partie (€ ou $) pour toutes les mises en forme
   useEffect(() => { definirDevise(partie?.statique.devise); }, [partie]);
@@ -360,6 +373,9 @@ export default function App() {
     setPartie(apres);
     setDecisions(suivantes);
     setBilan({ avant, apres });
+    // Votes au Parlement et soirées électorales : mis en scène avant le bilan
+    const aJouer = options.scenes === false ? [] : scenesDuTour(avant, apres);
+    setScenes(aJouer.length ? aJouer : null);
     sauvegarderLocal(apres, suivantes, lien);
     suivreLien(apres, suivantes, lien);
     // Salle des trophées : les succès du tour restent acquis d'une partie à l'autre
@@ -367,9 +383,11 @@ export default function App() {
     // Les notifications s'affichent à la fermeture du bilan, pour ne pas le masquer
     const { liste, fete: celebrer } = notificationsDuTour(avant, apres);
     attente.current = liste;
-    if (celebrer || (apres.termine && apres.issue?.type !== 'defaite')) setFete((k) => k + 1);
+    const celebration = celebrer || (apres.termine && apres.issue?.type !== 'defaite');
+    if (aJouer.length) feteEnAttente.current = celebration; // les confettis attendent la fin des scènes
+    else if (celebration) setFete((k) => k + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [partie, decisions, lien, suivreLien]);
+  }, [partie, decisions, lien, suivreLien, options.scenes]);
 
   /** Valide le tour : le bouton annonce « … se joue » avant le calcul (quelques dixièmes de seconde) ; un second clic est ignoré. */
   const validerTour = useCallback(() => {
@@ -385,6 +403,11 @@ export default function App() {
   }, [partie, calculerTour]);
   validerTourRef.current = validerTour;
 
+  const finDesScenes = useCallback(() => {
+    setScenes(null);
+    jouerSon('papier');
+    if (feteEnAttente.current) { feteEnAttente.current = false; setFete((k) => k + 1); }
+  }, []);
   const fermerBilan = useCallback(() => { setBilan(null); notifier(attente.current); attente.current = []; }, [notifier]);
 
   const annulerTour = useCallback(() => {
@@ -395,6 +418,7 @@ export default function App() {
     suivreLien(precedent.partie, precedent.decisions, lien);
     setPrecedent(null);
     setBilan(null);
+    setScenes(null);
     attente.current = [];
     notifier([{ type: 'info', icone: '↩️', titre: 'Tour annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
   }, [precedent, notifier, lien, suivreLien]);
@@ -654,6 +678,7 @@ export default function App() {
           <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque tour` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
             <span aria-hidden="true">💾</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
           </button>
+          <button type="button" className="bouton bouton-son" onClick={() => { const oui = options.sons === false; setOptions((o) => ({ ...o, sons: oui })); if (oui) setTimeout(() => jouerSon('papier'), 60); }} aria-pressed={options.sons !== false} title={options.sons === false ? 'Activer les sons' : 'Couper les sons'} aria-label="Sons">{options.sons === false ? '🔇' : '🔊'}</button>
           <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
           <button type="button" className="bouton" onClick={() => setFenetre('menu')} aria-haspopup="dialog">☰ Menu</button>
         </div>
@@ -723,7 +748,7 @@ export default function App() {
             {onglet === 'diplomatie' && <Diplomatie {...props} />}
             {onglet === 'classements' && <Classements partie={partie} />}
             {onglet === 'rendezvous' && <GrandsRendezVous {...props} allerA={setOnglet} />}
-            {onglet === 'evenements' && <Evenements {...props} />}
+            {onglet === 'evenements' && <Evenements {...props} allerA={setOnglet} onValider={demanderValidation} />}
             {onglet === 'menages' && <Menages {...props} />}
             {onglet === 'presse' && <RevuePresse partie={partie} allerA={setOnglet} />}
             {onglet === 'journal' && <Journal partie={partie} />}
@@ -789,7 +814,8 @@ export default function App() {
           <button type="button" className="bouton principal" onClick={demanderValidation} disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
         </div>
       )}
-      {bilan && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
+      {scenes && <Scenes scenes={scenes} onFin={finDesScenes} />}
+      {bilan && !scenes && <BilanTour avant={bilan.avant} apres={bilan.apres} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
       {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (

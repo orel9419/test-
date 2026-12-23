@@ -23,7 +23,7 @@ import { EVENEMENTS_INSTITUTIONS } from '../data/evenementsInstitutions.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
-import { contenuTexte, satisfactionTexte, voterTexte, voter, calculerPositions, majSatisfactions, validerReformes, profilsPremierMinistre } from './politique.js';
+import { contenuTexte, satisfactionTexte, voterTexte, voter, calculerPositions, majSatisfactions, validerReformes, profilsPremierMinistre, resumeVote } from './politique.js';
 import { campDe, groupesCamp, blocsOpposes, cohabitationDuBloc, groupeElysee, ententeHabituelle, adversairePresidentielle, CAMP_DEFAUT } from './camps.js';
 import { trouverReforme, adopterReforme } from './reformes.js';
 import { controleConstitutionnel } from './constitution.js';
@@ -225,7 +225,7 @@ export function questionConfiance(e) {
   const v = voter(e, pol.positions, {});
   const accordee = v.pour > v.contre;
   x.confiance[s] = { tour: e.tour, pour: v.pour, contre: v.contre, abstention: v.abstention, accordee };
-  pol.votes.push({ tour: e.tour, texte: 'Question de confiance (49.1)', pour: v.pour, contre: v.contre, abstention: v.abstention, adopte: accordee });
+  pol.votes.push({ tour: e.tour, texte: 'Question de confiance (49.1)', ...resumeVote(v), adopte: accordee });
   if (accordee) {
     pol.graceJusqua = Math.max(pol.graceJusqua ?? 0, e.tour + 2);
     pol.chocInstabilite = (pol.chocInstabilite ?? 0) - 0.05;
