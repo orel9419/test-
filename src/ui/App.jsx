@@ -280,6 +280,13 @@ export default function App() {
   const mode = partie ? MODES[normaliserMode(partie.mode)] : null;
   const conseils = useMemo(() => (partie && !partie.termine && mode?.conseiller ? calculerConseils(partie, prevision, decisions) : []), [partie, prevision, mode, decisions]);
 
+  /** Coupe ou rétablit les sons ; un froissement de papier confirme leur retour. */
+  const basculerSons = useCallback(() => {
+    const oui = options.sons === false;
+    setOptions((o) => ({ ...o, sons: oui }));
+    if (oui) setTimeout(() => jouerSon('papier'), 60);
+  }, [options.sons]);
+
   const notifier = useCallback((liste) => {
     setNotifications((n) => [...n, ...liste.map((x) => ({ ...x, id: ++compteur.current }))].slice(-6));
   }, []);
@@ -599,6 +606,8 @@ export default function App() {
           onExpress={(q) => setExpress({ quotidien: q })}
           onHangar={() => setHangar({ partie: partie ?? chargerLocal()?.partie ?? null })}
           onAPropos={() => setFenetre('apropos')}
+          sons={options.sons !== false}
+          onSons={basculerSons}
           message={message}
         />
         {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
@@ -684,7 +693,7 @@ export default function App() {
           <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque tour` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
             <span aria-hidden="true">💾</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
           </button>
-          <button type="button" className="bouton bouton-son" onClick={() => { const oui = options.sons === false; setOptions((o) => ({ ...o, sons: oui })); if (oui) setTimeout(() => jouerSon('papier'), 60); }} aria-pressed={options.sons !== false} title={options.sons === false ? 'Activer les sons' : 'Couper les sons'} aria-label="Sons">{options.sons === false ? '🔇' : '🔊'}</button>
+          <button type="button" className="bouton bouton-son" onClick={basculerSons} aria-pressed={options.sons !== false} title={options.sons === false ? 'Activer les sons' : 'Couper les sons'} aria-label="Sons">{options.sons === false ? '🔇' : '🔊'}</button>
           <button type="button" className="bouton" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
           <button type="button" className="bouton" onClick={() => setFenetre('menu')} aria-haspopup="dialog">☰ Menu</button>
         </div>

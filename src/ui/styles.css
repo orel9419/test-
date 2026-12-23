@@ -200,11 +200,7 @@ details > summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
 .modale { background: var(--surface); border-radius: 14px; max-width: 820px; width: 100%; max-height: 90vh; overflow: auto; padding: 1.3rem 1.4rem; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
 
 /* --- Accueil -------------------------------------------------------------------- */
-.accueil { max-width: 980px; margin: 0 auto; padding: 2rem 1.2rem; }
-.choix-pays { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
-.carte-pays { cursor: pointer; text-align: left; }
-.carte-pays.choisie { outline: 2px solid var(--accent); }
-.carte-pays .drapeau { font-size: 2.2rem; }
+
 .journal-ligne { display: grid; grid-template-columns: 70px 1fr; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px solid var(--grille); font-size: 0.9rem; }
 .hemicycle text { font-size: 11px; }
 .carre-groupe { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -308,8 +304,6 @@ html.visite-ouverte .mise-en-page { padding-bottom: calc(var(--hauteur-visite, 2
 .etiquette.mode-facile { background: color-mix(in srgb, var(--bon) 18%, transparent); color: var(--encre); }
 .etiquette.mode-intermediaire { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--encre); }
 .etiquette.mode-expert { background: color-mix(in srgb, var(--critique) 18%, transparent); color: var(--encre); }
-.carte-pays { transition: transform 0.15s, box-shadow 0.15s; }
-.carte-pays:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
 
 /* Sénat américain */
 .senat { position: relative; display: flex; height: 18px; border-radius: 6px; overflow: visible; margin: 0.4rem 0; }
@@ -428,20 +422,6 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .sous-onglet .etiquette, .sous-onglet .pastille { margin-left: 0.2rem; }
 
 /* Carte « Solidité du pouvoir » */
-.hero-pouvoir { display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; border-left: 6px solid var(--attention); background: linear-gradient(120deg, color-mix(in srgb, var(--attention) 10%, var(--surface)), var(--surface) 60%); }
-.hero-pouvoir.bon { border-left-color: var(--bon); background: linear-gradient(120deg, color-mix(in srgb, var(--bon) 10%, var(--surface)), var(--surface) 60%); }
-.hero-pouvoir.critique { border-left-color: var(--critique); background: linear-gradient(120deg, color-mix(in srgb, var(--critique) 10%, var(--surface)), var(--surface) 60%); }
-.hero-score { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 9rem; }
-.hero-valeur { font-size: 2.6rem; font-weight: 700; line-height: 1; }
-.hero-etat { font-weight: 600; }
-.hero-blocs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; }
-.hero-blocs > div { display: flex; flex-direction: column; gap: 0.1rem; }
-.hero-blocs strong { font-size: 1.25rem; }
-.hero-actions { display: flex; flex-direction: column; gap: 0.4rem; }
-@media (max-width: 760px) {
-  .hero-pouvoir { grid-template-columns: 1fr; }
-  .hero-actions { flex-direction: row; flex-wrap: wrap; }
-}
 
 /* Communication */
 .composante { display: grid; grid-template-columns: minmax(9rem, 1.2fr) 2fr 3.2rem auto; gap: 0.5rem; align-items: center; }
@@ -476,19 +456,10 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .menu-jeu .bouton { text-align: left; padding: 0.6rem 0.8rem; }
 
 /* --- Accueil ------------------------------------------------------------------------ */
-.accueil-hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 1.4rem; align-items: center; padding: 1.4rem; border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface)); border: 1px solid var(--bordure); }
-.accueil-hero h1 { font-size: 2rem; margin: 0; }
+
 .accroche { font-size: 1.1rem; margin: 0; color: var(--encre); }
-.atouts { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; font-size: 0.92rem; color: var(--encre-2); }
-.atouts li { display: flex; gap: 0.5rem; }
-.accueil-actions { display: flex; flex-direction: column; align-items: stretch; text-align: center; gap: 0.45rem; }
-.accueil-actions > * + * { margin-top: 0; }
-.accueil-actions > span { display: block; }
+
 .pied-accueil { justify-content: center; }
-@media (max-width: 760px) {
-  .accueil-hero { grid-template-columns: 1fr; padding: 1.1rem; }
-  .accueil-hero h1 { font-size: 1.6rem; }
-}
 
 /* --- Notation et contrôle constitutionnel ------------------------------------------ */
 .bande-notation { padding: 0.45rem 0.8rem; border-radius: var(--rayon); background: var(--surface-2); border: 1px solid var(--bordure); }
@@ -638,10 +609,7 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .express-fins div span:not(.connue) { opacity: 0.45; }
 .express-actions { display: grid; gap: 0.5rem; width: 100%; }
 .express-pied { max-width: 420px; font-size: 0.7rem; opacity: 0.6; text-align: center; margin-top: auto; }
-.carte-express-cta { width: 100%; }
-.accueil-express { display: grid; grid-template-columns: 1fr auto; gap: 0.45rem; }
-.bouton-express { background: linear-gradient(135deg, #f2c94c, #f29b4c); color: #1a1a1a; border-color: transparent; font-weight: 700; }
-.bouton-express:hover { filter: brightness(1.05); }
+
 .express .bouton:not(.principal) { background: rgba(255, 255, 255, 0.1); color: #fff; border-color: rgba(255, 255, 255, 0.28); }
 .express .bouton:not(.principal):hover { background: rgba(255, 255, 255, 0.2); }
 .visionneuse-snle3g .visionneuse-scene { background: radial-gradient(ellipse at 50% 30%, #f6f7f9 0%, #dfe3e8 60%, #c3c9d1 100%); }
@@ -757,7 +725,7 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .courbe-point.joue { fill: var(--accent); }
 
 /* ===== Tableau de bord : familles d'indicateurs ===== */
-.titre-groupe-tuiles { margin: 0.4rem 0 -0.35rem; font-size: 0.8rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre-2); }
+
 .visionneuse-caesar .visionneuse-scene, .visionneuse-griffon .visionneuse-scene, .visionneuse-jaguar .visionneuse-scene { background: radial-gradient(ellipse at 50% 35%, #eef0e6 0%, #d3d6c3 55%, #a9ad93 100%); }
 .visionneuse-patroller .visionneuse-scene { background: linear-gradient(180deg, #6fa3d6 0%, #a9cbea 55%, #dde9f3 100%); }
 .visionneuse-satellite .visionneuse-scene { background: radial-gradient(ellipse at 50% 20%, #10182a 0%, #05070d 70%, #000 100%); }
@@ -944,20 +912,7 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 
 /* Accueil : choix du rôle et de la difficulté en un clic */
 .choix-rapide { display: grid; gap: 0.5rem; text-align: left; }
-.choix-rapide-titre { margin: 0.2rem 0 0; font-weight: 700; font-size: 0.9rem; }
-.choix-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-.carte-role { position: relative; display: grid; gap: 0.15rem; align-content: start; text-align: left; padding: 0.7rem 0.75rem; border-radius: 12px; border: 2px solid var(--bordure); background: var(--surface); color: inherit; font: inherit; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
-.carte-role:hover { transform: translateY(-2px); box-shadow: 0 8px 20px #0000001a; }
-.carte-role.choisie { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.carte-role.choisie::after { content: '✓'; position: absolute; top: 0.45rem; right: 0.5rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fond); color: #fff; font-size: 0.8rem; font-weight: 800; }
-.carte-role:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.carte-role-icone { font-size: 1.6rem; line-height: 1; }
-.carte-role strong { font-size: 0.96rem; padding-right: 1.4rem; }
-.carte-role-lieu { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
-.carte-role-texte { font-size: 0.8rem; color: var(--encre-2); line-height: 1.35; }
-.choix-difficulte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
-.choix-difficulte-aide { margin: 0; min-height: 2.5em; }
-@media (max-width: 480px) { .choix-roles { grid-template-columns: 1fr; } }
+
 .pastille-mode { padding: 0.5rem 0.3rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--surface); color: inherit; cursor: pointer; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
 .pastille-mode:hover { background: var(--surface-2); }
 .pastille-mode.choisie { background: var(--accent-fond); color: var(--accent-encre); border-color: transparent; }
@@ -1226,10 +1181,7 @@ fieldset.choix-energie { border: 1px solid var(--bordure); border-radius: var(--
 .tableau-comparaison .nom-colonne { display: block; font-weight: 400; overflow-wrap: anywhere; }
 .alerte.note-lecture { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .legende-parties { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
-.accueil-parties { border-top: 1px solid var(--bordure); padding-top: 0.5rem; }
-.accueil-parties > * + * { margin-top: 0.35rem; }
-.partie-recente { display: flex; align-items: baseline; gap: 0.35rem; text-align: left; }
-.partie-recente .nom-partie { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 @media (max-width: 560px) {
   .tableau-comparaison { min-width: 0; font-size: 0.8rem; }
   .tableau-comparaison th, .tableau-comparaison td { padding: 0.35rem 0.3rem; }

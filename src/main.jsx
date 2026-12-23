@@ -6,6 +6,7 @@ import { fichierRacine } from './ui/emplacement.js';
 import './ui/styles.css';
 import './ui/scenes.css';
 import './ui/bureau.css';
+import './ui/accueil.css';
 
 createRoot(document.getElementById('racine')).render(
   <React.StrictMode>

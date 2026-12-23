@@ -1,248 +1,310 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { etatInstallation, suivreInstallation, installer } from '../installation.js';
 import { fichierRacine } from '../emplacement.js';
-import { PAYS, PAYS_A_VENIR } from '../donnees.js';
+import { PAYS, PAYS_A_VENIR, contexte } from '../donnees.js';
 import { MODES } from '../../model/parametres.js';
 import { SUCCES } from '../../engine/succes.js';
-import { pct } from '../format.js';
+import { nombre, pct } from '../format.js';
 import SalleTrophees from '../composants/SalleTrophees.jsx';
+import Modale from '../composants/Modale.jsx';
+import Perron from '../composants/Perron.jsx';
+import Vignette from '../composants/Vignette.jsx';
 import { lireTrophees, progressionTrophees, stockageNavigateur } from '../trophees.js';
 import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 import { avancementCourt } from '../parties.js';
+import { mouvementReduit } from '../options.js';
+import { jouerSon } from '../sons.js';
 import { tourDeJeu } from '../../engine/calendrier.js';
-import { CAMPS, CAMP_DEFAUT } from '../../engine/index.js';
+import { CAMPS, CAMP_DEFAUT, creerPartie } from '../../engine/index.js';
+import { chiffresParlants, parSeconde } from '../../engine/concret.js';
 import ChoixCamp from '../composants/ChoixCamp.jsx';
 
-/** Partie rapide : réglages conseillés pour découvrir le jeu. */
-const RAPIDE = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement' };
-
-/** Choix du rôle en un clic, dès l'accueil. */
+/** Réglages conseillés pour découvrir le jeu. */
+const DEFAUT = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement', camp: CAMP_DEFAUT };
+const NOMS = { france: 'France', allemagne: 'Allemagne', etatsUnis: 'États-Unis' };
 const ROLES = [
-  { id: 'chef_gouvernement', icone: '🏛️', nom: 'Premier ministre', lieu: 'Matignon', texte: 'Faire voter le budget et les réformes, survivre aux motions de censure.' },
-  { id: 'president', icone: '🇫🇷', nom: 'Président de la République', lieu: 'Élysée', texte: 'Nommer le Premier ministre, dissoudre, convoquer un référendum, la diplomatie.' },
+  { id: 'chef_gouvernement', nom: 'Premier ministre', lieu: 'Matignon', aide: 'Faire voter le budget et les réformes, survivre aux motions de censure.' },
+  { id: 'president', nom: 'Président', lieu: 'Élysée', aide: 'Nommer le Premier ministre, dissoudre, convoquer un référendum, mener la diplomatie.' },
 ];
-const ICONES_MODE = { facile: '🌱', intermediaire: '⚖️', expert: '🔥' };
 const AIDE_MODE = {
-  facile: 'Pour découvrir : conseiller, prévisions exactes, aucune défaite, tour annulable, visite guidée.',
+  facile: 'Pour découvrir : cabinet à vos côtés, prévisions exactes, aucune défaite, visite guidée.',
   intermediaire: 'Calibré sur les données réelles : censure, crise de la dette et élections peuvent vous faire tomber.',
-  expert: 'Marchés nerveux, plus de crises, opinion volatile, aucun conseiller : score majoré.',
+  expert: 'Marchés nerveux, crises plus fréquentes, opinion volatile, aucun conseil : score majoré.',
+};
+const CALENDRIERS = {
+  horizon2050: { nom: 'Jusqu\'en 2050', texte: '49 tours de six mois, toutes les élections à leur date. C\'est là que les réformes lentes (retraites, dette, climat) montrent leurs effets.' },
+  reel: { nom: 'Un mandat, calendrier réel', texte: 'La partie s\'arrête à la première grande élection perdue, ou à la fin du mandat en cours.' },
+  mandat_complet: { nom: 'Un mandat complet', texte: 'On suppose que votre camp conserve le pouvoir : l\'élection juge votre bilan en fin de mandat.' },
+};
+const INTENSITES = {
+  accentuee: { nom: 'Accentués', texte: 'Effets des réformes doublés sur l\'emploi, la croissance, les émissions et l\'influence. Le coût budgétaire reste réaliste.' },
+  realiste: { nom: 'Réalistes', texte: 'Calibrage prudent, proche des études économiques : effets modestes et lents.' },
 };
 const CLE_CHOIX = 'cdg:choix-rapide';
-/** Derniers rôle, camp et difficulté choisis (mémorisés dans le navigateur). */
+
+/** Derniers choix de l'accueil, mémorisés dans le navigateur (valeurs inconnues ignorées). */
 function choixMemorise() {
-  try {
-    const c = JSON.parse(lirePreference(CLE_CHOIX) || '{}') || {};
-    return {
-      role: ROLES.some((r) => r.id === c.role) ? c.role : RAPIDE.role,
-      mode: ['facile', 'intermediaire', 'expert'].includes(c.mode) ? c.mode : RAPIDE.mode,
-      camp: CAMPS[c.camp] ? c.camp : CAMP_DEFAUT,
-    };
-  } catch {
-    return { role: RAPIDE.role, mode: RAPIDE.mode, camp: CAMP_DEFAUT };
-  }
+  let c = {};
+  try { c = JSON.parse(lirePreference(CLE_CHOIX) || '{}') || {}; } catch { c = {}; }
+  const parmi = (v, valeurs, sinon) => (valeurs.includes(v) ? v : sinon);
+  return {
+    pays: parmi(c.pays, Object.keys(PAYS), DEFAUT.pays),
+    role: parmi(c.role, ROLES.map((r) => r.id), DEFAUT.role),
+    mode: parmi(c.mode, Object.keys(AIDE_MODE), DEFAUT.mode),
+    camp: parmi(c.camp, Object.keys(CAMPS), DEFAUT.camp),
+    calendrier: parmi(c.calendrier, Object.keys(CALENDRIERS), DEFAUT.calendrier),
+    intensite: parmi(c.intensite, Object.keys(INTENSITES), DEFAUT.intensite),
+  };
 }
-/** Mention courte du camp (« PS, scénario fictif »). */
-const mentionCamp = (id) => `${CAMPS[id].court}${CAMPS[id].reel ? ', situation réelle' : CAMPS[id].coalition === 'centrale' ? '' : ', scénario fictif'}`;
 
-/** Écran d'accueil : démarrage rapide, ou partie personnalisée (pays, mode, calendrier, rôle, code). */
-export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message, fiches = [], onMesParties, onReprendreFiche }) {
-  const [perso, setPerso] = useState(false);
-  const [salle, setSalle] = useState(false);
-  const [roleRapide, setRoleRapide] = useState(() => choixMemorise().role);
-  const [modeRapide, setModeRapide] = useState(() => choixMemorise().mode);
-  const [campRapide, setCampRapide] = useState(() => choixMemorise().camp);
-  const roleChoisi = ROLES.find((r) => r.id === roleRapide) ?? ROLES[0];
-  const commencer = () => { ecrirePreference(CLE_CHOIX, JSON.stringify({ role: roleRapide, mode: modeRapide, camp: campRapide })); onDemarrer({ ...RAPIDE, role: roleRapide, mode: modeRapide, camp: campRapide }); };
-  const trophees = useMemo(() => progressionTrophees(lireTrophees(stockageNavigateur()), SUCCES.length), [salle]);
-  const [code, setCode] = useState('');
-  const [pays, setPays] = useState('france');
-  const [mode, setMode] = useState('intermediaire');
-  const [calendrier, setCalendrier] = useState('horizon2050');
-  const [role, setRole] = useState('chef_gouvernement');
-  const [intensite, setIntensite] = useState('accentuee');
-  const [camp, setCamp] = useState(() => choixMemorise().camp);
-  const d = PAYS[pays].donnees;
-  const dateDonnees = new Date(PAYS.france.donnees.meta.derniere_mise_a_jour).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+/** Vrai sur un écran étroit (suit les changements de taille et d'orientation). */
+function useEtroit(largeur = 860) {
+  const requete = `(max-width: ${largeur}px)`;
+  const lire = () => { try { return window.matchMedia(requete).matches; } catch { return false; } };
+  const [etroit, setEtroit] = useState(lire);
+  useEffect(() => {
+    let m;
+    try { m = window.matchMedia(requete); } catch { return undefined; }
+    const suivre = () => setEtroit(m.matches);
+    m.addEventListener?.('change', suivre);
+    return () => m.removeEventListener?.('change', suivre);
+  }, [requete]);
+  return etroit;
+}
+
+/** Une rangée de choix exclusifs, au clavier comme au doigt. */
+function Choix({ libelle, options, valeur, onChoisir, classe = '' }) {
   return (
-    <div className="accueil pile">
-      <section className="accueil-hero">
-        <div className="pile">
-          <h1>🏛️ Chef de gouvernement</h1>
-          <p className="accroche">Prenez les commandes d'un pays réel. Budget, réformes, Parlement, opinion, marchés : chaque décision a un prix, et les électeurs jugent.</p>
-          <ul className="atouts">
-            <li><span aria-hidden="true">📊</span> La situation réelle de {dateDonnees} : dette, déficit, chômage, notes des agences, rapports de force au Parlement.</li>
-            <li><span aria-hidden="true">🗳️</span> Des votes crédibles : majorités texte par texte, 49.3, censure, contrôle du Conseil constitutionnel.</li>
-            <li><span aria-hidden="true">⏳</span> Jusqu'en 2050 : retraites, dette, climat, et une élection tous les cinq ans.</li>
-          </ul>
-        </div>
-        <div className="accueil-actions pile">
-          {sauvegarde && (
-            <>
-              <button type="button" className="bouton principal grand" onClick={onReprendre}>▶ Reprendre ma partie</button>
-              <span className="tres-petit muet">{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} » · ` : ''}{PAYS[sauvegarde.partie.pays]?.donnees.meta.nom}, {sauvegarde.partie.tour > 1 ? `tour ${tourDeJeu(sauvegarde.partie)}` : 'début de partie'} · sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</span>
-            </>
-          )}
-          {onMesParties && fiches.length > 0 && (
-            <div className="accueil-parties pile">
-              <button type="button" className="bouton" onClick={onMesParties}>📂 Mes parties ({fiches.length}) : reprendre, comparer</button>
-              {fiches.filter((f) => f.id !== sauvegarde?.lien?.id).slice(0, 3).map((f) => (
-                <button key={f.id} type="button" className="bouton petit partie-recente" onClick={() => onReprendreFiche(f)} title={f.fige ? 'Repartir de cette copie figée' : 'Reprendre cette partie'}>
-                  <span aria-hidden="true">{f.fige ? '📌' : '▶'}</span> <span className="nom-partie">{f.nom}</span> <span className="tres-petit muet">{avancementCourt(f.resume)}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="choix-rapide" role="group" aria-labelledby="titre-choix-rapide">
-            <p id="titre-choix-rapide" className="choix-rapide-titre">{sauvegarde ? 'Ou une nouvelle partie : votre rôle' : 'Votre rôle'}</p>
-            <div className="choix-roles">
-              {ROLES.map((r) => (
-                <button key={r.id} type="button" className={`carte-role ${roleRapide === r.id ? 'choisie' : ''}`} aria-pressed={roleRapide === r.id} onClick={() => setRoleRapide(r.id)}>
-                  <span className="carte-role-icone" aria-hidden="true">{r.icone}</span>
-                  <strong>{r.nom}</strong>
-                  <span className="carte-role-lieu">{r.lieu}</span>
-                  <span className="carte-role-texte">{r.texte}</span>
-                </button>
-              ))}
-            </div>
-            <p className="choix-rapide-titre">Votre camp : une orientation, ou directement un parti</p>
-            <ChoixCamp camp={campRapide} onChoisir={setCampRapide} role={roleRapide} />
-            <p className="choix-rapide-titre">Difficulté</p>
-            <div className="choix-difficulte" role="radiogroup" aria-label="Difficulté">
-              {['facile', 'intermediaire', 'expert'].map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={modeRapide === m} className={`pastille-mode ${modeRapide === m ? 'choisie' : ''}`} onClick={() => setModeRapide(m)}>
-                  <span aria-hidden="true">{ICONES_MODE[m]}</span> {MODES[m].nom}
-                </button>
-              ))}
-            </div>
-            <p className="tres-petit muet choix-difficulte-aide">{AIDE_MODE[modeRapide]}</p>
-            <button type="button" className={`bouton grand ${sauvegarde ? '' : 'principal'}`} onClick={commencer}>▶ {sauvegarde ? 'Nouvelle partie' : 'Jouer maintenant'} : {roleChoisi.nom} ({CAMPS[campRapide].court})</button>
-            <span className="tres-petit muet">France · camp {mentionCamp(campRapide)} · jusqu'en 2050 · mode {MODES[modeRapide].nom}{modeRapide === 'facile' ? ', avec visite guidée' : ''}</span>
-          </div>
-          {onExpress && (
-            <div className="accueil-express">
-              <button type="button" className="bouton grand bouton-express" onClick={() => onExpress(false)}>⚡ Mode Express · 3 min</button>
-              <button type="button" className="bouton" onClick={() => onExpress(true)}>📅 Défi du jour</button>
-            </div>
-          )}
-          {onHangar && <button type="button" className="bouton" onClick={onHangar}>🛩️ Hangar 3D : armées et palais de la République</button>}
-          <button type="button" className="bouton" onClick={() => setSalle(true)}>🏆 Salle des trophées <span className="muet">({trophees.obtenus}/{trophees.total})</span></button>
-          <button type="button" className="bouton" onClick={() => setPerso((x) => !x)} aria-expanded={perso}>⚙ {perso ? 'Masquer la personnalisation' : 'Personnaliser la partie'}</button>
-        </div>
-      </section>
-      {salle && <SalleTrophees onFermer={() => setSalle(false)} />}
-
-      <Installation />
-      {message && <div className="alerte" role="status">{message}</div>}
-
-      {perso && (<>
-      <h2>1. Choisissez un pays</h2>
-      <div className="choix-pays">
-        {Object.entries(PAYS).map(([id, p]) => {
-          const m = p.donnees.macro, fp = p.donnees.finances_publiques;
-          return (
-            <button type="button" key={id} className={`carte carte-pays ${pays === id ? 'choisie' : ''}`} onClick={() => setPays(id)} aria-pressed={pays === id}>
-              <div className="ligne"><span className="drapeau">{p.donnees.meta.drapeau}</span><strong style={{ fontSize: '1.15rem' }}>{p.donnees.meta.nom}</strong></div>
-              <p className="petit muet">{p.regimeLibelle} · {p.role} · mandat de {p.mandat}</p>
-              {id === 'etatsUnis'
-                ? <p className="petit">Dette fédérale détenue par le public {pct(fp.dette_detenue_public.valeur / m.pib_nominal.valeur * 100, 0)} du PIB · déficit fédéral {pct(fp.deficit_md.valeur / m.pib_nominal.valeur * 100)} · chômage {pct(m.chomage.valeur)}</p>
-                : <p className="petit">Dette {pct(fp.dette_pct_pib.valeur)} du PIB · déficit {pct(fp.deficit_pct_pib.valeur)} (2025) · chômage {pct(m.chomage_bit?.valeur ?? m.chomage_national_ba?.valeur)}{m.chomage_bit?.valeur ? '' : ' (définition nationale)'}</p>}
-              <p className="petit muet">{p.donnees.politique.dossiers_chauds.slice(0, 2).join(' · ')}</p>
-            </button>
-          );
-        })}
-      </div>
-      <p className="petit muet">Bientôt : {PAYS_A_VENIR.map((p) => `${p.drapeau} ${p.nom}`).join(' · ')}</p>
-
-      <h2>2. Mode de jeu</h2>
-      <div className="choix-pays">
-        {Object.entries(MODES).map(([id, m]) => (
-          <button type="button" key={id} className={`carte carte-pays mode-${id} ${mode === id ? 'choisie' : ''}`} onClick={() => setMode(id)} aria-pressed={mode === id}>
-            <div className="ligne"><span className="drapeau" aria-hidden="true">{{ facile: '🌱', intermediaire: '⚖️', expert: '🔥' }[id]}</span><strong style={{ fontSize: '1.1rem' }}>{m.nom}</strong></div>
-            <p className="petit muet">{m.description}</p>
-            <ul className="tres-petit" style={{ margin: 0, paddingLeft: '1rem' }}>
-              <li>Conseiller : {m.conseiller ? 'oui' : 'non'}</li>
-              <li>Défaites : {m.defaitesActives ? 'actives' : 'désactivées'}</li>
-              <li>Prévisions de vote : {m.previsionsExactes ? 'exactes' : 'incertaines'}</li>
-              <li>Événements simultanés : {m.maxEvenements} au plus</li>
-            </ul>
-          </button>
-        ))}
-      </div>
-
-      <h2>3. Durée et calendrier</h2>
-      <div className="choix-pays">
-        <button type="button" className={`carte carte-pays ${calendrier === 'horizon2050' ? 'choisie' : ''}`} onClick={() => setCalendrier('horizon2050')} aria-pressed={calendrier === 'horizon2050'}>
-          <strong>Jusqu'en 2050</strong>
-          <p className="petit muet">49 tours de six mois (fin 2026, puis deux semestres par an). Toutes les élections ont lieu à leur date ({pays === 'france' ? 'présidentielles 2027, 2032, 2037, 2042 et 2047' : pays === 'etatsUnis' ? 'présidentielles tous les 4 ans, mi-mandat entre deux' : 'Bundestag tous les 4 ans à partir de 2029'}) : perdre le pouvoir arrête la partie, mais vous pourrez continuer en bac à sable.{pays === 'france' ? ' Un gouvernement renversé est remplacé par un autre de votre camp.' : ''} Objectifs de long terme : dette, climat, retraites. C'est là que les réformes lentes (âge de départ, capitalisation, transition) montrent leurs effets.</p>
+    <div className={`accueil-choix ${classe}`} role="radiogroup" aria-label={libelle}>
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={valeur === o.id} className={valeur === o.id ? 'choisi' : ''} title={o.aide} onClick={() => { jouerSon('clic'); onChoisir(o.id); }}>
+          {o.icone && <span className="accueil-choix-icone" aria-hidden="true">{o.icone}</span>}<span><strong>{o.nom}</strong>{o.detail && <small>{o.detail}</small>}</span>
         </button>
-        <button type="button" className={`carte carte-pays ${calendrier === 'reel' ? 'choisie' : ''}`} onClick={() => setCalendrier('reel')} aria-pressed={calendrier === 'reel'}>
-          <strong>Un mandat, calendrier réel</strong>
-          <p className="petit muet">{pays === 'france' ? 'La présidentielle a lieu en avril 2027 (2ᵉ tour de jeu : 1er semestre 2027). Si votre camp la perd, la partie s\'arrête.' : pays === 'etatsUnis' ? 'Mi-mandat le 3 novembre 2026, présidentielle le 7 novembre 2028 : le président sortant ne peut pas se représenter, le scrutin juge votre bilan.' : 'Les élections fédérales ont lieu au début de 2029.'}</p>
-        </button>
-        <button type="button" className={`carte carte-pays ${calendrier === 'mandat_complet' ? 'choisie' : ''}`} onClick={() => setCalendrier('mandat_complet')} aria-pressed={calendrier === 'mandat_complet'}>
-          <strong>Un mandat complet</strong>
-          <p className="petit muet">On suppose que votre camp conserve le pouvoir : l'élection est jugée en fin de mandat sur votre bilan.</p>
-        </button>
-      </div>
-
-      <h2>4. Effets des réformes</h2>
-      <div className="choix-pays">
-        <button type="button" className={`carte carte-pays ${intensite === 'accentuee' ? 'choisie' : ''}`} onClick={() => setIntensite('accentuee')} aria-pressed={intensite === 'accentuee'}>
-          <strong>Accentués</strong>
-          <p className="petit muet">Effets des réformes doublés sur l'emploi, la croissance, les émissions et l'influence ; réactions de l'opinion amplifiées de 40 %. Le coût budgétaire reste réaliste. Idéal pour voir où mènent vos choix.</p>
-        </button>
-        <button type="button" className={`carte carte-pays ${intensite === 'realiste' ? 'choisie' : ''}`} onClick={() => setIntensite('realiste')} aria-pressed={intensite === 'realiste'}>
-          <strong>Réalistes</strong>
-          <p className="petit muet">Calibrage prudent, proche des études économiques : les réformes structurelles produisent des effets modestes et lents.</p>
-        </button>
-      </div>
-
-      {pays === 'france' && (
-        <>
-          <h2>5. Votre rôle</h2>
-          <div className="choix-pays">
-            <button type="button" className={`carte carte-pays ${role === 'chef_gouvernement' ? 'choisie' : ''}`} onClick={() => setRole('chef_gouvernement')} aria-pressed={role === 'chef_gouvernement'}>
-              <strong>Premier ministre (Matignon)</strong>
-              <p className="petit muet">Vous dirigez le gouvernement et faites voter vos textes. Une motion de censure peut vous renverser{calendrier === 'horizon2050' ? ' (vous êtes alors remplacé par un autre Premier ministre de votre camp)' : ' et mettre fin à la partie'}.</p>
-            </button>
-            <button type="button" className={`carte carte-pays ${role === 'president' ? 'choisie' : ''}`} onClick={() => setRole('president')} aria-pressed={role === 'president'}>
-              <strong>Président de la République (Élysée)</strong>
-              <p className="petit muet">Vous nommez le Premier ministre (de votre camp, du bloc central, de droite, de gauche ou un technicien), ce qui change les majorités à l'Assemblée. Une censure renverse le gouvernement, pas vous. Vous pouvez dissoudre l'Assemblée, convoquer un référendum et négocier au G7 (domaine réservé). En 2027, vous ne pouvez pas vous représenter (deux mandats consécutifs au plus) : votre camp présente un candidat.</p>
-            </button>
-          </div>
-        </>
-      )}
-
-      {pays === 'france' && (
-        <>
-          <h2>6. Votre camp politique</h2>
-          <p className="petit muet" style={{ maxWidth: 760 }}>Choisissez une orientation (gauche, centre, droite) ou directement un parti. L'Assemblée reste celle élue en 2024 : ce choix change qui vous soutient, qui arbitre la censure, l'accueil des Français, de la presse et des marchés, votre point de départ à la présidentielle et le programme mis en avant. Renaissance reproduit la situation réelle ; les autres partis sont des scénarios fictifs.</p>
-          <div style={{ maxWidth: 560 }}><ChoixCamp camp={camp} onChoisir={setCamp} role={role} /></div>
-        </>
-      )}
-
-      <h2>{pays === 'france' ? '7' : '5'}. Code de partie (facultatif)</h2>
-      <label className="petit pile" style={{ maxWidth: 420 }}>
-        <span className="muet">Pour relever un défi : avec le même code et les mêmes décisions, vous vivrez les mêmes événements qu'un ami. Laissez vide pour une partie au hasard.</span>
-        <input type="text" value={code} onChange={(ev) => setCode(ev.target.value)} placeholder="Exemple : K3J9F2" maxLength={40} autoComplete="off" />
-      </label>
-
-      <div className="ligne">
-        <button type="button" className="bouton principal" style={{ padding: '0.8rem 1.6rem', fontSize: '1.05rem' }} onClick={() => onDemarrer({ pays, mode, calendrier, intensite, role: pays === 'france' ? role : 'chef_gouvernement', camp: pays === 'france' ? camp : undefined, code })}>Prendre ses fonctions</button>
-      </div>
-      </>)}
-
-      <div className="carte petit">
-        <strong>Comment jouer.</strong> Un tour = un semestre (six mois ; le premier tour couvre la fin de 2026). Proposez des réformes, ajustez le budget et les impôts, communiquez, tranchez les événements, puis validez. Le jeu chiffre chaque décision avant que vous la preniez : coût, chances de vote, effet sur l'opinion. Votre objectif : améliorer le pays sans perdre le pouvoir.
-      </div>
-      <div className="ligne pied-accueil">
-        {onMesParties && <button type="button" className="bouton" onClick={onMesParties}>📂 Mes parties{fiches.length ? ` (${fiches.length})` : ''}</button>}
-        <label className="bouton">⬆️ Importer une partie<input type="file" accept="application/json,.json" onChange={onImporter} hidden /></label>
-        {onColler && <button type="button" className="bouton" onClick={onColler}>Coller une sauvegarde</button>}
-        <button type="button" className="bouton" onClick={onOptions}>⚙️ Options</button>
-        <button type="button" className="bouton" onClick={onAPropos}>ℹ️ À propos et vie privée</button>
-      </div>
+      ))}
     </div>
+  );
+}
+
+/** Écran d'accueil : la cour du palais, les choix essentiels et un seul grand bouton. */
+export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message, fiches = [], onMesParties, onReprendreFiche, sons = true, onSons }) {
+  const etroit = useEtroit();
+  const [choix, setChoix] = useState(choixMemorise);
+  const [code, setCode] = useState('');
+  const [nouvelle, setNouvelle] = useState(!sauvegarde);
+  const [fenetre, setFenetre] = useState(null); // 'camp' | 'reglages' | 'trophees'
+  const [depart, setDepart] = useState(false);
+  const regler = (x) => setChoix((c) => ({ ...c, ...x }));
+  const { pays, role, mode, camp, calendrier, intensite } = choix;
+  const france = pays === 'france';
+  // Le palais montré est celui de la partie en cours, ou celui des choix affichés
+  const lieu = sauvegarde && !nouvelle ? { pays: sauvegarde.partie.pays, role: sauvegarde.partie.role } : { pays, role };
+  const palais = lieu.pays === 'france' ? (lieu.role === 'president' ? 'elysee' : 'matignon') : lieu.pays;
+  const trophees = useMemo(() => progressionTrophees(lireTrophees(stockageNavigateur()), SUCCES.length), [fenetre]);
+  const titreRole = france ? ROLES.find((r) => r.id === role).nom : PAYS[pays].role;
+
+  /** Les portes s'ouvrent, puis la partie commence. */
+  const entrer = (suite) => {
+    if (depart) return;
+    if (mouvementReduit()) { suite(); return; }
+    jouerSon('passage');
+    setDepart(true);
+    setTimeout(() => { suite(); setDepart(false); }, 760);
+  };
+  const commencer = () => {
+    ecrirePreference(CLE_CHOIX, JSON.stringify(choix));
+    entrer(() => onDemarrer({ pays, mode, calendrier, intensite, role: france ? role : 'chef_gouvernement', camp: france ? camp : undefined, code }));
+  };
+  const autres = fiches.filter((f) => f.id !== sauvegarde?.lien?.id).slice(0, 2);
+
+  return (
+    <div className={`accueil ${depart ? 'depart' : ''}`}>
+      <section className={`accueil-scene accueil-${palais}`}>
+        <Perron pays={lieu.pays} palais={palais} cadrage={etroit ? 'serre' : 'large'} />
+        <div className="accueil-outils">
+          {onSons && <button type="button" onClick={onSons} aria-pressed={sons} aria-label="Sons" title={sons ? 'Couper les sons' : 'Activer les sons'}>{sons ? '🔊' : '🔇'}</button>}
+          <button type="button" onClick={onOptions} aria-label="Options" title="Options">⚙️</button>
+        </div>
+        <div className="accueil-panneau">
+          <header>
+            <h1>Chef de gouvernement</h1>
+            <p className="accueil-accroche">La voiture s'arrête, la presse attend. Le pays est à vous.</p>
+          </header>
+          {sauvegarde && !nouvelle ? (
+            <div className="accueil-reprise">
+              <button type="button" className="bouton-jouer" onClick={() => entrer(onReprendre)}>
+                <strong>Reprendre ma partie</strong>
+                <small>{sauvegarde.lien?.nom ? `« ${sauvegarde.lien.nom} », ` : ''}{NOMS[sauvegarde.partie.pays]}, {sauvegarde.partie.tour > 1 ? `tour ${tourDeJeu(sauvegarde.partie)}` : 'début de partie'}, sauvegardée le {new Date(sauvegarde.date).toLocaleDateString('fr-FR')}</small>
+              </button>
+              {autres.map((f) => (
+                <button key={f.id} type="button" className="bouton-verre" onClick={() => onReprendreFiche(f)} title={f.fige ? 'Repartir de cette copie figée' : 'Reprendre cette partie'}>
+                  <span className="nom-partie">{f.fige ? '📌 ' : ''}{f.nom}</span> <small>{avancementCourt(f.resume)}</small>
+                </button>
+              ))}
+              <button type="button" className="bouton-verre centre" onClick={() => setNouvelle(true)}>Nouvelle partie</button>
+            </div>
+          ) : (
+            <div className="accueil-reglages">
+              <Choix libelle="Pays" classe="trois" valeur={pays} onChoisir={(p) => regler({ pays: p })} options={Object.entries(PAYS).map(([id, p]) => ({ id, nom: NOMS[id], icone: p.donnees.meta.drapeau }))} />
+              {france && <Choix libelle="Votre rôle" classe="deux" valeur={role} onChoisir={(r) => regler({ role: r })} options={ROLES.map((r) => ({ id: r.id, nom: r.nom, detail: r.lieu, aide: r.aide }))} />}
+              <Choix libelle="Difficulté" classe="trois compact" valeur={mode} onChoisir={(m) => regler({ mode: m })} options={Object.keys(AIDE_MODE).map((m) => ({ id: m, nom: MODES[m].nom, aide: AIDE_MODE[m] }))} />
+              <p className="accueil-aide">{AIDE_MODE[mode]}</p>
+              <button type="button" className="bouton-jouer" onClick={commencer}>
+                <strong>Prendre mes fonctions</strong>
+                <small>{titreRole}{france ? `, ${CAMPS[camp].court}` : ''}, {calendrier === 'horizon2050' ? 'jusqu\'en 2050' : CALENDRIERS[calendrier].nom.toLowerCase()}</small>
+              </button>
+              <div className="accueil-liens">
+                {france && <button type="button" onClick={() => setFenetre('camp')}>Changer de camp</button>}
+                <button type="button" onClick={() => setFenetre('reglages')}>Plus de réglages</button>
+                {sauvegarde && <button type="button" onClick={() => setNouvelle(false)}>Reprendre ma partie</button>}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="accueil-voile" aria-hidden="true" />
+      </section>
+
+      {message && <div className="alerte accueil-large" role="status">{message}</div>}
+
+      <nav className="accueil-modes accueil-large" aria-label="Autres façons de jouer">
+        {onExpress && <TuileMode ton="industrie" icone={<Eclair />} nom="Mode Express" texte="Trois minutes, des choix à la volée." onClick={() => onExpress(false)} />}
+        {onExpress && <TuileMode ton="opinion" icone={<Page />} nom="Défi du jour" texte="La même partie pour tout le monde." onClick={() => onExpress(true)} />}
+        {onHangar && <TuileMode ton="diplomatie" icone={<Avion />} nom="Hangar 3D" texte="Armées et palais, à faire tourner." onClick={onHangar} />}
+        <TuileMode ton="economie" icone={<Coupe />} nom="Trophées" texte={`${trophees.obtenus} sur ${trophees.total} obtenus.`} onClick={() => setFenetre('trophees')} />
+        {onMesParties && <TuileMode ton="direction" icone={<Classeur />} nom="Mes parties" texte={fiches.length ? `${fiches.length} enregistrée${fiches.length > 1 ? 's' : ''} : reprendre, comparer.` : 'Enregistrer, reprendre, comparer.'} onClick={onMesParties} />}
+      </nav>
+
+      <EtatDuPays pays={pays} role={role} camp={camp} />
+      <TroisGestes />
+      <Installation />
+
+      <div className="ligne pied-accueil accueil-large">
+        <label className="bouton">Importer une partie<input type="file" accept="application/json,.json" onChange={onImporter} hidden /></label>
+        {onColler && <button type="button" className="bouton" onClick={onColler}>Coller une sauvegarde</button>}
+        <button type="button" className="bouton" onClick={onAPropos}>À propos et vie privée</button>
+      </div>
+
+      {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
+      {fenetre === 'camp' && (
+        <Modale titre="Votre camp politique" onFermer={() => setFenetre(null)} largeur={600}>
+          <p className="petit muet" style={{ margin: 0 }}>Une orientation, ou directement un parti. L'Assemblée reste celle élue en 2024 : votre choix change vos soutiens, vos adversaires et votre point de départ en 2027.</p>
+          <ChoixCamp camp={camp} onChoisir={(c) => regler({ camp: c })} role={role} />
+          <button type="button" className="bouton principal" onClick={() => setFenetre(null)}>Choisir {CAMPS[camp].court}</button>
+        </Modale>
+      )}
+      {fenetre === 'reglages' && (
+        <Modale titre="Plus de réglages" onFermer={() => setFenetre(null)} largeur={600}>
+          <Reglage titre="Durée de la partie" valeurs={CALENDRIERS} valeur={calendrier} onChoisir={(c) => regler({ calendrier: c })} />
+          <Reglage titre="Effets des réformes" valeurs={INTENSITES} valeur={intensite} onChoisir={(i) => regler({ intensite: i })} />
+          <label className="reglage-code">
+            <strong>Code de partie (facultatif)</strong>
+            <span className="petit muet">Avec le même code et les mêmes décisions, vous vivrez les mêmes événements qu'un ami.</span>
+            <input type="text" value={code} onChange={(ev) => setCode(ev.target.value)} placeholder="Exemple : K3J9F2" maxLength={40} autoComplete="off" />
+          </label>
+          <button type="button" className="bouton principal" onClick={() => setFenetre(null)}>C'est noté</button>
+        </Modale>
+      )}
+    </div>
+  );
+}
+
+function Reglage({ titre, valeurs, valeur, onChoisir }) {
+  return (
+    <fieldset className="reglage">
+      <legend>{titre}</legend>
+      {Object.entries(valeurs).map(([id, v]) => (
+        <label key={id} className={`reglage-choix ${valeur === id ? 'choisi' : ''}`}>
+          <input type="radio" name={titre} checked={valeur === id} onChange={() => onChoisir(id)} />
+          <span><strong>{v.nom}</strong><span className="petit muet">{v.texte}</span></span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/* --- Tuiles des autres façons de jouer ---------------------------------------- */
+const Icone = ({ children }) => <svg viewBox="0 0 64 64" aria-hidden="true">{children}</svg>;
+const Eclair = () => <Icone><circle cx="32" cy="34" r="22" className="t-fond" /><path d="M32 12v-6M25 5h14" className="t-trait" /><path d="M36 17 22 37h9l-4 14 15-21h-9Z" className="t-vif" /></Icone>;
+const Page = () => { const j = new Date(); return <Icone><rect x="9" y="11" width="46" height="45" rx="6" className="t-fond" /><path d="M9 17a6 6 0 0 1 6-6h34a6 6 0 0 1 6 6v8H9Z" className="t-vif" /><path d="M21 6v10M43 6v10" className="t-trait" /><text x="32" y="48" textAnchor="middle" className="t-texte">{j.getDate()}</text></Icone>; };
+const Avion = () => <Icone><circle cx="32" cy="32" r="25" className="t-fond" /><path d="M32 7c3 5 4 11 4 17l19 14v5l-19-5-1 10 7 5v4l-10-2-10 2v-4l7-5-1-10-19 5v-5l19-14c0-6 1-12 4-17Z" className="t-vif" /></Icone>;
+const Coupe = () => <Icone><path d="M18 10h28v14c0 10-6 17-14 17s-14-7-14-17Z" className="t-vif" /><path d="M18 14H8c0 11 4 17 12 18M46 14h10c0 11-4 17-12 18" className="t-trait" /><path d="M28 40h8v9h-8Z" className="t-vif" /><path d="M20 49h24v7H20Z" className="t-fond" /></Icone>;
+const Classeur = () => <Icone><path d="M6 18a5 5 0 0 1 5-5h14l6 6h22a5 5 0 0 1 5 5v5H6Z" className="t-vif" /><path d="M6 26h52v22a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5Z" className="t-fond" /><path d="M17 36h30M17 43h20" className="t-trait" /></Icone>;
+
+function TuileMode({ ton, icone, nom, texte, onClick }) {
+  return <button type="button" className={`tuile-mode domaine-${ton}`} onClick={onClick}>{icone}<span><strong>{nom}</strong><small>{texte}</small></span></button>;
+}
+
+/** Les chiffres réels du pays au jour des données, et la dette qui court pendant la lecture. */
+function EtatDuPays({ pays, role, camp }) {
+  const p = useMemo(() => creerPartie({ pays, donnees: PAYS[pays].donnees, contexte, mode: 'facile', graine: 1, calendrier: 'horizon2050', role: pays === 'france' ? role : 'chef_gouvernement', camp: pays === 'france' ? camp : undefined, rythme: 'semestre' }), [pays, role, camp]);
+  const parlant = chiffresParlants(p);
+  const date = new Date(PAYS[pays].donnees.meta.derniere_mise_a_jour).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const devise = p.statique.devise ?? '€';
+  const faits = [
+    { nom: 'Dette publique', valeur: pct(p.finances.detteRatio, 0), detail: 'du PIB', concret: parlant.dette },
+    { nom: 'Déficit', valeur: pct(p.finances.deficitRatio, 1), detail: 'du PIB', concret: parlant.deficit },
+    { nom: 'Chômage', valeur: pct(p.macro.chomage, 1), detail: 'des actifs', concret: parlant.chomage },
+    { nom: 'Inflation', valeur: pct(p.macro.inflation, 1), detail: 'sur un an', concret: parlant.inflation },
+    { nom: 'Votre popularité', valeur: pct(p.social.popularite, 0), detail: 'd\'opinions favorables', concret: parlant.popularite },
+  ];
+  return (
+    <section className="accueil-etat accueil-large" aria-labelledby="titre-etat">
+      <h2 id="titre-etat">Le pays qui vous attend</h2>
+      <p className="muet">{NOMS[pays]}, situation réelle au {date}. Votre partie démarre d'ici.</p>
+      <dl className="accueil-faits">
+        {faits.map((f) => <div key={f.nom}><dt>{f.nom}</dt><dd><strong>{f.valeur}</strong> <span>{f.detail}</span></dd>{f.concret && <dd className="petit muet">{f.concret}</dd>}</div>)}
+      </dl>
+      <Compteur key={pays} rythme={parSeconde(p.finances.deficit)} devise={devise} />
+      <p className="petit muet">Bientôt : {PAYS_A_VENIR.map((x) => `${x.drapeau} ${x.nom}`).join(', ')}.</p>
+    </section>
+  );
+}
+
+/** Ce que le déficit ajoute à la dette depuis l'ouverture de la page. */
+function Compteur({ rythme, devise }) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    const debut = performance.now();
+    const h = setInterval(() => setT((performance.now() - debut) / 1000), 1000);
+    return () => clearInterval(h);
+  }, []);
+  return <p className="accueil-compteur">Depuis que cette page est ouverte, le déficit a ajouté <strong className="chiffres">{nombre(Math.round((t * rythme) / 10) * 10, 0)} {devise}</strong> à la dette.</p>;
+}
+
+/** Un tour de jeu en trois images. */
+function TroisGestes() {
+  return (
+    <section className="accueil-large" aria-labelledby="titre-gestes">
+      <h2 id="titre-gestes">Un semestre en trois gestes</h2>
+      <div className="accueil-gestes">
+        <article><Vignette scene="sommet" /><div><h3>Trancher</h3><p>Une crise, un contrat, un sommet : votre cabinet vous présente chaque dossier et ce que chaque choix coûtera.</p></div></article>
+        <article><MiniChambre /><div><h3>Convaincre</h3><p>Budget et réformes passent au vote, groupe par groupe. Sans majorité, il reste le compromis ou le 49.3.</p></div></article>
+        <article><MiniSoiree /><div><h3>Durer</h3><p>À 20 heures, les résultats s'affichent. Les électeurs jugent le pays que vous laissez, jusqu'en 2050.</p></div></article>
+      </div>
+    </section>
+  );
+}
+
+const CAMPS_SIEGES = ['#c0392b', '#d9688a', '#4f9d5a', '#e8b23a', '#f0a13c', '#3b78c4', '#8098f8'];
+function MiniChambre() {
+  const sieges = [];
+  for (let r = 0; r < 6; r++) { const n = 13 + r * 4; for (let i = 0; i < n; i++) { const a = Math.PI * (1 - i / (n - 1)); sieges.push([240 + (46 + r * 13) * Math.cos(a), 126 - (46 + r * 13) * Math.sin(a), CAMPS_SIEGES[Math.min(6, Math.floor((i / n) * 7))], r * 0.05 + (i / n) * 0.9]); } }
+  return (
+    <svg viewBox="0 0 480 140" className="vignette" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="480" height="140" fill="#16213f" /><path d="M0 140V60Q240-60 480 60v80Z" fill="#1f2d55" />
+      {sieges.map(([x, y, c, d], i) => <circle key={i} className="mini-siege" style={{ animationDelay: `${d.toFixed(2)}s` }} cx={x.toFixed(1)} cy={y.toFixed(1)} r="4.600" fill={c} />)}
+      <path d="M214 140v-24h52v24Z" fill="#d9b25f" /><path d="M222 116v-9h36v9Z" fill="#b98f3e" />
+    </svg>
+  );
+}
+function MiniSoiree() {
+  return (
+    <svg viewBox="0 0 480 140" className="vignette" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="480" height="140" fill="#2a1740" /><circle cx="110" cy="20" r="110" fill="#4a2468" /><circle cx="390" cy="130" r="120" fill="#3c1f5c" />
+      <rect x="92" y="22" width="296" height="92" rx="8" fill="#0f1730" stroke="#d9b25f" strokeWidth="3" />
+      <path d="M118 96V60h64v36Z" fill="#e8b23a" className="mini-barre" /><path d="M208 96V74h64v22Z" fill="#8098f8" className="mini-barre" /><path d="M298 96V84h64v12Z" fill="#d9688a" className="mini-barre" />
+      <text x="150" y="52" textAnchor="middle" className="mini-chiffre">51</text><text x="240" y="66" textAnchor="middle" className="mini-chiffre">33</text><text x="330" y="77" textAnchor="middle" className="mini-chiffre">16</text>
+      <path d="M0 140v-8h480v8Z" fill="#c0322f" />
+    </svg>
   );
 }
 
@@ -253,7 +315,7 @@ function Installation() {
   useEffect(() => suivreInstallation(() => setEtat(etatInstallation())), []);
   if (ferme || etat.installee || etat.integree || (!etat.possible && !etat.ios)) return null;
   return (
-    <div className="carte installation ligne espace">
+    <div className="carte installation ligne espace accueil-large">
       <div className="ligne" style={{ flexWrap: 'nowrap' }}>
         <img src={fichierRacine('icones/icone-192.png')} alt="" width="44" height="44" style={{ borderRadius: 10 }} />
         <div>
