@@ -3,6 +3,7 @@
  * mandat et récompensent les bonnes pratiques (budget adopté sans passage en
  * force, dette stabilisée, réforme menée à bien, grands événements réussis...).
  */
+import { bilanParole } from './parole.js';
 
 export const SUCCES = [
   { id: 'premier_budget', nom: 'Premier budget', description: 'Faire adopter un budget.', icone: '📜', test: (e) => e.politique.budgetsAdoptes.length > 0 },
@@ -20,6 +21,7 @@ export const SUCCES = [
   { id: 'climat_affaires', nom: 'Terre d\'investissement', description: 'Porter le climat des affaires à 105 (100 = moyenne).', icone: '🏭', test: (e) => (e.entreprises?.climatAffaires ?? 0) >= 105 },
   { id: 'paix_sociale', nom: 'Paix sociale', description: 'Huit trimestres sans mouvement social.', icone: '🕊️', test: (e) => e.tour >= 7 && !e.journal.some((j) => j.type === 'social' && j.tour > e.tour - 8) },
   { id: 'influence', nom: 'Puissance d\'influence', description: 'Gagner cinq points d\'influence internationale.', icone: '🌍', test: (e) => e.international.influence >= e.international.influenceInitiale + 5 },
+  { id: 'parole', nom: 'Parole tenue', description: 'Tenir en entier trois promesses signées dans la feuille de route.', icone: '🤝', test: (e) => bilanParole(e).tenues >= 3 },
   { id: 'emissions', nom: 'Cap climatique', description: 'Réduire les émissions de 5 % depuis le départ.', icone: '🌱', test: (e) => e.climat.emissions <= 0.95 * e.climat.emissions0 },
 ];
 

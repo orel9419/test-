@@ -7,6 +7,7 @@
  */
 import { borner } from '../model/outils.js';
 import { campDe, coalitionDe, familleCamp, adversairePresidentielle, mesuresProgrammeEnVigueur, coalitionReelle } from './camps.js';
+import { effetParole } from './parole.js';
 
 /** Registre des mesures : fonction qui renvoie la valeur courante d'un indicateur. */
 export const MESURES = {
@@ -57,13 +58,14 @@ export const MESURES = {
  * Elle part du point de départ sourcé (50/50 : Odoxa donnait 52-48 pour le
  * bloc central en mars 2026, d'autres instituts le RN gagnant) et bouge avec
  * l'ÉVOLUTION de la popularité, de la croissance, du chômage, de l'inflation
- * et de la cohésion depuis le début de la partie.
+ * et de la cohésion depuis le début de la partie. Les promesses tenues ou
+ * trahies depuis cinq ans s'y ajoutent.
  */
 export function projectionPresidentielle(e) {
   const m = e.macro;
   const r = e.politique.presidentielle?.reference ?? { popularite: 26, croissance: 0.5, chomage: 8.3, inflation: 2, cohesion: 70 };
   return (e.politique.presidentielle?.partCamp ?? 50) + 0.6 * (e.social.popularite - r.popularite) + 1.5 * (m.croissanceAnnuelle - r.croissance)
-    - 1.5 * (m.chomage - r.chomage) - 1.0 * (Math.max(0, m.inflation - 2) - Math.max(0, r.inflation - 2)) + 0.2 * (e.social.cohesion - r.cohesion);
+    - 1.5 * (m.chomage - r.chomage) - 1.0 * (Math.max(0, m.inflation - 2) - Math.max(0, r.inflation - 2)) + 0.2 * (e.social.cohesion - r.cohesion) + effetParole(e);
 }
 
 /**
@@ -74,7 +76,7 @@ export function projectionPresidentielleEtatsUnis(e) {
   const m = e.macro;
   // Usure du pouvoir : un camp qui brigue un troisième mandat consécutif est pénalisé (modèle « time for change » d'Alan Abramowitz)
   const usure = (e.politique.presidentielle?.mandatsConsecutifs ?? 1) >= 2 ? 3 : 0;
-  return 50 + 0.6 * (e.social.popularite - 42) + 1.2 * (m.croissanceAnnuelle - 2) - 1.5 * (m.chomage - 4.2) - 1.0 * Math.max(0, m.inflation - 2.5) - usure;
+  return 50 + 0.6 * (e.social.popularite - 42) + 1.2 * (m.croissanceAnnuelle - 2) - 1.5 * (m.chomage - 4.2) - 1.0 * Math.max(0, m.inflation - 2.5) - usure + effetParole(e);
 }
 
 /** Facteur de difficulté des cibles selon le mode. */

@@ -27,6 +27,7 @@ import { libelleTrimestre } from './calendrier.js';
 import { legislativesFrance, electionsDuTrimestre } from './elections.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { projectionPresidentielle } from './objectifs.js';
+import { confianceParlementaire, effetParole, promesseEnCours } from './parole.js';
 import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
 import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT } from './camps.js';
@@ -141,7 +142,7 @@ export function satisfaction(e, g, positions = e.politique.positions, saillance 
   else if (g.posture === 'opposition') s += 0.01 * (pop - ref);
   // Approche des élections : les oppositions durcissent leur position
   if (g.posture === 'opposition' && trimestresAvantElection(e) <= 3) s -= 0.3;
-  return s + (g.concessions ?? 0);
+  return s + (g.concessions ?? 0) + confianceParlementaire(e, g);
 }
 
 function trimestresAvantElection(e) {
@@ -249,7 +250,7 @@ export function satisfactionTexte(e, g, contenu) {
   const ref = POPULARITE_REFERENCE[e.pays] ?? 26;
   if (g.posture === 'pivot' || g.posture === 'soutien') s += 0.02 * (pop - ref);
   if (g.posture === 'opposition' && trimestresAvantElection(e) <= 3) s -= 0.15;
-  return s + 0.5 * (g.concessions ?? 0);
+  return s + 0.5 * (g.concessions ?? 0) + 0.5 * confianceParlementaire(e, g);
 }
 
 /** France : vote d'un texte de réformes (pour au-delà de +0,25, contre en deçà de −0,25). */
@@ -654,8 +655,9 @@ export function voterBudget(e, procedure = 'auto') {
   const resultat = { vote, procedure, adopte: vote.adopte, censure: null, note };
 
   if (!vote.adopte && e.pays === 'france') {
-    // Le compromis vise l'abstention des socialistes ; s'il ne suffit pas pour une majorité, on engage le 49.3
-    if (procedure === '49.3' || procedure === 'auto' || procedure === 'compromis') {
+    // Le compromis vise l'abstention des socialistes ; s'il ne suffit pas pour une majorité, on engage le 49.3,
+    // sauf si vous avez promis de ne pas le faire : le budget est alors rejeté
+    if (procedure === '49.3' || (['auto', 'compromis'].includes(procedure) && !promesseEnCours(e, 'sans493'))) {
       pol.chocInstabilite = (pol.chocInstabilite ?? 0) + 0.05;
       const censure = motionCensure(e);
       noterMotion(e, censure, '49.3', `Budget ${e.trimestre.annee + 1}`);
@@ -729,7 +731,7 @@ function majIntentions(e) {
   const i = e.politique.intentions;
   const m = e.macro;
   const pop = e.social.popularite;
-  const cibleUnion = 19 + 0.35 * (pop - 20) + 0.8 * (m.croissanceAnnuelle - 1) - 0.6 * (m.chomage - 6.4);
+  const cibleUnion = 19 + 0.35 * (pop - 20) + 0.8 * (m.croissanceAnnuelle - 1) - 0.6 * (m.chomage - 6.4) + 0.7 * effetParole(e);
   const cibleAfD = 28 - 0.25 * (pop - 20) + 0.6 * (m.chomage - 6.4) + 1.5 * Math.max(0, m.inflation - 2.5) + (e.politique.chocAfD ?? 0);
   const cibleSPD = 14 + 0.1 * ((e.politique.coalition?.satisfaction ?? 45) - 45) + 0.1 * (pop - 20);
   i.CDUCSU = borner(i.CDUCSU + 0.25 * (cibleUnion - i.CDUCSU), 8, 45);

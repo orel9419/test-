@@ -26,7 +26,7 @@
 import { creerEtatInitial } from './etatInitial.js';
 import { creerAleatoire } from './aleatoire.js';
 import { nombreTexte } from './accord.js';
-import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres } from './calendrier.js';
+import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres, voteBudgetPendantLeTour } from './calendrier.js';
 import { majMonde, tauxDirecteur } from './monde.js';
 import { majReformes, adopterReforme, reformesDisponibles } from './reformes.js';
 import { majTempsTravail } from './travail.js';
@@ -69,6 +69,7 @@ import { fixerDepart as fixerDepartCommerce, injecterEvenementsCommerce } from '
 import { initialiserInstitutions, majInstitutions, gouvernementCohabitation, neutraliserDecisions, reactionAuxReformes, propositionGouvernement, accordPresident, injecterEvenementsInstitutions } from './institutions.js';
 import { etatCommunicationInitial, communiquer, majCommunication } from './communication.js';
 import { conseils } from './conseiller.js';
+import { annoncerPromesses, compterLoi, jugerPromesses, surveillerLignes, proposerPromesses, signerPromesses, suivrePromesses, rupturesPrevues } from './promesses.js';
 import { initialiserEntreprises, effetsEntreprises, majEntreprises, executerActionEntreprise, piloterProgramme, ACTIONS_PAR_TRIMESTRE } from './entreprises.js';
 import { referendum } from './elections.js';
 import { initialiserPresse, majPresse } from './presse.js';
@@ -123,6 +124,8 @@ export { RESSOURCES, ORDRE_RESSOURCES, STRATEGIES as STRATEGIES_APPRO, STOCKS as
 export { resumePresse, positionMedia, mediasDuPays, prochaineElection, MEDIAS, ARCHETYPES, RUBRIQUES_PRESSE, TONS as TONS_PRESSE, tonDe as tonPresse, ARCHIVES_PRESSE } from './presse.js';
 export { reconductionDe, ANNEES_RECONDUCTION } from './evenements.js';
 export { enjeuxEvenement, domaineEvenement, niveauIndices, CAPITALES } from './enjeux.js';
+export { MAX_PROMESSES, MAX_LIGNES, NIVEAUX as NIVEAUX_PROMESSE, blocageSignature, peutDechirer, dechirerPromesses, renoncerPromesse, valeurPromesse, libelleIssue, effetsPromesse, groupesTexte, definitionPromesse, echeancePromesses } from './promesses.js';
+export { bilanParole, effetParole, promessesEnCours } from './parole.js';
 
 /**
  * Prévision des votes avec les décisions envisagées (curseurs, taux, réformes),
@@ -367,6 +370,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   const mode = MODES[e.mode];
   const lib = libelleTrimestre(e.trimestre);
   e.resultatsTour = { reformes: [], diplomatie: [], alertes: [] };
+  // Feuille de route signée pendant le tour : elle devient publique (sans promesse, rien ne change)
+  annoncerPromesses(e);
   // Ressources : parties sauvegardées avant le module (initialisé avant les événements, qui peuvent toucher les marchés)
   if (e.matieres === undefined) e.matieres = initialiserMatieres(e);
 
@@ -438,6 +443,9 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     for (const r of decisions.reformes.filter((x) => !validation.acceptees.includes(x))) {
       e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: validation.rejet?.raison ?? 'Rejetée' });
     }
+    // Promesse « lois votées » : une vraie majorité, ni décret ni 49.3 (dans un aperçu, le texte est supposé voté)
+    const majorite = validation.vote ? validation.vote.adopte : options.forcerReformes && decisions.procedureReformes !== '49.3';
+    compterLoi(e, { adoptee: majorite && e.resultatsTour.reformes.some((r) => !r.erreur && trouverReforme(r.id)?.vote !== false) });
     if (validation.navette) e.resultatsTour.navette = { issue: validation.navette.issue, texte: validation.navette.texte, pour: validation.navette.senat.pour, contre: validation.navette.senat.contre };
     // L'Élysée (ou Matignon) réagit aux réformes adoptées
     if (!options.sansPolitique) reactionAuxReformes(e, e.resultatsTour.reformes.filter((x) => !x.erreur));
@@ -460,6 +468,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
         if (controle.texte) (e.resultatsTour.constitution ??= []).push({ id: def.id, nom: def.nom, decision: controle.decision, texte: controle.texte });
         const res = adopterReforme(e, def.id, decisions.referendum.option, alea);
         e.resultatsTour.reformes.push({ id: def.id, option: decisions.referendum.option, erreur: res.erreur ?? null, referendum: true });
+        compterLoi(e, { adoptee: !res.erreur });
       }
     } else if (def) {
       e.resultatsTour.alertes.push({ type: 'rejet', texte: 'Un seul référendum par an : celui-ci est reporté.' });
@@ -528,6 +537,9 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   if (decisions.trajectoire) e.finances.trajectoireAnnoncee = { ...e.finances.trajectoireAnnoncee, ...decisions.trajectoire };
   // Plans pluriannuels : rythme demandé dans le prochain projet de loi de finances
   for (const [id, rythme] of Object.entries(decisions.plans ?? {})) choisirRythme(e, id, rythme);
+
+  // Lignes rouges franchies par les décisions elles-mêmes (impôt relevé, 49.3 sur une réforme...)
+  surveillerLignes(e, etat, 'decisions', { simulation: options.sansPolitique });
 
   // --- 2. Monde -------------------------------------------------------------------
   // Le monde a son propre générateur aléatoire : deux parties aux décisions différentes
@@ -669,7 +681,13 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   // France et Allemagne : budget voté au T4. États-Unis : exercice qui commence le 1er octobre,
   // donc crédits votés au T3, et au premier tour (fin du financement provisoire le 11 décembre 2026).
   const trimestreBudget = e.pays === 'etatsUnis' ? (e.trimestre.t === 3 || e.tour === 1) : e.trimestre.t === 4;
-  if (trimestreBudget && !options.sansPolitique) {
+  // Feuille de route : le verdict des caps, puis les lignes rouges, avant les élections du trimestre
+  // (ou après le vote du budget, qui peut encore en faire franchir une)
+  jugerPromesses(e, 'cap');
+  const voteBudget = trimestreBudget && !options.sansPolitique;
+  const jugerLignes = () => { surveillerLignes(e, etat, 'fin', { simulation: options.sansPolitique }); jugerPromesses(e, 'ligne'); };
+  if (!voteBudget) jugerLignes();
+  if (voteBudget) {
     const vb = voterBudget(e, decisions.procedureBudget ?? 'auto');
     e.resultatsTour.budget = { adopte: vb.adopte, pour: vb.vote.pour, contre: vb.vote.contre, abstention: vb.vote.abstention, procedure: vb.procedure, senat: vb.senat?.pour ?? null, censure: vb.censure ? { voix: vb.censure.voix, majorite: vb.censure.majorite, adoptee: vb.censure.adoptee } : null };
     if (vb.censure?.adoptee) defaite = defaite ?? { cause: 'censure', texte: 'Le gouvernement a été renversé par une motion de censure sur le budget.' };
@@ -682,6 +700,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     const mp = majPolitique(e, alea, decisions);
     if (mp.defaite) defaite = defaite ?? mp.defaite;
   }
+  if (voteBudget) jugerLignes();
   // En mode « sans politique » (aperçu, chiffrage), l'instabilité politique reste figée.
 
   // --- 11. Conditions de défaite économiques -------------------------------------
@@ -807,6 +826,25 @@ export function apercuDecisions(etat, decisions, horizon = 4) {
     if (avec.termine || sans.termine) break;
   }
   return { immediat: res[0], unAn: res[res.length - 1] };
+}
+
+/** Simule la partie jusqu'à la fin du trimestre moteur `tour`, comme un aperçu : ni hasard, ni vote, textes supposés adoptés. */
+function projeterJusqua(etat, tour, decisions = {}) {
+  let e = etat;
+  for (let k = 0; e.tour <= tour && !e.termine && k < 24; k++) e = jouerTour(e, k === 0 ? decisions : {}, { evenementsActifs: false, sansPolitique: true, forcerReformes: true });
+  return e;
+}
+/** Promesses que l'on peut signer aujourd'hui, avec leurs cibles (voir promesses.js). */
+export const feuilleDeRoute = (etat) => proposerPromesses(etat, projeterJusqua);
+/** Signe la feuille de route : [{ id, niveau }]. Renvoie un nouvel état (le même si rien n'est signable). */
+export const signerFeuilleDeRoute = (etat, choix) => signerPromesses(etat, choix, projeterJusqua);
+/** Où en est la feuille de route, avec les décisions en préparation (null s'il n'y en a pas). */
+export const suiviFeuilleDeRoute = (etat, decisions = {}) => suivrePromesses(etat, projeterJusqua, decisions);
+/** Lignes rouges que ces décisions vont franchir ce tour-ci. */
+export function rupturesFeuilleDeRoute(etat, decisions = {}) {
+  if (!etat.promesses || etat.termine) return [];
+  const apres = jouerTour(etat, decisions, { evenementsActifs: false, sansPolitique: true, forcerReformes: true });
+  return rupturesPrevues(etat, decisions, apres, { voteBudget: voteBudgetPendantLeTour(etat) });
 }
 
 /** Écarts d'indicateurs clés entre deux états. */

@@ -9,8 +9,15 @@
  * - stabilité politique : durée au pouvoir, instabilité, coalition ;
  * - influence internationale ;
  * - objectifs du mandat (principaux comptés double).
+ *
+ * S'y ajoute la parole donnée, si des promesses ont été signées et jugées :
+ * cinq points au plus, en bien ou en mal.
  */
 import { borner } from '../model/outils.js';
+import { bilanParole } from './parole.js';
+
+/** Points de score par promesse jugée ; le total est borné à ±5. */
+const POINTS_PAROLE = { tenues: 1.5, partielles: 0.5, trahies: -2, abandonnees: -1 };
 
 export const PONDERATIONS = {
   'semi-presidentiel': { soutenabilite: 0.2, bienEtre: 0.15, transition: 0.1, innovation: 0.08, stabilite: 0.15, influence: 0.07, objectifs: 0.25 },
@@ -60,7 +67,9 @@ export function calculerScore(e) {
   let total = 0;
   for (const [k, w] of Object.entries(pond)) total += w * c[k];
   const bonusMode = { facile: 0.8, intermediaire: 1, expert: 1.15 }[e.mode] ?? 1;
-  total = Math.round(total * bonusMode);
+  const parole = bilanParole(e);
+  const pointsParole = Math.round(borner(Object.entries(POINTS_PAROLE).reduce((s, [k, p]) => s + p * parole[k], 0), -5, 5));
+  total = borner(Math.round(total * bonusMode) + pointsParole, 0, 100);
   const mention = total >= 80 ? 'Homme ou femme d\'État' : total >= 65 ? 'Mandat réussi' : total >= 50 ? 'Bilan honorable' : total >= 35 ? 'Bilan contesté' : 'Mandat chaotique';
-  return { total, composantes: c, ponderations: pond, mention };
+  return { total, composantes: c, ponderations: pond, mention, ...(parole.jugees ? { parole: { ...parole, points: pointsParole } } : {}) };
 }

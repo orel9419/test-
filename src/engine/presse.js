@@ -369,6 +369,11 @@ const TITRES_POSTURE = {
   g7: { ami: [['Un succès diplomatique', 'favorable'], ['La voix du pays a porté', 'favorable']], neutre: [['La diplomatie des petits pas', 'mitige'], ['Des compromis, peu de percées', 'mitige']], hostile: [['Des sommets pour rien', 'critique'], ['Beaucoup de photos, peu de résultats', 'critique']] },
   comptes_respectes: { ami: [['La parole tenue', 'eloge'], ['Le cap est tenu', 'favorable'], ['Le sérieux paie', 'favorable']], neutre: [['Le cap budgétaire est tenu', 'favorable'], ['Un objectif atteint', 'favorable'], ['La trajectoire respectée', 'favorable']], hostile: [['Des comptes tenus, un pays à l\'os', 'critique', GAUCHE_POP], ['L\'austérité comptable', 'critique', GAUCHE_POP], ['Un effort encore timide', 'critique', ORTHODOXES], ['Le plus dur reste à faire', 'critique', ORTHODOXES]] },
   comptes_rates: { ami: [['Un écart à corriger vite', 'mitige'], ['Un dérapage sous contrôle ?', 'mitige'], ['Un retard à rattraper', 'mitige']], neutre: [['La trajectoire dérape', 'critique'], ['L\'objectif manqué', 'critique'], ['L\'objectif s\'éloigne', 'critique'], ['Les comptes ne suivent pas', 'critique']], hostile: [['La parole non tenue', 'charge'], ['Le dérapage', 'charge'], ['L\'aveu d\'échec', 'charge'], ['Des engagements envolés', 'charge']] },
+  promesse_signee: { ami: [['Un cap clair', 'favorable'], ['La politique, c\'est promettre et tenir', 'favorable']], neutre: [['Des promesses, un calendrier', 'mitige'], ['{Executif} joue sa crédibilité', 'mitige']], hostile: [['Nous garderons la coupure', 'critique'], ['Encore des promesses', 'critique']] },
+  promesse_tenue: { ami: [['La parole tenue', 'eloge'], ['Dit, et fait', 'eloge']], neutre: [['Une promesse tenue, le fait est assez rare pour être noté', 'favorable'], ['Contrat rempli', 'favorable']], hostile: [['Une promesse tenue, combien d\'autres oubliées ?', 'mitige'], ['La moindre des choses', 'mitige']] },
+  promesse_trahie: { ami: [['Un revirement difficile à expliquer', 'critique'], ['Le prix du réel', 'mitige']], neutre: [['La promesse rompue', 'critique'], ['La parole publique abîmée', 'critique']], hostile: [['Le mensonge', 'charge'], ['On vous avait prévenus', 'charge']] },
+  promesse_manquee: { ami: [['Un objectif trop ambitieux', 'mitige'], ['Le compte n\'y est pas, l\'effort si', 'mitige']], neutre: [['L\'objectif manqué', 'critique'], ['Loin du compte', 'critique']], hostile: [['Des promesses, des promesses', 'charge'], ['L\'échec', 'charge']] },
+  promesse_abandonnee: { ami: [['Le courage de le dire', 'mitige'], ['Un renoncement assumé', 'mitige']], neutre: [['{Executif} fait marche arrière', 'critique'], ['Le renoncement', 'critique']], hostile: [['Ils n\'ont même pas essayé', 'charge'], ['La promesse n\'aura pas tenu longtemps', 'charge']] },
   fin_mandat: { ami: [['Un bilan solide', 'favorable'], ['Le pays a changé', 'favorable']], neutre: [['Un bilan contrasté', 'mitige'], ['L\'heure des comptes', 'mitige']], hostile: [['Un mandat pour rien', 'charge'], ['Des promesses non tenues', 'charge']] },
   fin_defaite: { ami: [['Un immense gâchis', 'mitige'], ['La fin d\'une ambition', 'mitige']], neutre: [['La chute', 'critique'], ['Un exécutif à terre', 'critique']], hostile: [['La sanction', 'charge'], ['La fin de l\'aventure', 'charge']] },
 };
@@ -650,6 +655,41 @@ function sujetsParlement(red) {
         regards: regardsPosture(red, [pop, parAttitude(red).at(-1)].filter((m, i, l) => m && l.indexOf(m) === i), 'communication'),
       });
     }
+  }
+}
+
+/** Feuille de route : promesses signées, tenues, rompues ou abandonnées pendant le tour. */
+function sujetsPromesses(red) {
+  const { e } = red;
+  const issues = e.resultatsTour?.promesses ?? [];
+  if (!issues.length) return;
+  const promesse = (x) => e.promesses.liste.find((p) => p.id === x.id && p.signeTour === x.signeTour);
+  const cite = (p) => `« ${p.slogan} »`;
+  const parTrois = regardsPosture.bind(null, red, troisContrastes(red));
+  const signees = issues.filter((x) => x.statut === 'signee').map(promesse);
+  if (signees.length) {
+    ajouter(red, {
+      id: 'promesses-signees', rubrique: 'politique', importance: 6, notion: 'promesse',
+      titre: `{Executif} signe ${['une promesse', 'deux promesses', 'trois promesses'][signees.length - 1] ?? `${signees.length} promesses`}`,
+      chapo: couper(`${signees.map(cite).join(' ')} Rendez-vous fin ${signees[0].echeanceAnnee}.`, 300), regards: parTrois('promesse_signee'),
+    });
+  }
+  const verdicts = {
+    trahie: { importance: 8.5, cle: (p) => (p.type === 'ligne' ? 'promesse_trahie' : 'promesse_manquee'), titre: (p) => (p.type === 'ligne' ? `Promesse rompue : ${cite(p)}` : `Promesse manquée : ${cite(p)}`) },
+    abandonnee: { importance: 7, cle: () => 'promesse_abandonnee', titre: (p) => `{Executif} renonce : ${cite(p)}` },
+    tenue: { importance: 7, cle: () => 'promesse_tenue', titre: (p) => `Promesse tenue : ${cite(p)}` },
+    partielle: { importance: 5, cle: () => 'promesse_manquee', titre: (p) => `Promesse tenue en partie : ${cite(p)}` },
+  };
+  for (const [statut, v] of Object.entries(verdicts)) {
+    const liste = issues.filter((x) => x.statut === statut).map(promesse);
+    if (!liste.length) continue;
+    // Plusieurs verdicts de même nature le même jour : la promesse la plus lourde fait le titre, les autres suivent dans l'article
+    const [premiere, ...autres] = liste.sort((a, b) => b.poids - a.poids);
+    ajouter(red, {
+      id: `promesse-${statut}`, rubrique: 'politique', importance: v.importance, notion: 'promesse', titre: v.titre(premiere),
+      chapo: couper([premiere.motif, autres.length ? `Même verdict pour ${autres.map(cite).join(' et ')}` : null].filter(Boolean).join(' '), 300) || null,
+      regards: parTrois(v.cle(premiere)),
+    });
   }
 }
 
@@ -1049,7 +1089,7 @@ function breves(e, tour, sujets) {
   const titresCrises = sujets.filter((s) => s.id?.startsWith('crise-')).map((s) => s.journal);
   return e.journal
     // Les rendez-vous annuels reconduits (Choose France, OTAN) restent au journal, sans brève chaque année
-    .filter((j) => duTour(j.tour, tour, e) && j.type !== 'election' && !exclus.test(j.texte) && !deja.has(j.texte) && !titresCrises.some((t) => t && j.texte.startsWith(t)) && !/^[^—]*\(choix reconduit\) — /.test(j.texte))
+    .filter((j) => duTour(j.tour, tour, e) && !['election', 'promesse'].includes(j.type) && !exclus.test(j.texte) && !deja.has(j.texte) && !titresCrises.some((t) => t && j.texte.startsWith(t)) && !/^[^—]*\(choix reconduit\) — /.test(j.texte))
     .map((j) => ({ rubrique: rubriqueBreve(j), texte: couper(j.texte, 220) }))
     .slice(0, BREVES_MAX);
 }
@@ -1177,6 +1217,7 @@ export function majPresse(e, etat, decisions = {}) {
   sujetsFin(red);
   sujetsReformes(red, decisions);
   sujetsParlement(red);
+  sujetsPromesses(red);
   sujetsEconomie(red, etat);
   sujetsMonde(red, etat);
   sujetsElections(red, etat);

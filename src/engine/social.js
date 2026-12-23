@@ -72,6 +72,21 @@ export function appliquerChocs(e, chocs = {}) {
 }
 
 /**
+ * Chocs visibles tout de suite, même après le calcul de l'opinion du trimestre
+ * (une promesse jugée en fin d'année). Ils s'estompent ensuite comme les autres.
+ */
+export function chocsImmediats(e, chocs = {}) {
+  const s = e.social;
+  for (const [id, v] of Object.entries(chocs)) {
+    const g = s.groupes[id];
+    if (!g) continue;
+    const avant = g.popularite;
+    g.popularite = borner(avant + v, 2, 95);
+    s.popularite += e.statique.groupes[id].poids * (g.popularite - avant);
+  }
+}
+
+/**
  * Met à jour l'opinion et le risque social pour le trimestre.
  * @returns {object|null} mobilisation déclenchée ce trimestre, le cas échéant
  */

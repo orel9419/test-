@@ -21,3 +21,6 @@ export const nombreTexte = (x, decimales = 1) => {
   const s = Math.abs(x).toFixed(decimales).replace('.', ',');
   return x < 0 && /[1-9]/.test(s) ? `−${s}` : s;
 };
+
+/** Le même nombre, milliers séparés : « 5 424 ». */
+export const grandNombre = (x, decimales = 0) => nombreTexte(x, decimales).replace(/^(−?)(\d+)/, (_, signe, entier) => signe + entier.replace(/\B(?=(\d{3})+$)/g, '\u202f'));

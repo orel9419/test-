@@ -27,6 +27,7 @@ const NOTIONS = {
   greve: 'Grèves et manifestations pèsent sur l\'activité et sur la popularité. Tous les médias ne les racontent pas de la même façon : « blocage » pour les uns, « colère légitime » pour les autres.',
   constitution: 'Le juge constitutionnel (Conseil constitutionnel en France, Cour constitutionnelle fédérale en Allemagne, Cour suprême aux États-Unis) peut écarter une loi contraire à la Constitution. Il juge en droit, pas en opportunité politique.',
   parlement: 'Une réforme qui passe par la loi doit trouver une majorité. Sans majorité absolue, chaque texte se négocie : c\'est le prix d\'une assemblée fragmentée.',
+  promesse: 'Les études qui comparent les programmes et les lois votées trouvent que les gouvernements tiennent la majorité de leurs promesses : les deux tiers en moyenne (Pétry et Collette, 2009). Mais une promesse rompue pèse plus lourd dans le jugement des électeurs qu\'une promesse tenue (Naurin, Soroka et Markwat, 2019).',
   referendum: 'Le référendum fait trancher directement les électeurs, et engage souvent l\'exécutif au-delà de la question posée : en 1969, la victoire du non a conduit le général de Gaulle à quitter le pouvoir.',
   cohabitation: 'Le président et le gouvernement viennent de camps opposés (en France : 1986-1988, 1993-1995, 1997-2002). Chacun peut freiner l\'autre, et la presse compte les points.',
   securite: 'Après une menace ou un attentat déjoué, la presse débat de l\'équilibre entre sécurité et libertés publiques, et juge la clarté de la réponse.',

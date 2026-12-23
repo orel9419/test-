@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const TYPES = { tous: 'Tout', politique: 'Politique', reforme: 'Réformes', evenement: 'Événements', diplomatie: 'Diplomatie', bilan: 'Bilans', election: 'Élections', social: 'Social', loi: 'Lois', alerte: 'Alertes', info: 'Infos' };
+const TYPES = { tous: 'Tout', politique: 'Politique', promesse: 'Promesses', reforme: 'Réformes', evenement: 'Événements', diplomatie: 'Diplomatie', bilan: 'Bilans', election: 'Élections', social: 'Social', loi: 'Lois', alerte: 'Alertes', info: 'Infos' };
 
 /** Journal des événements de la partie, filtrable. */
 export default function Journal({ partie }) {
