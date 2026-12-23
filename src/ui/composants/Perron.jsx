@@ -202,6 +202,8 @@ const Horizon = ({ pays }) => (
 
 /** Cadrage : large sur ordinateur (le palais à droite du panneau), serré sur téléphone. */
 export const CADRAGES = { large: '0 0 1600 760', serre: '536 50 1048 694' };
+/** Le soleil ou la lune : sur téléphone, plus bas, pour ne pas passer derrière les boutons du son et des réglages. */
+const ASTRE = { large: { cx: 1392, cy: 152 }, serre: { cx: 1508, cy: 270 } };
 
 export default function Perron({ pays = 'france', palais = 'matignon', cadrage = 'large' }) {
   const Palais = PALAIS[palais] ?? Matignon;
@@ -215,7 +217,7 @@ export default function Perron({ pays = 'france', palais = 'matignon', cadrage =
       </defs>
       <rect width="1600" height="760" fill="url(#p-ciel)" />
       <g className="p-etoiles" fill="#fff">{suite(70, (i) => <circle key={i} cx={bruit(i) * 1600} cy={bruit(i + 99) * 330} r={0.8 + bruit(i + 7) * 1.4} opacity={0.35 + bruit(i + 3) * 0.6} />)}</g>
-      <ellipse cx="1060" cy="430" rx="720" ry="330" fill="url(#p-lueur)" /><circle className="p-astre" cx="1392" cy="152" r="42" />
+      <ellipse cx="1060" cy="430" rx="720" ry="330" fill="url(#p-lueur)" /><circle className="p-astre" {...ASTRE[cadrage]} r="42" />
       <g className="p-nuages"><Nuage x={300} y={120} e={1.300} /><Nuage x={780} y={86} e={0.9} /><Nuage x={1240} y={112} e={1.150} /><Nuage x={1500} y={196} e={0.8} /><Nuage x={560} y={200} e={0.7} /></g>
       <g className="p-oiseaux" fill="none" strokeWidth="3" strokeLinecap="round"><path d="M0 0q7-8 12 0 6-8 12 0M42 18q6-7 10 0 5-7 10 0M70-8q6-7 10 0 5-7 10 0" /></g>
       <Horizon pays={pays} />
