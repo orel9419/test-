@@ -144,6 +144,11 @@ function MaisonBlanche() {
   );
 }
 
+/** Façades éclairées la nuit : le halo s'arrête au contour de chaque bâtiment. */
+const ECLAIRAGE = {
+  matignon: 'M-400 0V-230H400V0Z', elysee: 'M-446 0V-133H-222V-224H222V-133H446V0Z',
+  allemagne: 'M-474 0V-120H-196V-292H196V-120H474V0Z', etatsUnis: 'M-352 0V-207H352V0Z',
+};
 const PALAIS = { matignon: Matignon, elysee: Elysee, allemagne: Chancellerie, etatsUnis: MaisonBlanche };
 
 /** Garde d'honneur, casque à crinière (palais français). */
@@ -225,7 +230,7 @@ export default function Perron({ pays = 'france', palais = 'matignon', cadrage =
       <path className="p-haie" d="M0 548v-30q400-14 800-6h800v36Z" />
       <path className="p-cour" d="M0 546H1600V760H0Z" /><path className="p-herbe" d="M0 556H640L380 760H0Z" />
       <path className="p-gravier" d="M1060 560 420 760M1060 560 720 760M1060 560 1400 760M1060 560 1700 760M0 604h1600M0 664h1600" />
-      <g transform="translate(1060 544)"><Palais /><path className="p-projecteurs" d="M-400 0V-230H400V0Z" fill="url(#p-projecteurs)" /></g>
+      <g transform="translate(1060 544)"><Palais /><path className="p-projecteurs" d={ECLAIRAGE[palais] ?? ECLAIRAGE.matignon} fill="url(#p-projecteurs)" /></g>
       <path className="p-clair" d="M906 544h308v9H906ZM894 553h332v10H894ZM882 563h356v11H882Z" /><path className="p-ombre" d="M906 550h308v3H906ZM894 560h332v3H894ZM882 571h356v3H882Z" opacity=".6" />
       <path d="M1032 544h56l4 30 92 186H936l92-186Z" fill="url(#p-tapis)" /><path d="M1032 544h56l1 9h-58ZM1030 562h60l1 9h-62Z" fill="#000" opacity=".12" /><path d="M1037 544 1033 574 948 760M1083 544 1087 574 1172 760" fill="none" stroke="#e4bd5a" strokeWidth="3.500" opacity=".85" />
       {palais === 'matignon' || palais === 'elysee' ? <><Garde x={1008} y={598} e={1.050} /><Garde x={1112} y={598} e={1.050} /><Garde x={972} y={664} e={1.300} /><Garde x={1148} y={664} e={1.300} /></> : null}

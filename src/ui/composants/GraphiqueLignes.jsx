@@ -3,17 +3,23 @@ import { nombre } from '../format.js';
 
 const COULEURS = ['var(--serie-1)', 'var(--serie-2)', 'var(--serie-3)', 'var(--serie-4)', 'var(--serie-5)', 'var(--serie-6)', 'var(--serie-7)', 'var(--serie-8)'];
 
-/** Graduations « rondes » pour l'axe vertical. */
-function graduations(min, max, n = 4) {
+/** Décimales nécessaires pour écrire un pas sans l'arrondir (2,5 → 1 ; 0,25 → 2 ; 5 → 0). */
+const decimalesDe = (pas) => [0, 1, 2, 3].find((d) => Math.abs(pas * 10 ** d - Math.round(pas * 10 ** d)) < 1e-6) ?? 3;
+
+/**
+ * Graduations « rondes » pour l'axe vertical. Le pas s'écrit toujours avec les décimales du graphique : aucun libellé
+ * arrondi, donc jamais deux fois le même ni un trait à 52,5 étiqueté 53.
+ */
+function graduations(min, max, decimales = 1, n = 4) {
   if (min === max) { min -= 1; max += 1; }
-  const brut = (max - min) / n;
-  const p = Math.pow(10, Math.floor(Math.log10(brut)));
-  const pas = [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= brut) ?? brut;
-  const debut = Math.floor(min / pas) * pas;
-  const fin = Math.ceil(max / pas) * pas;
+  const brut = Math.max((max - min) / n, 10 ** -decimales);
+  const p = Math.pow(10, Math.floor(Math.log10(brut) + 1e-9));
+  const pas = [1, 2, 2.5, 5, 10, 20].map((k) => k * p).find((k) => k >= brut - 1e-9 && decimalesDe(k) <= decimales) ?? brut;
+  const debut = Math.floor(min / pas + 1e-9) * pas;
+  const fin = Math.ceil(max / pas - 1e-9) * pas;
   const t = [];
   for (let v = debut; v <= fin + pas / 2; v += pas) t.push(Math.round(v * 1e6) / 1e6);
-  return t;
+  return { t, chiffres: decimalesDe(pas) };
 }
 
 const valide = (v) => v !== null && v !== undefined && !Number.isNaN(v);
@@ -56,12 +62,15 @@ export default function GraphiqueLignes({ titre, series, etiquettes, unite = '',
   const n = Math.max(...series.map((s) => s.valeurs.length), 1);
   const toutes = series.flatMap((s) => s.valeurs.filter((v) => v !== null && v !== undefined && !Number.isNaN(v)));
   if (reference) toutes.push(reference.valeur);
-  const ticks = useMemo(() => graduations(Math.min(...toutes), Math.max(...toutes)), [toutes.join(',')]); // eslint-disable-line
+  const { t: ticks, chiffres } = useMemo(() => graduations(Math.min(...toutes), Math.max(...toutes), decimales), [toutes.join(','), decimales]); // eslint-disable-line
   const ymin = ticks[0], ymax = ticks[ticks.length - 1];
   const x = (i) => mg.g + (n <= 1 ? 0 : (i / (n - 1)) * (L - mg.g - mg.d));
   const y = (v) => mg.h + (1 - (v - ymin) / (ymax - ymin || 1)) * (H - mg.h - mg.b);
   const couleur = (s, i) => s.couleur ?? COULEURS[i % COULEURS.length];
-  const pasEtiquettes = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(L / 95))));
+  // Dates sous l'axe : autant que la largeur réelle du tracé en porte sans qu'elles se touchent (texte de 11 px)
+  const demi = 3.1 * Math.max(4, ...etiquettes.map((e) => String(e ?? '').length));
+  const place = 2 * demi + 16, ecart = n > 1 ? (L - mg.g - mg.d) / (n - 1) : place;
+  const pasEtiquettes = Math.max(1, Math.ceil(place / ecart));
 
   const surMouvement = (ev) => {
     const r = svgRef.current.getBoundingClientRect();
@@ -98,11 +107,13 @@ export default function GraphiqueLignes({ titre, series, etiquettes, unite = '',
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={mg.g} x2={L - mg.d} y1={y(t)} y2={y(t)} stroke="var(--grille)" strokeWidth="1" />
-                <text x={mg.g - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--encre-attenuee)" className="chiffres">{nombre(t, Math.abs(ymax - ymin) < 5 ? 1 : 0)}</text>
+                <text x={mg.g - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--encre-attenuee)" className="chiffres">{nombre(t, chiffres)}</text>
               </g>
             ))}
-            {etiquettes.map((e, i) => ((i % pasEtiquettes === 0 && n - 1 - i >= pasEtiquettes * 0.7) || i === n - 1) && (
-              <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--encre-attenuee)">{e}</text>
+            {etiquettes.map((e, i) => ((i % pasEtiquettes === 0 && (n - 1 - i) * ecart >= place) || i === n - 1) && (
+              i === n - 1 && mg.d < demi
+                ? <text key={i} x={L - 1} y={H - 6} textAnchor="end" fontSize="11" fill="var(--encre-attenuee)">{e}</text>
+                : <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--encre-attenuee)">{e}</text>
             ))}
             {reference && (
               <g>

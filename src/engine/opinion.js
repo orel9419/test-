@@ -9,7 +9,7 @@
  */
 import { borner } from '../model/outils.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
-import { campDe, familleCamp, posturesCoalition } from './camps.js';
+import { campDe, familleCamp, posturesCoalition, partiPresident, partiAdverse } from './camps.js';
 
 export const THEMES = {
   pouvoirAchat: { nom: 'Pouvoir d\'achat', description: 'Revenus réels des ménages, inflation, prix de l\'énergie.' },
@@ -149,8 +149,10 @@ function majIntentions(e) {
       else cible[k] = opposition[k](i0[k]);
     }
   } else {
-    cible.REP = i0.REP + 0.35 * (pop - pop0) - 0.8 * Math.max(0, m.inflation - r.inflation) - 0.6 * (m.chomage - r.chomage);
-    cible.DEM = 100 - cible.REP;
+    // États-Unis : le parti du président, quel qu'il soit, part du niveau de celui de décembre 2026 et porte le bilan
+    const parti = partiPresident(e).id;
+    cible[parti] = i0.REP + 0.35 * (pop - pop0) - 0.8 * Math.max(0, m.inflation - r.inflation) - 0.6 * (m.chomage - r.chomage);
+    cible[partiAdverse(e).id] = 100 - cible[parti];
   }
   for (const k of Object.keys(cible)) cible[k] = Math.max(1, cible[k]);
   const total = Object.values(cible).reduce((s, x) => s + x, 0);

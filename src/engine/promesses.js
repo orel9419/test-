@@ -22,7 +22,7 @@ import { cohabitationJoueur } from './institutions.js';
 import { apercuLancement } from './nucleaire.js';
 import { MESURES } from './objectifs.js';
 import { promesseEnCours, promessesEnCours } from './parole.js';
-import { trouverReforme } from './reformes.js';
+import { exigeVote, trouverReforme } from './reformes.js';
 import { chocsImmediats } from './social.js';
 
 export const MAX_PROMESSES = 3;
@@ -450,7 +450,7 @@ export function rupturesPrevues(e, decisions, apres, { voteBudget = false } = {}
     const s = apres.promesses.liste.find((x) => x.id === p.id && x.signeTour === p.signeTour);
     if (s?.statut === 'trahie') ruptures.push({ id: p.id, slogan: p.slogan, motif: s.motif, certaine: true });
     else if (p.id === 'sans493') {
-      const loi = (decisions.reformes ?? []).some((r) => trouverReforme(r.id)?.vote !== false);
+      const loi = (decisions.reformes ?? []).some((r) => exigeVote(e, trouverReforme(r.id)));
       if (loi && decisions.procedureReformes === '49.3') ruptures.push({ id: p.id, slogan: p.slogan, motif: 'Vous avez prévu d\'engager le 49.3 si le projet de loi est rejeté.', certaine: false });
       else if (voteBudget && ['49.3', 'ordonnances'].includes(decisions.procedureBudget)) ruptures.push({ id: p.id, slogan: p.slogan, motif: `Vous avez prévu ${decisions.procedureBudget === '49.3' ? 'd\'engager le 49.3' : 'de passer par ordonnances'} si le budget est rejeté.`, certaine: false });
     } else if (p.id === 'impots' && voteBudget && decisions.procedureBudget === 'compromis' && e.impots.droitsSuccession && e.impots.droitsSuccession.taux < e.impots.droitsSuccession.bornes[1]) {

@@ -14,6 +14,7 @@ import { trouverReforme } from './reformes.js';
 import { apercuAllocution, SUJETS_ALLOCUTION, actionsCommunication } from './communication.js';
 import { combien, mot, finDePhrase, enumeration } from './accord.js';
 import { fleuron } from './entreprises.js';
+import { partiAdverse } from './camps.js';
 
 const NIVEAUX = { alerte: 3, attention: 2, idee: 1 };
 
@@ -44,7 +45,7 @@ export function conseils(e, prevision = null, decisions = null) {
     const b = prevision.budget;
     const passe = e.pays === 'etatsUnis' ? b.adopte && (b.senat ?? 0) >= 60 : b.adopte;
     if (!passe) {
-      const piste = { france: 'Un compromis avec les socialistes (onglet Parlement) ou le 49.3, au risque d\'une censure.', allemagne: 'Des concessions au SPD (compromis) ou des économies moins douloureuses pour ses électeurs.', etatsUnis: 'Une loi de financement provisoire (CR) ou un compromis avec les démocrates, sinon c\'est le shutdown.' }[e.pays];
+      const piste = { france: 'Un compromis avec les socialistes (onglet Parlement) ou le 49.3, au risque d\'une censure.', allemagne: 'Des concessions au SPD (compromis) ou des économies moins douloureuses pour ses électeurs.', etatsUnis: `Une loi de financement provisoire (CR) ou un compromis avec les ${partiAdverse(e).pluriel}, sinon c'est le shutdown.` }[e.pays];
       c.push({ niveau: 'alerte', titre: 'Le budget ne passe pas en l\'état', texte: `Prévision : ${b.pour} pour, ${b.contre} contre${b.senat !== null && b.senat !== undefined ? `, ${b.senat} sénateurs (60 nécessaires)` : ''}. ${piste}`, onglet: 'parlement' });
     } else {
       c.push({ niveau: 'idee', titre: 'Le budget devrait être adopté', texte: `Vos arbitrages réunissent une majorité ce ${periode}. Attention aux réformes qui pourraient la faire basculer.`, onglet: 'parlement' });

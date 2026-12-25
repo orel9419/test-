@@ -22,6 +22,20 @@ export function remplacements(def, option = null) {
   return (def?.remplace ?? []).map((x) => (typeof x === 'string' ? { id: x } : x)).filter((x) => !option || !x.si || x.si.includes(option));
 }
 
+/** La réforme demande-t-elle le vote d'une loi dans ce pays ? */
+export const exigeVote = (e, def) => !!def && (def.vote !== false || (e.pays === 'etatsUnis' && !!def.loiEtatsUnis));
+
+/**
+ * Catégories de réformes qui peuvent passer par la réconciliation budgétaire
+ * (recettes, dépenses obligatoires, dette). La « règle Byrd » exclut les
+ * dispositions sans effet budgétaire et toute modification de la Social Security.
+ */
+const RECONCILIABLE = ['fiscalite', 'protection_sociale', 'sante', 'energie', 'dette', 'fonction_publique'];
+export function reconciliable(id) {
+  const def = trouverReforme(id);
+  return !!def && RECONCILIABLE.includes(def.categorie) && !def.horsReconciliation;
+}
+
 /** Réformes proposables par le joueur dans ce pays. */
 export function reformesDisponibles(e) {
   return REFORMES.filter((r) => r.pays === 'tous' || r.pays.includes(e.pays)).map((r) => {
@@ -30,12 +44,19 @@ export function reformesDisponibles(e) {
     return {
       id: r.id, nom: r.nom, categorie: r.categorie, resume: r.resume, pedagogie: r.pedagogie, sources: r.sources ?? [],
       options: r.options, chiffrage: r.chiffrage, compensation: !!r.compensation, majoriteRenforcee: !!r.majoriteRenforcee,
-      vehicule: r.vote === false ? (r.vehicule ?? 'décret') : (r.vehicule ?? 'loi'), vote: r.vote !== false,
+      vehicule: vehicule(e, r), vote: exigeVote(e, r),
       pour: r.pour ?? [], contre: r.contre ?? [], exemples: r.exemples ?? [], orientation: r.orientation ?? null,
       remplace: remplacements(r), inspirations: r.inspirations ?? [], notesInspiration: r.notesInspiration ?? {}, fiche: r.fiche ?? null,
       active: active ? active.option : null, disponible: !dejaUnique,
     };
   });
+}
+
+/** Texte qui porte la réforme : décret, loi ordinaire ou loi budgétaire (aux États-Unis, celle qui peut passer par la réconciliation). */
+function vehicule(e, r) {
+  if (!exigeVote(e, r)) return r.vehicule ?? 'décret';
+  if (e.pays === 'etatsUnis') return reconciliable(r.id) ? 'PLF' : 'loi';
+  return r.vehicule ?? 'loi';
 }
 
 /** Effets réduits d'un facteur (censure partielle) : montants, effets structurels et ménages. */

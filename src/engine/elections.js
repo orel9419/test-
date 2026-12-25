@@ -12,7 +12,7 @@ import { libelleTrimestre } from './calendrier.js';
 import { intentions as intentionsCourantes, FAMILLES } from './opinion.js';
 import { appliquerChocs } from './social.js';
 import { projectionPresidentielleEtatsUnis } from './objectifs.js';
-import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT } from './camps.js';
+import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { primeRegionales } from './territoires.js';
 import { combien } from './accord.js';
 
@@ -196,6 +196,9 @@ function europeennes(e, alea) {
 // États-Unis
 // ---------------------------------------------------------------------------
 
+/** Sénat démocrate : 51 sièges, ou 50 quand la vice-présidence, qui départage les égalités, est démocrate. */
+const senatDemocrate = (sieges, president) => sieges >= (president === 'DEM' ? 50 : 51);
+
 /** Qui tient chaque chambre, et ce que le vote change : « Les démocrates prennent la Chambre et gardent le Sénat. » */
 function controleDuCongres(avant, apres) {
   const issue = (dem, tenaient) => ({ camp: dem ? 'démocrates' : 'républicains', verbe: dem === tenaient ? 'gardent' : 'prennent' });
@@ -209,10 +212,12 @@ function controleDuCongres(avant, apres) {
  * démocrates à la Chambre ≈ 214 + 7 × (part démocrate − 50,5) ; au Sénat
  * ≈ 47 + 1,4 × (part − 51). Calibrage : avec 54,6 % au vote générique, on
  * retrouve les projections publiées (environ 243 sièges et 52 sénateurs).
+ * @param {string} president parti qui occupera la Maison-Blanche en janvier
  */
-function miMandat(e, alea, nom = 'Élections de mi-mandat') {
+function miMandat(e, alea, nom = 'Élections de mi-mandat', president = partiPresident(e).id) {
   const pol = e.politique;
-  const avant = { chambre: (pol.groupes.find((g) => g.id === 'DEM')?.sieges ?? 0) >= 218, senat: pol.senat.DEM >= 51 };
+  const sortant = partiPresident(e).id;
+  const avant = { chambre: (pol.groupes.find((g) => g.id === 'DEM')?.sieges ?? 0) >= 218, senat: senatDemocrate(pol.senat.DEM, sortant) };
   const partD = e.opinion.intentions.DEM + alea.normale(0, 1.5);
   const dem = borner(Math.round(214 + 7 * (partD - 50.5)), 150, 290);
   const rep = 435 - dem;
@@ -227,17 +232,22 @@ function miMandat(e, alea, nom = 'Élections de mi-mandat') {
   pol.majorite = 218;
   pol.senat.DEM = senatD;
   pol.senat.REP = 100 - senatD;
-  const chambreDem = dem >= 218, senatDem = senatD >= 51;
-  pol.gouvernementDivise = chambreDem || senatDem;
+  const chambreDem = dem >= 218, senatDem = senatDemocrate(senatD, president);
+  // Un parti « a la majorité » quand il tient les deux chambres
+  const majorite = (parti) => (parti === 'DEM' ? chambreDem && senatDem : !chambreDem && !senatDem);
+  pol.gouvernementDivise = !majorite(sortant);
+  const suite = president !== sortant ? `Le nouveau président ${majorite(president) ? 'aura la majorité dans les deux chambres' : majorite(sortant) ? 'devra composer avec un Congrès de l\'autre parti' : 'devra composer avec un Congrès partagé'}.`
+    : pol.gouvernementDivise ? `Gouvernement divisé : vos textes devront obtenir l'accord des ${partiAdverse(e).pluriel}.` : '';
   return enregistrer(e, {
     type: 'mi_mandat', nom,
     resultats: [{ nom: 'Démocrates', part: partD, sieges: dem }, { nom: 'Républicains', part: 100 - partD, sieges: rep }],
-    victoireCamp: !chambreDem,
-    resume: `Chambre : ${dem} démocrates, ${rep} républicains ; Sénat : ${senatD} démocrates, ${100 - senatD} républicains. ${controleDuCongres(avant, { chambre: chambreDem, senat: senatDem })} ${pol.gouvernementDivise ? 'Gouvernement divisé : vos textes devront obtenir l\'accord des démocrates.' : ''}`,
+    victoireCamp: chambreDem === (sortant === 'DEM'),
+    resume: `Chambre : ${dem} démocrates, ${rep} républicains ; Sénat : ${senatD} démocrates, ${100 - senatD} républicains. ${controleDuCongres(avant, { chambre: chambreDem, senat: senatDem })} ${suite}`,
   });
 }
 
 function presidentielleEtatsUnis(e, alea) {
+  const parti = partiPresident(e), autre = partiAdverse(e);
   const part = projectionPresidentielleEtatsUnis(e) + alea.normale(0, 2);
   const victoire = part >= 50;
   const p = e.politique.presidentielle ?? {};
@@ -246,12 +256,12 @@ function presidentielleEtatsUnis(e, alea) {
   e.politique.presidentielle = { ...p, tenue: true, resultat: part, mandatsConsecutifs: mandats };
   enregistrer(e, {
     type: 'presidentielle', nom: 'Élection présidentielle',
-    resultats: [{ nom: 'Candidat républicain (votre camp)', part }, { nom: 'Candidat démocrate', part: 100 - part }],
+    resultats: [{ nom: `Candidat ${parti.singulier} (votre camp)`, part }, { nom: `Candidat ${autre.singulier}`, part: 100 - part }],
     victoireCamp: victoire,
-    resume: `${victoire ? 'Le candidat de votre camp l\'emporte' : 'Le candidat démocrate l\'emporte'} avec ${Math.max(part, 100 - part).toFixed(1).replace('.', ',')} % du vote bipartite.${victoire && e.horizon ? ' Vous incarnez la nouvelle administration, qui prend ses fonctions le 20 janvier.' : ''}`,
+    resume: `Le candidat ${victoire ? 'de votre camp' : autre.singulier} l'emporte avec ${Math.max(part, 100 - part).toFixed(1).replace('.', ',')} % du vote bipartite.${victoire && e.horizon ? ' Vous incarnez la nouvelle administration, qui prend ses fonctions le 20 janvier.' : ''}`,
   });
   // Toute la Chambre et un tiers du Sénat sont renouvelés le même jour
-  miMandat(e, alea, 'Élections au Congrès (en même temps que la présidentielle)');
+  miMandat(e, alea, 'Élections au Congrès (en même temps que la présidentielle)', (victoire ? parti : autre).id);
   return { victoire, part };
 }
 
@@ -277,7 +287,7 @@ export function electionsDuTrimestre(e, alea) {
     // En partie longue, perdre la Maison-Blanche met fin à la partie.
     if (ech.type === 'presidentielle' && e.pays === 'etatsUnis') {
       const r = presidentielleEtatsUnis(e, alea);
-      if (!r.victoire && e.horizon) defaite = { cause: 'presidentielle', texte: 'Le candidat démocrate a remporté la présidentielle : votre camp quitte la Maison-Blanche.' };
+      if (!r.victoire && e.horizon) defaite = { cause: 'presidentielle', texte: `Le candidat ${partiAdverse(e).singulier} a remporté la présidentielle : votre camp quitte la Maison-Blanche.` };
     }
   }
   return defaite;

@@ -4,7 +4,7 @@
  */
 export {
   creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie,
-  cohabitationJoueur, campDe, apercuCamp, nombreDecisionsCommerce,
+  cohabitationJoueur, campDe, campDuJoueur, apercuCamp, nombreDecisionsCommerce,
   alternancePossible, prendreLaReleve, passerDansLOpposition, resterEnPoste, quitterLePouvoir, recitOpposition, recitLu,
   suiviFeuilleDeRoute, rupturesFeuilleDeRoute, signerFeuilleDeRoute, dechirerPromesses, renoncerPromesse,
 } from '../engine/index.js';

@@ -22,17 +22,19 @@
  * seuils de ton sont des hypothèses de jeu.
  */
 import { creerAleatoire } from './aleatoire.js';
-import { trouverReforme } from './reformes.js';
+import { enMonnaie } from './accord.js';
+import { exigeVote, trouverReforme } from './reformes.js';
 import { intentions as intentionsCourantes, FAMILLES, THEMES } from './opinion.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { borner } from '../model/outils.js';
 import { variationsParlantes } from './concret.js';
 import { libellePeriodePartie, dureeTrimestres } from './calendrier.js';
-import { decalagePresse, adversairePresidentielle, campDe, CAMP_DEFAUT } from './camps.js';
+import { decalagePresse, adversairePresidentielle, campDe, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { DOSSIERS_G7 } from '../data/g7.js';
 
-/** Attitude de départ d'un titre envers l'exécutif, selon la coalition au pouvoir (France). */
+/** Attitude de départ d'un titre envers l'exécutif, selon la coalition (France) ou le parti (États-Unis) au pouvoir. */
 function departMedia(e, m) {
+  if (e.pays === 'etatsUnis' && partiPresident(e).id === 'DEM') return m.departDEM ?? m.depart ?? 0;
   const d = decalagePresse(e)[m.archetype] ?? 0;
   return d ? borner((m.depart ?? 0) + d, -1, 1) : (m.depart ?? 0);
 }
@@ -132,7 +134,8 @@ const BOND = { id: 'bond', nom: 'The Bond Observer', archetype: 'international',
 
 /**
  * Titres fictifs par pays. « depart » : attitude de départ envers l'exécutif
- * (−1 hostile, +1 favorable), hypothèse de jeu. « attente » : ce que le titre
+ * (−1 hostile, +1 favorable), hypothèse de jeu ; « departDEM » : envers un
+ * président démocrate (États-Unis). « attente » : ce que le titre
  * attend de vous en début de mandat.
  */
 export const MEDIAS = {
@@ -155,12 +158,12 @@ export const MEDIAS = {
     { ...BOND, depart: 0.15, attente: 'garder la meilleure note du monde et investir sans dérapage' },
   ],
   etatsUnis: [
-    { id: 'compass', nom: 'The Evening Compass', archetype: 'reference', support: 'Quotidien de référence', ligne: 'Libéral au sens américain (centre gauche) : institutions, climat, alliances internationales.', depart: -0.45, attente: 'respecter les institutions et les alliés' },
-    { id: 'wallmain', nom: 'Wall & Main', archetype: 'economique', support: 'Quotidien économique', ligne: 'Pro-marché et libre-échangiste : baisse des impôts, déréglementation, méfiance envers les droits de douane.', axes: { ...ARCHETYPES.economique.axes, souverainete: -0.6 }, depart: 0, attente: 'baisser les impôts sans creuser le déficit, et renoncer aux droits de douane' },
-    { id: 'picket', nom: 'The Picket Line', archetype: 'gauche', support: 'Site d\'information progressiste', ligne: 'Gauche progressiste : salaires, syndicats, santé pour tous, taxation des milliardaires.', depart: -0.6, attente: 'relever le salaire minimum et protéger l\'assurance santé' },
-    { id: 'liberty', nom: 'Liberty Network', archetype: 'droite', support: 'Chaîne câblée d\'information', ligne: 'Conservatrice et nationaliste : frontières, baisse des impôts, protectionnisme, défiance envers Washington.', axes: { ...ARCHETYPES.droite.axes, fiscal: -1, rigueur: 0.2, ecologie: -0.9 }, depart: 0.55, attente: 'sécuriser la frontière et baisser les impôts' },
-    { id: 'breaking', nom: 'Breaking Now', archetype: 'populaire', support: 'Chaîne d\'information en continu', ligne: 'L\'info en direct : sondages, polémiques, émotions du public.', depart: -0.05, attente: 'faire baisser le prix de l\'essence et des courses' },
-    { id: 'heartland', nom: 'Heartland Gazette', archetype: 'regional', support: 'Quotidien régional (Midwest)', ligne: 'Petites villes et fermes du Midwest : prix agricoles, usines, retraites, services locaux.', depart: 0.1, attente: 'défendre les agriculteurs face aux représailles commerciales' },
+    { id: 'compass', nom: 'The Evening Compass', archetype: 'reference', support: 'Quotidien de référence', ligne: 'Libéral au sens américain (centre gauche) : institutions, climat, alliances internationales.', depart: -0.45, departDEM: 0.25, attente: 'respecter les institutions et les alliés' },
+    { id: 'wallmain', nom: 'Wall & Main', archetype: 'economique', support: 'Quotidien économique', ligne: 'Pro-marché et libre-échangiste : baisse des impôts, déréglementation, méfiance envers les droits de douane.', axes: { ...ARCHETYPES.economique.axes, souverainete: -0.6 }, depart: 0, departDEM: -0.25, attente: 'baisser les impôts sans creuser le déficit, et renoncer aux droits de douane' },
+    { id: 'picket', nom: 'The Picket Line', archetype: 'gauche', support: 'Site d\'information progressiste', ligne: 'Gauche progressiste : salaires, syndicats, santé pour tous, taxation des milliardaires.', depart: -0.6, departDEM: 0.2, attente: 'relever le salaire minimum et protéger l\'assurance santé' },
+    { id: 'liberty', nom: 'Liberty Network', archetype: 'droite', support: 'Chaîne câblée d\'information', ligne: 'Conservatrice et nationaliste : frontières, baisse des impôts, protectionnisme, défiance envers Washington.', axes: { ...ARCHETYPES.droite.axes, fiscal: -1, rigueur: 0.2, ecologie: -0.9 }, depart: 0.55, departDEM: -0.65, attente: 'sécuriser la frontière et baisser les impôts' },
+    { id: 'breaking', nom: 'Breaking Now', archetype: 'populaire', support: 'Chaîne d\'information en continu', ligne: 'L\'info en direct : sondages, polémiques, émotions du public.', depart: -0.05, departDEM: -0.05, attente: 'faire baisser le prix de l\'essence et des courses' },
+    { id: 'heartland', nom: 'Heartland Gazette', archetype: 'regional', support: 'Quotidien régional (Midwest)', ligne: 'Petites villes et fermes du Midwest : prix agricoles, usines, retraites, services locaux.', depart: 0.1, departDEM: -0.15, attente: 'défendre les agriculteurs face aux représailles commerciales' },
     { ...BOND, depart: -0.2, attente: 'stabiliser la dette fédérale et respecter l\'indépendance de la Fed' },
   ],
 };
@@ -196,9 +199,9 @@ function remplir(modele, ctx) {
 }
 
 const PAYS = {
-  france: { pays: 'la France', Pays: 'La France', duPays: 'de la France', habitants: 'Français', parlement: 'l\'Assemblée', capitale: 'Paris' },
-  allemagne: { pays: 'l\'Allemagne', Pays: 'L\'Allemagne', duPays: 'de l\'Allemagne', habitants: 'Allemands', parlement: 'le Bundestag', capitale: 'Berlin' },
-  etatsUnis: { pays: 'les États-Unis', Pays: 'Les États-Unis', duPays: 'des États-Unis', habitants: 'Américains', parlement: 'le Congrès', capitale: 'Washington' },
+  france: { pays: 'la France', Pays: 'La France', duPays: 'de la France', habitants: 'Français', parlement: 'l\'Assemblée', leParlement: 'le Parlement', duParlement: 'du Parlement', capitale: 'Paris' },
+  allemagne: { pays: 'l\'Allemagne', Pays: 'L\'Allemagne', duPays: 'de l\'Allemagne', habitants: 'Allemands', parlement: 'le Bundestag', leParlement: 'le Bundestag', duParlement: 'du Bundestag', capitale: 'Berlin' },
+  etatsUnis: { pays: 'les États-Unis', Pays: 'Les États-Unis', duPays: 'des États-Unis', habitants: 'Américains', parlement: 'le Congrès', leParlement: 'le Congrès', duParlement: 'du Congrès', capitale: 'Washington' },
 };
 
 /** Mots du pays pour les modèles de titres. */
@@ -540,11 +543,11 @@ function sujetsReformes(red, decisions) {
       const crit = positions.filter((x) => x.s <= -0.15).length;
       const voie = res.referendum
         ? `Adoptée par référendum (${nombrePresse(r.referendum?.oui ?? 50, 1)} % de oui)`
-        : def.vote === false
-          ? `Par ${def.vehicule ?? 'décret'}, sans vote du Parlement`
+        : !exigeVote(e, def)
+          ? `Par ${e.pays === 'etatsUnis' ? 'décret présidentiel' : def.vehicule ?? 'décret'}, sans vote ${ctx.duParlement}`
           : decisions?.procedureReformes === '49.3' ? 'Adoptée sans vote grâce à l\'article 49.3'
             : decisions?.procedureReformes === 'reconciliation' ? 'Adoptée par la procédure de réconciliation budgétaire'
-              : r.vote ? `Votée par le Parlement (${r.vote.pour} pour, ${r.vote.contre} contre)` : 'Adoptée par le Parlement';
+              : r.vote ? `Votée par ${ctx.leParlement} (${r.vote.pour} pour, ${r.vote.contre} contre)` : `Adoptée par ${ctx.leParlement}`;
       const delai = def.delai ? `dans ${def.delai} trimestre${def.delai > 1 ? 's' : ''}` : 'immédiate';
       // Importance : ampleur de l'effet sur les groupes sociaux (une réforme qui touche beaucoup de monde fait la Une)
       const rr = reactionReforme(e, def, option);
@@ -952,7 +955,7 @@ function projectionSecondTour(e) {
   if (!p || p.tenue) return null;
   try {
     if (e.pays === 'france') return { camp: borner(projectionPresidentielle(e), 1, 99), adversaire: adversairePresidentielle(e).court, libelle: 'Second tour de la présidentielle (projection)' };
-    if (e.pays === 'etatsUnis') return { camp: borner(projectionPresidentielleEtatsUnis(e), 1, 99), adversaire: 'le camp démocrate', libelle: 'Présidentielle (vote des deux grands partis, projection)' };
+    if (e.pays === 'etatsUnis') return { camp: borner(projectionPresidentielleEtatsUnis(e), 1, 99), adversaire: `le camp ${partiAdverse(e).singulier}`, libelle: 'Présidentielle (vote des deux grands partis, projection)' };
   } catch { return null; }
   return null;
 }
@@ -1159,7 +1162,7 @@ function climat(sujets) {
 function boucler(red, base) {
   const sujets = red.sujets.sort((a, b) => b.importance - a.importance);
   const une = sujets[0] ? { titre: sujets[0].titre, chapo: sujets[0].chapo, rubrique: sujets[0].rubrique, id: sujets[0].id } : { titre: 'Un trimestre sans secousse', chapo: null, rubrique: 'politique', id: null };
-  return { ...base, une, sujets, climat: climat(sujets) };
+  return enMonnaie(red.e, { ...base, une, sujets, climat: climat(sujets) });
 }
 
 /** Attitude des titres envers l'exécutif : se rapproche des positions exprimées dans le trimestre. */
@@ -1275,8 +1278,8 @@ export function majPresse(e, etat, decisions = {}) {
 }
 
 /**
- * Édition spéciale d'une alternance : le nouveau pouvoir, l'Assemblée qui sort des urnes, ce qu'il trouve en
- * arrivant. L'attitude des titres repart de leur ligne éditoriale face au nouveau camp.
+ * Édition spéciale d'une alternance : le nouveau pouvoir, l'Assemblée (ou le Congrès) qui sort des urnes, ce qu'il
+ * trouve en arrivant. L'attitude des titres repart de leur ligne éditoriale face au nouveau camp.
  */
 export function editionPassation(e, { camp, part, legislatives, groupes }) {
   if (!e.presse) e.presse = structure(e);
@@ -1284,14 +1287,22 @@ export function editionPassation(e, { camp, part, legislatives, groupes }) {
   for (const m of mediasDuPays(e.pays)) e.presse.tonalites[m.id] = departMedia(e, m);
   const red = nouvelleRedaction(e, alea);
   const f = e.finances, m = e.macro, pol = e.politique;
+  const us = e.pays === 'etatsUnis';
   const manque = pol.majorite - groupes;
   ajouter(red, {
     id: 'alternance', rubrique: 'politique', importance: 11, notion: 'election',
-    titre: `Alternance : un gouvernement issu ${camp.issu}`,
-    chapo: `Le nouveau président, élu avec ${nombrePresse(part, 1)} % des voix, s'installe à l'Élysée. ${legislatives ? 'Il dissout aussitôt l\'Assemblée nationale.' : 'Il gouvernera avec l\'Assemblée en place, qui ne peut pas être dissoute deux fois en un an.'}`,
+    titre: us ? `Alternance : un président ${camp.singulier} à la Maison-Blanche` : `Alternance : un gouvernement issu ${camp.issu}`,
+    chapo: us ? `Élu avec ${nombrePresse(part, 1)} % du vote des deux grands partis, il prête serment le 20 janvier.`
+      : `Le nouveau président, élu avec ${nombrePresse(part, 1)} % des voix, s'installe à l'Élysée. ${legislatives ? 'Il dissout aussitôt l\'Assemblée nationale.' : 'Il gouvernera avec l\'Assemblée en place, qui ne peut pas être dissoute deux fois en un an.'}`,
     regards: regardsPosture(red, troisContrastes(red), 'alternance'),
   });
-  if (legislatives) {
+  if (us) {
+    ajouter(red, {
+      id: 'alternance-congres', rubrique: 'elections', importance: 9, notion: 'election',
+      titre: pol.gouvernementDivise ? `Congrès : le président devra convaincre les ${partiAdverse(e).pluriel}` : `Congrès : les ${camp.pluriel} tiennent les deux chambres`,
+      chapo: `${groupes} sièges sur ${pol.sieges} à la Chambre, ${pol.senat[camp.id]} sur 100 au Sénat. ${pol.gouvernementDivise ? 'Aucune loi ne passera sans accord entre les deux partis.' : 'Mais il faut 60 voix au Sénat pour la plupart des lois, sauf les lois budgétaires de réconciliation.'}`,
+    });
+  } else if (legislatives) {
     ajouter(red, {
       id: 'alternance-legislatives', rubrique: 'elections', importance: 9, notion: 'election',
       titre: manque <= 0 ? `Législatives : ${groupes} sièges, une majorité absolue pour le président` : `Législatives : ${groupes} sièges, une majorité relative pour le président`,
@@ -1301,7 +1312,7 @@ export function editionPassation(e, { camp, part, legislatives, groupes }) {
   ajouter(red, {
     id: 'alternance-heritage', rubrique: 'economie', importance: 6, notion: 'deficit',
     titre: `Ce que trouve la nouvelle équipe : un déficit de ${nombrePresse(f.deficitRatio, 1)} % du PIB`,
-    chapo: `Dette publique : ${nombrePresse(f.detteRatio, 0)} % du PIB. Chômage : ${nombrePresse(m.chomage, 1)} %. Inflation : ${nombrePresse(m.inflation, 1)} %. L'État emprunte à ${nombrePresse(f.taux10, 2)} % à dix ans.`,
+    chapo: `Dette publique : ${nombrePresse(f.detteRatio, 0)} % du PIB. Chômage : ${nombrePresse(m.chomage, 1)} %. Inflation : ${nombrePresse(m.inflation, 1)} %. L'État ${us ? 'fédéral ' : ''}emprunte à ${nombrePresse(f.taux10, 2)} % à dix ans.`,
   });
   const edition = boucler(red, { tour: e.tour, trimestre: 'Passation de pouvoir', sondage: null, breves: [], chiffres: chiffresCles(e) });
   e.presse.editions.push(edition);

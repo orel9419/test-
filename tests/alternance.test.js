@@ -11,6 +11,7 @@ import {
 import { POPULARITE_INSTALLATION } from '../src/engine/alternance.js';
 import { CAMPS } from '../src/engine/camps.js';
 import { titulaires } from '../src/engine/institutions.js';
+import { pageHistoire } from '../src/engine/histoire.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const contexte = lire('_contexte-mondial');
@@ -155,6 +156,17 @@ describe('Passer dans l\'opposition', () => {
       expect(alternancePossible(suite)).toBeNull();
       expect(suite.evenements.enAttente.length).toBeGreaterThan(0);
     } else expect(alternancePossible(suite).enOpposition).toBe(true);
+  });
+  it('la page d\'Histoire date la défaite, puis le verdict suivant, sans compter les gouvernements des autres', () => {
+    const page = pageHistoire(quitterLePouvoir(recitLu(e)));
+    const dates = page.chronologie.map((x) => ({ ...x, texte: x.texte.replace(/\u00a0/g, ' ') }));
+    expect(dates.filter((x) => x.annee === 2027 && /^Présidentielle/.test(x.texte)).map((x) => x.texte)).toEqual([expect.stringMatching(/^Présidentielle perdue \(\d+,\d %\) : passage dans l'opposition\.$/)]);
+    expect(dates.filter((x) => x.annee === 2032 && /^Présidentielle/.test(x.texte)).map((x) => x.texte)).toEqual([expect.stringMatching(recit.retour ? /^Présidentielle gagnée .* : retour au pouvoir\.$/ : /^Présidentielle perdue \(\d+,\d %\)\.$/)]);
+    const chute = (tour) => ({ tour, article: '49.3', texte: 'Budget', adoptee: true });
+    const x = structuredClone(quitterLePouvoir(recitLu(e)));
+    x.politique.motions = [chute(1), chute(1), chute(recit.etapes[3].tour)];
+    const motions = pageHistoire(x).chronologie.filter((y) => /motions? de censure/.test(y.texte));
+    expect(motions).toEqual([{ annee: 2026, texte: 'Deux motions de censure renversent le gouvernement.', type: 'crise' }]);
   });
   it('mêmes décisions, même graine : même histoire', () => {
     const autre = passerDansLOpposition(avant);

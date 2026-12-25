@@ -9,6 +9,8 @@ import { nombre, pct, signe, classeVariation } from '../format.js';
 
 const NOMS_DE = { CDUCSU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUENE: 'Verts', LINKE: 'Die Linke', autres: 'Autres' };
 const nomParti = (pays, k) => (pays === 'allemagne' ? NOMS_DE[k] : FAMILLES[pays]?.[k]?.nom) ?? k;
+/** Couleurs d'usage des deux partis américains. En France et en Allemagne, six familles ou plus : leurs couleurs d'usage se confondraient. */
+const COULEURS_PARTIS = { etatsUnis: { REP: 'var(--serie-8)', DEM: 'var(--serie-1)' } };
 const TYPES_ELECTION = ['presidentielle', 'legislatives', 'mi_mandat', 'regionales', 'municipales', 'landtag', 'europeennes'];
 
 /** Barre horizontale 0-100 pour un thème du baromètre, avec variation depuis le départ. */
@@ -80,7 +82,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
         </div>
         <div className="carte">
           <GraphiqueLignes titre="Intentions de vote" unite="%" decimales={0}
-            series={partis.map((k) => ({ id: k, nom: nomParti(pays, k), valeurs: o.historique.map((x) => x.intentions[k] ?? null) }))}
+            series={partis.map((k) => ({ id: k, nom: nomParti(pays, k), couleur: COULEURS_PARTIS[pays]?.[k], valeurs: o.historique.map((x) => x.intentions[k] ?? null) }))}
             etiquettes={etiquettes} />
           <p className="tres-petit muet">{pays === 'france' ? 'Premier tour de la présidentielle (Ifop-Fiducial, 30/09/2026) pour le RN, le bloc central et la gauche sociale-démocrate ; autres familles estimées.' : pays === 'etatsUnis' ? 'Vote générique bipartite pour le Congrès (PollCheck, 30/10/2026).' : 'Sondages d\'octobre 2026 (INSA, YouGov, DeutschlandTrend) pour la CDU/CSU et l\'AfD ; autres partis estimés.'}</p>
         </div>

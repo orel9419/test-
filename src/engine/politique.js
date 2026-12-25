@@ -21,7 +21,7 @@
  * avant le 1er octobre (sinon shutdown) et le relèvement du plafond de la dette.
  */
 import { PARTIS, SONDAGES_DEPART, ACCORD_COALITION } from '../data/partis.js';
-import { trouverReforme } from './reformes.js';
+import { exigeVote, reconciliable, trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
 import { legislativesFrance, electionsDuTrimestre } from './elections.js';
@@ -30,7 +30,7 @@ import { projectionPresidentielle } from './objectifs.js';
 import { confianceParlementaire, effetParole, promesseEnCours } from './parole.js';
 import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
-import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT } from './camps.js';
+import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { mot } from './accord.js';
 
 const AXES = ['social', 'fiscal', 'retraites', 'travail', 'ecologie', 'europe', 'marche', 'securite', 'rigueur'];
@@ -288,7 +288,7 @@ function session(e) {
 }
 
 /** Saillance d'un texte : les axes des réformes concernées pèsent davantage. */
-function saillanceReformes(reformes) {
+export function saillanceReformes(reformes) {
   const s = {};
   for (const r of reformes) {
     const def = trouverReforme(r.id);
@@ -304,8 +304,8 @@ function saillanceReformes(reformes) {
  * @returns {object} { acceptees: [...], rejet: { raison, vote } | null, censure }
  */
 export function validerReformes(e, reformes, procedure = 'vote') {
-  const legislatives = reformes.filter((r) => trouverReforme(r.id)?.vote !== false);
-  const directes = reformes.filter((r) => trouverReforme(r.id)?.vote === false);
+  const legislatives = reformes.filter((r) => exigeVote(e, trouverReforme(r.id)));
+  const directes = reformes.filter((r) => !exigeVote(e, trouverReforme(r.id)));
   if (!legislatives.length) return { acceptees: directes, rejet: null };
   const positions = calculerPositions(e, legislatives);
   const saillance = saillanceReformes(legislatives);
@@ -407,17 +407,6 @@ export function exerciceBudgetaire(e) {
 }
 
 /**
- * Catégories de réformes qui peuvent passer par la réconciliation budgétaire
- * (recettes, dépenses obligatoires, dette). La « règle Byrd » exclut les
- * dispositions sans effet budgétaire et toute modification de la Social Security.
- */
-const RECONCILIABLE = ['fiscalite', 'protection_sociale', 'sante', 'energie', 'dette', 'fonction_publique'];
-export function reconciliable(id) {
-  const def = trouverReforme(id);
-  return !!def && RECONCILIABLE.includes(def.categorie) && !def.horsReconciliation;
-}
-
-/**
  * Vote au Sénat. Chaque camp vote selon la satisfaction de son groupe à la
  * Chambre ; une fraction des sénateurs franchit la ligne quand le texte leur
  * convient à moitié (de 0 % à une satisfaction de −0,3 jusqu'à 100 % à +0,5).
@@ -459,7 +448,7 @@ function validerReformesEtatsUnis(e, legislatives, directes, positions, saillanc
   if (senat.pour < seuil) {
     const raison = seuil === 50
       ? `Le Sénat rejette la loi de réconciliation (${senat.pour} voix, il en faut 50 plus celle du vice-président).`
-      : `Obstruction au Sénat : ${senat.pour} voix seulement, il en faut 60 pour clore les débats. Essayez la réconciliation (mesures budgétaires) ou un compromis avec les démocrates.`;
+      : `Obstruction au Sénat : ${senat.pour} voix seulement, il en faut 60 pour clore les débats. Essayez la réconciliation (mesures budgétaires) ou un compromis avec les ${partiAdverse(e).pluriel}.`;
     return { acceptees: directes, rejet: { raison, vote }, senat };
   }
   if (procedure === 'reconciliation') {
@@ -476,13 +465,19 @@ function validerReformesEtatsUnis(e, legislatives, directes, positions, saillanc
 /** Postes discrétionnaires du budget fédéral (votés chaque année ; le reste est « obligatoire »). */
 const POSTES_DISCRETIONNAIRES = ['defense', 'education', 'recherche', 'affairesEtrangeres', 'interieurJustice', 'ecologieEnergie', 'transports', 'logement', 'culture', 'economieFinances', 'agriculture'];
 
+/** Ce que coûte l'accord de l'autre parti, en variation des crédits (%) : ce que chacun réclame d'ordinaire. */
+export const COMPROMIS_AMERICAIN = {
+  DEM: { postes: { protectionSociale: 2, education: 2, sante: 1 }, texte: '+2 % pour les solidarités et l\'éducation, +1 % pour la santé' },
+  REP: { postes: { defense: 2, interieurJustice: 2, agriculture: 1 }, texte: '+2 % pour la défense, la justice et les frontières, +1 % pour l\'agriculture' },
+};
+
 /**
  * Vote des crédits annuels (appropriations) aux États-Unis : Chambre, puis
  * 60 voix au Sénat. Procédures :
  *  - 'complet'   : vos crédits, tels quels ;
  *  - 'cr'        : loi de financement provisoire (continuing resolution) qui
  *                  reconduit les crédits discrétionnaires de l'an passé ;
- *  - 'compromis' : concessions aux démocrates (santé, solidarités, éducation).
+ *  - 'compromis' : concessions à l'autre parti (voir COMPROMIS_AMERICAIN).
  * Sans accord : shutdown des administrations non essentielles.
  */
 function voterBudgetEtatsUnis(e, procedure) {
@@ -491,10 +486,13 @@ function voterBudgetEtatsUnis(e, procedure) {
   const fy = exerciceBudgetaire(e) + (e.trimestre.t === 3 ? 1 : 0);
   let note = '';
   if (procedure === 'compromis') {
-    for (const p of ['protectionSociale', 'education', 'sante']) e.budget[p].variationVolume = (e.budget[p].variationVolume ?? 0) + (p === 'sante' ? 1 : 2);
-    pol.groupes.find((g) => g.id === 'DEM').concessions += 1.2;
-    pol.groupes.find((g) => g.id === 'FREEDOM').concessions -= 0.6;
-    note = 'Compromis avec les démocrates : +2 % pour les solidarités et l\'éducation, +1 % pour la santé.';
+    const autre = partiAdverse(e);
+    const { postes, texte } = COMPROMIS_AMERICAIN[autre.id];
+    for (const [p, v] of Object.entries(postes)) e.budget[p].variationVolume = (e.budget[p].variationVolume ?? 0) + v;
+    pol.groupes.find((g) => g.id === autre.id).concessions += 1.2;
+    // L'aile droite républicaine fait payer à son président tout accord avec les démocrates
+    if (autre.id === 'DEM') pol.groupes.find((g) => g.id === 'FREEDOM').concessions -= 0.6;
+    note = `Compromis avec les ${autre.pluriel} : ${texte}.`;
   }
   if (procedure === 'cr' || procedure === 'auto_cr') {
     for (const id of POSTES_DISCRETIONNAIRES) if (e.budget[id] && pol.variationsDebutAnnee[id] !== undefined) e.budget[id].variationVolume = pol.variationsDebutAnnee[id];
@@ -528,20 +526,28 @@ function voterBudgetEtatsUnis(e, procedure) {
   return resultat;
 }
 
+/** Poids de la politique du président dans le vote d'une loi provisoire, qui ne tranche rien (1,5 pour un budget complet). */
+const SAILLANCE_CR = 0.25;
+
 /**
  * Scrutin sur les crédits (Chambre puis Sénat), sans effet de bord durable.
  * Une loi de financement provisoire « propre » est le véhicule habituel du
- * compromis : les démocrates la jugent bien moins sévèrement qu'un budget
- * complet, et d'autant moins que le shutdown dure (hypothèse de jeu).
+ * compromis : l'autre parti la juge bien moins sévèrement qu'un budget
+ * complet, et d'autant moins que le shutdown dure. Hypothèses de jeu, calées
+ * sur les faits : une fermeture survient tous les quatre ans environ depuis
+ * 1980, plutôt sous un président très partisan, et aucune n'a duré un
+ * trimestre entier (43 jours à l'automne 2025 ; 76 jours, au printemps 2026,
+ * pour le seul ministère de la Sécurité intérieure).
  */
 function scrutinBudgetEtatsUnis(e, procedure) {
   const pol = e.politique;
   calculerPositions(e);
   majSatisfactions(e);
-  const saillance = { social: 1.5, fiscal: 1.5, rigueur: 1.5 };
-  const bonusCR = (procedure === 'cr' || procedure === 'auto_cr') ? 1.8 + 0.4 * (pol.shutdown?.trimestres ?? 0) : 0;
+  const provisoire = procedure === 'cr' || procedure === 'auto_cr';
+  const saillance = provisoire ? Object.fromEntries(AXES.map((a) => [a, SAILLANCE_CR])) : { social: 1.5, fiscal: 1.5, rigueur: 1.5 };
+  const bonusCR = provisoire ? 1.8 + 1.2 * (pol.shutdown?.trimestres ?? 0) : 0;
   const sauvegarde = pol.groupes.map((g) => g.concessions);
-  for (const g of pol.groupes) if (g.id === 'DEM') g.concessions += bonusCR;
+  for (const g of pol.groupes) if (g.id === partiAdverse(e).id) g.concessions += bonusCR;
   const vote = voter(e, pol.positions, saillance);
   const senat = voteSenat(e, pol.positions, saillance);
   pol.groupes.forEach((g, i) => { g.concessions = sauvegarde[i]; });
@@ -577,11 +583,12 @@ function gererPlafondDette(e, choix = 'negocier') {
   if (choix === 'reconciliation') {
     const fy = exerciceBudgetaire(e);
     const senat = voteSenat(e, pol.positions, { rigueur: 2 });
-    if (!pol.reconciliations.includes(fy) && senat.pourR >= 50 && voter(e, pol.positions, { rigueur: 2 }).adopte) {
+    const parti = partiPresident(e);
+    if (!pol.reconciliations.includes(fy) && (parti.id === 'DEM' ? senat.pourD : senat.pourR) >= 50 && voter(e, pol.positions, { rigueur: 2 }).adopte) {
       pol.reconciliations.push(fy);
       // Le Freedom Caucus exige des économies en échange de son vote
-      pol.groupes.find((g) => g.id === 'FREEDOM').concessions -= 0.4;
-      releve(5000, 'par une loi de réconciliation votée par les seuls républicains');
+      if (parti.id === 'REP') pol.groupes.find((g) => g.id === 'FREEDOM').concessions -= 0.4;
+      releve(5000, `par une loi de réconciliation votée par les seuls ${parti.pluriel}`);
       return null;
     }
   } else if (choix === 'negocier') {
@@ -589,8 +596,9 @@ function gererPlafondDette(e, choix = 'negocier') {
     const chambre = voter(e, pol.positions, { rigueur: 1 });
     // Personne ne veut porter la responsabilité d'un défaut : chaque trimestre de mesures exceptionnelles rapproche les camps
     const pression = 0.6 * pl.trimestresMesuresExceptionnelles;
-    if ((chambre.adopte || pol.gouvernementDivise) && senat.pour + Math.round(pol.senat.DEM * borner(pression, 0, 1)) >= 60) {
-      pol.groupes.find((g) => g.id === 'DEM').concessions += 0.3;
+    const autre = partiAdverse(e).id;
+    if ((chambre.adopte || pol.gouvernementDivise) && senat.pour + Math.round(pol.senat[autre] * borner(pression, 0, 1)) >= 60) {
+      pol.groupes.find((g) => g.id === autre).concessions += 0.3;
       releve(2500, 'après un accord bipartisan qui plafonne les dépenses discrétionnaires');
       for (const id of POSTES_DISCRETIONNAIRES) if (e.budget[id]) e.budget[id].variationVolume = (e.budget[id].variationVolume ?? 0) - 1;
       return null;
@@ -990,7 +998,7 @@ export function prevoirVotes(e, reformes = []) {
   const censure = e.pays === 'france' ? motionCensure(e) : null;
   const senatBudget = e.pays === 'etatsUnis' ? voteSenat(e, e.politique.positions, { social: 1.5, fiscal: 1.5, rigueur: 1.5 }).pour : null;
   let texte = null;
-  const legislatives = reformes.filter((r) => trouverReforme(r.id)?.vote !== false);
+  const legislatives = reformes.filter((r) => exigeVote(e, trouverReforme(r.id)));
   if (legislatives.length) {
     const positions = calculerPositions(e, legislatives);
     const saillance = saillanceReformes(legislatives);

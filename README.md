@@ -810,20 +810,27 @@ Le bilan de tour compare la partie à l'actualité (« **Et dans la réalité ?*
 
 ### Après une présidentielle perdue : l'alternance
 
-Perdre la présidentielle arrêtait la partie (ou ouvrait un bac à sable sans enjeu). Depuis le 25 décembre 2026, la France a une suite, comme dans la réalité : un nouveau président forme un gouvernement de son bord et demande une Assemblée qui le soutienne. L'écran « Passation de pouvoir » propose :
+Perdre la présidentielle arrêtait la partie (ou ouvrait un bac à sable sans enjeu). Depuis le 25 décembre 2026, la France et les États-Unis ont une suite, comme dans la réalité : le vainqueur forme son équipe et gouverne avec son bord. L'écran « Passation de pouvoir » propose :
 
 | Choix | Ce qui se passe |
 |---|---|
 | **Prendre la tête de la nouvelle majorité** | Vous changez de camp : majorité, programme, partenaires et adversaires sont ceux du vainqueur. L'économie, la dette et les réformes déjà votées restent. L'état de grâce dure environ deux ans. |
-| **Passer dans l'opposition** | Le gouvernement applique son programme sans vous pendant cinq ans, raconté année par année (réformes, budgets, chutes de gouvernement, ce que le pays est devenu), puis les électeurs tranchent. Si votre camp gagne, vous héritez du pays qu'il laisse. |
-| **Rester à l'Élysée ou à Matignon** (mode Facile) | L'ancien bac à sable, inchangé. |
+| **Passer dans l'opposition** | Le gouvernement applique son programme sans vous pendant cinq ans (quatre aux États-Unis), raconté année par année (réformes, budgets, chutes de gouvernement, ce que le pays est devenu), puis les électeurs tranchent. Si votre camp gagne, vous héritez du pays qu'il laisse. |
+| **Rester à l'Élysée, à Matignon ou à la Maison-Blanche** (mode Facile) | L'ancien bac à sable, inchangé. |
 | **Quitter la vie politique** | Le bilan et la note. |
 
-- **Calcul** (`src/engine/alternance.js`) : il se fait entre deux tours, avec le même moteur et la même graine ; mêmes choix, même histoire. Le calcul d'un tour ne change pas (empreinte `27838a2af0abf29f`, identique).
+- **Calcul** (`src/engine/alternance.js`) : il se fait entre deux tours, avec le même moteur et la même graine ; mêmes choix, même histoire. En France, le calcul d'un tour ne change pas (empreinte `27838a2af0abf29f`, identique).
 - **Le gouvernement simulé** suit le programme public du camp élu, une mesure par tour. Il reporte celles qui porteraient le déficit au-delà de 6 % du PIB, rabote les dépenses au-dessus de 5 %, n'utilise le 49.3 qu'une fois par an et s'use avec le temps. Les mêmes règles valent pour tous les camps.
 - **Législatives** : le camp du président tout juste élu arrive en tête, avec ou sans majorité absolue (275 sièges sur 577 en 1988, environ 250 en 2022). Précédents : [Vie publique](https://www.vie-publique.fr/fiches/23951-quelle-est-la-place-des-elections-legislatives-dans-la-ve-republique), [Public Sénat](https://www.publicsenat.fr/actualites/institutions/dissolution-de-lassemblee-quels-sont-les-cinq-precedents-sous-la-ve-republique).
 - **Retour au pouvoir** : sur 32 parties simulées (Renaissance et RN, mode Intermédiaire), le camp du joueur revient après cinq ans dans environ trois cas sur dix.
-- **Limites** : un seul adversaire est simulé par élection et le programme appliqué est celui publié en 2026 ; c'est un scénario de jeu, pas une prévision. L'Allemagne et les États-Unis n'ont pas cette suite : une défaite nationale y arrête la partie (en mode Facile, elle continue).
+- **Limites** : un seul adversaire est simulé par élection et le programme appliqué est celui publié en 2026 ; c'est un scénario de jeu, pas une prévision. L'Allemagne n'a pas cette suite : une défaite nationale y arrête la partie (en mode Facile, elle continue). Le joueur américain commence toujours dans le camp du président en place ; il peut ensuite passer dans l'autre.
+
+**Aux États-Unis** (`src/engine/alternanceUS.js`), rien ne se dissout et personne ne cohabite : le président prête serment le 20 janvier ([20e amendement](https://constitutioncenter.org/the-constitution/amendments/amendment-xx)), face au Congrès élu le même jour que lui.
+
+- **Programme** (`PARTIS_AMERICAINS` dans `src/data/camps.js`). Républicains : baisse des impôts, moins d'agents fédéraux, lutte contre la fraude, ventes d'actifs. Démocrates : aides à l'assurance santé, salaire minimum à 15 $, impôts sur les hauts patrimoines, les rachats d'actions et les sociétés (25 %, le compromis de [2021](https://www.axios.com/2021/04/18/senate-democrats-tax-rate-biden)).
+- **Le Congrès compte** : créer un impôt, une aide ou vendre un actif demande une loi, donc 60 voix au Sénat, ou une loi de réconciliation par exercice. Une promesse sans majorité est arrêtée, et le récit le dit. Avant le 25 décembre 2026, un président pouvait s'en passer.
+- **Fermetures d'administrations** : chaque trimestre de blocage rend un financement provisoire plus facile à voter. Elles durent un ou deux trimestres au lieu de plusieurs années ; la plus longue, en 2026, a duré [76 jours](https://www.cbsnews.com/news/dhs-shutdown-house-vote/).
+- **Mêmes règles pour les deux partis** : même état de grâce, même usure, même tirage. Les programmes diffèrent, donc leurs effets aussi : sur 48 parties sans décision (mode Facile), le camp battu revient au bout de quatre ans 23 fois sur 45 face à un président démocrate, 31 fois sur 45 face à un président républicain. Dans la réalité, un parti arrivé à la Maison-Blanche quatre ans plus tôt l'a gardée [7 fois sur 10 depuis 1952](https://www.presidency.ucsb.edu/statistics/elections) : le jeu en fait un duel plus ouvert, et l'écrit à l'écran.
 
 ### Dernière mise à jour des données (France, 2 décembre 2026)
 
@@ -868,7 +875,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   constitution.js       contrôle de constitutionnalité des réformes adoptées (censure totale ou partielle)
   defense.js            programmes d'armement, capacités, commandes supplémentaires renouvelables, opérations, exportations, dissuasion
   chantiers.js          chantiers des grands événements : lots, offres, coûts, aléas, qualité
-  alternance.js         après une présidentielle perdue : relève, opposition, héritage
+  alternance.js         après une présidentielle perdue : relève, opposition, héritage (alternanceUS.js, passation.js)
   territoires.js        la France des régions : humeur, chômage, dossiers locaux, déplacements, engagements (bilanTerritoires.js : lecture légère pour les trophées)
   geopolitique.js       théâtres, tensions, groupe aéronaval (déploiement, usure, entretien), crises
   institutions.js       Élysée et Matignon (entente, configuration), Sénat (navette, article 89), cohabitation, 49.1, Congrès

@@ -499,6 +499,7 @@ const REFORMES_COMMUNES = [
   {
     id: 'privatisations',
     vote: false, // mesure réglementaire ou budgétaire : pas de vote d'une loi spécifique
+    loiEtatsUnis: true, // aux États-Unis, ni impôt, ni dépense, ni vente d'actifs sans le Congrès (article premier de la Constitution)
     nom: 'Céder des participations de l\'État',
     categorie: 'dette',
     pays: 'tous',
@@ -519,6 +520,7 @@ const REFORMES_COMMUNES = [
   {
     id: 'bouclier_energie',
     vote: false, // mesure réglementaire ou budgétaire : pas de vote d'une loi spécifique
+    loiEtatsUnis: true, // aux États-Unis, ni impôt, ni dépense, ni vente d'actifs sans le Congrès (article premier de la Constitution)
     nom: 'Protéger les ménages contre le choc énergétique',
     categorie: 'energie',
     pays: 'tous',
@@ -555,6 +557,7 @@ const REFORMES_COMMUNES = [
   {
     id: 'taxe_superprofits',
     vote: false, // mesure réglementaire ou budgétaire : pas de vote d'une loi spécifique
+    loiEtatsUnis: true, // aux États-Unis, ni impôt, ni dépense, ni vente d'actifs sans le Congrès (article premier de la Constitution)
     nom: 'Contribution exceptionnelle sur les profits des énergéticiens',
     categorie: 'energie',
     pays: 'tous',

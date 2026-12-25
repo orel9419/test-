@@ -24,3 +24,15 @@ export const nombreTexte = (x, decimales = 1) => {
 
 /** Le même nombre, milliers séparés : « 5 424 ». */
 export const grandNombre = (x, decimales = 0) => nombreTexte(x, decimales).replace(/^(−?)(\d+)/, (_, signe, entier) => signe + entier.replace(/\B(?=(\d{3})+$)/g, '\u202f'));
+
+/**
+ * Textes du moteur, rédigés en euros : en dollars pour les États-Unis (les montants y sont déjà exprimés dans la
+ * monnaie du pays). Accepte un texte, une liste ou un objet ; ne change rien ailleurs.
+ */
+export function enMonnaie(e, valeur) {
+  if (e.statique?.devise !== '$') return valeur;
+  if (typeof valeur === 'string') return valeur.replace(/(Md?|k)€/g, '$1$').replace(/ ?€/g, ' $');
+  if (Array.isArray(valeur)) return valeur.map((x) => enMonnaie(e, x));
+  if (valeur && typeof valeur === 'object') return Object.fromEntries(Object.entries(valeur).map(([k, v]) => [k, enMonnaie(e, v)]));
+  return valeur;
+}

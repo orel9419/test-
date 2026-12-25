@@ -14,7 +14,7 @@ import { gainIndustrieTotal } from './souverainete.js';
 import { calculerScore } from './score.js';
 import { bilanParole } from './parole.js';
 import { bilanTerritoires } from './bilanTerritoires.js';
-import { CAMPS } from './camps.js';
+import { campNomme } from './alternance.js';
 import { trimestreDuTour } from './calendrier.js';
 import { combien, enumeration, mot, nombreTexte } from './accord.js';
 
@@ -55,7 +55,7 @@ export function mesuresHistoire(e) {
   const vraies = (e.reformes?.actives ?? []).filter((a) => !a.diplomatique);
   const parSujet = PRIORITES.map((x) => ({ ...x, n: vraies.filter((a) => x.categories.includes(trouverReforme(a.id)?.categorie)).length })).sort((a, b) => b.n - a.n);
   return {
-    d, f, annees, large: Math.max(1, Math.sqrt(annees / 5)),
+    pays: e.pays, d, f, annees, large: Math.max(1, Math.sqrt(annees / 5)),
     dette: f.dette - d.dette, deficit: d.deficit - f.deficit, chomage: f.chomage - d.chomage, inflation: moyenne('inflation'), popularite: moyenne('popularite'),
     croissance: (reel ** (1 / annees) - 1) * 100, valeur: ((f.pib / d.pib) ** (1 / annees) - 1) * 100,
     emissions: (f.emissions / d.emissions - 1) * 100, influence: f.influence - d.influence,
@@ -90,7 +90,7 @@ const THEMES = [
   { id: 'climat', force: (m) => -m.emissions / (20 * m.large), nom: () => 'Le grand virage vert', phrase: (m) => `Les émissions de gaz à effet de serre baissent de ${nb(-m.emissions, 0)} %.`, aussi: 'une baisse rapide des émissions', serie: 'emissions', sujet: 'climat' },
   { id: 'colere', force: (m) => m.mouvements / Math.max(2, 0.7 * m.annees), nom: () => 'Les années de colère', phrase: (m) => `${majuscule(combien(m.mouvements, 'grand mouvement social secoue', 'grands mouvements sociaux secouent'))} le pays.`, aussi: 'des grèves et des manifestations répétées', serie: 'popularite', sujet: 'contestation' },
   { id: 'instabilite', force: (m) => m.renverses / (1.4 * m.large), nom: () => 'Les années d\'instabilité', phrase: (m) => `${majuscule(combien(m.renverses, 'gouvernement est renversé', 'gouvernements sont renversés'))}.`, aussi: 'l\'instabilité politique', serie: 'popularite', sujet: 'gouverner' },
-  { id: 'alternance', force: (m) => (m.alternances ? 1.25 : 0), nom: () => 'Le temps des alternances', phrase: () => 'Le pouvoir change de mains, pas la dette ni les lois déjà votées.', aussi: 'l\'alternance', serie: 'dette', sujet: 'alternance' },
+  { id: 'alternance', force: (m) => (m.alternances ? 1.25 : 0), nom: () => 'Le temps des alternances', phrase: () => 'Le pouvoir change de mains, pas la dette ni les lois déjà votées.', aussi: 'l\'alternance', serie: 'dette', sujet: (m) => (m.pays === 'etatsUnis' ? 'alternance_etats_unis' : 'alternance') },
   { id: 'priorite', force: (m) => (m.priorite.n >= 2 && m.dominante ? Math.min(1.3, 0.5 + m.priorite.n * 0.2 / Math.sqrt(m.large)) : 0), nom: (m) => m.priorite.nom, phrase: (m) => `Une priorité domine : ${m.priorite.de}, avec ${combien(m.priorite.n, 'réforme')}.`, aussi: (m) => `la priorité donnée à ${m.priorite.a}`, serie: (m) => m.priorite.serie, sujet: (m) => m.priorite.sujet },
   { id: 'reformes', force: (m) => m.reformes / Math.max(8, 3.2 * m.annees), nom: () => 'Les années réforme', phrase: (m) => `${majuscule(combien(m.reformes, 'réforme est votée', 'réformes sont votées'))}, un rythme peu commun.`, aussi: 'un grand nombre de réformes', serie: 'popularite', sujet: 'reformer' },
   { id: 'influence', force: (m) => m.influence / 13, nom: () => 'Les années d\'influence', phrase: () => 'La voix du pays pèse davantage dans le monde.', aussi: 'un regain d\'influence dans le monde', serie: 'influence', sujet: 'influence' },
@@ -159,6 +159,12 @@ const SUJETS = {
     pistes: ['Un nouveau pouvoir hérite de la dette, des lois votées et des engagements européens : tout ne change pas en un jour.', 'En France, les législatives suivent de peu la présidentielle et confirment souvent le président élu, avec ou sans majorité absolue.'],
     partie: (m) => `Dans votre partie : une dette de ${nb(m.d.dette, 0)} % du PIB au départ, ${nb(m.f.dette, 0)} % à l'arrivée, toutes majorités confondues.`,
     source: { titre: 'Vie publique : la place des élections législatives dans la Ve République', url: 'https://www.vie-publique.fr/fiches/23951-quelle-est-la-place-des-elections-legislatives-dans-la-ve-republique' },
+  },
+  alternance_etats_unis: {
+    question: 'Une alternance change-t-elle vraiment la politique d\'un pays ?',
+    pistes: ['Un nouveau président hérite de la dette, des lois votées et de juges nommés à vie : tout ne change pas en un jour.', 'Aux États-Unis, il est élu le même jour que la Chambre, mais la plupart de ses textes ont besoin de 60 voix sur 100 au Sénat, et le parti du président perd souvent la Chambre deux ans plus tard.'],
+    partie: (m) => `Dans votre partie : une dette de ${nb(m.d.dette, 0)} % du PIB au départ, ${nb(m.f.dette, 0)} % à l'arrivée, tous présidents confondus.`,
+    source: { titre: 'The American Presidency Project : sièges gagnés ou perdus à mi-mandat (en anglais)', url: 'https://www.presidency.ucsb.edu/statistics/data/seats-congress-gainedlost-the-presidents-party-mid-term-elections' },
   },
   reformer: {
     question: 'Faut-il réformer vite ?',
@@ -283,25 +289,39 @@ function chronologie(e, reformes) {
   const dates = [];
   const noter = (an, tour, poids, texte, type) => { if (an) dates.push({ annee: an, tour, poids, texte, type }); };
   noter(annee(h[1]?.trimestre) ?? 2026, 0, 9, 'Prise de fonctions.', 'debut');
-  for (const p of e.politique?.presidentielles ?? []) if (!p.alternance) noter(p.annee, 3 + (p.annee - 2027) * 4 - 0.5, p.victoire ? 5.2 : 6.5, `Présidentielle ${p.victoire ? 'gagnée' : 'perdue'} (${nb(p.part)} %).`, 'election');
+  // Présidentielles suivies d'une alternance : la défaite, puis le retour (ou non) au pouvoir, chacun à sa date
+  const alternances = new Map();
   for (const a of e.alternances ?? []) {
-    const camp = CAMPS[a.vers]?.court ?? CAMPS[a.vers]?.nom;
-    if (a.type === 'releve') noter(a.annee ?? anneeDuTour(a.tour), a.tour, 7, `Alternance : une nouvelle majorité gouverne${camp ? ` (${camp})` : ''}.`, 'election');
-    if (a.type === 'opposition') noter(a.annee ?? anneeDuTour(a.tour), a.tour, 7, 'Passage dans l\'opposition.', 'election');
+    const camp = campNomme(e, a.vers ?? a.gouvernement);
+    const dejaBattu = alternances.has(a.depuis ?? a.annee);
+    if (a.type === 'opposition') {
+      alternances.set(a.depuis, { part: a.part, tour: a.etapes[0].tour - 1, suite: dejaBattu ? 'l\'opposition continue' : 'passage dans l\'opposition' });
+      alternances.set(a.annee, { part: a.partRetour, tour: a.tour - 1, suite: a.retour ? 'retour au pouvoir' : null });
+    } else {
+      const suite = e.pays === 'etatsUnis' ? (dejaBattu ? `ralliement aux ${camp.pluriel}` : `les ${camp.pluriel} à la Maison-Blanche`) : dejaBattu ? `ralliement à la majorité (${camp.court})` : `une nouvelle majorité gouverne (${camp.court})`;
+      alternances.set(a.annee, { part: a.part, tour: a.tour - 1, suite });
+    }
   }
+  const presidentielle = (an, tour, part, suite) => noter(an, tour, suite ? 7 : part >= 50 ? 5.2 : 6.5, `Présidentielle ${part >= 50 ? 'gagnée' : 'perdue'} (${nb(part)} %)${suite ? ` : ${suite}` : ''}.`, 'election');
+  for (const [an, x] of alternances) presidentielle(an, x.tour, x.part, x.suite);
+  for (const p of e.politique?.presidentielles ?? []) if (!alternances.has(p.annee)) presidentielle(p.annee, 3 + (p.annee - 2027) * 4 - 0.5, p.part);
   let chambreDem = false; // États-Unis : les républicains tiennent la Chambre au départ
   for (const x of e.elections?.historique ?? []) {
     const sieges = x.resume?.match(/Votre camp[^:]*: (\d+) sièges/)?.[1];
     if (x.type === 'legislatives') noter(annee(x.trimestre), x.tour, 3.5, sieges ? `Législatives : ${sieges} sièges sur 577 pour votre camp et ses alliés.` : 'Élections législatives.', 'election');
     if (x.type === 'europeennes') noter(annee(x.trimestre), x.tour, 1.5, `Européennes. ${x.resume?.split('. ')[0] ?? 'Le Parlement européen est renouvelé'}.`, 'election');
-    if (x.type === 'presidentielle') noter(annee(x.trimestre), x.tour, x.victoireCamp ? 5.2 : 6.5, `Présidentielle ${x.victoireCamp ? 'gagnée' : 'perdue'} (${nb(x.resultats[0].part)} %).`, 'election');
+    if (x.type === 'presidentielle' && !alternances.has(annee(x.trimestre))) presidentielle(annee(x.trimestre), x.tour, x.resultats[0].part);
     if (x.type === 'mi_mandat') {
       const dem = x.resultats?.find((r) => r.nom === 'Démocrates')?.sieges >= 218;
       noter(annee(x.trimestre), x.tour, dem === chambreDem ? 1.5 : 6, `${/en même temps/.test(x.nom) ? 'Congrès' : 'Mi-mandat'}. ${x.resume?.match(/Les (?:démocrates|républicains) [^.]*\./)?.[0] ?? 'La Chambre est renouvelée.'}`, 'election');
       chambreDem = dem;
     }
   }
-  for (const m of e.politique?.motions ?? []) if (m.adoptee) noter(anneeDuTour(m.tour), m.tour, 6, 'Une motion de censure renverse le gouvernement.', 'crise');
+  // Gouvernements renversés : une ligne par année, sans ceux des années d'opposition
+  const absent = (tour) => (e.alternances ?? []).some((a) => a.type === 'opposition' && tour >= a.etapes[0].tour && tour < a.tour);
+  const chutes = new Map();
+  for (const m of e.politique?.motions ?? []) if (m.adoptee && !absent(m.tour)) chutes.set(anneeDuTour(m.tour), [...(chutes.get(anneeDuTour(m.tour)) ?? []), m.tour]);
+  [...chutes].forEach(([an, tours], i) => noter(an, tours[0], 6 - i * 0.8, tours.length > 1 ? 'Deux motions de censure renversent le gouvernement.' : 'Une motion de censure renverse le gouvernement.', 'crise'));
   for (const x of e.defaites ?? []) noter(annee(x.trimestre) ?? anneeDuTour(x.tour), x.tour ?? 0, 6.5, x.texte, 'crise');
   reformes.slice(0, 6).forEach((r, i) => noter(anneeDuTour(r.tour), r.tour, 6 - i * 0.6, `Réforme votée : « ${r.nom} ».`, 'reforme'));
   const fin = annee(h.at(-1)?.trimestre);

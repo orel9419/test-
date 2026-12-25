@@ -7,20 +7,24 @@
  * défaut (Renaissance, situation réelle), ce qui reproduit exactement le
  * comportement d'avant.
  */
-import { CAMPS, CAMP_DEFAUT, COALITIONS, ACCUEIL_COALITION, ORIENTATIONS, COHABITATION_CENTRE } from '../data/camps.js';
+import { CAMPS, CAMP_DEFAUT, COALITIONS, ACCUEIL_COALITION, ORIENTATIONS, COHABITATION_CENTRE, PARTIS_AMERICAINS } from '../data/camps.js';
 import { PARTIS, SONDAGES_DEPART } from '../data/partis.js';
 import { PROGRAMMES } from '../data/programmes.js';
 import { trouverReforme } from './reformes.js';
 import { libelleTrimestre } from './calendrier.js';
 import { borner } from '../model/outils.js';
 
-export { CAMPS, CAMP_DEFAUT, COALITIONS, ORIENTATIONS };
+export { CAMPS, CAMP_DEFAUT, COALITIONS, ORIENTATIONS, PARTIS_AMERICAINS };
 
 /** Camp du joueur : null hors de France ; le camp par défaut pour les anciennes sauvegardes. */
 export function campDe(e) {
   if (e?.pays && e.pays !== 'france') return null;
   return CAMPS[e?.politique?.camp] ?? CAMPS[CAMP_DEFAUT];
 }
+
+/** États-Unis : le parti qui occupe la Maison-Blanche (républicain au départ), et le parti adverse. */
+export const partiPresident = (e) => PARTIS_AMERICAINS[e?.politique?.partiPresident] ?? PARTIS_AMERICAINS.REP;
+export const partiAdverse = (e) => (partiPresident(e).id === 'REP' ? PARTIS_AMERICAINS.DEM : PARTIS_AMERICAINS.REP);
 
 /** Identifiant de camp valide (le camp par défaut sinon). */
 export function campValide(id) {

@@ -227,3 +227,41 @@ export const COHABITATION_CENTRE = {
   ],
   referendum: null,
 };
+
+/**
+ * États-Unis : les deux grands partis. La partie commence avec une administration républicaine (situation réelle de
+ * décembre 2026) ; les démocrates gouvernent après une présidentielle perdue, avec le joueur ou sans lui (voir
+ * engine/alternance.js). Les mêmes règles valent pour les deux.
+ *  - groupesMajorite : groupes de la Chambre élus sous son étiquette ;
+ *  - mesures : réformes du jeu les plus proches de son programme ou de son action récente, dans l'ordre où il les défend ;
+ *  - impots : taux visés, selon le taux en vigueur (son volet fiscal, voté dans une loi de réconciliation), et son nom ;
+ *  - priorites : son programme en une ligne.
+ * Sources. Républicains : baisses d'impôt de 2017 rendues permanentes et complétées (programme de 2024,
+ * https://dhub.deloitte.com/Newsletters/Tax/2024/TNV/240712_9.html) ; une embauche pour quatre départs (décret 14210 du
+ * 11 février 2025, https://www.presidency.ucsb.edu/documents/executive-order-14210-implementing-the-presidents-department-government-efficiency) ;
+ * groupe de travail contre la fraude (décret 14395 du 16 mars 2026,
+ * https://www.presidency.ucsb.edu/documents/executive-order-14395-establishing-the-task-force-eliminate-fraud).
+ * Démocrates : impôt minimum des plus grandes fortunes, salaire minimum à 15 $, impôt sur les sociétés à 28 % (programme
+ * de 2024, https://www.presidency.ucsb.edu/documents/2024-democratic-party-platform ; en 2021, l'aile modérée du Sénat s'était
+ * arrêtée à 25 %, taux retenu ici, https://www.axios.com/2021/04/18/senate-democrats-tax-rate-biden) ; taxe sur les rachats
+ * d'actions portée de 1 à 4 % (https://semafor.com/article/08/19/2024/harris-camp-signals-it-backs-biden-bid-to-raise-taxes-on-wealthy-corporations).
+ */
+export const PARTIS_AMERICAINS = {
+  REP: {
+    id: 'REP', nom: 'Parti républicain', court: 'Républicains', singulier: 'républicain', pluriel: 'républicains', issu: 'du Parti républicain',
+    famille: 'REP', groupesMajorite: ['REP', 'FREEDOM'],
+    mesures: [{ reforme: 'plan_antifraude', option: 'oui' }, { reforme: 'non_remplacement', option: 'oui' }, { reforme: 'privatisations', option: 'dix' }],
+    impots: { impotRevenu: (taux) => taux - 4, impotSocietes: (taux) => Math.min(taux, 21) }, nomImpots: 'Baisse des impôts',
+    priorites: 'baisses d\'impôt, moins d\'agents fédéraux, lutte contre la fraude',
+  },
+  DEM: {
+    id: 'DEM', nom: 'Parti démocrate', court: 'Démocrates', singulier: 'démocrate', pluriel: 'démocrates', issu: 'du Parti démocrate',
+    famille: 'DEM', groupesMajorite: ['DEM'],
+    mesures: [
+      { reforme: 'aca_subventions', option: 'retablir' }, { reforme: 'taxe_hauts_patrimoines', option: 'oui' }, { reforme: 'rachats_actions', option: 'oui' },
+      { reforme: 'taxe_superprofits', option: 'oui' }, { reforme: 'salaire_minimum_federal', option: 'quinze' },
+    ],
+    impots: { impotSocietes: (taux) => Math.max(taux, 25) }, nomImpots: 'Hausse de l\'impôt sur les sociétés',
+    priorites: 'assurance santé, salaire minimum à 15 $, impôts des plus riches et des sociétés',
+  },
+};

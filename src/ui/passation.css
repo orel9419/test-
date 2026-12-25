@@ -7,7 +7,7 @@
 .passation h2 { font-family: var(--titre); font-size: 1.6rem; line-height: 1.15; margin: 0 0 0.7rem; }
 .passation .accueil-scene { height: clamp(340px, 50vh, 470px); display: flex; align-items: flex-end; }
 .passation .perron { transform-origin: 66% 80%; }
-.passation-titre { position: relative; z-index: 1; width: min(520px, 46vw); margin: 0 0 1.8rem max(1rem, calc((100vw - 1180px) / 2)); color: #fff; }
+.passation-titre { position: relative; z-index: 1; width: min(490px, 44vw); margin: 0 0 1.8rem max(1rem, calc((100vw - 1180px) / 2)); color: #fff; }
 .passation-titre h1 { font-family: var(--titre); font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.05; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
 .passation-titre > p { margin: 0.7rem 0 0; font-size: 1.08rem; line-height: 1.45; color: #dfe5f3; text-wrap: pretty; }
 .passation-titre > .passation-surtitre { margin: 0 0 0.45rem; font-size: 0.95rem; font-weight: 600; color: #f0dca8; }

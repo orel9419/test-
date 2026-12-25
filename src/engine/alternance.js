@@ -1,24 +1,26 @@
 /**
- * Alternance (France) : ce qui se passe quand votre camp perd la présidentielle.
+ * Alternance (France et États-Unis) : ce qui se passe quand votre camp perd la présidentielle.
  *
- * Dans la réalité, le gouvernement sortant démissionne, le nouveau président
- * nomme un Premier ministre de son camp et dissout l'Assemblée. Les
- * législatives qui suivent lui donnent une majorité, absolue ou relative (en
- * 1988 et en 2022). Le joueur choisit la suite :
+ * En France, le gouvernement sortant démissionne, le nouveau président nomme
+ * un Premier ministre de son camp et dissout l'Assemblée. Les législatives qui
+ * suivent lui donnent une majorité, absolue ou relative (en 1988 et en 2022).
+ * Aux États-Unis, le nouveau président prête serment le 20 janvier, face à un
+ * Congrès élu le même jour que lui (voir alternanceUS.js). Le joueur choisit la suite :
  *  - la relève : il prend la tête de la nouvelle majorité, avec d'autres
  *    alliés et un autre programme, dans le pays tel qu'il l'a laissé ;
  *  - l'opposition : le nouveau gouvernement applique son programme jusqu'à la
  *    présidentielle suivante, qui dira si le camp du joueur revient ;
  *  - le départ : la partie s'arrête (quitterLePouvoir) ;
- *  - en mode Facile ou en bac à sable, rester en poste, en cohabitation.
+ *  - en mode Facile ou en bac à sable, rester en poste.
  *
  * Fonctions pures, appelées entre deux tours : le calcul d'un tour ne change pas.
  */
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
+import { enMonnaie } from './accord.js';
 import { PARTIS } from '../data/partis.js';
 import { libelleTrimestre } from './calendrier.js';
-import { CAMPS, COALITIONS, campDe, familleCamp, posturesCoalition, engagementsCamp } from './camps.js';
+import { CAMPS, COALITIONS, PARTIS_AMERICAINS, campDe, familleCamp, posturesCoalition, engagementsCamp, partiPresident, partiAdverse } from './camps.js';
 import { ACCUEIL_COALITION } from '../data/camps.js';
 import { siegesLegislativesFrance, legislativesFrance } from './elections.js';
 import { apresLegislatives, reformesSoutenues } from './institutions.js';
@@ -28,7 +30,8 @@ import { objectifProgramme, cloturerObjectifs } from './objectifs.js';
 import { reformesDisponibles, trouverReforme } from './reformes.js';
 import { editionPassation } from './presse.js';
 import { calculerScore } from './score.js';
-import { oublierVisites } from './territoires.js';
+import { opinionNeuve, solderEngagements, trimestrePrecedent, trimestresEntre } from './passation.js';
+import { decisionsAmericaines, faitsAmericains, forcesAuCongres, installerPresident, marquerPresidentielleAmericaine, presidentielleAmericaine } from './alternanceUS.js';
 
 /**
  * Popularité d'un exécutif qui s'installe, et niveau vers lequel elle retombe
@@ -40,18 +43,26 @@ export const POPULARITE_INSTALLATION = 45;
 export const POPULARITE_ANCRAGE = 33;
 /** Popularité d'un exécutif sortant avec laquelle la présidentielle suivante serait un duel serré (calée par simulation). */
 export const POPULARITE_SORTANT = 30;
-/** Part du ressentiment laissé par les réformes du gouvernement sortant qui pèse encore sur le suivant. */
-const RANCUNE_HERITEE = 0.35;
 
-const derniere = (e) => e.politique?.presidentielles?.at(-1) ?? null;
-const trimestrePrecedent = ({ annee, t }) => (t === 1 ? { annee: annee - 1, t: 4 } : { annee, t: t - 1 });
-const moisDepuis = (a, b) => (b.annee - a.annee) * 4 + (b.t - a.t);
-/** Camp que joue le joueur, même quand un autre camp gouverne. */
-export const campDuJoueur = (e) => (e.opposition ? CAMPS[e.opposition.camp] : campDe(e));
+const americaine = (e) => e?.pays === 'etatsUnis';
+/** Dernière présidentielle, vue du camp au pouvoir : { annee, part, victoire, traitee }. */
+const derniere = (e) => (americaine(e) ? presidentielleAmericaine(e) : e.politique?.presidentielles?.at(-1) ?? null);
+/** Le joueur a choisi : cette présidentielle ne posera plus la question. */
+function marquerTraitee(e) {
+  if (americaine(e)) marquerPresidentielleAmericaine(e);
+  else if (e.politique?.presidentielles?.length) e.politique.presidentielles.at(-1).traitee = true;
+}
+/** Premier trimestre du nouveau pouvoir : l'été en France, le 20 janvier aux États-Unis. */
+const entreeEnFonctions = (e, annee) => (americaine(e) ? { annee: annee + 1, t: 1 } : { annee, t: 3 });
+/** Camp (ou parti américain) d'après son identifiant, camp au pouvoir, et camp que joue le joueur, même quand un autre gouverne. */
+export const campNomme = (e, id) => (americaine(e) ? PARTIS_AMERICAINS : CAMPS)[id];
+const campAuPouvoir = (e) => (americaine(e) ? partiPresident(e) : campDe(e));
+export const campDuJoueur = (e) => (e.opposition ? campNomme(e, e.opposition.camp) : campAuPouvoir(e));
 
 /** Camps qui peuvent former la nouvelle majorité, le mieux placé d'abord. */
 function campsDeReleve(e) {
-  if (e.opposition) return [campDe(e)];
+  if (e.opposition) return [campAuPouvoir(e)];
+  if (americaine(e)) return [partiAdverse(e)];
   if (familleCamp(e) !== 'RN') return [CAMPS.RN];
   const i = intentionsCourantes(e);
   return [CAMPS.DR, CAMPS.EPR, CAMPS.SOC].sort((a, b) => (i[b.famille] ?? 0) - (i[a.famille] ?? 0));
@@ -76,19 +87,28 @@ function legislativesAttendues(e, camp, part) {
 }
 
 /** Le nouveau président peut-il dissoudre ? (article 12 : pas dans l'année qui suit une dissolution) */
-const peutDissoudre = (e) => moisDepuis(e.politique.derniereDissolution, e.trimestre) > 4;
+const peutDissoudre = (e) => trimestresEntre(e.politique.derniereDissolution, e.trimestre) > 4;
+
+/** Ce que pèserait un camp au pouvoir : { camp, coalition, sieges } (et `senat` aux États-Unis, où le Congrès est déjà élu). */
+function forces(e, camp, part) {
+  if (americaine(e)) return forcesAuCongres(e, camp);
+  const sieges = e.opposition ? camp.groupesMajorite.reduce((s, id) => s + (e.politique.groupes.find((g) => g.id === id)?.sieges ?? 0), 0) : legislativesAttendues(e, camp, part).sieges;
+  return { camp, coalition: COALITIONS[camp.coalition], sieges };
+}
 
 /**
  * Suites possibles après une présidentielle perdue ; null quand il n'y a rien à choisir.
  * @returns {{ annee, part, partVainqueur, camp, enOpposition, releves, prochaine, peutRester, dissolution } | null}
  */
 export function alternancePossible(e) {
+  // Hors de ces deux pays, ou dans un mandat américain joué seul (sans horizon 2050), une défaite n'a pas de suite
+  if (e?.pays !== 'france' && !(americaine(e) && e.horizon)) return null;
   const p = derniere(e);
-  if (e?.pays !== 'france' || !p || e.tour > e.nbTours) return null;
+  if (!p || e.tour > e.nbTours) return null;
   if (e.opposition) {
     if (!e.opposition.attente) return null;
   } else {
-    if (p.victoire || p.traitee || e.trimestre.annee !== p.annee || e.trimestre.t !== 3) return null;
+    if (p.victoire || p.traitee || trimestresEntre(entreeEnFonctions(e, p.annee), e.trimestre) !== 0) return null;
     if (e.termine && e.issue?.type !== 'defaite') return null;
   }
   const enOpposition = !!e.opposition;
@@ -96,13 +116,10 @@ export function alternancePossible(e) {
   const prochaine = (e.statique.calendrier.echeances ?? []).find((x) => x.type === 'presidentielle' && x.annee > p.annee);
   return {
     annee: p.annee, part, partVainqueur: 100 - part, camp: campDuJoueur(e), enOpposition,
-    releves: campsDeReleve(e).map((c) => ({
-      camp: c, coalition: COALITIONS[c.coalition],
-      sieges: enOpposition ? c.groupesMajorite.reduce((s, id) => s + (e.politique.groupes.find((g) => g.id === id)?.sieges ?? 0), 0) : legislativesAttendues(e, c, 100 - part).sieges,
-    })),
+    releves: campsDeReleve(e).map((c) => forces(e, c, 100 - part)),
     majorite: e.politique.majorite,
-    dissolution: peutDissoudre(e),
-    prochaine: prochaine && e.tour + moisDepuis(e.trimestre, prochaine) <= e.nbTours ? prochaine.annee : null,
+    dissolution: !americaine(e) && peutDissoudre(e),
+    prochaine: prochaine && e.tour + trimestresEntre(e.trimestre, prochaine) <= e.nbTours ? prochaine.annee : null,
     peutRester: !enOpposition && !e.termine,
   };
 }
@@ -118,6 +135,7 @@ export function heritage(e) {
 
 /** Le pouvoir change de main : camp, coalition, Assemblée, opinion, institutions, presse. Modifie `e`. */
 function installer(e, campId, part) {
+  if (americaine(e)) return installerPresident(e, campId, part);
   const pol = e.politique;
   const alea = creerAleatoire(((e.graine ?? 1) ^ Math.imul(e.tour + 17, 0x5bd1e995)) >>> 0);
   const ancien = campDe(e);
@@ -172,26 +190,7 @@ function installer(e, campId, part) {
 
   // 3. Opinion : état de grâce, et un jugement qui repart de la situation trouvée en arrivant
   const accueil = ACCUEIL_COALITION[camp.coalition];
-  const moyenne = e.historique[0].popularite;
-  for (const r of e.reformes.actives) {
-    r.opinion = {};
-    for (const g of Object.keys(r.grief ?? {})) r.grief[g] *= RANCUNE_HERITEE;
-  }
-  let popularite = 0;
-  for (const [id, g] of Object.entries(e.social.groupes)) {
-    const base = e.statique.groupes[id];
-    const c = g.composantes ?? {};
-    g.heritage = (c.economie ?? 0) + (c.pouvoirAchat ?? 0) + (c.budget ?? 0) + (c.fiscalite ?? 0);
-    g.ancrage0 = borner(base.popularite + POPULARITE_ANCRAGE - moyenne + (accueil.social[id] ?? 0), 5, 80);
-    g.ancrageUse = borner(base.popularite + (accueil.social[id] ?? 0), 5, 80);
-    g.popularite = borner(g.ancrage0 + POPULARITE_INSTALLATION - POPULARITE_ANCRAGE, 5, 90);
-    g.chocs = 0;
-    popularite += base.poids * g.popularite;
-  }
-  e.social.popularite = popularite;
-  e.social.mobilisation = null;
-  e.social.coutMobilisation = 0;
-  if (e.communication) { e.communication.usure = 0; e.communication.derniersTours = {}; }
+  opinionNeuve(e, (id) => accueil.social[id] ?? 0, { installation: POPULARITE_INSTALLATION, ancrage: POPULARITE_ANCRAGE });
   e.opinion.intentions[camp.famille] = (e.opinion.intentions[camp.famille] ?? 0) + 3;
 
   // 4. Marchés : l'accueil du nouveau gouvernement remplace celui de l'ancien
@@ -207,13 +206,7 @@ function installer(e, campId, part) {
   };
 
   // 6. Promesses et objectif de programme : ceux de l'ancienne équipe s'arrêtent ici
-  if (e.promesses) {
-    for (const p of e.promesses.liste) { if (p.statut === 'en_cours') p.statut = 'caduque'; p.archivee = true; }
-    e.promesses.echeanceTour = null;
-    e.promesses.echeanceAnnee = null;
-  }
-  e.objectifs = e.objectifs.filter((o) => o.id !== 'programme');
-  oublierVisites(e);
+  solderEngagements(e);
 
   calculerPositions(e);
   majSatisfactions(e);
@@ -266,19 +259,19 @@ export function prendreLaReleve(etat, campId) {
   return e;
 }
 
-/** En mode Facile ou en bac à sable : le joueur garde son poste, en cohabitation avec le nouveau président. */
+/** En mode Facile ou en bac à sable : le joueur garde son poste (en France, en cohabitation avec le nouveau président). */
 export function resterEnPoste(etat) {
   const choix = alternancePossible(etat);
   if (!choix?.peutRester) return etat;
   const e = structuredClone(etat);
-  e.politique.presidentielles.at(-1).traitee = true;
+  marquerTraitee(e);
   return e;
 }
 
 /** Quitter le pouvoir de soi-même, ou s'en tenir à la défaite : la partie est close. */
 export function quitterLePouvoir(etat) {
   const e = structuredClone(etat);
-  if (e.politique?.presidentielles?.length) e.politique.presidentielles.at(-1).traitee = true;
+  marquerTraitee(e);
   if (e.opposition) e.opposition.attente = false;
   if (e.termine) return e;
   e.termine = true;
@@ -318,7 +311,7 @@ function decisionsDuGouvernement(e, suivi, chiffrer) {
     .filter((m) => dispo.get(m.id)?.disponible && dispo.get(m.id).active !== m.option && !suivi.tentees.has(m.id)).slice(0, 5);
   for (const m of pistes) {
     const def = dispo.get(m.id);
-    if (def.majoriteRenforcee) { suivi.tentees.add(m.id); suivi.bloquees.push(def.nom); continue; }
+    if (def.majoriteRenforcee) { suivi.tentees.add(m.id); suivi.bloquees.set(m.id, def.nom); continue; }
     if (!suivi.couts.has(m.id)) suivi.couts.set(m.id, chiffrer(e, m.id, m.option));
     const cout = -suivi.couts.get(m.id) / pib * 100;
     if (cout > 0.05 && e.finances.deficitRatio + cout > DEFICIT_PLAFOND) { if (m.promise) suivi.reportees.set(m.id, def.nom); continue; }
@@ -335,7 +328,7 @@ function decisionsDuGouvernement(e, suivi, chiffrer) {
 
 /** Un texte écrit pour le joueur au pouvoir n'a pas de sens pour celui qui n'y est pas. */
 const pourLeJoueur = (texte) => /\b(vous|votre|vos)\b/i.test(texte) || /bac à sable/.test(texte);
-const vuDeLOpposition = (texte) => texte.replace(/\b([Vv])otre camp\b/g, (_, v) => (v === 'V' ? 'Le camp au pouvoir' : 'le camp au pouvoir'));
+const vuDeLOpposition = (texte) => texte.replace(/\bde votre camp\b/g, 'du camp au pouvoir').replace(/\b([Vv])otre camp\b/g, (_, v) => (v === 'V' ? 'Le camp au pouvoir' : 'le camp au pouvoir')).replace(/\bvos textes\b/g, 'les textes du président');
 
 /** Une d'une période d'opposition : le premier sujet qui ne s'adresse pas à un joueur au pouvoir. */
 function uneDeLOpposition(e) {
@@ -343,10 +336,16 @@ function uneDeLOpposition(e) {
   return titres.find((t) => !pourLeJoueur(t)) ?? null;
 }
 
+/** Une loi fiscale entre au journal à sa date, avant les faits des trimestres suivants. */
+function noterImpots(e, avant, impots) {
+  const i = e.journal.findIndex((j) => j.tour > avant.tour);
+  e.journal.splice(i < 0 ? e.journal.length : i, 0, { tour: avant.tour, trimestre: libelleTrimestre(avant.trimestre), type: 'reforme', texte: `Loi fiscale adoptée. ${impots.map((x) => x.nom).join(' ; ')}.` });
+}
+
 /** Réforme adoptée, avec son nom et celui de l'option retenue. */
-function reformeAdoptee({ id, option }) {
+function reformeAdoptee(e, { id, option }) {
   const def = trouverReforme(id);
-  return { id, nom: def?.nom ?? id, option: def?.options.find((o) => o.id === option)?.nom ?? null };
+  return enMonnaie(e, { id, nom: def?.nom ?? id, option: def?.options.find((o) => o.id === option)?.nom ?? null });
 }
 
 /**
@@ -365,33 +364,38 @@ export function passerDansLOpposition(etat, jouer, chiffrer) {
   const joueur = choix.camp.id;
   reprendrePartie(e);
   if (!choix.enOpposition) installer(e, choix.releves[0].camp.id, choix.partVainqueur);
-  const gouvernement = campDe(e).id;
+  const gouvernement = campAuPouvoir(e).id;
   e.opposition = { camp: joueur, depuis: e.opposition?.depuis ?? e.tour, attente: false };
 
   // Le pays continue sans le joueur : ses succès, le mode de la partie et le décompte de ses gouvernements sont mis de côté.
   // Les objectifs qui tombent pendant l'absence s'arrêtent avec le mandat perdu
   const { bacASable, succes } = e;
   const renverses = e.politique.gouvernementsRenverses ?? 0;
-  const retourPrevu = e.tour + moisDepuis(e.trimestre, { annee: choix.prochaine, t: 3 });
+  const fermetures = e.politique.shutdowns;
+  const retourPrevu = e.tour + trimestresEntre(e.trimestre, entreeEnFonctions(e, choix.prochaine));
   e.objectifs = e.objectifs.filter((o) => o.statut !== 'en_cours' || !o.echeanceTour || o.echeanceTour >= retourPrevu);
   const debut = { tour: e.tour, journal: e.journal.length, elections: e.elections.historique.length, unes: e.presse?.unes?.length ?? 0 };
-  const suivi = { tentees: new Set(), couts: new Map(), reportees: new Map(), bloquees: [], rabot: 0, annee493: null };
+  const suivi = { tentees: new Set(), couts: new Map(), reportees: new Map(), bloquees: new Map(), rabot: 0, annee493: null };
   const etapes = [];
   e.bacASable = true;
   while (!e.termine && derniere(e).annee < choix.prochaine) {
     const avant = e;
-    e = jouer(e, decisionsDuGouvernement(e, suivi, chiffrer));
+    e = jouer(e, (americaine(e) ? decisionsAmericaines : decisionsDuGouvernement)(e, suivi, chiffrer));
     const h = e.historique.at(-1);
+    const { impots = [], ...faits } = americaine(e) ? faitsAmericains(avant, e) : {};
+    if (impots.length) noterImpots(e, avant, impots);
     etapes.push({
       trimestre: libelleTrimestre(avant.trimestre), annee: avant.trimestre.annee, tour: avant.tour,
-      reformes: e.reformes.historique.slice(avant.reformes.historique.length).map(reformeAdoptee),
+      reformes: [...impots, ...e.reformes.historique.slice(avant.reformes.historique.length).map((r) => reformeAdoptee(e, r))],
       chomage: h.chomage, deficit: h.deficit, dette: h.dette, inflation: h.inflation, croissance: h.croissanceA, popularite: h.popularite,
       une: uneDeLOpposition(e), censure: (e.politique.gouvernementsRenverses ?? 0) > (avant.politique.gouvernementsRenverses ?? 0),
+      ...faits,
     });
   }
   e.bacASable = bacASable;
   e.succes = succes;
   e.politique.gouvernementsRenverses = renverses;
+  if (fermetures) { e.politique.shutdowns = fermetures; e.politique.shutdown = null; }
   e.termine = false;
   e.issue = null;
   e.score = null;
@@ -399,19 +403,19 @@ export function passerDansLOpposition(etat, jouer, chiffrer) {
   const p = derniere(e);
   const partJoueur = 100 - p.part;
   const retour = !p.victoire;
-  const pc = (x) => `${x.toFixed(1).replace('.', ',')} %`;
-  const verdict = retour ? `Présidentielle : votre camp l'emporte avec ${pc(partJoueur)} au second tour, après ${p.annee - choix.annee} ans d'opposition.` : `Présidentielle : le camp au pouvoir l'emporte avec ${pc(p.part)} au second tour. Votre camp reste dans l'opposition.`;
+  const pc = (x) => `${x.toFixed(1).replace('.', ',')} % ${americaine(e) ? 'du vote des deux grands partis' : 'au second tour'}`;
+  const verdict = retour ? `Présidentielle : votre camp l'emporte avec ${pc(partJoueur)}, après ${p.annee - choix.annee} ans d'opposition.` : `Présidentielle : le camp au pouvoir l'emporte avec ${pc(p.part)}. Votre camp reste dans l'opposition.`;
   e.journal = [
     ...e.journal.slice(0, debut.journal),
-    ...e.journal.slice(debut.journal).map((j) => (j.type === 'election' && /^Présidentielle/.test(j.texte) ? { ...j, texte: verdict } : { ...j, texte: vuDeLOpposition(j.texte) }))
+    ...e.journal.slice(debut.journal).map((j) => (j.type === 'election' && /^(Présidentielle|Élection présidentielle) :/.test(j.texte) ? { ...j, texte: verdict } : { ...j, texte: vuDeLOpposition(j.texte) }))
       .filter((j) => j.texte === verdict || !pourLeJoueur(j.texte)),
   ];
-  e.elections.historique = e.elections.historique.map((r, i) => (i < debut.elections ? r : { ...r, victoireCamp: null, opposition: true, resume: vuDeLOpposition(r.resume) }));
+  e.elections.historique = e.elections.historique.map((r, i) => (i < debut.elections ? r : { ...r, victoireCamp: null, opposition: true, resume: vuDeLOpposition(r.resume), resultats: r.resultats?.map((x) => ({ ...x, nom: x.nom.replace(' (votre camp)', '') })) }));
   if (e.presse) e.presse.unes = e.presse.unes.filter((u, i) => i < debut.unes || !pourLeJoueur(u.titre ?? ''));
 
   noter(e, {
     type: 'opposition', tour: e.tour, annee: p.annee, depuis: choix.annee, de: joueur, gouvernement, part: choix.part, partRetour: partJoueur, retour, bilan, etapes,
-    reportees: [...suivi.reportees.values()], bloquees: suivi.bloquees,
+    reportees: [...suivi.reportees.values()], bloquees: [...suivi.bloquees.values()],
     debut: libelleTrimestre(depart), fin: libelleTrimestre(trimestrePrecedent(e.trimestre)),
   });
   if (retour) {

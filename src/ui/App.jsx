@@ -557,7 +557,7 @@ export default function App() {
     setPrecedent(avant);
     compter('partie', 'terminee');
   };
-  const prendreFonctions = (p) => changerDePouvoir(p, { type: 'info', icone: '🏛️', titre: `Vous gouvernez avec ${Jeu.campDe(p).court}`, texte: 'De nouveaux dossiers vous attendent, et une nouvelle feuille de route à signer.' });
+  const prendreFonctions = (p) => changerDePouvoir(p, { type: 'info', icone: '🏛️', titre: `Vous gouvernez avec ${p.pays === 'etatsUnis' ? `les ${Jeu.campDuJoueur(p).pluriel}` : Jeu.campDe(p).court}`, texte: 'De nouveaux dossiers vous attendent, et une nouvelle feuille de route à signer.' });
 
   const annulerTour = useCallback(() => {
     if (!precedent) return;
@@ -846,6 +846,7 @@ export default function App() {
           <span className="muet petit identite-role">{s.chefGouvernement.titre}</span>
           <span className="identite-suite">
             {Jeu.campDe(partie) && partie.pays === 'france' && <span className="etiquette etiquette-camp" title={`Votre camp : ${Jeu.campDe(partie).nom}${Jeu.campDe(partie).reel ? ' (situation réelle)' : Jeu.campDe(partie).coalition === 'centrale' ? '' : ' (scénario fictif)'}`}>{Jeu.campDe(partie).court}</span>}
+            {partie.pays === 'etatsUnis' && <span className="etiquette etiquette-camp" title={`Votre camp : ${Jeu.campDuJoueur(partie).nom}`}>{Jeu.campDuJoueur(partie).court}</span>}
             <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>
             {partie.bacASable && <span className="etiquette">bac à sable</span>}
           </span>

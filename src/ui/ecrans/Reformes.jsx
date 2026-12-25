@@ -21,13 +21,30 @@ const THEMES = {
   energie: 'Énergie et climat', education: 'Éducation', securite: 'Sécurité et justice', immigration: 'Immigration', logement: 'Logement',
   agriculture: 'Agriculture', outre_mer: 'Outre-mer', institutions: 'Institutions', dette: 'Dette et patrimoine public', regles: 'Règles budgétaires', defense: 'Défense', infrastructures: 'Infrastructures et transports',
 };
+/** Le texte qui porte chaque réforme, avec les mots et les règles de chaque pays. */
 const VEHICULES = {
-  PLF: { nom: 'Loi de finances', aide: 'Projet de loi de finances : le 49.3 y est utilisable sans limite, au risque d\'une motion de censure.' },
-  PLFSS: { nom: 'Financement de la Sécu', aide: 'Projet de loi de financement de la Sécurité sociale : le 49.3 y est utilisable sans limite.' },
-  loi: { nom: 'Loi ordinaire', aide: 'Loi ordinaire : il faut une majorité ; un seul 49.3 par session pour les textes non financiers.' },
-  'décret': { nom: 'Décret', aide: 'Décret ou mesure réglementaire : pas de vote au Parlement, application rapide.' },
-  'initiative européenne': { nom: 'Initiative européenne', aide: 'Démarche auprès des partenaires européens ou de la BCE : pas de vote au Parlement, mais le résultat ne dépend pas de la France seule.' },
-  'loi constitutionnelle': { nom: 'Révision constitutionnelle', aide: 'Révision de la Constitution : trois cinquièmes des suffrages exprimés au Congrès, pas de 49.3 possible.' },
+  france: {
+    PLF: { nom: 'Loi de finances', aide: 'Projet de loi de finances : le 49.3 y est utilisable sans limite, au risque d\'une motion de censure.' },
+    PLFSS: { nom: 'Financement de la Sécu', aide: 'Projet de loi de financement de la Sécurité sociale : le 49.3 y est utilisable sans limite.' },
+    loi: { nom: 'Loi ordinaire', aide: 'Loi ordinaire : il faut une majorité ; un seul 49.3 par session pour les textes non financiers.' },
+    'décret': { nom: 'Décret', aide: 'Décret ou mesure réglementaire : pas de vote au Parlement, application rapide.' },
+    'initiative européenne': { nom: 'Initiative européenne', aide: 'Démarche auprès des partenaires européens ou de la BCE : pas de vote au Parlement, mais le résultat ne dépend pas de la France seule.' },
+    'loi constitutionnelle': { nom: 'Révision constitutionnelle', aide: 'Révision de la Constitution : trois cinquièmes des suffrages exprimés au Congrès, pas de 49.3 possible.' },
+  },
+  allemagne: {
+    PLF: { nom: 'Loi fiscale ou budgétaire', aide: 'Loi votée par le Bundestag : la coalition doit être d\'accord. Un impôt partagé avec les Länder demande aussi l\'accord du Bundesrat.' },
+    loi: { nom: 'Loi fédérale', aide: 'Loi votée par le Bundestag : la coalition doit être d\'accord.' },
+    'décret': { nom: 'Règlement', aide: 'Décision du gouvernement fédéral, sans vote du Bundestag.' },
+  },
+  etatsUnis: {
+    PLF: { nom: 'Loi budgétaire', aide: 'Loi du Congrès à effet budgétaire : 60 voix au Sénat, ou 50 et le vice-président par la réconciliation, une fois par exercice.' },
+    loi: { nom: 'Loi ordinaire', aide: 'Loi du Congrès : une majorité à la Chambre et 60 voix au Sénat pour clore les débats.' },
+    'décret': { nom: 'Décret présidentiel', aide: 'Executive order : décision du président seul, sans vote du Congrès. Son successeur peut l\'annuler.' },
+  },
+};
+const vehiculeDe = (partie, r) => {
+  const v = VEHICULES[partie.pays] ?? VEHICULES.france;
+  return v[r.vehicule] ?? (r.vehicule === 'PLFSS' ? v.PLF : null);
 };
 
 /** Résultat d'un chiffrage par simulation. */
@@ -140,7 +157,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
   return (
     <div className="pile">
       <h2>Réformes <span className="muet petit">({liste.length} disponibles)</span></h2>
-      <p className="petit muet">Chaque réforme agit sur le budget, l'économie et l'opinion. Les plus conflictuelles créent un <strong>grief</strong> que des <strong>compensations</strong> peuvent réduire. Le badge de vote indique si une majorité se dégage à l'Assemblée : les députés jugent d'abord le contenu du texte, ce qui permet des majorités différentes d'une réforme à l'autre.</p>
+      <p className="petit muet">Chaque réforme agit sur le budget, l'économie et l'opinion. Les plus conflictuelles créent un <strong>grief</strong> que des <strong>compensations</strong> peuvent réduire. {fr && 'Le badge de vote indique si une majorité se dégage à l\'Assemblée : les députés jugent d\'abord le contenu du texte, ce qui permet des majorités différentes d\'une réforme à l\'autre.'}{us && 'Une loi demande 60 voix au Sénat, donc des élus des deux partis. Une fois par exercice, une loi budgétaire peut passer à 50 voix : c\'est la réconciliation.'}{partie.pays === 'allemagne' && 'Une loi demande l\'accord de vos partenaires de coalition.'}</p>
 
       {proposees.length > 0 && (
         <div className="carte pile">
@@ -149,7 +166,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
             const r = liste.find((x) => x.id === p.id);
             return (
               <div key={p.id} className="ligne espace petit">
-                <span><strong>{r?.nom}</strong> — {r?.options.find((o) => o.id === p.option)?.nom} {r && <span className="etiquette">{VEHICULES[r.vehicule]?.nom ?? r.vehicule}</span>}</span>
+                <span><strong>{r?.nom}</strong> — {r?.options.find((o) => o.id === p.option)?.nom} {r && <span className="etiquette">{vehiculeDe(partie, r)?.nom ?? r.vehicule}</span>}</span>
                 <button type="button" className="bouton petit danger" onClick={() => retirer(p.id)}>Retirer</button>
               </div>
             );
@@ -319,7 +336,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
             const cle = `${r.id}:${option}`;
             const proposee = proposees.find((p) => p.id === r.id);
             const pr = pronostic(partie, r, option);
-            const v = VEHICULES[r.vehicule];
+            const v = vehiculeDe(partie, r);
             return (
               <div key={r.id} id={`reforme-${r.id}`} className={`carte pile ${proposee ? 'reforme-proposee' : ''}`}>
                 <div className="ligne espace">

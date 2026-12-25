@@ -3,7 +3,7 @@ import Hemicycle from '../composants/Hemicycle.jsx';
 import Info from '../composants/Info.jsx';
 import { nombre, pct } from '../format.js';
 import { exerciceBudgetaire, profilsPremierMinistre } from '../../engine/politique.js';
-import { resumeInstitutions, promessesEnCours } from '../../engine/index.js';
+import { resumeInstitutions, promessesEnCours, partiPresident, partiAdverse } from '../../engine/index.js';
 import { voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
 import { combien } from '../../engine/accord.js';
 
@@ -48,6 +48,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
   const incertitude = prevision?.incertitude ?? 0;
   const fy = exerciceBudgetaire(partie);
   const groupes = prevision?.satisfactions ?? pol.groupes;
+  const parti = partiPresident(partie), autre = partiAdverse(partie);
   return (
     <div className="pile">
       <h2>Congrès des États-Unis</h2>
@@ -60,7 +61,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
         </div>
         <div className="carte pile">
           <h3>Rapport de force <Info texte="Pour devenir loi, un texte doit passer la Chambre (majorité simple) puis le Sénat, où 60 voix sont nécessaires pour clore les débats (obstruction ou « filibuster »). Exception : la réconciliation budgétaire, à la majorité simple, une fois par exercice, pour des mesures de recettes et de dépenses (règle Byrd), jamais pour la Social Security." /></h3>
-          <p className="petit">{pol.gouvernementDivise ? <strong className="negatif">Gouvernement divisé : les démocrates contrôlent au moins une chambre.</strong> : 'Votre camp contrôle la Chambre et le Sénat.'}</p>
+          <p className="petit">{pol.gouvernementDivise ? <strong className="negatif">Gouvernement divisé : les {autre.pluriel} contrôlent au moins une chambre.</strong> : 'Votre camp contrôle la Chambre et le Sénat.'}</p>
           <p className="petit">Réconciliation pour l'exercice {fy} : {pol.reconciliations.includes(fy) ? <strong>déjà utilisée</strong> : <strong className="positif">disponible</strong>}.</p>
           {pol.shutdown && <div className="alerte critique"><strong>Shutdown en cours</strong> depuis {combien(pol.shutdown.trimestres, 'trimestre')} : environ 750 000 agents fédéraux au chômage technique.</div>}
           <div className={`alerte ${f.margePlafond < 0 ? 'critique' : f.margePlafond < 900 ? '' : 'bonne'}`}>
@@ -69,7 +70,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
               <label className="petit" style={{ display: 'block', marginTop: 6 }}>Stratégie :
                 <select value={decisions.plafondDette ?? 'negocier'} onChange={(ev) => majDecisions({ plafondDette: ev.target.value })} style={{ display: 'block', width: '100%', marginTop: 4 }}>
                   <option value="negocier">Négocier un relèvement bipartisan (concessions sur les dépenses)</option>
-                  <option value="reconciliation">Le relever par réconciliation, avec les seuls républicains</option>
+                  <option value="reconciliation">Le relever par réconciliation, avec les seuls {parti.pluriel}</option>
                   <option value="bras_de_fer">Bras de fer : refuser toute concession</option>
                 </select>
               </label>
@@ -86,7 +87,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
                 <option value="auto">Budget complet s'il passe, sinon financement provisoire</option>
                 <option value="complet">Budget complet uniquement (risque de shutdown)</option>
                 <option value="cr">Financement provisoire : reconduire les crédits de l'an passé</option>
-                <option value="compromis">Compromis avec les démocrates (santé, solidarités, éducation)</option>
+                <option value="compromis">Compromis avec les {autre.pluriel} ({autre.id === 'DEM' ? 'santé, solidarités, éducation' : 'défense, justice, agriculture'})</option>
               </select>
             </label>
           )}

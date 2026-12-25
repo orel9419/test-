@@ -43,7 +43,7 @@ export const PARTIS = {
   // Chambre des représentants. Aux États-Unis, l'axe « europe » se lit comme l'attachement aux
   // alliances et au multilatéralisme (OTAN, libre-échange, organisations internationales).
   etatsUnis: [
-    { id: 'REP', nom: 'Républicains (conférence majoritaire)', posture: 'gouvernement', couleur: '#c62828', axes: { social: -0.5, fiscal: -0.9, retraites: -0.2, travail: 0.4, ecologie: -0.8, europe: -0.6, marche: 0.5, securite: 0.9, rigueur: 0.2 }, siegesEstimes: 187, estimation: true },
+    { id: 'REP', nom: 'Républicains (hors Freedom Caucus)', posture: 'gouvernement', couleur: '#c62828', axes: { social: -0.5, fiscal: -0.9, retraites: -0.2, travail: 0.4, ecologie: -0.8, europe: -0.6, marche: 0.5, securite: 0.9, rigueur: 0.2 }, siegesEstimes: 187, estimation: true },
     // Le Freedom Caucus ne publie pas sa liste de membres : environ 30 élus (estimation)
     { id: 'FREEDOM', nom: 'Freedom Caucus (aile droite républicaine, effectif estimé)', posture: 'soutien', couleur: '#7f0000', axes: { social: -0.9, fiscal: -1, retraites: 0.3, travail: 0.5, ecologie: -1, europe: -0.9, marche: 0.6, securite: 0.7, rigueur: 1 }, siegesEstimes: 30, estimation: true },
     { id: 'DEM', nom: 'Démocrates (et l\'élu indépendant apparenté)', posture: 'opposition', couleur: '#1565c0', axes: { social: 0.8, fiscal: 0.7, retraites: -0.7, travail: -0.3, ecologie: 0.8, europe: 0.7, marche: -0.3, securite: 0.2, rigueur: -0.1 }, siegesEstimes: 215 },

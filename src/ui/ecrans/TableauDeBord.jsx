@@ -12,7 +12,7 @@ import SoliditePouvoir from '../composants/SoliditePouvoir.jsx';
 import Bureau from '../composants/Bureau.jsx';
 import FeuilleDeRoute from '../composants/FeuilleDeRoute.jsx';
 import NoteSouveraine from '../composants/NoteSouveraine.jsx';
-import { chiffresParlants, resumeElectricite } from '../../engine/index.js';
+import { chiffresParlants, resumeElectricite, partiPresident } from '../../engine/index.js';
 import { motDuCabinet } from '../bureau.js';
 import { invitationSignature } from '../feuille.js';
 
@@ -59,11 +59,12 @@ export default function TableauDeBord({ partie, decisions, apercu, prevision, al
   const serie = (cle) => h.map((x) => x[cle]);
   const fr = partie.pays === 'france';
   const us = partie.pays === 'etatsUnis';
-  const siegesRep = us ? pol.groupes.filter((g) => g.id !== 'DEM').reduce((t, g) => t + g.sieges, 0) : 0;
+  const parti = us ? partiPresident(partie) : null;
+  const siegesParti = us ? pol.groupes.filter((g) => parti.groupesMajorite.includes(g.id)).reduce((t, g) => t + g.sieges, 0) : 0;
   const soutienValeur = fr
     ? `${pol.siegesCenseurs ?? '—'} / ${pol.majorite}`
-    : us ? `${siegesRep} / 435` : `${nombre(pol.coalition.satisfaction, 0)}/100`;
-  const soutienLibelle = fr ? 'Censeurs potentiels' : us ? 'Républicains à la Chambre' : 'Satisfaction du SPD';
+    : us ? `${siegesParti} / 435` : `${nombre(pol.coalition.satisfaction, 0)}/100`;
+  const soutienLibelle = fr ? 'Censeurs potentiels' : us ? `${parti.court} à la Chambre` : 'Satisfaction du SPD';
   const banque = partie.statique.banqueCentrale === 'fed' ? 'Fed' : 'BCE';
   // Chiffres parlants : chaque grand indicateur ramené à une échelle humaine
   const parlant = chiffresParlants(partie);

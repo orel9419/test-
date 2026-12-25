@@ -7,7 +7,7 @@
  * n'est inventé pour l'affichage.
  */
 import { trimestreDuTour, moisDuTrimestre } from '../engine/calendrier.js';
-import { campDe, familleCamp, FAMILLES_COURT, adversairePresidentielle } from '../engine/camps.js';
+import { campDe, familleCamp, FAMILLES_COURT, adversairePresidentielle, partiPresident, partiAdverse } from '../engine/camps.js';
 import { FAMILLES } from '../engine/opinion.js';
 import { mediasDuPays } from '../engine/presse.js';
 import { combien, mot } from '../engine/accord.js';
@@ -185,7 +185,7 @@ const NOMS_ALLEMANDS = { CDUCSU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUENE: 'Ver
 /** Nom, dans les résultats, du camp du joueur. */
 function nomDuCamp(partie) {
   if (partie.pays === 'allemagne') return ['CDU/CSU'];
-  if (partie.pays === 'etatsUnis') return ['Républicains'];
+  if (partie.pays === 'etatsUnis') return [partiPresident(partie).court];
   const fam = familleCamp(partie);
   const blocs = { RN: 'RN et alliés', centre: 'Bloc central', LR: 'Droite (LR)', gauche: 'Gauche (union)', LFI: 'Gauche (union)', ecolos: 'Gauche (union)' };
   return [FAMILLES.france[fam]?.nom, blocs[fam]].filter(Boolean);
@@ -250,15 +250,16 @@ function sceneScrutin(avant, apres, r) {
     return { ...s, sousTitre: r.nom.replace(/^Référendum : /, ''), duel: [{ nom: 'Oui', detail: '', part: oui, couleur: COULEURS_SCENE.oui, camp: true }, { nom: 'Non', detail: '', part: 100 - oui, couleur: COULEURS_SCENE.non, camp: false }], annonce: `Le ${oui >= 50 ? 'oui' : 'non'} l'emporte avec ${pc(Math.max(oui, 100 - oui))}`, resume: r.victoireCamp ? 'La réforme est adoptée sans passer par le Parlement.' : 'La réforme est abandonnée ; le gouvernement sort affaibli.' };
   }
   if (r.type === 'presidentielle') { // États-Unis
-    const part = r.resultats[0].part;
-    return { ...s, titre: `Présidentielle ${trimestreDuTour(avant, r.tour).annee}`, duel: [{ nom: 'Votre camp', detail: 'Républicains', part, couleur: COULEURS_SCENE.REP, camp: true }, { nom: 'Démocrates', detail: '', part: 100 - part, couleur: COULEURS_SCENE.DEM, camp: false }], annonce: r.victoireCamp ? `Votre camp l'emporte avec ${pc(part)}` : `Les démocrates l'emportent avec ${pc(100 - part)}` };
+    const part = r.resultats[0].part, parti = partiPresident(avant), autre = partiAdverse(avant);
+    return { ...s, titre: `Présidentielle ${trimestreDuTour(avant, r.tour).annee}`, duel: [{ nom: 'Votre camp', detail: parti.court, part, couleur: COULEURS_SCENE[parti.id], camp: true }, { nom: autre.court, detail: '', part: 100 - part, couleur: COULEURS_SCENE[autre.id], camp: false }], annonce: r.victoireCamp ? `Votre camp l'emporte avec ${pc(part)}` : `Les ${autre.pluriel} l'emportent avec ${pc(100 - part)}` };
   }
   if (r.type === 'legislatives') {
     return { ...s, barres, majorite: apres.politique.majorite, total: 577, annonce: r.victoireCamp ? 'Majorité absolue pour votre camp' : 'Aucune majorité absolue pour votre camp' };
   }
   if (r.type === 'mi_mandat') {
-    const tenueParDem = avant.politique.groupes.find((g) => g.id === 'DEM')?.sieges >= 218;
-    return { ...s, sousTitre: /en même temps/.test(r.nom) ? 'Chambre et Sénat, le même jour que la présidentielle' : 'Chambre des représentants et Sénat', titre: /en même temps/.test(r.nom) ? 'Élections au Congrès' : s.titre, barres, majorite: 218, total: 435, annonce: r.victoireCamp ? `Votre camp ${tenueParDem ? 'reprend' : 'garde'} la Chambre` : `Les démocrates ${tenueParDem ? 'gardent' : 'prennent'} la Chambre` };
+    const autre = partiAdverse(avant);
+    const adverse = avant.politique.groupes.filter((g) => autre.groupesMajorite.includes(g.id)).reduce((n, g) => n + g.sieges, 0) >= 218; // qui tenait la Chambre
+    return { ...s, sousTitre: /en même temps/.test(r.nom) ? 'Chambre et Sénat, le même jour que la présidentielle' : 'Chambre des représentants et Sénat', titre: /en même temps/.test(r.nom) ? 'Élections au Congrès' : s.titre, barres, majorite: 218, total: 435, annonce: r.victoireCamp ? `Votre camp ${adverse ? 'reprend' : 'garde'} la Chambre` : `Les ${autre.pluriel} ${adverse ? 'gardent' : 'prennent'} la Chambre` };
   }
   const votre = barres.find((x) => x.camp);
   const nomCamp = FAMILLES_COURT[familleCamp(avant)] ?? 'votre camp';

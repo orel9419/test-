@@ -25,10 +25,10 @@
  */
 import { creerEtatInitial } from './etatInitial.js';
 import { creerAleatoire } from './aleatoire.js';
-import { nombreTexte } from './accord.js';
+import { enMonnaie, nombreTexte } from './accord.js';
 import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres, voteBudgetPendantLeTour } from './calendrier.js';
 import { majMonde, tauxDirecteur } from './monde.js';
-import { majReformes, adopterReforme, reformesDisponibles } from './reformes.js';
+import { majReformes, adopterReforme, exigeVote, reformesDisponibles } from './reformes.js';
 import { majTempsTravail } from './travail.js';
 import { majRetraites } from './retraites.js';
 import { majInternational, executerAction, actionsDisponibles } from './international.js';
@@ -88,7 +88,7 @@ export { programmesDisponibles, valeurPortefeuille, fleuron } from './entreprise
 export { siegesLegislativesFrance } from './elections.js';
 export { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from './capitalisation.js';
 export { voterTexte, texteFinancier, PROFILS_PREMIER_MINISTRE, profilsPremierMinistre } from './politique.js';
-export { campDe, apercuCamp, programmesCamp, programmeCamp, coalitionDe, mesuresProgrammeEnVigueur, CAMPS, CAMP_DEFAUT, COALITIONS, ORIENTATIONS } from './camps.js';
+export { campDe, apercuCamp, programmesCamp, programmeCamp, coalitionDe, mesuresProgrammeEnVigueur, CAMPS, CAMP_DEFAUT, COALITIONS, ORIENTATIONS, PARTIS_AMERICAINS, partiPresident, partiAdverse } from './camps.js';
 export { SOURCES_CAMPS } from '../data/camps.js';
 export { classementsTries, rangs as rangsClassements, ID_PAYS, comparatifTries, rangsComparatif, partSocialeJeu, INDICATEURS_COMPARATIF } from './classements.js';
 export { bilanReformes, effetOpinionReforme } from './reformes.js';
@@ -132,7 +132,7 @@ export { enjeuxEvenement, domaineEvenement, niveauIndices, CAPITALES } from './e
 export { MAX_PROMESSES, MAX_LIGNES, NIVEAUX as NIVEAUX_PROMESSE, blocageSignature, peutDechirer, dechirerPromesses, renoncerPromesse, valeurPromesse, libelleIssue, effetsPromesse, groupesTexte, definitionPromesse, echeancePromesses } from './promesses.js';
 export { bilanParole, effetParole, promessesEnCours } from './parole.js';
 export { faitsReels, faceAuxPrevisions } from './realite.js';
-export { alternancePossible, heritage, resterEnPoste, quitterLePouvoir, campDuJoueur, recitOpposition, recitLu } from './alternance.js';
+export { alternancePossible, heritage, resterEnPoste, quitterLePouvoir, campDuJoueur, campNomme, recitOpposition, recitLu } from './alternance.js';
 
 /**
  * Prévision des votes avec les décisions envisagées (curseurs, taux, réformes),
@@ -219,7 +219,7 @@ export function creerPartie(options) {
   e.historique.push({ ...instantane(e), trimestre: 'Départ' });
   // Rendez-vous déjà fixés au premier trimestre (COP31, G20...) : tirage séparé, sans toucher à l'aléa de la partie
   genererEvenements(e, creerAleatoire((e.graine ^ 0x9e3779b9) >>> 0), 1, { calendrierSeulement: true });
-  if (e.statique.devise === '$') e.evenements.enAttente = adapterDevise(e.evenements.enAttente);
+  e.evenements.enAttente = enMonnaie(e, e.evenements.enAttente);
   // Revue de presse : édition de prise de fonctions (aléa séparé, aucun effet sur la partie)
   initialiserPresse(e);
   return e;
@@ -284,17 +284,6 @@ function majClimat(e) {
     * Math.pow(e.macro.prixEnergieConso / e.reference.prixEnergieConso, -0.08)
     * taxe;
   c.emissions = Math.max(0.05 * c.emissions0, c.emissions - (e.effetsDurables?.emissionsEvitees ?? 0));
-}
-
-/**
- * Textes du moteur rédigés en euros : convertis en dollars pour les États-Unis
- * (les montants sont déjà exprimés dans la monnaie du pays).
- */
-function adapterDevise(valeur) {
-  if (typeof valeur === 'string') return valeur.replace(/Md€/g, 'Md$').replace(/ ?€/g, ' $');
-  if (Array.isArray(valeur)) return valeur.map(adapterDevise);
-  if (valeur && typeof valeur === 'object') return Object.fromEntries(Object.entries(valeur).map(([k, v]) => [k, adapterDevise(v)]));
-  return valeur;
 }
 
 /** Photographie des indicateurs pour les graphiques. */
@@ -436,7 +425,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     for (const r of validation.acceptees) {
       // Contrôle de constitutionnalité des lois (pas des décrets) avant promulgation
       const def = trouverReforme(r.id);
-      const controle = !options.sansPolitique && def && def.vote !== false
+      const controle = !options.sansPolitique && exigeVote(e, def)
         ? controleConstitutionnel(e, r.id, r.option, def.nom, alea)
         : { decision: 'conforme', facteur: 1 };
       if (controle.texte) (e.resultatsTour.constitution ??= []).push({ id: r.id, nom: def.nom, decision: controle.decision, texte: controle.texte });
@@ -452,7 +441,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     }
     // Promesse « lois votées » : une vraie majorité, ni décret ni 49.3 (dans un aperçu, le texte est supposé voté)
     const majorite = validation.vote ? validation.vote.adopte : options.forcerReformes && decisions.procedureReformes !== '49.3';
-    compterLoi(e, { adoptee: majorite && e.resultatsTour.reformes.some((r) => !r.erreur && trouverReforme(r.id)?.vote !== false) });
+    compterLoi(e, { adoptee: majorite && e.resultatsTour.reformes.some((r) => !r.erreur && exigeVote(e, trouverReforme(r.id))) });
     if (validation.navette) e.resultatsTour.navette = { issue: validation.navette.issue, texte: validation.navette.texte, pour: validation.navette.senat.pour, contre: validation.navette.senat.contre };
     // L'Élysée (ou Matignon) réagit aux réformes adoptées
     if (!options.sansPolitique) reactionAuxReformes(e, e.resultatsTour.reformes.filter((x) => !x.erreur));
@@ -762,10 +751,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     cloturerObjectifs(e);
     e.score = calculerScore(e);
   } else if (options.evenementsActifs !== false && options.finDeTour !== false) dossiersSuivants(e, alea, mode, options);
-  if (e.statique.devise === '$') {
-    e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? adapterDevise(j) : j));
-    e.evenements.enAttente = adapterDevise(e.evenements.enAttente);
-  }
+  e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? enMonnaie(e, j) : j));
+  e.evenements.enAttente = enMonnaie(e, e.evenements.enAttente);
   // Revue de presse : publiée une fois par tour, par jouerTour
   if (!options.sansPolitique && !options.sansPresse) majPresse(e, etat, decisions);
   e.graine = alea.etat();

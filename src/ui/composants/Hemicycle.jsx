@@ -56,13 +56,13 @@ export default function Hemicycle({ pays, groupes, majorite }) {
   const rayonPoint = total > 400 ? 3.1 : 3.6;
   return (
     <div>
-      <svg viewBox="0 0 320 170" role="img" aria-label={`Hémicycle de ${total} sièges, majorité absolue à ${majorite}`} className="hemicycle">
+      <svg viewBox="0 0 320 175" role="img" aria-label={`Hémicycle de ${total} sièges, majorité absolue à ${majorite}`} className="hemicycle">
         {points.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={rayonPoint} fill={p.g.couleur}
             opacity={survol && survol !== p.g.id ? 0.25 : 1} onPointerEnter={() => setSurvol(p.g.id)} onPointerLeave={() => setSurvol(null)} />
         ))}
         <line x1="160" y1="5" x2="160" y2="20" stroke="var(--encre-2)" strokeDasharray="2 2" />
-        <text x="160" y="168" textAnchor="middle" fill="var(--encre-2)">{total} sièges · majorité {majorite}</text>
+        <text x="160" y="172" textAnchor="middle" fill="var(--encre-2)">{total} sièges · majorité {majorite}</text>
       </svg>
       <div className="legende">
         {tries.map((g) => (

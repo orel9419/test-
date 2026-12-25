@@ -1,5 +1,5 @@
 import React from 'react';
-import { soliditePouvoir } from '../../engine/index.js';
+import { soliditePouvoir, partiAdverse } from '../../engine/index.js';
 import { nombre, pct } from '../format.js';
 import { dureeTrimestres, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
 
@@ -52,7 +52,7 @@ export default function SoliditePouvoir({ partie, allerA }) {
   const nomElection = e?.nom.replace(/\s*[(,].*$/, '').replace(/^Élections? (de |d')?/, '').replace(/^./, (c) => c.toUpperCase());
   const parlement = partie.pays === 'france' ? { valeur: `${pol.siegesCenseurs ?? 0} voix`, texte: 'prêtes à vous censurer', part: (pol.siegesCenseurs ?? 0) / (pol.majorite * 1.35), repere: 1 / 1.35, legende: `${pol.majorite} : chute`, bon: (pol.siegesCenseurs ?? 0) < pol.majorite - 40 }
     : pol.coalition ? { valeur: `${nombre(pol.coalition.satisfaction, 0)}/100`, texte: 'satisfaction du SPD', part: pol.coalition.satisfaction / 100, repere: 0.2, legende: '20 : rupture', bon: pol.coalition.satisfaction >= 35 }
-      : { valeur: pol.gouvernementDivise ? 'Divisé' : 'Majorité', texte: pol.gouvernementDivise ? 'il faut l\'accord des démocrates' : 'votre camp contrôle le Congrès', part: null };
+      : { valeur: pol.gouvernementDivise ? 'Divisé' : 'Majorité', texte: pol.gouvernementDivise ? `il faut l'accord des ${partiAdverse(partie).pluriel}` : 'votre camp contrôle le Congrès', part: null };
   return (
     <div className="cadrans">
       <Cadran titre="Solidité du pouvoir" classe={s.classe} onClick={() => allerA?.('communication')}>

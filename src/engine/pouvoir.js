@@ -7,13 +7,14 @@
 import { borner } from '../model/outils.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { rythmePartie } from './calendrier.js';
+import { partiPresident, partiAdverse } from './camps.js';
 
 const DECISIVES = ['presidentielle', 'legislatives', 'mi_mandat'];
 
 /** Projection (% pour votre camp) et seuil de victoire pour une élection. */
 function projection(e, ech) {
   if (ech.type === 'presidentielle') return e.pays === 'etatsUnis' ? projectionPresidentielleEtatsUnis(e) : projectionPresidentielle(e);
-  if (ech.type === 'mi_mandat') return e.opinion?.intentions?.REP ?? 50;
+  if (ech.type === 'mi_mandat') return e.opinion?.intentions?.[partiPresident(e).id] ?? 50;
   if (ech.type === 'legislatives' && e.pays === 'allemagne') {
     const i = e.politique.intentions ?? {};
     const representes = ['CDUCSU', 'AFD', 'SPD', 'GRUENE', 'LINKE'].filter((k) => (i[k] ?? 0) >= 5);
@@ -54,7 +55,7 @@ export function soliditePouvoir(e) {
     menace = { texte: `Coalition : satisfaction du SPD ${Math.round(sat)}/100`, niveau: sat < 25 ? 'critique' : sat < 40 ? 'attention' : 'bon' };
     termeMenace = (sat - 45) / 2;
   } else if (e.pays === 'etatsUnis') {
-    menace = { texte: pol.gouvernementDivise ? 'Congrès divisé : vos textes exigent l\'accord des démocrates' : 'Votre camp contrôle le Congrès', niveau: pol.gouvernementDivise ? 'attention' : 'bon' };
+    menace = { texte: pol.gouvernementDivise ? `Congrès divisé : vos textes exigent l'accord des ${partiAdverse(e).pluriel}` : 'Votre camp contrôle le Congrès', niveau: pol.gouvernementDivise ? 'attention' : 'bon' };
     termeMenace = pol.gouvernementDivise ? -8 : 5;
   }
   const termeElection = election ? 3 * borner(election.marge, -8, 8) * (election.dans <= 4 ? 1.3 : 1) : 0;
