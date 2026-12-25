@@ -3,3 +3,8 @@ dist/
 .DS_Store
 *.log
 captures/
+# Site construit et réglages propres au compte de l'hébergeur
+site-construit/
+serveur/wrangler.json
+.wrangler/
+.dev.vars*

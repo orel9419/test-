@@ -1,0 +1,15 @@
+/* Sauvegarde en ligne : code, image à scanner, choix entre deux versions */
+.en-ligne { box-shadow: none; }
+.en-ligne-code { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; align-items: start; }
+.code-a-scanner { width: 132px; height: 132px; border-radius: 8px; }
+.code-partie { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.04em; user-select: all; overflow-wrap: anywhere; }
+.champ-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.06em; font-size: 1.1rem; }
+.liste-codes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; max-height: 15rem; overflow: auto; }
+.liste-codes li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--surface-2); }
+.deux-versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
+.deux-versions .carte { box-shadow: none; }
+/* Annonces : toujours signalées, jamais collées à un bouton de jeu */
+.annonce-jeu { margin: 1.6rem auto; max-width: 970px; text-align: center; clear: both; }
+.annonce-jeu:empty, .annonce-jeu.vide, .annonce-jeu:has(ins[data-ad-status="unfilled"]) { display: none; }
+.emplacement-pub-libelle { margin: 0 0 0.3rem; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-attenuee, var(--encre-2)); }
+@media (max-width: 520px) { .en-ligne-code { grid-template-columns: 1fr; } .code-a-scanner { justify-self: center; } }

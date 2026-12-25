@@ -1,0 +1,107 @@
+<!--
+{
+  "titre": "gouvernez la France jusqu'en 2050, le jeu gratuit",
+  "description": "Le jeu gratuit pour gouverner la France jusqu'en 2050 à partir de sa situation réelle : budget, réformes, Parlement, opinion, marchés."
+}
+-->
+<section class="heros">
+  <div class="site-largeur heros-grille">
+    <div class="heros-texte">
+      <p class="surtitre">Jeu de simulation politique · gratuit · sans compte</p>
+      <h1>Gouvernez la France.<br /><span class="heros-souligne">Les chiffres sont réels.</span></h1>
+      <p class="heros-accroche">Dette à {{DETTE}} % du PIB, déficit, chômage, majorités introuvables au Parlement : prenez les commandes à partir de la situation réelle et tenez jusqu'en 2050. Chaque décision a un prix, et les électeurs jugent.</p>
+      <div class="heros-actions">
+        <a class="site-bouton site-bouton-principal site-bouton-grand" href="@/jouer/" data-cta-principal>▶ Jouer maintenant</a>
+        <a class="site-bouton site-bouton-grand site-bouton-verre" href="@/jouer/?express">⚡ Mode Express · 3 min</a>
+      </div>
+      <p class="heros-secondaire"><a href="@/jouer/" data-cta-secondaire>Premier ministre ou président de la République : à vous de choisir</a> · <a href="@/jouer/?defi">📅 Défi du jour</a></p>
+      <ul class="heros-garanties">
+        <li>Gratuit</li><li>Sans compte ni téléchargement</li><li>Données sourcées</li><li>Joue hors connexion</li>
+      </ul>
+    </div>
+    <div class="heros-visuel">
+      <figure class="ecran-appareil">
+        <div class="ecran-barre" aria-hidden="true"><i></i><i></i><i></i></div>
+        <img src="@/images/jeu-tableau.webp" width="1440" height="900" alt="Le bureau du chef du gouvernement dans le jeu : dossiers, budget, journal et téléphone sur la table, et la directrice de cabinet qui indique la suite" fetchpriority="high" decoding="async" />
+      </figure>
+      <div class="pastille-flottante pastille-1" aria-hidden="true"><span>Dette publique</span><strong>{{DETTE}} % du PIB</strong></div>
+      <div class="pastille-flottante pastille-2" aria-hidden="true"><span>Déficit ({{DEFICIT_PERIODE}})</span><strong>{{DEFICIT}} % du PIB</strong></div>
+      <div class="pastille-flottante pastille-3" aria-hidden="true"><span>Chômage</span><strong>{{CHOMAGE}} %</strong></div>
+    </div>
+  </div>
+  <p class="site-largeur heros-source">Chiffres de départ : {{DETTE_SOURCE}} (dette et déficit, {{DETTE_PERIODE}}) ; {{CHOMAGE_SOURCE}} (chômage au sens du BIT, {{CHOMAGE_PERIODE}}).</p>
+</section>
+
+<section class="bande-chiffres" aria-label="Le jeu en chiffres">
+  <div class="site-largeur bande-grille">
+    <div><strong>{{REFORMES}}</strong><span>réformes à proposer</span></div>
+    <div><strong>3</strong><span>pays jouables</span></div>
+    <div><strong>49</strong><span>tours jusqu'en 2050</span></div>
+    <div><strong>5</strong><span>présidentielles à gagner</span></div>
+  </div>
+</section>
+{{PUB_HAUT}}
+<section class="section" aria-labelledby="titre-fonctions">
+  <div class="site-largeur">
+    <p class="surtitre">Ce que vous allez vivre</p>
+    <h2 id="titre-fonctions">Tout le pouvoir. Toutes les contraintes.</h2>
+    <div class="grille-fonctions"><article class="carte-fonction"><span class="carte-icone" aria-hidden="true">📊</span><h3>Le vrai budget de l'État</h3><p>Recettes, dépenses par mission, dette, charge d'intérêts, notes des agences : vous partez des comptes publics réels, puis chaque arbitrage se chiffre avant d'être pris.</p></article><article class="carte-fonction"><span class="carte-icone" aria-hidden="true">🏛️</span><h3>Un Parlement qui résiste</h3><p>Majorités texte par texte, 49.3, Sénat, Conseil constitutionnel : l'hémicycle s'allume groupe par groupe, et la motion de censure se dépouille voix après voix.</p></article><article class="carte-fonction"><span class="carte-icone" aria-hidden="true">🗳️</span><h3>L'opinion et les élections</h3><p>Baromètres par catégorie de Français, mouvements sociaux, présidentielles et législatives à leur date : votre bilan est jugé dans les urnes.</p></article><article class="carte-fonction"><span class="carte-icone" aria-hidden="true">🧩</span><h3>{{REFORMES}} réformes expliquées</h3><p>Retraites, travail, fiscalité, énergie, logement, santé, défense… et les programmes des principales personnalités, résumés sans citation inventée.</p></article><article class="carte-fonction"><span class="carte-icone" aria-hidden="true">🌍</span><h3>Le monde n'attend pas</h3><p>Crises, sommets du G7, guerre commerciale, menace terroriste, opérations extérieures, groupe aéronaval : la géopolitique s'invite à chaque tour.</p></article><article class="carte-fonction"><span class="carte-icone" aria-hidden="true">🛩️</span><h3>Les armées en 3D</h3><p>Rafale, porte-avions Charles-de-Gaulle, SNLE, frégates, chars Leclerc, Élysée et Palais Bourbon : explorez les matériels et les lieux du pouvoir.</p></article></div>
+  </div>
+</section>
+
+<section class="section section-alt" aria-labelledby="titre-trimestre">
+  <div class="site-largeur deux-colonnes">
+    <div>
+      <p class="surtitre">Comment ça se joue</p>
+      <h2 id="titre-trimestre">Un tour = six mois</h2>
+      <ol class="etapes"><li><span class="etape-numero" aria-hidden="true">1</span><div><h3>Décidez</h3><p>Budget, impôts, réformes, diplomatie, réponses aux crises : préparez vos décisions. Le jeu chiffre chacune (coût, chances de vote, effet sur l'opinion) avant que vous la preniez.</p></div></li><li><span class="etape-numero" aria-hidden="true">2</span><div><h3>Validez le semestre</h3><p>Le Parlement vote, les marchés réagissent, l'économie avance de six mois. Des événements imprévus surgissent.</p></div></li><li><span class="etape-numero" aria-hidden="true">3</span><div><h3>Assumez le bilan</h3><p>Croissance, chômage, déficit, popularité : le bilan des six mois tombe. Corrigez le cap… ou tenez bon jusqu'à l'élection.</p></div></li></ol>
+      <a class="site-bouton site-bouton-principal" href="@/jouer/" data-cta-principal>Prendre mes fonctions</a>
+    </div>
+    <figure class="capture-ombre"><img src="@/images/jeu-bilan.webp" width="1440" height="900" alt="Bilan de fin de tour : la Une du journal, la note de la période et les suites de chaque décision, racontées par le cabinet" loading="lazy" decoding="async" /></figure>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="titre-modes">
+  <div class="site-largeur">
+    <p class="surtitre">À votre rythme</p>
+    <h2 id="titre-modes">Trois minutes ou trente ans de pouvoir</h2>
+    <div class="grille-modes"><article class="carte-mode"><span aria-hidden="true">🌱</span><h3>Facile</h3><p>Conseiller, visite guidée, pas de défaite brutale : idéal pour découvrir.</p></article><article class="carte-mode"><span aria-hidden="true">⚖️</span><h3>Intermédiaire</h3><p>Le réalisme sans la punition : prévisions incertaines, crises plus fréquentes.</p></article><article class="carte-mode"><span aria-hidden="true">🔥</span><h3>Expert</h3><p>Défaites actives (censure, crise de la dette), aucune aide : pour les stratèges.</p></article><article class="carte-mode"><span aria-hidden="true">⚡</span><h3>Express</h3><p>Trois minutes, dix décisions, un score à partager.</p></article><article class="carte-mode"><span aria-hidden="true">📅</span><h3>Défi du jour</h3><p>La même partie pour tout le monde, chaque jour : comparez vos scores.</p></article></div>
+  </div>
+</section>
+
+<section class="section section-sombre" aria-labelledby="titre-3d">
+  <div class="site-largeur deux-colonnes inverse">
+    <figure class="capture-ombre"><img src="@/images/jeu-3d.webp" width="1440" height="900" alt="Le hangar 3D du jeu : un matériel des armées françaises présenté en trois dimensions" loading="lazy" decoding="async" /></figure>
+    <div>
+      <p class="surtitre">Régalien</p>
+      <h2 id="titre-3d">Chef des armées, pour de vrai</h2>
+      <p>Commandez des Rafale et des frégates, déployez le groupe aéronaval, lancez des opérations contre le terrorisme, assumez la dissuasion. Chaque programme a un coût, des délais et des effets réels sur le budget.</p>
+      <p>Et dans le hangar 3D, tournez autour des matériels et des lieux du pouvoir.</p>
+      <a class="site-bouton site-bouton-verre" href="@/jouer/">Ouvrir le jeu</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="titre-apprendre">
+  <div class="site-largeur">
+    <p class="surtitre">Comprendre en jouant</p>
+    <h2 id="titre-apprendre">Les guides pour aller plus loin</h2>
+    <div class="grille-guides">{{GUIDES}}</div>
+    <p class="centre"><a href="@/reformes/">Parcourir le catalogue des {{REFORMES}} réformes →</a></p>
+  </div>
+</section>
+{{PUB_BAS}}
+<section class="section section-alt" aria-labelledby="titre-faq">
+  <div class="site-largeur etroit">
+    <h2 id="titre-faq">Questions fréquentes</h2>
+    <div class="faq"><details><summary>Le jeu est-il vraiment gratuit ?</summary><p>{{FAQ_GRATUIT}}</p></details><details><summary>Faut-il créer un compte ?</summary><p>{{FAQ_COMPTE}}</p></details><details><summary>D'où viennent les chiffres ?</summary><p>La situation de départ repose sur des données publiques, datées et sourcées (Insee, Eurostat, FMI, lois de finances, agences de notation…), consultables dans le jeu. L'évolution est calculée par un modèle simplifié : les ordres de grandeur sont plausibles, mais ce n'est pas une prévision.</p></details><details><summary>Le jeu est-il politiquement orienté ?</summary><p>Non. Les réformes d'inspiration libérale comme sociale sont proposées, avec leurs arguments pour et contre, et les programmes des personnalités politiques sont résumés sans citation inventée.</p></details><details><summary>Peut-on jouer sur téléphone, ou hors connexion ?</summary><p>Oui. Le jeu s'adapte aux téléphones et aux tablettes, et peut s'installer comme une application : après une première visite, il fonctionne même sans réseau.</p></details><details><summary>Peut-on l'utiliser en classe ?</summary><p>Oui : avec le même code de partie et les mêmes décisions, tous les élèves vivent les mêmes événements. La page <a href="@/enseignants/">Enseignants</a> propose un déroulé de séance.</p></details></div>
+  </div>
+</section>
+
+<section class="appel-final">
+  <div class="site-largeur">
+    <h2>Le pays vous attend.</h2>
+    <p>Choisissez votre rôle, Premier ministre ou président, et votre difficulté : une visite guidée vous accompagne en mode Facile.</p>
+    <a class="site-bouton site-bouton-principal site-bouton-grand" href="@/jouer/" data-cta-principal>▶ Jouer maintenant</a>
+  </div>
+</section>

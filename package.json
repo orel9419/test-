@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "site": "node scripts/construire-site.mjs",
+    "site:essai": "node scripts/servir-site.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "simuler": "node scripts/simuler.mjs",
@@ -19,6 +21,7 @@
     "react-dom": "^18.3.1",
     "three": "0.170.0",
     "topojson-client": "3.1.0",
+    "uqr": "0.1.3",
     "world-atlas": "2.0.2"
   },
   "devDependencies": {
@@ -27,6 +30,6 @@
     "vitest": "^4.1.12"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.13.0"
   }
 }
