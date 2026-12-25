@@ -8,3 +8,5 @@ site-construit/
 serveur/wrangler.json
 .wrangler/
 .dev.vars*
+# Copies de secours de la base (chiffrées), voir scripts/copier-base.mjs
+copies/

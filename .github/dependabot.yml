@@ -1,10 +1,13 @@
-# Mises à jour de sécurité : dépendances npm et actions GitHub (empreintes épinglées)
+# Mises à jour proposées chaque mois : dépendances du jeu, outil de déploiement, actions GitHub.
+# Le délai de sept jours laisse le temps de retirer une version piégée avant qu'elle n'arrive ici.
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories: ['/', '/serveur']
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       outils:
@@ -13,6 +16,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']

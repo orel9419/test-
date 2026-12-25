@@ -31,6 +31,35 @@ function planDuSite(pages, url) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${adresses.join('\n')}\n</urlset>\n`;
 }
 
+/**
+ * Application installable : l'icône de l'écran d'accueil ouvre le jeu, pas la page de présentation ;
+ * un appui long propose les deux modes courts. Le jeu seul (npm run build) garde public/manifest.webmanifest.
+ */
+function manifeste({ identite, adressesPropres }) {
+  const jouer = adressesPropres ? './jouer/' : './jouer/index.html';
+  const icone = (fichier, taille, usage = 'any') => ({ src: `./icones/${fichier}`, sizes: taille, type: 'image/png', purpose: usage });
+  const vue = (fichier, label) => ({ src: `./images/${fichier}`, sizes: '1440x900', type: 'image/webp', form_factor: 'wide', label });
+  const raccourci = (name, short_name, parametre) => ({ name, short_name, url: `${jouer}?${parametre}`, icons: [icone('icone-192.png', '192x192')] });
+  return {
+    id: './jouer/',
+    name: identite.nom,
+    short_name: identite.nomCourt,
+    description: identite.description,
+    lang: 'fr',
+    dir: 'ltr',
+    start_url: jouer,
+    scope: './',
+    display: 'standalone',
+    orientation: 'any',
+    background_color: '#f9f9f7',
+    theme_color: identite.couleur,
+    categories: ['games', 'education'],
+    icons: [icone('icone-192.png', '192x192'), icone('icone-512.png', '512x512'), icone('icone-maskable-512.png', '512x512', 'maskable')],
+    shortcuts: [raccourci('Mode Express (3 minutes)', 'Express', 'express'), raccourci('Défi du jour', 'Défi du jour', 'defi')],
+    screenshots: [vue('jeu-tableau.webp', 'Le tableau de bord'), vue('jeu-bilan.webp', 'Le bilan d\'un tour'), vue('jeu-3d.webp', 'Les matériels en 3D')],
+  };
+}
+
 /** En-têtes HTTP des fichiers servis directement par l'hébergeur (format « _headers » de Cloudflare). */
 function enTetes(config) {
   // Avec la publicité, le serveur calcule lui-même la politique de chaque page HTML : ne pas en ajouter une seconde, plus stricte
@@ -67,7 +96,8 @@ ${config.serveur ? `
 
 /**
  * @param config configuration (site/configuration.mjs)
- * @param {{ style, script, jeu: { script, style }, admin?: { script, style }, imagePartage?: string, date?: string }} actifs fichiers construits
+ * @param {{ style, script, jeu: { script, style }, admin?: { script, style }, imagePartage?: string, date?: string, encadre?: string }} actifs
+ *   fichiers construits ; `encadre` remplace l'encadré de garantie légale pendant les essais
  */
 export function assemblerSite(config, actifs) {
   const complets = { imagePartage: 'apercu-partage.jpg', plateforme: plateformeDe(config), ...actifs };
@@ -76,7 +106,7 @@ export function assemblerSite(config, actifs) {
   const outils = { espace, organisation: gabarit.organisation, absolue: gabarit.absolue };
   const { nom, accroche } = config.identite;
 
-  const pages = [...pagesEcrites(config, outils), ...pagesDuCatalogue(outils), ...pagesLegales(config), ...pagesPremium(config)];
+  const pages = [...pagesEcrites(config, outils), ...pagesDuCatalogue(outils), ...pagesLegales(config), ...pagesPremium(config, { encadre: actifs.encadre })];
   // Un aperçu (sans adresse publique) ne doit pas entrer dans les moteurs de recherche
   if (!config.url) for (const p of pages) p.robots = 'noindex, nofollow';
 
@@ -103,6 +133,7 @@ export function assemblerSite(config, actifs) {
   deposer('jouer/index.html', gabarit.pageDuJeu(jeu));
   if (config.serveur && actifs.admin) deposer('admin/index.html', gabarit.pageAdmin(actifs.admin));
 
+  deposer('manifest.webmanifest', `${JSON.stringify(manifeste(config), null, 2)}\n`);
   deposer('_headers', enTetes(config));
   deposer('robots.txt', config.url
     ? `User-agent: *\nAllow: /\n${config.serveur ? 'Disallow: /api/\nDisallow: /admin/\n' : ''}\nSitemap: ${config.url}/sitemap.xml\n`

@@ -3,12 +3,22 @@
  * Le fichier produit, serveur/wrangler.json, n'est pas versionné : il contient l'identifiant
  * de la base, propre au compte.
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { LIMITES } from '../serveur/securite.mjs';
 
 export const FICHIER = new URL('../serveur/wrangler.json', import.meta.url);
-/** Version de l'outil de déploiement, téléchargé à la demande. */
+/**
+ * Outil de déploiement de l'hébergeur. Il est rangé à part (serveur/package.json) : il pèse
+ * plus lourd que tout le reste et ne sert ni au jeu, ni aux tests. « npm ci --prefix serveur »
+ * l'installe, avec ses empreintes vérifiées ; à défaut, il est téléchargé à la demande.
+ */
 export const WRANGLER = 'wrangler@4.177.0';
+export function commandeWrangler(env = process.env) {
+  if (env.WRANGLER_BIN) return [env.WRANGLER_BIN];
+  const installe = fileURLToPath(new URL('../serveur/node_modules/.bin/wrangler', import.meta.url));
+  return existsSync(installe) ? [installe] : ['npx', '--yes', WRANGLER];
+}
 /** Date du comportement attendu de l'hébergeur : à relever une ou deux fois par an, après essai. */
 const COMPATIBILITE = '2026-12-01';
 

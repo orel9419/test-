@@ -1,0 +1,51 @@
+# Deux gestes de secours, sans terminal : Actions → Dépanner → Run workflow.
+# Marche à suivre : docs/exploitation.md.
+name: Dépanner
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Que faut-il faire ?"
+        type: choice
+        required: true
+        options:
+          - Remettre la version précédente du site
+          - Ramener la base à une heure donnée
+      moment:
+        description: "Pour la base : heure universelle, sept derniers jours (2027-01-15T08:00Z)"
+        type: string
+
+permissions: {}
+
+# Jamais en même temps qu'une mise en ligne
+concurrency:
+  group: mise-en-ligne-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  depanner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: serveur/package-lock.json
+      - run: npm ci --prefix serveur
+      - run: |
+          case "$ACTION" in
+            Remettre*) node scripts/depanner.mjs site ;;
+            Ramener*) node scripts/depanner.mjs base "$MOMENT" ;;
+          esac
+        env:
+          ACTION: ${{ inputs.action }}
+          MOMENT: ${{ inputs.moment }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

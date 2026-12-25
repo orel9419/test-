@@ -10,6 +10,10 @@ const MAXIMUM = 5;
 /** Bruits connus, sans rapport avec le jeu : extensions, scripts tiers, avertissement bénin des navigateurs. */
 const IGNORER = [/^Script error\.?$/i, /ResizeObserver loop/i, /(chrome|moz|safari-web)-extension:/i, /^(NetworkError|Load failed|Failed to fetch)/i, /The operation was aborted/i];
 
+/** Fichier du jeu impossible à télécharger (formulations de Chrome, Firefox, Safari et Vite) : pas un défaut du programme. */
+const FICHIER_MANQUANT = /dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
+export const fichierManquant = (erreur) => FICHIER_MANQUANT.test(String(erreur?.message ?? erreur ?? ''));
+
 let envoyes = new Set();
 
 /** Retire d'un texte ce qui pourrait identifier quelqu'un ou dévoiler un code de sauvegarde. */
@@ -24,7 +28,7 @@ export function nettoyer(texte, max) {
 export function preparerErreur(erreur, contexte, f = globalThis.window) {
   const message = nettoyer(erreur?.message ?? erreur, 300).trim();
   const pile = nettoyer(erreur?.stack ?? '', 1500);
-  if (!message || IGNORER.some((m) => m.test(message) || m.test(String(erreur?.stack ?? '')))) return null;
+  if (!message || fichierManquant(erreur) || IGNORER.some((m) => m.test(message) || m.test(String(erreur?.stack ?? '')))) return null;
   return { message, pile, contexte: nettoyer(contexte, 60), page: rubrique(f.location.pathname), version: plateforme().version };
 }
 

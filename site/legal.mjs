@@ -110,7 +110,7 @@ ${liste(enBref)}
 <p>Elle sert à continuer une partie sur un autre appareil. Votre navigateur crée un code, chiffre la partie avec ce code, puis envoie le résultat. Le serveur conserve : le contenu chiffré, une empreinte qui permet de le retrouver, sa taille, sa version et les dates de création et de dernière utilisation. <strong>Le code ne nous est jamais transmis</strong> : sans lui, personne ne peut lire la partie, et nous ne pouvons pas le retrouver pour vous.</p>
 ${liste([
       '<strong>Base légale</strong> : la fourniture du service que vous demandez.',
-      '<strong>Durée</strong> : douze mois après la dernière utilisation, puis suppression automatique. Vous pouvez supprimer la sauvegarde immédiatement, depuis « Mes parties ».',
+      '<strong>Durée</strong> : douze mois après la dernière utilisation, puis suppression automatique. Vous pouvez supprimer la sauvegarde immédiatement, depuis « Mes parties » ; elle disparaît ensuite des <a href="#les-copies-de-secours">copies de secours</a> en trois semaines au plus.',
     ])}
 <h3 id="les-statistiques">Les statistiques de fréquentation</h3>
 <p>Pour savoir si le site fonctionne et ce qui est utile, le serveur additionne des compteurs par jour : pages vues, parties commencées et terminées, type d'appareil, famille de navigateur, pays, catégorie du site d'origine (moteur de recherche, réseau social…). <strong>Aucun identifiant ne vous est attribué</strong> et aucune adresse IP n'est enregistrée avec ces compteurs : ils ne permettent pas de suivre une personne, ni d'une page à l'autre, ni d'un jour à l'autre. Votre navigateur retient seulement la date de votre dernière visite, pour ne pas vous compter deux fois le même jour.</p>
@@ -121,7 +121,9 @@ ${liste([
       '<strong>Opposition</strong> : <button type="button" class="site-lien-bouton" data-mesure-opposition>ne plus être compté sur cet appareil</button>. Les signaux « Global Privacy Control » et « Do Not Track » de votre navigateur sont respectés.',
     ])}
 <h3 id="les-rapports-d-erreur">Les rapports d'erreur</h3>
-<p>Quand le jeu rencontre une erreur, il envoie un rapport technique : le message, l'endroit du programme, la page, la version du jeu et la famille de navigateur. Il ne contient ni votre partie, ni votre adresse IP. Les rapports identiques sont regroupés, puis supprimés quatre-vingt-dix jours après la dernière occurrence. <strong>Base légale</strong> : l'intérêt légitime de l'éditeur à corriger les pannes. L'opposition aux statistiques les désactive aussi.</p>`);
+<p>Quand le jeu rencontre une erreur, il envoie un rapport technique : le message, l'endroit du programme, la page, la version du jeu et la famille de navigateur. Il ne contient ni votre partie, ni votre adresse IP. Les rapports identiques sont regroupés, puis supprimés quatre-vingt-dix jours après la dernière occurrence. <strong>Base légale</strong> : l'intérêt légitime de l'éditeur à corriger les pannes. L'opposition aux statistiques les désactive aussi.</p>
+<h3 id="les-copies-de-secours">Les copies de secours</h3>
+<p>Pour qu'une panne ne fasse pas disparaître vos parties, les informations ci-dessus sont copiées régulièrement, <strong>chiffrées une seconde fois</strong>, chez un prestataire de stockage établi aux États-Unis, qui n'en a pas la clé. Chaque copie est effacée au bout de trois semaines. <strong>Base légale</strong> : l'intérêt légitime de l'éditeur à protéger ces données.</p>`);
   }
 
   sections.push(`<h3 id="les-journaux-techniques-de-l-hebergeur">Les journaux techniques de l'hébergeur</h3>
@@ -140,7 +142,7 @@ ${liste([
   }
 
   sections.push(`<h2 id="qui-recoit-ces-donnees">Qui reçoit ces données ?</h2>
-<p>L'éditeur et, pour leur seule mission, ses prestataires : l'hébergeur (Cloudflare)${c.premium ? ', le prestataire de paiement (Stripe)' : ''} et le fournisseur de la messagerie de contact.${c.publicite ? ' Si vous l\'acceptez, Google et ses partenaires publicitaires.' : ''} Aucune donnée n'est vendue.</p>
+<p>L'éditeur et, pour leur seule mission, ses prestataires : l'hébergeur (Cloudflare)${c.serveur ? ', le stockage des copies de secours chiffrées' : ''}${c.premium ? ', le prestataire de paiement (Stripe)' : ''} et le fournisseur de la messagerie de contact.${c.publicite ? ' Si vous l\'acceptez, Google et ses partenaires publicitaires.' : ''} Aucune donnée n'est vendue.</p>
 <h2 id="vos-droits">Vos droits</h2>
 <p>Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, leur portabilité, la limitation de leur traitement, ou vous opposer à celui-ci. Écrivez à ${contact}. Comme le jeu ne crée pas de compte, nous ne détenons en général aucune donnée permettant de vous identifier${c.serveur ? ' ; pour une sauvegarde en ligne, la suppression depuis le jeu est immédiate et ne demande rien d\'autre que votre code' : ''}.</p>
 <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la ${exterieur('https://www.cnil.fr/fr/plaintes', 'CNIL')}.</p>

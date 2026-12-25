@@ -297,6 +297,24 @@ export default function App() {
     sauvegarderLocal(s.partie, d, lienRepris);
   }, [enLigne.attacher]);
 
+  // Le tour en préparation est gardé lui aussi, une seconde après chaque choix et quand la page se
+  // cache : un téléphone ferme volontiers un onglet laissé en arrière-plan.
+  const aGarder = useRef(null);
+  useEffect(() => {
+    if (!partie) { aGarder.current = null; return undefined; }
+    const garder = () => { aGarder.current = null; sauvegarderLocal(partie, decisions, lien); };
+    aGarder.current = garder;
+    const t = setTimeout(garder, 1000);
+    return () => clearTimeout(t);
+  }, [partie, decisions, lien]);
+  useEffect(() => {
+    const vider = () => { if (document.visibilityState === 'hidden') aGarder.current?.(); };
+    const partir = () => aGarder.current?.();
+    document.addEventListener('visibilitychange', vider);
+    window.addEventListener('pagehide', partir);
+    return () => { document.removeEventListener('visibilitychange', vider); window.removeEventListener('pagehide', partir); };
+  }, []);
+
   /** La partie enregistrée sous un nom suit la partie en cours. */
   const suivreLien = useCallback((p, d, l) => {
     if (!l || !biblio) return;

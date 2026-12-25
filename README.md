@@ -2,13 +2,13 @@
 
 Jeu de simulation en français : vous dirigez le gouvernement d'un pays réel (France, Allemagne, États-Unis) à partir de sa **situation réelle au 2 décembre 2026** pour la France (1er novembre 2026 pour l'Allemagne et les États-Unis). Vous gérez le budget ministère par ministère, la fiscalité, la dette, les réformes structurelles et leurs compensations, le Parlement ou le Congrès, les entreprises et les participations de l'État, l'opinion et les élections, l'Europe, la diplomatie et les grands rendez-vous internationaux (sommets, Jeux olympiques). Les effets sur la population sont visibles en euros (ou en dollars) par mois pour des ménages types.
 
-Application 100 % front-end (React + Vite), sans serveur, sans compte et sans mesure d'audience. Sauvegarde automatique dans le navigateur, parties nommées à reprendre et à comparer, export et import en JSON.
+Le jeu calcule tout dans le navigateur (React + Vite), sans compte. La partie, tour en préparation compris, est gardée au fil de l'eau ; les parties nommées se reprennent et se comparent, s'exportent et s'importent en JSON. Autour du jeu, un **site complet** (présentation, guides, catalogue des réformes, candidats, pages légales) et un petit **serveur facultatif** : sauvegarde en ligne chiffrée, statistiques sans traceur, tableau de bord privé. Sans configuration, rien de tout cela n'est actif et rien ne quitte l'appareil du joueur.
 
-**Jouer en ligne** : https://orel9419.github.io/test-/ · **Mode Express** : https://orel9419.github.io/test-/?express · **Défi du jour** : https://orel9419.github.io/test-/?defi (une fois GitHub Pages activé, voir « Publier le jeu »). Sur l'accueil, trois gestes suffisent (pays, rôle, difficulté) avant « Prendre mes fonctions » ; « Changer de camp » et « Plus de réglages » donnent accès au reste.
+Le **mode Express** s'ouvre directement avec `?express`, le **défi du jour** avec `?defi`. Sur l'accueil, trois gestes suffisent (pays, rôle, difficulté) avant « Prendre mes fonctions » ; « Changer de camp » et « Plus de réglages » donnent accès au reste.
 
 ## Lancer le jeu
 
-Prérequis : Node.js 18 ou plus récent.
+Prérequis : Node.js 22.13 ou plus récent.
 
 ```bash
 npm install
@@ -16,6 +16,9 @@ npm run dev        # serveur de développement : http://localhost:5173
 npm test           # tests unitaires du moteur (Vitest)
 npm run build      # version de production dans dist/
 npm run preview    # sert la version de production
+
+npm run site        # le site complet, dans site-construit/ (contrôles compris)
+npm run site:essai  # le même, avec son serveur, sur http://localhost:8787
 ```
 
 Simulation en ligne de commande, utile pour tester des scénarios :
@@ -32,7 +35,7 @@ npm run simuler -- etatsUnis statu_quo --mode=expert
 
 Le jeu est une **application web installable** (PWA). Une fois installée, elle s'ouvre en plein écran depuis une icône et fonctionne **hors connexion** après la première visite.
 
-1. Publication : à chaque mise à jour, le workflow `.github/workflows/publier-application.yml` construit le jeu et le publie sur la branche `gh-pages`. Il faut l'activer une fois dans le dépôt : **Settings → Pages → Source : « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`**. L'adresse est alors `https://<compte>.github.io/<dépôt>/`.
+1. Le jeu doit être servi en HTTPS : c'est le cas du site en ligne ([docs/mise-en-ligne.md](docs/mise-en-ligne.md)).
 2. Installation :
    - **Android** (Chrome) : ouvrir l'adresse, puis toucher « Installer » sur l'écran d'accueil du jeu, ou le menu ⋮ → « Installer l'application » ;
    - **iPhone et iPad** (Safari) : bouton Partager → « Sur l'écran d'accueil » ;
@@ -103,19 +106,26 @@ La 3D n'est chargée qu'à l'ouverture de ces écrans ; dans l'écran Armées, c
 
 Pour la fidélité des formes, des plans libres de droits ont été cherchés sur Wikimedia Commons (NH90, Tigre, Super Puma, SNLE Le Triomphant, PANG) : ils servent seulement de référence de mesure et ne sont pas inclus dans le jeu. Le serveur de Wikimedia limite le nombre de téléchargements ; les plans manquants (Puma, Caracal, Leclerc, A330, Caesar) pourront compléter le travail plus tard.
 
-## Publier le jeu
+## Le site, le serveur et la mise en ligne
 
-Le dépôt est public et le workflow `.github/workflows/publier-application.yml` publie automatiquement le jeu sur la branche `gh-pages` à chaque mise à jour (après les tests). Pour qu'il soit accessible à tous :
+Le jeu n'est construit qu'une fois ; ses services se décident à la mise en ligne, dans la page qui l'entoure (`<script type="application/json" id="plateforme">`). Sans ce bloc, il n'y a ni serveur, ni statistiques, ni publicité.
 
-1. **Activer GitHub Pages** (une seule fois) : Settings → Pages → Build and deployment → Source : « Deploy from a branch », branche `gh-pages`, dossier `/ (root)`. Le jeu est alors en ligne à `https://orel9419.github.io/test-/` en une à deux minutes.
-2. **Recommandé** : renommer le dépôt (Settings → General → Repository name), par exemple `chef-de-gouvernement`, pour une adresse plus parlante. Le jeu fonctionne quel que soit le nom (chemins relatifs) ; il faut seulement mettre à jour les deux adresses `og:url` et `og:image` dans `index.html` (aperçu du lien dans les messageries) et le lien du dépôt dans `src/ui/composants/APropos.jsx`.
-3. **Facultatif** : choisir une licence (fichier `LICENSE`) pour dire ce que les autres ont le droit de faire du code ; activer les « Issues » pour recevoir les signalements (le jeu n'y renvoie plus : sur le site complet, « À propos » mène à la page Contact).
+| Guide | Ce qu'on y trouve |
+| --- | --- |
+| [Mise en ligne](docs/mise-en-ligne.md) | les quatre gestes du propriétaire, puis tout est automatique ; nom de domaine |
+| [Exploitation](docs/exploitation.md) | ce qui tourne tout seul, les alertes, restaurer, grandir |
+| [Coûts](docs/couts.md) | hébergeurs comparés, dépenses selon le nombre de visites |
+| [Monétisation](docs/monetisation.md) | publicité et version sans publicité : verrouillées par défaut, comment et quand les ouvrir |
+| [Marque et anonymat](docs/marque-et-anonymat.md) | noms possibles, ce que le public peut voir |
+| [Registre RGPD](docs/registre-rgpd.md) | chaque traitement de données, sa durée, son lieu |
 
-Le partage d'un lien affiche un aperçu (titre, description, image `public/apercu-partage.jpg`).
+Chaque modification de la branche principale est testée, construite, envoyée puis vérifiée en ligne, avec retour automatique à la version précédente si elle répond mal. Le site est surveillé toutes les heures et sa base copiée chaque nuit, chiffrée. **La toute première ouverture demande un geste volontaire** : aucune modification ne peut rendre le site public à elle seule.
+
+Rien de personnel n'est écrit dans le dépôt : l'adresse de contact et l'identité légale de l'éditeur sont données à la mise en ligne. La construction s'arrête si une page légale serait incomplète, et refuse la publicité ou la vente sans éditeur professionnel identifié.
 
 ## Sécurité
 
-Le jeu n'a ni serveur ni compte : rien ne quitte le navigateur du joueur. La page publiée applique une politique de sécurité du contenu (seuls les scripts du site s'exécutent, aucune ressource extérieure), les sauvegardes importées, comme les parties relues dans « Mes parties », sont contrôlées avant d'être chargées (taille, structure, liens, pollution de prototype) et la publication automatique est verrouillée (actions épinglées, droits minimaux, audit des dépendances). Détails, limites et signalement d'une faille : [SECURITY.md](SECURITY.md).
+Une politique de sécurité du contenu stricte limite ce qui s'exécute dans les pages ; les sauvegardes importées sont contrôlées avant d'être chargées ; les parties mises en ligne sont chiffrées dans le navigateur, avec une clé que le serveur ne connaît jamais ; l'API limite les abus et la chaîne de publication est verrouillée. Détails, limites et signalement d'une faille : [SECURITY.md](SECURITY.md).
 
 ## Comment jouer
 
@@ -818,6 +828,15 @@ countries/              données sourcées (un fichier par pays + contexte mondi
 scripts/
   update-data.mjs       mise à jour des données depuis Eurostat, FMI, Banque mondiale
   simuler.mjs           simulation en ligne de commande
+  construire-site.mjs   le site complet ; servir-site.mjs l'essaie avec son serveur
+  deployer.mjs          mise en ligne, vérification, retour arrière (hebergeur.mjs : réglages de l'hébergeur)
+  surveiller.mjs        surveillance horaire ; copier-base.mjs : copies de secours ; depanner.mjs : retours en arrière
+  carte-france.mjs      prépare les contours des régions
+site/                   pages de présentation et pages légales, gabarit, référencement, contrôles de construction
+serveur/                API (Cloudflare Workers et D1) : sauvegardes chiffrées, statistiques, erreurs, alertes, revenus, Premium
+docs/                   guides de mise en ligne, d'exploitation, de coûts, de monétisation, de marque, registre RGPD
+src/identite.js         nom, accroche et couleurs du jeu : le seul endroit où les changer
+src/plateforme/         ce qui relie le jeu à ces services : configuration, sauvegarde en ligne, statistiques, erreurs, annonces, Premium
 src/model/              HYPOTHÈSES DE MODÉLISATION (séparées des données)
   parametres.js         multiplicateurs, élasticités, vitesses d'ajustement, modes
   ministeres.js         postes budgétaires : composition, groupes sensibles, effets de long terme
@@ -898,7 +917,7 @@ src/ui/                 interface React (écrans, composants, sauvegarde, option
 src/ui/3d/              modèles 3D (three.js, chargés à la demande par famille : modeles.js, avions.js, aeronefs.js, materiels.js, palais.js, marine.js pour les bâtiments de la Marine) et visionneuse
 src/ui/express/         interface du mode Express et image de score à partager
 public/                 manifeste de l'application, service worker (hors connexion), icônes
-tests/                  tests unitaires (Vitest)
+tests/                  tests (Vitest) : moteur, interface, serveur (serveur/), site (site/), exploitation
 ```
 
 ### Chargement

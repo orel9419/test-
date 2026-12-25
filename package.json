@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "site": "node scripts/construire-site.mjs",
     "site:essai": "node scripts/servir-site.mjs",
+    "deployer": "node scripts/deployer.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "simuler": "node scripts/simuler.mjs",

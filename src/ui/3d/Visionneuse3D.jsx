@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { partagerImage } from '../partage.js';
 import { IDENTITE } from '../../identite.js';
+import { fichierManquant } from '../../plateforme/erreurs.js';
 
 /** Fiches techniques affichées sous les modèles (sources publiques). */
 const FICHES = {
@@ -313,7 +314,7 @@ export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnee
   const legendesRef = useRef(null);
   const hudRef = useRef(null); // messages de la scène (affichage tête haute)
   const api = useRef({});
-  const [etat, setEtat] = useState('chargement'); // 'chargement' | 'pret' | 'indisponible'
+  const [etat, setEtat] = useState('chargement'); // 'chargement' | 'pret' | 'indisponible' | 'absent'
   const [noms, setNoms] = useState([]);
   const [rotation, setRotation] = useState(true);
   const [legendes, setLegendes] = useState(false);
@@ -604,7 +605,7 @@ export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnee
         renderer.forceContextLoss(); // libère tout de suite le contexte WebGL (les navigateurs en limitent le nombre)
         renderer.domElement.remove();
       };
-    })().catch(() => setEtat('indisponible'));
+    })().catch((err) => { if (!annule) setEtat(fichierManquant(err) ? 'absent' : 'indisponible'); });
     return () => { annule = true; nettoyer(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, hauteur, sous, navire, cleDonnees]);
@@ -620,6 +621,7 @@ export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnee
       <div className="visionneuse-scene" ref={conteneur} style={{ height: hauteur }}>
         {etat === 'chargement' && <div className="visionneuse-attente">Chargement du modèle 3D…</div>}
         {etat === 'indisponible' && <div className="visionneuse-attente">La 3D n'est pas disponible sur cet appareil (WebGL désactivé).</div>}
+        {etat === 'absent' && <div className="visionneuse-attente">Ce modèle n'a pas pu être téléchargé : connexion coupée, ou jeu mis à jour depuis l'ouverture de la page. Rechargez-la ; votre partie est gardée.</div>}
         <div className="visionneuse-hud" ref={hudRef} role="status" aria-live="polite" style={{ display: 'none' }} />
         <div className="visionneuse-legendes" ref={legendesRef} aria-hidden="true">
           {noms.map((t) => <span key={t} className="legende-3d">{t}</span>)}

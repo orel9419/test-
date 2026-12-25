@@ -1,0 +1,9 @@
+{
+  "name": "chef-de-gouvernement-serveur",
+  "private": true,
+  "description": "Outil de déploiement de l'hébergeur, tenu à part du jeu (voir scripts/hebergeur.mjs)",
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

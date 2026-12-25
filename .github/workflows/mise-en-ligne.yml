@@ -1,0 +1,113 @@
+# Vérifie chaque modification et, sur la branche principale, met le site à jour.
+#
+# Rien ne part tant que le secret CLOUDFLARE_API_TOKEN n'existe pas, ni avant une première
+# ouverture volontaire : « Run workflow », avec les deux réponses demandées ci-dessous
+# (docs/mise-en-ligne.md). Ensuite, chaque modification acceptée est testée, construite,
+# envoyée, puis vérifiée en ligne ; si la nouvelle version répond mal, la précédente est
+# remise en place.
+#
+# Sécurité : actions officielles épinglées sur une empreinte de commit (une étiquette peut
+# être déplacée), aucun droit par défaut, dépendances installées depuis le fichier de
+# verrouillage. Les secrets ne vont qu'à l'étape d'envoi, qui ne court jamais pour une
+# demande de fusion.
+name: Vérifier et mettre en ligne
+
+on:
+  push:
+    branches: [main, claude/chef-de-gouvernement]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      contact:
+        description: "Première ouverture : adresse e-mail du projet, affichée sur le site"
+        type: string
+      identite:
+        description: "J'ai renseigné mes nom, prénoms, adresse et téléphone dans mon compte Cloudflare (la loi l'exige pour rester anonyme sur le site)"
+        type: boolean
+        default: false
+      adresse:
+        description: "Nom de domaine, une fois acheté (https://exemple.fr). Vide : adresse actuelle"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: mise-en-ligne-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Failles connues dans ce qui est livré aux joueurs
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - name: Construction du site et contrôle des pages
+        run: npm run site
+
+  mettre-en-ligne:
+    needs: verifier
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Un hébergeur est-il réglé ?
+        id: hebergeur
+        env:
+          JETON: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$JETON" ]; then echo "regle=oui" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Aucun hébergeur réglé : le site n'est pas mis en ligne (docs/mise-en-ligne.md)."; fi
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        if: steps.hebergeur.outputs.regle == 'oui'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.hebergeur.outputs.regle == 'oui'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            serveur/package-lock.json
+      - name: Installation
+        if: steps.hebergeur.outputs.regle == 'oui'
+        run: |
+          npm ci
+          npm ci --prefix serveur
+      - name: Envoi, vérification, retour arrière au besoin
+        if: steps.hebergeur.outputs.regle == 'oui'
+        run: npm run deployer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Secrets du serveur : envoyés s'ils existent, sinon laissés comme ils sont
+          CLE_ADMIN: ${{ secrets.CLE_ADMIN }}
+          ALERTE_URL: ${{ secrets.ALERTE_URL }}
+          ADSENSE_CLIENT_ID: ${{ secrets.ADSENSE_CLIENT_ID }}
+          ADSENSE_CLIENT_SECRET: ${{ secrets.ADSENSE_CLIENT_SECRET }}
+          ADSENSE_REFRESH_TOKEN: ${{ secrets.ADSENSE_REFRESH_TOKEN }}
+          ADSENSE_COMPTE: ${{ secrets.ADSENSE_COMPTE }}
+          STRIPE_SECRET_WEBHOOK: ${{ secrets.STRIPE_SECRET_WEBHOOK }}
+          CLE_PREMIUM: ${{ secrets.CLE_PREMIUM }}
+          # Réglages du site : demandés une fois, le dernier déploiement les a gardés dans la base
+          SITE_URL: ${{ inputs.adresse || secrets.SITE_URL }}
+          CONTACT_SITE: ${{ inputs.contact || secrets.CONTACT_SITE }}
+          EDITEUR_JSON: ${{ inputs.identite && '{"statut":"non-professionnel","identiteCommuniqueeHebergeur":true}' || secrets.EDITEUR_JSON }}
+          PUBLICITE_JSON: ${{ secrets.PUBLICITE_JSON }}
+          PREMIUM_JSON: ${{ secrets.PREMIUM_JSON }}
+          VERIFICATION_GOOGLE: ${{ secrets.VERIFICATION_GOOGLE }}
+          VERIFICATION_BING: ${{ secrets.VERIFICATION_BING }}

@@ -54,7 +54,7 @@ export function controlerSite(dossier, fichiers, config, motifsInterdits = []) {
   // Rien qui identifie une personne : aucune autre adresse e-mail que le contact, aucun lien vers un compte personnel
   for (const [f, texte] of contenus) {
     for (const [adresse] of texte.matchAll(/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi)) if (adresse !== config.contact) problemes.push(`${f} : adresse e-mail inattendue (${adresse.replace(/^(.).*@/, '$1…@')})`);
-    if (/[\w-]+\.github\.io/.test(texte)) problemes.push(`${f} : lien vers une page GitHub personnelle`);
+    if (texte.includes('.github.io')) problemes.push(`${f} : lien vers une page GitHub personnelle`);
     for (const motif of motifsInterdits) if (texte.toLowerCase().includes(motif.trim().toLowerCase())) problemes.push(`${f} : contient un motif interdit`);
   }
 

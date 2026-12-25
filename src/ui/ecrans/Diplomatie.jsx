@@ -47,7 +47,7 @@ export default function Diplomatie({ partie, decisions, majDecisions }) {
           </table>
         </div>
         <div className="carte pile">
-          <h3>Influence internationale : {nombre(i.influence, 0)}/100</h3>
+          <h3>Influence internationale : {nombre(i.influence, 0)}/100 <Info texte="Elle vient d'abord des moyens : armées, diplomatie, qualité des relations, sérieux budgétaire. Un sommet réussi la fait monter, puis s'oublie en quelques années." /></h3>
           <p className="petit">Capital diplomatique disponible pour ce tour : <strong>{i.capitalDiplomatique}</strong> {mot(i.capitalDiplomatique, 'point')}, dont <strong>{Math.max(0, restant)}</strong> non {mot(restant, 'engagé')}. Vous en regagnez 2 par trimestre (3 si l'influence dépasse 70), dans la limite de 4 points.</p>
           {i.safe > 0 && <p className="petit">Dette de défense financée par les prêts européens SAFE : {md(i.safe, 1)}.</p>}
           {i.facteurEnergie < 1 && <p className="petit">Accords énergétiques : prix de l'énergie importée réduit de {nombre((1 - i.facteurEnergie) * 100, 1)} %.</p>}

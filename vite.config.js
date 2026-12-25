@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
  * seulement : le serveur de développement injecte des scripts en ligne.
  * Le jeu ne charge que ses propres fichiers ; images et partages utilisent
  * des adresses data: et blob: (captures 3D). Pas de cadre, pas de plugin,
- * pas de formulaire envoyé. GitHub Pages ne permet pas d'en-têtes HTTP : la
- * balise meta est la seule option (frame-ancestors n'y est pas pris en compte).
+ * pas de formulaire envoyé. Le jeu seul se dépose sur n'importe quel serveur de
+ * fichiers : la politique passe donc par une balise meta. Le site complet la
+ * double d'un en-tête HTTP, avec frame-ancestors (site/assemblage.mjs).
  */
 export const CSP = [
   "default-src 'self'",

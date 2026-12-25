@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serveurDEssai } from '../aides/serveur.js';
 import { definirPlateforme } from '../../src/plateforme/configuration.js';
-import { nettoyer, oublierErreurs, preparerErreur, signalerErreur } from '../../src/plateforme/erreurs.js';
+import { fichierManquant, nettoyer, oublierErreurs, preparerErreur, signalerErreur } from '../../src/plateforme/erreurs.js';
 import { CONSERVATION_ERREURS, entretenir } from '../../serveur/entretien.mjs';
 import { ERREURS_CONSERVEES } from '../../serveur/erreurs.mjs';
 import { preparerEnvoi } from '../../serveur/alertes.mjs';
@@ -31,6 +31,12 @@ describe('rapports d\'erreur', () => {
     expect(preparerErreur(new Error('Script error.'), 'page', f)).toBeNull();
     expect(preparerErreur({ message: 'x', stack: 'at chrome-extension://abc/inject.js:1:1' }, 'page', f)).toBeNull();
     expect(preparerErreur('ResizeObserver loop limit exceeded', 'page', f)).toBeNull();
+    // Jeu mis à jour pendant la partie, ou réseau coupé : un écran l'explique, ce n'est pas une panne à signaler
+    for (const m of ['Failed to fetch dynamically imported module: https://jeu.exemple/assets/a.js', 'error loading dynamically imported module', 'Importing a module script failed.', 'Unable to preload CSS for /assets/a.css']) {
+      expect(fichierManquant(new TypeError(m)), m).toBe(true);
+      expect(preparerErreur(new TypeError(m), 'page', f), m).toBeNull();
+    }
+    for (const x of [new Error('x is undefined'), 'panne', null, undefined, {}]) expect(fichierManquant(x)).toBe(false);
     expect(preparerErreur(new Error('x is undefined'), 'tour', f)).toMatchObject({ message: 'x is undefined', contexte: 'tour', page: 'jouer', version: 'v9' });
     for (let i = 0; i < 9; i++) signalerErreur(new Error(`panne ${i}`), 'page', f);
     signalerErreur(new Error('panne 0'), 'page', f);

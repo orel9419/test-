@@ -53,7 +53,7 @@ export async function tableau(env, jours, maintenant = Date.now()) {
     q(`SELECT empreinte, message, pile, contexte, page, version, navigateur, nombre, premiere_le, derniere_le, resolue_le FROM erreurs ORDER BY resolue_le IS NOT NULL, derniere_le DESC LIMIT 50`),
     q(`SELECT jour, source, centimes, devise, affichages, clics FROM revenus WHERE jour BETWEEN ? AND ? ORDER BY jour`, debut, fin),
     q(`SELECT source, SUM(centimes) AS centimes FROM revenus WHERE jour BETWEEN ? AND ? GROUP BY source`, debutAvant, finAvant),
-    q(`SELECT cle, valeur, modifie_le FROM etat`),
+    q(`SELECT cle, valeur, modifie_le FROM etat WHERE cle <> 'reglages'`), // les réglages du site peuvent nommer l'éditeur : inutiles ici
     q(`SELECT detail, valeur FROM compteurs WHERE jour = ? AND mesure = 'interne'`, fin),
   ]);
   const [parties, frequentation, details, avant, sauvegardes, erreurs, revenus, revenusAvant, etat, interne] = r.map((x) => x.results);
