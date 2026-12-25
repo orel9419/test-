@@ -186,6 +186,7 @@ p {
   min-height: 44px;
   padding: 0.65rem 1.2rem;
   border-radius: 12px;
+  font: inherit;
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
@@ -1002,6 +1003,10 @@ mark.a-completer {
   color: #e6edf6;
   text-decoration: none;
 }
+.site-pied .site-lien-bouton {
+  padding: 0;
+  text-align: left;
+}
 .site-pied a:hover,
 .site-pied .site-lien-bouton:hover {
   text-decoration: underline;
@@ -1159,6 +1164,9 @@ mark.a-completer {
   display: block;
   font-weight: 650;
   margin-bottom: 0.35rem;
+}
+.formulaire-premium [role="status"] {
+  margin: 0.8rem 0 0;
 }
 .ligne-formulaire {
   display: flex;

@@ -125,19 +125,23 @@ async function requete(id, options = {}, suite = '') {
   if (!sauvegardeEnLigneDisponible()) throw new ErreurEnLigne('navigateur');
   const arret = new AbortController();
   const minuterie = setTimeout(() => arret.abort(), 20_000);
+  const demander = (keepalive) => fetch(`${plateforme().api}sauvegardes/${id}${suite}`, { ...options, keepalive, signal: arret.signal, cache: 'no-store', credentials: 'omit' });
   try {
-    // keepalive : un envoi commencé survit à la fermeture de la page (les navigateurs le limitent à 64 Ko)
-    const keepalive = (options.body?.length ?? Infinity) < 60_000;
-    const reponse = await fetch(`${plateforme().api}sauvegardes/${id}${suite}`, { ...options, keepalive, signal: arret.signal, cache: 'no-store', credentials: 'omit' });
+    // keepalive : un envoi commencé survit à la fermeture de la page. Les navigateurs limitent à 64 Ko
+    // l'ensemble de ces envois, mesure d'audience comprise ; au-delà, un envoi ordinaire prend le relais.
+    const reponse = options.keepalive && options.body.length < 60_000 ? await demander(true).catch(() => demander(false)) : await demander(false);
+    // Lue même en cas de refus : sans cela, le navigateur compterait cet envoi comme toujours en cours
+    const corps = await reponse.text();
     if (!reponse.ok) throw new ErreurEnLigne(GENRES[reponse.status] ?? 'reseau');
-    return { reponse, corps: await reponse.text() };
+    return { reponse, corps };
   } catch (e) { throw e instanceof ErreurEnLigne ? e : new ErreurEnLigne('reseau'); } finally { clearTimeout(minuterie); }
 }
 
 const exigerCode = (saisie) => { const c = normaliserCode(saisie); if (!c) throw new ErreurEnLigne('code'); return c; };
 /** `connue` : 'nouvelle' pour créer, le numéro de version à remplacer, ou 'toutes' pour remplacer sans condition. */
 const envoyer = async (id, cle, texte, connue) => {
-  const { corps } = await requete(id, { method: 'PUT', headers: { 'Content-Type': 'text/plain', 'X-Version': String(connue) }, body: enBase64(await chiffrer(texte, cle)) });
+  // Pas de second essai pour une création : si le premier était arrivé, elle serait refusée comme existante
+  const { corps } = await requete(id, { method: 'PUT', keepalive: connue !== 'nouvelle', headers: { 'Content-Type': 'text/plain', 'X-Version': String(connue) }, body: enBase64(await chiffrer(texte, cle)) });
   const { version, misAJour } = JSON.parse(corps);
   return { version, misAJour };
 };

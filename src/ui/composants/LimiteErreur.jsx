@@ -29,7 +29,7 @@ export default class LimiteErreur extends React.Component {
     if (fichierManquant(erreur)) {
       const coupe = navigator.onLine === false;
       return (
-        <div className="page-seule pile" role="alert">
+        <div className="page-seule message pile" role="alert">
           <h1>{coupe ? 'La connexion est coupée' : 'Le jeu vient d\'être mis à jour'}</h1>
           <p>{coupe ? 'Cet écran n\'a pas encore été téléchargé. Reconnectez-vous, puis rechargez la page.' : 'Rechargez la page pour continuer avec la nouvelle version.'} Votre partie et le tour en préparation sont gardés dans ce navigateur.</p>
           <div className="ligne"><button type="button" className="bouton principal" onClick={() => window.location.reload()}>Recharger la page</button></div>
@@ -37,7 +37,7 @@ export default class LimiteErreur extends React.Component {
       );
     }
     return (
-      <div className="page-seule pile" role="alert">
+      <div className="page-seule message pile" role="alert">
         <h1>Oups, un écran a rencontré une erreur</h1>
         <p>Votre partie est gardée dans ce navigateur. Rechargez la page pour la reprendre.</p>
         <div className="ligne">

@@ -66,6 +66,28 @@ describe('sauvegarde en ligne, de bout en bout', () => {
     await expect(recuperer(code)).rejects.toMatchObject({ genre: 'reseau' });
   });
 
+  it('lit la réponse d\'un refus : le navigateur ne compte plus cet envoi comme en cours', async () => {
+    const { code } = await creerSauvegarde('tour 1');
+    await mettreAJour(code, 1, 'tour 2');
+    let refus;
+    vi.stubGlobal('fetch', async (chemin, o) => { refus = await s.demander(o.method, chemin, o.body, o.headers); return refus; });
+    await expect(mettreAJour(code, 1, 'tour 1 bis')).rejects.toMatchObject({ genre: 'conflit' });
+    expect(refus.status).toBe(409);
+    expect(refus.bodyUsed).toBe(true);
+  });
+
+  it('quota des envois « keepalive » atteint : un envoi ordinaire prend le relais, jamais pour une création', async () => {
+    const essais = [];
+    vi.stubGlobal('fetch', (chemin, o) => {
+      essais.push([o.method, o.keepalive]);
+      return o.keepalive ? Promise.reject(new TypeError('Failed to fetch')) : s.demander(o.method, chemin, o.body, o.headers);
+    });
+    const { code } = await creerSauvegarde('tour 1');
+    expect(await mettreAJour(code, 1, 'tour 2')).toMatchObject({ version: 2 });
+    expect((await recuperer(code)).texte).toBe('tour 2');
+    expect(essais).toEqual([['PUT', false], ['PUT', true], ['PUT', false], ['GET', false]]);
+  });
+
   it('n\'existe pas hors du site', () => {
     definirPlateforme({});
     expect(sauvegardeEnLigneDisponible()).toBe(false);

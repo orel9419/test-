@@ -3,7 +3,8 @@
  *
  *   npm run site:essai            http://localhost:8787  (tableau de bord : /admin/)
  *
- * La base est locale (serveur/.wrangler/) et la clé du tableau de bord est « essai-… » ci-dessous.
+ * La base est locale (serveur/.wrangler/). La clé du tableau de bord et les secrets du paiement
+ * valent tous CLE_ESSAI, ci-dessous : aucun service réel ne les connaît.
  */
 import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +14,8 @@ import { commandeWrangler, ecrireConfiguration } from './hebergeur.mjs';
 export const CLE_ESSAI = 'essai-local-sans-valeur-secrete';
 const port = process.env.PORT ?? '8787';
 const env = { SERVEUR: 'oui', CONTACT_SITE: 'contact@exemple.fr', ...process.env, WRANGLER_SEND_METRICS: 'false' };
-const { config } = await construireSite(env, { jeuDejaConstruit: process.argv.includes('--rapide') });
-const fichier = fileURLToPath(ecrireConfiguration(config, { nom: 'essai', idBase: '00000000-0000-0000-0000-000000000000', variables: { CLE_ADMIN: CLE_ESSAI, DELAI_MESURE: '500' } }));
+const { config } = await construireSite(env, { jeuDejaConstruit: process.argv.includes('--rapide'), encadre: '<p>Encadré de garantie : texte factice de l\'essai local.</p>' });
+const fichier = fileURLToPath(ecrireConfiguration(config, { nom: 'essai', idBase: '00000000-0000-0000-0000-000000000000', variables: { CLE_ADMIN: CLE_ESSAI, DELAI_MESURE: '500', ...(config.premium ? { CLE_PREMIUM: CLE_ESSAI, STRIPE_SECRET_WEBHOOK: CLE_ESSAI } : {}) } }));
 const [commande, ...debut] = commandeWrangler();
 spawnSync(commande, [...debut, 'd1', 'migrations', 'apply', 'essai', '--local', '-c', fichier], { env, stdio: ['ignore', 'ignore', 'inherit'] });
 console.log(`Site d'essai : http://localhost:${port}/  ·  tableau de bord : http://localhost:${port}/admin/ (clé : ${CLE_ESSAI})`);

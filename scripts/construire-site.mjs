@@ -26,7 +26,8 @@ function tousLesFichiers(dossier) {
   return readdirSync(dossier, { recursive: true }).map(String).filter((f) => statSync(join(dossier, f)).isFile()).map((f) => f.replaceAll('\\', '/')).sort();
 }
 
-export async function construireSite(env = process.env, { sortie = SORTIE, jeuDejaConstruit = false } = {}) {
+/** `encadre` : texte factice à la place de l'encadré de garantie légale, pour les essais locaux seulement (site/premium.mjs). */
+export async function construireSite(env = process.env, { sortie = SORTIE, jeuDejaConstruit = false, encadre } = {}) {
   const config = lireConfiguration(env);
   if (config.erreurs.length) throw new Error(`Réglages à corriger :\n${config.erreurs.map((e) => `  - ${e}`).join('\n')}`);
 
@@ -49,6 +50,7 @@ export async function construireSite(env = process.env, { sortie = SORTIE, jeuDe
     admin: entree('admin'),
     jeu: { script: pageDuJeu.match(/<script type="module"[^>]*src="\.\/([^"]+)"/)[1], style: pageDuJeu.match(/<link rel="stylesheet"[^>]*href="\.\/([^"]+)"/)[1] },
     date: env.DATE_SITE ?? new Date().toISOString(),
+    encadre,
   };
 
   rmSync(sortie, { recursive: true, force: true });

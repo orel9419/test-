@@ -334,7 +334,7 @@ export default function App() {
    * perdre ici : on prend la suite. Des tours joués ici ne sont pas partis : on les envoie.
    */
   const synchroniser = useCallback(async (s, l, code) => {
-    const comparaison = await enLigne.comparer();
+    const comparaison = await enLigne.comparer(s.partie);
     if (comparaison === 'devant') {
       const v = await enLigne.lire(code).catch(() => null);
       const affichee = partieAffichee.current;

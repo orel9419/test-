@@ -102,6 +102,19 @@ export function creerSuivi({ envoyer, signaler, delai = 20_000, reprise = 60_000
 
 const API = { creerSauvegarde, etatEnLigne, mettreAJour, recuperer, supprimerEnLigne };
 
+/** Empreinte d'une partie, longueur comprise : de quoi reconnaître deux copies exactes du même tour. */
+function empreinteDe(partie) {
+  const t = JSON.stringify(partie) ?? '';
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  return `${t.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+}
+
 /** Tout l'état de la sauvegarde en ligne, indépendant de l'affichage. */
 export function creerEnLigne({ api = API, lire = lirePreference, ecrire = ecrirePreference, disponible = sauvegardeEnLigneDisponible(), ...delais } = {}) {
   let carnet = lireCarnet(lire);
@@ -120,10 +133,34 @@ export function creerEnLigne({ api = API, lire = lirePreference, ecrire = ecrire
   };
   const sans = (code) => ({ courant: carnet.courant === code ? null : carnet.courant, codes: carnet.codes.filter((e) => e.code !== code) });
 
+  let envoyees = []; // empreintes des derniers tours envoyés d'ici, réponse reçue ou non
+  /**
+   * La version en ligne est-elle un tour déjà passé par cet appareil ? C'est le cas quand un envoi
+   * est arrivé sans que sa réponse revienne (page fermée aussitôt, réseau coupé), ou quand l'autre
+   * appareil a joué exactement la même chose. Il n'y a alors rien à perdre, donc rien à demander.
+   */
+  async function dejaVue(code, empreintes) {
+    try {
+      const v = await api.recuperer(code);
+      const empreinte = empreinteDe(JSON.parse(v.texte).partie);
+      return empreintes.includes(empreinte) ? { ...v, empreinte } : null;
+    } catch { return null; }
+  }
+
   const suivi = creerSuivi({
     ...delais,
-    // La version se lit au moment de l'envoi : l'envoi précédent a pu la changer
-    envoyer: async (a) => api.mettreAJour(a.code, entreeDe(a.code)?.version ?? 0, a.texte()),
+    async envoyer(a) {
+      const actuelle = empreinteDe(a.partie);
+      envoyees = [actuelle, ...envoyees.filter((x) => x !== actuelle)].slice(0, 20);
+      try {
+        // La version se lit au moment de l'envoi : l'envoi précédent a pu la changer
+        return await api.mettreAJour(a.code, entreeDe(a.code)?.version ?? 0, a.texte());
+      } catch (err) {
+        const v = err.genre === 'conflit' && await dejaVue(a.code, envoyees);
+        if (!v) throw err;
+        return v.empreinte === actuelle ? v : api.mettreAJour(a.code, v.version, a.texte());
+      }
+    },
     signaler(nouveau, a, r, reste) {
       if (!entreeDe(a.code)) return; // copie en ligne effacée entre-temps
       if (nouveau === 'conflit') compter('en-ligne', 'conflit');
@@ -154,7 +191,7 @@ export function creerEnLigne({ api = API, lire = lirePreference, ecrire = ecrire
       if (!disponible || !code) return;
       changer(noterCode(carnet, { code, enAttente: true, ...(nom ? { nom } : {}) }));
       if (etat === 'conflit') return; // le joueur n'a pas encore choisi : rien ne part
-      suivi.suivre({ code, tour: tourDeJeu(partie), texte: () => texteSauvegarde(partie, decisions, { nom }) });
+      suivi.suivre({ code, partie, tour: tourDeJeu(partie), texte: () => texteSauvegarde(partie, decisions, { nom }) });
     },
 
     async creer(partie, decisions, { nom = null, ficheId = null } = {}) {
@@ -187,8 +224,9 @@ export function creerEnLigne({ api = API, lire = lirePreference, ecrire = ecrire
     /**
      * Au retour sur la partie : « a-jour », « devant » (avancée ailleurs, rien à perdre ici),
      * « conflit » (avancée des deux côtés), « absente », ou « inconnu » (pas de réseau).
+     * `partie` : celle de cet appareil, pour reconnaître un envoi arrivé sans que sa réponse revienne.
      */
-    async comparer() {
+    async comparer(partie = null) {
       const code = carnet.courant;
       if (!disponible || !code) return 'a-jour';
       let enLigne;
@@ -201,6 +239,12 @@ export function creerEnLigne({ api = API, lire = lirePreference, ecrire = ecrire
       if (!e || carnet.courant !== code) return 'inconnu';
       if (enLigne.version <= e.version) return 'a-jour';
       if (!e.enAttente) return 'devant';
+      const v = partie && await dejaVue(code, [empreinteDe(partie)]);
+      if (!entreeDe(code) || carnet.courant !== code) return 'inconnu';
+      if (v) {
+        changer(noterCode(carnet, { code, version: v.version, misAJour: v.misAJour, tour: tourDeJeu(partie), enAttente: false }));
+        return 'a-jour';
+      }
       actions.declarerConflit();
       return 'conflit';
     },

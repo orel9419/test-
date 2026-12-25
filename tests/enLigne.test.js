@@ -14,8 +14,9 @@ const partie = (tour = 5) => ({ ...creerPartie({ pays: 'france', donnees: PAYS.f
 function monter({ codes = [entree()], courant = CODE, serveur = { [CODE]: 3 } } = {}) {
   const stockage = new Map([[CLE_CARNET, JSON.stringify({ courant, codes })]]);
   const enLigne = { ...serveur };
+  const contenu = {}; // ce qui a vraiment été envoyé ; à défaut, une partie avancée ailleurs
   const envois = [];
-  const etat = { panne: null };
+  const etat = { panne: null, reponsePerdue: false };
   const verifier = (code) => { if (etat.panne) throw new ErreurEnLigne(etat.panne); if (!(code in enLigne)) throw new ErreurEnLigne('absente'); };
   const api = {
     creerSauvegarde: async (texte) => { if (etat.panne) throw new ErreurEnLigne(etat.panne); envois.push(['creer', texte]); enLigne[AUTRE] = 1; return { code: AUTRE, version: 1, misAJour: '2026-12-25T11:00:00.000Z' }; },
@@ -24,14 +25,16 @@ function monter({ codes = [entree()], courant = CODE, serveur = { [CODE]: 3 } } 
       verifier(code);
       if (!forcer && version !== enLigne[code]) throw new ErreurEnLigne('conflit');
       enLigne[code] += 1;
+      contenu[code] = texte;
+      if (etat.reponsePerdue) throw new ErreurEnLigne('reseau');
       return { code, version: enLigne[code], misAJour: '2026-12-25T12:00:00.000Z' };
     },
     etatEnLigne: async (code) => { verifier(code); return { version: enLigne[code] }; },
-    recuperer: async (code) => { verifier(code); return { code, texte: JSON.stringify({ version: 1, nom: 'Relance', partie: partie(9), decisions: {} }), version: enLigne[code], misAJour: '2026-12-25T12:00:00.000Z' }; },
+    recuperer: async (code) => { verifier(code); return { code, texte: contenu[code] ?? JSON.stringify({ version: 1, nom: 'Relance', partie: partie(9), decisions: {} }), version: enLigne[code], misAJour: '2026-12-25T12:00:00.000Z' }; },
     supprimerEnLigne: async (code) => { verifier(code); delete enLigne[code]; },
   };
   const g = creerEnLigne({ api, lire: (c) => stockage.get(c) ?? null, ecrire: (c, v) => stockage.set(c, v), disponible: true });
-  return { ...g, a: g.actions, enLigne, envois, etat, stockage, carnet: () => lireCarnet((c) => stockage.get(c)) };
+  return { ...g, a: g.actions, api, enLigne, contenu, envois, etat, stockage, carnet: () => lireCarnet((c) => stockage.get(c)) };
 }
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -182,6 +185,53 @@ describe('Deux appareils', () => {
     const api = { ...m, recuperer: async (code) => ({ code, texte: '{"version":1,"partie":{"pays":"atlantide"}}', version: 1, misAJour: '' }) };
     const g = creerEnLigne({ api, lire: () => null, ecrire: () => {}, disponible: true });
     await expect(g.actions.lire(CODE)).rejects.toMatchObject({ genre: 'illisible' });
+  });
+});
+
+describe('Envoi arrivé, réponse perdue', () => {
+  it('le tour suivant part de la bonne version, sans annoncer de conflit', async () => {
+    const m = monter();
+    m.etat.reponsePerdue = true; // le serveur a rangé le tour 6, l'appareil n'en sait rien
+    m.a.suivre(partie(6), {});
+    await vi.advanceTimersByTimeAsync(1600);
+    expect([m.enLigne[CODE], m.carnet().codes[0].version, m.vue().etat]).toEqual([4, 3, 'attente']);
+    m.etat.reponsePerdue = false;
+    m.a.suivre(partie(7), {}); // un tour de plus joué entre-temps
+    await vi.advanceTimersByTimeAsync(61_000);
+    expect(m.vue().etat).toBe('a-jour');
+    expect(m.carnet().codes[0]).toMatchObject({ version: 5, tour: 7, enAttente: false });
+  });
+
+  it('même tour joué à l\'identique sur l\'autre appareil : ni conflit, ni envoi inutile', async () => {
+    const m = monter();
+    const autre = monter();
+    m.a.suivre(partie(6), {});
+    await vi.advanceTimersByTimeAsync(1600);
+    // Le second appareil part de la même version 3, et joue le même tour
+    Object.assign(autre.enLigne, m.enLigne);
+    Object.assign(autre.contenu, m.contenu);
+    autre.a.suivre(partie(6), {});
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(autre.vue().etat).toBe('a-jour');
+    expect(autre.enLigne[CODE]).toBe(4);
+    expect(autre.carnet().codes[0]).toMatchObject({ version: 4, tour: 6, enAttente: false });
+  });
+
+  it('page fermée juste après le tour : au retour, la version en ligne est reconnue', async () => {
+    const m = monter({ codes: [entree({ enAttente: true, version: 3 })], serveur: { [CODE]: 3 } });
+    m.a.suivre(partie(6), { imaginaire: 1 });
+    m.etat.reponsePerdue = true;
+    await m.a.vider();
+    m.etat.reponsePerdue = false;
+    const retour = creerEnLigne({ api: m.api, lire: (c) => m.stockage.get(c) ?? null, ecrire: (c, v) => m.stockage.set(c, v), disponible: true });
+    expect(await retour.actions.comparer(partie(6))).toBe('a-jour');
+    expect(m.carnet().codes[0]).toMatchObject({ version: 4, tour: 6, enAttente: false });
+    // Une partie différente au même tour reste un vrai conflit
+    m.enLigne[CODE] = 9;
+    m.a.noter({ code: CODE, enAttente: true });
+    const autre = creerEnLigne({ api: m.api, lire: (c) => m.stockage.get(c) ?? null, ecrire: (c, v) => m.stockage.set(c, v), disponible: true });
+    autre.actions.noter({ code: CODE, enAttente: true });
+    expect(await autre.actions.comparer({ ...partie(6), graine: 8 })).toBe('conflit');
   });
 });
 

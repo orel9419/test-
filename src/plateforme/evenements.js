@@ -30,7 +30,7 @@ export const MESURES = {
   'en-ligne': ['creee', 'recuperee', 'supprimee', 'conflit'],
   installation: ['acceptee'],
   // Publicité et version sans publicité
-  publicite: ['emplacement', 'pause', 'bloquee'],
+  publicite: ['emplacement'],
   premium: ['page', 'activee'],
 };
 
