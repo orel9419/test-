@@ -99,6 +99,19 @@ describe('sécurité des pages', () => {
     }
   });
 
+  it('titres et descriptions tiennent dans un résultat de recherche, et disent chacun autre chose', () => {
+    const vus = { titre: new Set(), description: new Set() };
+    for (const [f, contenu] of html(particulier)) {
+      if (['404.html', 'admin/index.html'].includes(f)) continue;
+      const lire = (motif) => contenu.match(motif)[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+      const titre = lire(/<title>([^<]*)/); const description = lire(/name="description" content="([^"]*)/);
+      expect(titre.length, titre).toBeLessThanOrEqual(65);
+      expect(description.length, `${f} : ${description}`).toBeLessThanOrEqual(160);
+      expect(description.length, `${f} : ${description}`).toBeGreaterThan(70);
+      for (const [quoi, v] of Object.entries({ titre, description })) { expect(vus[quoi].has(v), `${quoi} répété : ${v}`).toBe(false); vus[quoi].add(v); }
+    }
+  });
+
   it('le tableau de bord n\'existe qu\'avec un serveur, sans lien depuis le site', () => {
     expect(sites.particulier.fichiers.has('admin/index.html')).toBe(false);
     for (const [f, contenu] of html(particulier)) if (f !== 'admin/index.html') expect(/href="[./]*admin\//.test(contenu), f).toBe(false);

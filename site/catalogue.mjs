@@ -61,6 +61,9 @@ export const THEMES = [
 const duTheme = (id) => REFORMES.filter((r) => r.categorie === id);
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const minuscule = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const majuscule = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Au-delà, les moteurs de recherche coupent : l'essentiel d'abord. */
+const DESCRIPTION_MAX = 160;
 
 /** Coupe au dernier mot entier : une description de moteur de recherche ne finit pas au milieu d'un mot. */
 export function couper(texte, max) {
@@ -102,9 +105,7 @@ export const NOMBRE_SOURCEES = REFORMES.filter((r) => r.sources?.length).length;
 function pageTheme(t, { espace }) {
   const liste = duTheme(t.id);
   const avecImpact = Boolean(t.sujets);
-  const description = avecImpact
-    ? `${t.nom} : ${t.sujets}. ${pluriel(liste.length, 'réforme')} du jeu, avec options, fiche d'impact et sources.`
-    : `${t.nom} : ${liste.slice(0, 3).map((r) => r.nom).join(', ')}… ${liste.length > 1 ? 'Les réformes du jeu expliquées, avec leurs options et leurs sources.' : 'La réforme du jeu expliquée, avec ses options et ses sources.'}`;
+  const description = `${t.nom} : ${pluriel(liste.length, 'réforme')} à tester dans le jeu, avec options${avecImpact ? ', fiche d\'impact' : ''} et sources. ${avecImpact ? `${majuscule(t.sujets)}.` : liste.map((r) => r.nom).join(' · ')}`;
   const chapo = `${liste.length > 1 ? `${liste.length} réformes de ce thème, telles qu'elles se présentent` : 'Une réforme de ce thème, telle qu\'elle se présente'} dans le jeu${avecImpact ? `, avec leur fiche d'impact : coûts, financement, déficit, croissance, emploi, réactions et risques. ${t.complement}` : '.'}`;
   const titre = `Réformes : ${minuscule(t.nom)} (${liste.length})`;
   const milieu = Math.max(3, Math.floor(liste.length / 2));
@@ -112,7 +113,7 @@ function pageTheme(t, { espace }) {
   return {
     chemin: `reformes/${t.adresse}/`,
     titre,
-    description: couper(description, 300),
+    description: couper(description, DESCRIPTION_MAX),
     etapes: [['reformes/', 'Réformes'], [null, t.nom]],
     corps: `<div class="site-largeur page-contenu article">${filAriane([['reformes/', 'Réformes'], [null, t.nom]])}<header class="page-titre"><p class="surtitre">Réformes</p><h1>${e(t.nom)}</h1><p class="chapo">${e(chapo)}</p>${boutonPartager}</header>
 <div class="prose fiches">${fiches}</div>
@@ -162,7 +163,7 @@ function pageCandidat(p, { espace }) {
     chemin: `candidats-2027/${adresseCandidat(p)}/`,
     titre,
     type: 'article',
-    description: couper(`${p.nom} (${p.mouvement}) : ${p.resume}`, 280),
+    description: `${p.nom} (${p.mouvement}) : ses ${p.mesures.length} principales mesures pour la présidentielle 2027, résumées et sourcées, à tester dans le jeu.`,
     etapes: [['candidats-2027/', 'Candidats 2027'], [null, p.nom]],
     corps: `<article class="site-largeur page-contenu article">${filAriane([['candidats-2027/', 'Candidats 2027'], [null, p.nom]])}
 <header class="page-titre fiche-candidat" style="--couleur:${p.couleur}"><p class="surtitre">Présidentielle 2027 · ${e(p.mouvement)}</p><h1>${e(p.nom)}</h1><p class="chapo">${e(p.resume)}</p><p class="article-meta">Situation au ${dateLongue(SITUATION_CANDIDATS)} : ${e(p.statut)}${boutonPartager}</p></header>

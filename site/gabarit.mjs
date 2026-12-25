@@ -21,6 +21,9 @@ export function dateLongue(iso) {
 }
 export const baliseDate = (iso) => `<time datetime="${iso}">${dateLongue(iso)}</time>`;
 
+/** Un moteur de recherche coupe un titre vers 60 caractères : le nom du jeu ne s'y ajoute que s'il tient (il reste dans les données de partage). */
+export const titreDePage = (titre, nom) => (titre.length + nom.length + 3 <= 65 ? `${titre} · ${nom}` : titre);
+
 /** Chemin relatif de la racine du site, depuis une page (« guides/glossaire/ » → « ../../ »). */
 export const racineDe = (chemin) => '../'.repeat(chemin.split('/').length - 1) || './';
 
@@ -88,7 +91,7 @@ export function creerGabarit(config, actifs) {
       // Avec la publicité, la politique est envoyée par le serveur (jeton unique par page) : une balise ne le permet pas
       config.publicite ? '' : `<meta http-equiv="Content-Security-Policy" content="${CSP_SITE.replace(/'/g, '&#39;')}" />`,
       '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />',
-      `<title>${echapper(titreComplet ?? `${titre} · ${identite.nom}`)}</title>`,
+      `<title>${echapper(titreComplet ?? titreDePage(titre, identite.nom))}</title>`,
       `<meta name="description" content="${echapper(description)}" />`,
       `<meta name="robots" content="${robots}" />`,
       canonique ? `<link rel="canonical" href="${canonique}" />` : '',

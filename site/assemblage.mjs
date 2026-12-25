@@ -122,7 +122,7 @@ export function assemblerSite(config, actifs) {
     chemin: 'jouer/',
     titre: 'Jouer',
     titrePartage: `Jouer à ${nom} : ${accroche}`,
-    description: 'Jeu gratuit et pédagogique : gouvernez la France, l\'Allemagne ou les États-Unis jusqu\'en 2050 à partir de leur situation réelle. Budget, réformes, Parlement, opinion, marchés.',
+    description: 'Jeu gratuit : gouvernez la France, l\'Allemagne ou les États-Unis jusqu\'en 2050, à partir de leur situation réelle. Budget, réformes, Parlement, opinion.',
     robots: config.url ? 'index, follow' : 'noindex, nofollow',
     complement: [
       '<meta name="apple-mobile-web-app-capable" content="yes" />', '<meta name="mobile-web-app-capable" content="yes" />',

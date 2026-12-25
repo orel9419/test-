@@ -140,6 +140,7 @@ export function pagesEcrites(config, { espace, organisation, absolue }) {
     pages.push({
       chemin: `guides/${g.id}/`,
       titre: g.titre,
+      titreComplet: g.titreRecherche, // facultatif : version courte pour les résultats de recherche
       description: g.description,
       type: 'article',
       maj: g.maj,
