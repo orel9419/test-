@@ -13,13 +13,15 @@ function resume(partie) {
   try { const r = lireResume(resumerPartie(partie)); return `${r.nomPays}, ${avancement(r)}`; } catch { return `tour ${partie.tour}`; }
 }
 
-const ETATS = {
-  'a-jour': (e) => `✓ À jour en ligne${e?.tour ? ` (tour ${e.tour})` : ''}${e?.misAJour ? `, le ${dateHeure(e.misAJour)}` : ''}.`,
-  envoi: () => 'Mise à jour en cours…',
-  attente: () => 'Le serveur ne répond pas : nouvel essai automatique. Votre partie est enregistrée sur cet appareil.',
-  conflit: () => 'Une version plus avancée existe en ligne.',
-  taille: () => 'Cette partie est devenue trop volumineuse pour la sauvegarde en ligne. Téléchargez-la dans un fichier.',
-};
+/** Où en est la copie en ligne, en une phrase. */
+function phraseEtat(etat, e) {
+  if (etat === 'envoi') return 'Mise à jour en cours…';
+  if (etat === 'attente') return 'Le serveur ne répond pas : nouvel essai automatique. Rien n\'est perdu, votre partie est aussi enregistrée sur cet appareil.';
+  if (etat === 'taille') return 'Cette partie est devenue trop volumineuse pour la sauvegarde en ligne : téléchargez-la dans un fichier.';
+  if (etat === 'conflit') return 'Cette partie a aussi avancé sur un autre appareil : elle n\'est plus mise à jour en ligne tant que vous n\'avez pas choisi.';
+  if (e.enAttente) return 'Le dernier tour sera envoyé dans quelques secondes.';
+  return `✓ À jour en ligne${e.tour ? ` (tour ${e.tour})` : ''}${e.misAJour ? `, le ${dateHeure(e.misAJour)}` : ''}. Chaque tour joué est envoyé.`;
+}
 
 /** Carré à scanner, dessiné sur l'appareil (aucun service extérieur ne voit le code). */
 function CodeAScanner({ texte }) {
@@ -39,7 +41,7 @@ function CodeAScanner({ texte }) {
 }
 
 /** Dans « Enregistrer la partie » : obtenir un code, le copier, l'envoyer, ou tout effacer. */
-export function CarteEnLigne({ enLigne, partie, decisions, lien }) {
+export function CarteEnLigne({ enLigne, partie, decisions, lien, titre = true, onChoisir = null }) {
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState(null);
   const [confirmer, setConfirmer] = useState(false);
@@ -57,10 +59,11 @@ export function CarteEnLigne({ enLigne, partie, decisions, lien }) {
     try { await navigator.clipboard.writeText(entree.code); } catch { throw new Error('Copie refusée par le navigateur : sélectionnez le code et copiez-le.'); }
   }, 'Code copié. Gardez-le : c\'est la seule clé de cette sauvegarde.');
   return (
-    <section className="carte compacte pile en-ligne" aria-labelledby="titre-en-ligne">
-      <strong className="petit" id="titre-en-ligne">📱 Continuer sur un autre appareil</strong>
+    <section className={`pile en-ligne ${titre ? 'carte compacte' : ''}`} aria-label="Continuer sur un autre appareil">
+      {titre && <strong className="petit">📱 Continuer sur un autre appareil</strong>}
       {!entree ? (
         <>
+          {etat === 'absente' && <p className="alerte petit" style={{ margin: 0 }}>La copie en ligne de cette partie a été effacée. La partie, elle, est toujours sur cet appareil.</p>}
           <p className="tres-petit muet" style={{ margin: 0 }}>Obtenez un code : tapez-le sur votre téléphone ou un autre ordinateur, et la partie vous y attend, au dernier tour joué. Ni compte, ni adresse e-mail. La partie est chiffrée avant l'envoi : nous ne pouvons pas la lire.</p>
           <div className="ligne"><button type="button" className="bouton principal" disabled={occupe} onClick={() => agir(() => enLigne.creer(partie, decisions, { nom: lien?.nom ?? null, ficheId: lien?.id ?? null }))}>{occupe ? 'Envoi…' : 'Obtenir un code'}</button></div>
         </>
@@ -77,7 +80,7 @@ export function CarteEnLigne({ enLigne, partie, decisions, lien }) {
               </div>
             </div>
           </div>
-          <p className="tres-petit" role="status" style={{ margin: 0 }}>{(ETATS[etat] ?? ETATS['a-jour'])(entree)}</p>
+          <p className="tres-petit en-ligne-etat" role="status">{phraseEtat(etat, entree)}{etat === 'conflit' && onChoisir && <> <button type="button" className="lien tres-petit" onClick={onChoisir}>Choisir la version à continuer</button></>}</p>
           {confirmer ? (
             <div className="alerte critique petit ligne" role="alert">
               <span>Effacer la copie en ligne ? Le code ne fonctionnera plus nulle part. La partie reste sur cet appareil.</span>
@@ -117,7 +120,7 @@ export function RecupererEnLigne({ enLigne, codeInitial = '', onReprendre, onFer
         <p className="petit" style={{ margin: 0 }}>Le code s'obtient sur l'appareil où la partie a commencé : bouton 💾, puis « Continuer sur un autre appareil ».</p>
         <label className="pile petit" style={{ gap: 0 }}>
           <span>Votre code</span>
-          <input type="text" className="champ-texte champ-code" value={saisie} onChange={(ev) => setSaisie(ev.target.value.toUpperCase())} placeholder="ABCD-EFGH-JKLM-NPQR" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={30} autoFocus required />
+          <input type="text" className="champ-texte champ-code" value={saisie} onChange={(ev) => setSaisie(ev.target.value.toUpperCase())} placeholder="ABCD-EFGH-JKLM-NPQR" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={30} autoFocus={!codeInitial} required />
         </label>
         <div className="ligne"><button type="submit" className="bouton principal" disabled={occupe || !complet}>{occupe ? 'Recherche…' : '▶ Reprendre la partie'}</button></div>
       </form>
@@ -162,18 +165,18 @@ export function ConflitEnLigne({ enLigne, partie, onPrendre, onGarder, onFermer 
     <Modale titre="Cette partie a continué ailleurs" onFermer={onFermer} largeur={540}>
       <p className="petit" style={{ margin: 0 }}>Vous avez joué sur un autre appareil avec le même code. Quelle version voulez-vous continuer ?</p>
       <div className="deux-versions">
-        <div className="carte compacte pile">
-          <strong>En ligne</strong>
-          <span className="petit">{enCours ? resume(enCours.sauvegarde.partie) : erreur ? '…' : 'Lecture…'}</span>
-          {enCours?.misAJour && <span className="tres-petit muet">jouée le {dateHeure(enCours.misAJour)}</span>}
+        <article className="carte compacte">
+          <h3>En ligne</h3>
+          <p className="petit">{enCours ? resume(enCours.sauvegarde.partie) : erreur ? '…' : 'Lecture…'}</p>
+          <p className="tres-petit muet">{enCours?.misAJour ? `Envoyée le ${dateHeure(enCours.misAJour)}.` : ''}</p>
           <button type="button" className="bouton principal" disabled={!enCours || occupe} onClick={() => onPrendre(enCours)}>Continuer celle-ci</button>
-        </div>
-        <div className="carte compacte pile">
-          <strong>Sur cet appareil</strong>
-          <span className="petit">{resume(partie)}</span>
+        </article>
+        <article className="carte compacte">
+          <h3>Sur cet appareil</h3>
+          <p className="petit">{resume(partie)}</p>
+          <p className="tres-petit muet">Elle remplacera la version en ligne.</p>
           <button type="button" className="bouton" disabled={occupe} onClick={garder}>Garder celle-ci</button>
-          <span className="tres-petit muet">Elle remplacera la version en ligne.</span>
-        </div>
+        </article>
       </div>
       {erreur && <div className="alerte critique petit" role="alert">{erreur}</div>}
     </Modale>

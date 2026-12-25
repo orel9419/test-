@@ -1,5 +1,6 @@
 import React from 'react';
 import { effacerLocal } from '../sauvegarde.js';
+import { signalerErreur } from '../../plateforme/erreurs.js';
 
 /**
  * Filet de sécurité : si un écran plante, le joueur garde la main (recharger,
@@ -18,6 +19,7 @@ export default class LimiteErreur extends React.Component {
 
   componentDidCatch(erreur, info) {
     console.error(erreur, info?.componentStack);
+    signalerErreur(erreur, `écran ${info?.componentStack?.match(/\bat (\w+)/)?.[1] ?? ''}`.trim());
   }
 
   render() {

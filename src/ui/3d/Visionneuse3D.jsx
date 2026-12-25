@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { partagerImage } from '../partage.js';
+import { IDENTITE } from '../../identite.js';
 
 /** Fiches techniques affichées sous les modèles (sources publiques). */
 const FICHES = {
@@ -612,7 +613,7 @@ export default function Visionneuse3D({ modele = 'rafale', hauteur = 360, donnee
   const photo = async () => {
     const url = api.current.photo?.();
     if (!url) return;
-    setMessage(await partagerImage(url, `${modele}-chef-de-gouvernement.png`, `${fiche.titre} en 3D, dans le jeu « Chef de gouvernement »`));
+    setMessage(await partagerImage(url, `${modele}-chef-de-gouvernement.png`, `${fiche.titre} en 3D, dans le jeu « ${IDENTITE.nom} »`));
   };
   return (
     <figure className={`visionneuse visionneuse-${modele}`}>

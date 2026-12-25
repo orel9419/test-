@@ -3,6 +3,8 @@ import { CARTES, FINS, JAUGES, nouvellePartie, choisir, carte as carteParId, ape
 import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 import { partagerImage, partager, adresseDuJeu } from '../partage.js';
 import { imageDeScore } from './imagePartage.js';
+import { compter } from '../../plateforme/mesure.js';
+import { pauseAvantPartie } from '../../plateforme/publicite.js';
 
 const CLE_RECORDS = 'cdg:express';
 const SEUIL = 90; // pixels de glissement pour valider un choix
@@ -27,6 +29,7 @@ export default function Express({ quotidien = false, onQuitter, onChanger }) {
   const [message, setMessage] = useState(null);
   const depart = useRef(null);
   const nouveauRecord = useRef(false);
+  useEffect(() => { compter('partie', 'commencee'); compter('formule', quotidien ? 'defi' : 'express'); }, [quotidien]);
 
   const c = etat.fin ? null : carteParId(etat.carte);
   const cote = sortie ?? (Math.abs(dx) > 24 ? (dx < 0 ? 'gauche' : 'droite') : survol);
@@ -48,13 +51,14 @@ export default function Express({ quotidien = false, onQuitter, onChanger }) {
         const r = majRecords(avant, suivant);
         ecrirePreference(CLE_RECORDS, JSON.stringify(r));
         setRecords(r);
+        compter('express', quotidien ? 'defi-termine' : 'terminee');
       }
       setEtat(suivant);
       setSortie(null);
       setDx(0);
       setSurvol(null);
     }, 230);
-  }, [c, sortie, etat]);
+  }, [c, sortie, etat, quotidien]);
 
   // Clavier : flèches gauche et droite
   useEffect(() => {
@@ -76,14 +80,18 @@ export default function Express({ quotidien = false, onQuitter, onChanger }) {
     if (dx <= -SEUIL) valider('gauche'); else if (dx >= SEUIL) valider('droite'); else setDx(0);
   };
 
-  const rejouer = (q = quotidien) => { onChanger?.(q); setEtat(nouvellePartie(q ? { graine: graineDuJour(date), quotidien: true, date } : {})); setInfo(null); setMessage(null); };
+  const rejouer = async (q = quotidien) => {
+    await pauseAvantPartie('express');
+    if (q === quotidien) { compter('partie', 'commencee'); compter('formule', q ? 'defi' : 'express'); }
+    onChanger?.(q); setEtat(nouvellePartie(q ? { graine: graineDuJour(date), quotidien: true, date } : {})); setInfo(null); setMessage(null);
+  };
   const lien = `${adresseDuJeu() ?? ''}${quotidien ? '?defi' : '?express'}`;
   const partagerScore = async () => {
     const image = imageDeScore(etat, { numero: quotidien ? numero : null, adresse: lien });
     const texte = `${quotidien ? `Défi du jour n° ${numero} : ` : ''}j'ai tenu ${etat.semaine} semaine${etat.semaine > 1 ? 's' : ''} à Matignon 🇫🇷 Et toi ?`;
-    setMessage(await partagerImage(image, `matignon-${etat.semaine}-semaines.png`, texte, lien));
+    setMessage(await partagerImage(image, `matignon-${etat.semaine}-semaines.png`, texte, lien, 'resultat'));
   };
-  const defier = async () => setMessage(await partager({ titre: 'Mode Express', texte: `Défi du jour n° ${numero} : combien de semaines tiendras-tu à Matignon ? 🇫🇷`, url: `${adresseDuJeu() ?? ''}?defi` }));
+  const defier = async () => setMessage(await partager({ titre: 'Mode Express', texte: `Défi du jour n° ${numero} : combien de semaines tiendras-tu à Matignon ? 🇫🇷`, url: `${adresseDuJeu() ?? ''}?defi`, genre: 'defi' }));
 
   const transformation = sortie
     ? `translateX(${sortie === 'gauche' ? -130 : 130}%) rotate(${sortie === 'gauche' ? -18 : 18}deg)`

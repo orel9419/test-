@@ -3,9 +3,10 @@ import Modale from './Modale.jsx';
 import { nomParDefaut, nomCopie, LONGUEUR_NOM } from '../bibliotheque.js';
 import { dateHeure } from '../format.js';
 import { etapeCopie } from '../parties.js';
+import { CarteEnLigne } from './SauvegardeEnLigne.jsx';
 
 /** Où sont rangées les parties, selon ce que le navigateur permet. */
-export function InfoStockage({ type }) {
+export function InfoStockage({ type, enLigne = false }) {
   if (type === 'memoire') {
     return (
       <div className="alerte critique petit" role="note">
@@ -15,7 +16,7 @@ export function InfoStockage({ type }) {
   }
   return (
     <p className="tres-petit muet" style={{ margin: 0 }}>
-      🔒 Vos parties restent dans ce navigateur, sur cet appareil{type === 'local' ? ' (stockage local : une dizaine de parties au plus)' : ''} : rien n'est envoyé sur Internet. Effacer les données du site les supprime : téléchargez celles qui comptent, et pour jouer sur un autre appareil.
+      🔒 Vos parties restent dans ce navigateur, sur cet appareil{type === 'local' ? ' (stockage local : une dizaine de parties au plus)' : ''} : {enLigne ? 'rien n\'est envoyé sur Internet, sauf si vous demandez un code pour continuer sur un autre appareil. Effacer les données du site les supprime : téléchargez celles qui comptent.' : 'rien n\'est envoyé sur Internet. Effacer les données du site les supprime : téléchargez celles qui comptent, et pour jouer sur un autre appareil.'}
     </p>
   );
 }
@@ -25,7 +26,7 @@ export function InfoStockage({ type }) {
  * mise à jour à chaque trimestre ; on peut la renommer, ou en garder une copie
  * figée à ce stade (pour comparer « avant / après » ou repartir de ce moment).
  */
-export default function EnregistrerPartie({ partie, lien, fiche, stockage, onEnregistrer, onRenommer, onFiger, onMesParties, onTelecharger, onCopierTexte, onFermer }) {
+export default function EnregistrerPartie({ partie, lien, fiche, stockage, onEnregistrer, onRenommer, onFiger, onMesParties, onTelecharger, onCopierTexte, enLigne = null, decisions = null, onChoisirVersion = null, onFermer }) {
   const derniere = partie.historique?.at(-1)?.trimestre ?? 'Départ';
   const [nom, setNom] = useState(() => lien?.nom ?? nomParDefaut(partie));
   const [nomFige, setNomFige] = useState(() => nomCopie(lien?.nom ?? nomParDefaut(partie), etapeCopie(derniere)));
@@ -88,12 +89,13 @@ export default function EnregistrerPartie({ partie, lien, fiche, stockage, onEnr
         </>
       )}
       {etat && <div className={`alerte ${etat.ok ? 'bonne' : 'critique'} petit`} role="status">{etat.texte}</div>}
+      <CarteEnLigne enLigne={enLigne} partie={partie} decisions={decisions} lien={lien} onChoisir={onChoisirVersion} />
       <div className="ligne">
         <button type="button" className="bouton" onClick={onMesParties}>📂 Mes parties</button>
         <button type="button" className="bouton" onClick={onTelecharger}>⬇️ Télécharger (fichier)</button>
         <button type="button" className="bouton" onClick={onCopierTexte}>📋 Copier le texte</button>
       </div>
-      <InfoStockage type={stockage} />
+      <InfoStockage type={stockage} enLigne={enLigne?.disponible} />
     </Modale>
   );
 }

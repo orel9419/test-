@@ -34,7 +34,7 @@ function Chiffres({ resume }) {
  * @param {object} props
  *   enCours : { partie, lien, accueil } la partie en cours (ou, à l'accueil, la dernière partie jouée), ou null
  */
-export default function MesParties({ fiches, stockage, enCours, onReprendre, onReprendreEnCours, onEnregistrerEnCours, onRenommer, onSupprimer, onTelecharger, onToutTelecharger, onImporterFichier, onColler, onFermer }) {
+export default function MesParties({ fiches, stockage, enCours, onReprendre, onReprendreEnCours, onEnregistrerEnCours, onRenommer, onSupprimer, onTelecharger, onToutTelecharger, onImporterFichier, onColler, onCode = null, codeDeFiche = null, onFermer }) {
   const [vue, setVue] = useState('liste');
   const [choix, setChoix] = useState([]);
   const [recherche, setRecherche] = useState('');
@@ -150,6 +150,7 @@ export default function MesParties({ fiches, stockage, enCours, onReprendre, onR
                       {f.fige && <span className="etiquette" title="Copie qui ne change plus : reprendre la crée une nouvelle partie à partir de ce moment">📌 copie figée</span>}
                       {r.termine && <span className="etiquette">{r.issue?.type === 'defaite' ? 'perdue' : 'terminée'}</span>}
                       {r.bacASable && <span className="etiquette">bac à sable</span>}
+                      {codeDeFiche?.(f.id) && <span className="etiquette" title={`Reprenable sur un autre appareil avec le code ${codeDeFiche(f.id)}`}>📱 en ligne</span>}
                     </div>
                   )}
                   <div className="tres-petit muet">{descriptionPartie(r)} · {avancement(r)}</div>
@@ -163,7 +164,7 @@ export default function MesParties({ fiches, stockage, enCours, onReprendre, onR
               {suppression === f.id ? (
                 <div className="alerte critique petit ligne" role="alert">
                   <span>Supprimer « {f.nom} » définitivement ?{courante ? ' La partie en cours continue, mais ne sera plus enregistrée sous ce nom.' : ''}</span>
-                  <button type="button" className="bouton petit danger" disabled={occupe} onClick={() => agir(async () => { await onSupprimer(f.id); setSuppression(null); setChoix((c) => c.filter((x) => x !== f.id)); return f; }, (x) => `« ${x.nom} » supprimée.`)}>Supprimer</button>
+                  <button type="button" className="bouton petit danger" disabled={occupe} onClick={() => agir(async () => { const note = await onSupprimer(f.id); setSuppression(null); setChoix((c) => c.filter((x) => x !== f.id)); return note ?? ''; }, (note) => `« ${f.nom} » supprimée.${note}`)}>Supprimer</button>
                   <button type="button" className="bouton petit" onClick={() => setSuppression(null)}>Annuler</button>
                 </div>
               ) : (
@@ -195,9 +196,10 @@ export default function MesParties({ fiches, stockage, enCours, onReprendre, onR
         {fiches.length > 0 && <button type="button" className="bouton petit" onClick={() => agir(onToutTelecharger, (n) => `${n} partie${n > 1 ? 's' : ''} téléchargée${n > 1 ? 's' : ''} dans un seul fichier.`)}>⬇️ Tout télécharger (un fichier)</button>}
         <label className="bouton petit">📂 Importer un fichier<input type="file" accept="application/json,.json" onChange={onImporterFichier} hidden /></label>
         {onColler && <button type="button" className="bouton petit" onClick={onColler}>📋 Coller un texte de sauvegarde</button>}
+        {onCode && <button type="button" className="bouton petit" onClick={onCode}>📱 J'ai un code</button>}
       </div>
       {fiches.length >= MAX_PARTIES - 5 && <p className="tres-petit muet" style={{ margin: 0 }}>{fiches.length} parties sur {MAX_PARTIES} possibles : téléchargez puis supprimez les plus anciennes pour faire de la place.</p>}
-      <InfoStockage type={stockage} />
+      <InfoStockage type={stockage} enLigne={!!onCode} />
     </Modale>
   );
 }

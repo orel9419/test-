@@ -76,7 +76,7 @@ export function preparer(d) {
     navigateurs: classement(d.details, ['navigateur'], 7),
     formules: classement(d.details, ['formule']),
     difficultes: classement(d.details, ['difficulte']),
-    parcours: progression(d.details, [['visite', 'jouer', 'Arrivée sur le jeu'], ['partie', 'commencee', 'Partie commencée'], ...[1, 3, 5, 10, 20, 30, 40].map((n) => ['avancee', String(n), n === 1 ? '1er tour joué' : `${n} tours joués`]), ['partie', 'terminee', 'Partie menée à son terme']]),
+    parcours: progression(d.details, [['visite', 'jouer', 'Arrivée sur le jeu'], ['formule', 'classique', 'Partie complète commencée'], ...[1, 3, 5, 10, 20, 30, 40].map((n) => ['avancee', String(n), n === 1 ? '1er tour joué' : `${n} tours joués`]), ['partie', 'terminee', 'Partie menée à son terme']]),
     durees: progression(d.details, [['duree', '1', '1 minute'], ['duree', '5', '5 minutes'], ['duree', '15', '15 minutes'], ['duree', '30', '30 minutes'], ['duree', '60', '1 heure']]),
   };
 }

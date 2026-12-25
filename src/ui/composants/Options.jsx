@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Modale from './Modale.jsx';
 import { jouerSon } from '../sons.js';
+import { plateforme } from '../../plateforme/configuration.js';
+import { mesureRefusee, refusDuNavigateur, refuserMesure } from '../../plateforme/mesure.js';
+import { publiciteActive, rouvrirChoix } from '../../plateforme/publicite.js';
 
 /** Groupe de boutons à choix unique (plus lisible qu'une liste déroulante sur téléphone). */
 function Choix({ libelle, valeur, choix, onChange, aide }) {
@@ -14,6 +17,24 @@ function Choix({ libelle, valeur, choix, onChange, aide }) {
       </div>
       {aide && <p className="tres-petit muet" style={{ margin: '0.3rem 0 0' }}>{aide}</p>}
     </fieldset>
+  );
+}
+
+/** Statistiques et annonces : seulement si la page en a. */
+function ViePrivee() {
+  const [refus, setRefus] = useState(() => mesureRefusee());
+  const { mesure, erreurs } = plateforme();
+  return (
+    <>
+      {(mesure || erreurs) && (refusDuNavigateur() ? (
+        <fieldset className="choix-option"><legend>Statistiques anonymes</legend><p className="tres-petit muet" style={{ margin: 0 }}>Votre navigateur demande de ne pas être suivi : rien n'est compté, et aucun rapport d'erreur n'est envoyé.</p></fieldset>
+      ) : (
+        <Choix libelle="Statistiques anonymes" valeur={refus ? 'non' : 'oui'} onChange={(v) => { refuserMesure(v === 'non'); setRefus(v === 'non'); }}
+          choix={[['oui', 'Participer'], ['non', 'Refuser']]}
+          aide="Des totaux par jour (parties commencées, tours joués, pannes), sans cookie ni identifiant. Refuser arrête aussi les rapports d'erreur." />
+      ))}
+      {publiciteActive() && <div><button type="button" className="bouton petit" onClick={() => rouvrirChoix()}>Gérer mes choix publicitaires</button></div>}
+    </>
   );
 }
 
@@ -40,6 +61,7 @@ export default function Options({ options, onChange, onFermer }) {
       <Choix libelle="Avant de valider le tour" valeur={options.confirmer ? 'oui' : 'non'} onChange={(v) => onChange({ ...options, confirmer: v === 'oui' })}
         choix={[['oui', 'Me prévenir'], ['non', 'Valider directement']]}
         aide="Le jeu vous prévient s'il reste un dossier à trancher ou si vos décisions rompent une promesse." />
+      <ViePrivee />
       <p className="tres-petit muet" style={{ margin: 0 }}>Ces réglages sont enregistrés dans ce navigateur uniquement.</p>
       <div className="ligne"><button type="button" className="bouton principal" onClick={onFermer}>Terminé</button></div>
     </Modale>

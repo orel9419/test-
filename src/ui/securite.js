@@ -1,9 +1,9 @@
 /**
  * Protections contre les données venues de l'extérieur.
  *
- * Le jeu ne charge aucune donnée d'un serveur : la seule porte d'entrée est
- * une sauvegarde importée (fichier ou texte collé) ou relue dans le stockage
- * du navigateur. Une sauvegarde peut avoir été modifiée à la main ou piégée
+ * La seule porte d'entrée est une sauvegarde : importée (fichier ou texte
+ * collé), récupérée en ligne avec un code, ou relue dans le stockage du
+ * navigateur. Une sauvegarde peut avoir été modifiée à la main ou piégée
  * par un tiers ; elle est donc filtrée avant d'être confiée au moteur :
  * - taille et profondeur bornées (pas de blocage du navigateur) ;
  * - clés « __proto__ », « constructor » et « prototype » retirées

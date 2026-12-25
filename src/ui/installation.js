@@ -5,13 +5,15 @@
  * - iPhone et iPad (Safari) : pas d'invite, il faut passer par le menu
  *   Partager, puis « Sur l'écran d'accueil ».
  */
+import { compter } from '../plateforme/mesure.js';
+
 let invite = null;
 const abonnes = new Set();
 const prevenir = () => abonnes.forEach((f) => f());
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); invite = ev; prevenir(); });
-  window.addEventListener('appinstalled', () => { invite = null; prevenir(); });
+  window.addEventListener('appinstalled', () => { invite = null; compter('installation', 'acceptee'); prevenir(); });
 }
 
 export function etatInstallation() {

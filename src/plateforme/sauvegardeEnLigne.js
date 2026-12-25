@@ -126,7 +126,9 @@ async function requete(id, options = {}, suite = '') {
   const arret = new AbortController();
   const minuterie = setTimeout(() => arret.abort(), 20_000);
   try {
-    const reponse = await fetch(`${plateforme().api}sauvegardes/${id}${suite}`, { ...options, signal: arret.signal, cache: 'no-store', credentials: 'omit' });
+    // keepalive : un envoi commencé survit à la fermeture de la page (les navigateurs le limitent à 64 Ko)
+    const keepalive = (options.body?.length ?? Infinity) < 60_000;
+    const reponse = await fetch(`${plateforme().api}sauvegardes/${id}${suite}`, { ...options, keepalive, signal: arret.signal, cache: 'no-store', credentials: 'omit' });
     if (!reponse.ok) throw new ErreurEnLigne(GENRES[reponse.status] ?? 'reseau');
     return { reponse, corps: await reponse.text() };
   } catch (e) { throw e instanceof ErreurEnLigne ? e : new ErreurEnLigne('reseau'); } finally { clearTimeout(minuterie); }

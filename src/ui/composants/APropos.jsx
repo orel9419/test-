@@ -1,13 +1,33 @@
 import React from 'react';
 import Modale from './Modale.jsx';
 import { dansLeSite, fichierRacine } from '../emplacement.js';
+import { IDENTITE } from '../../identite.js';
+import { plateforme } from '../../plateforme/configuration.js';
+import { publiciteActive } from '../../plateforme/publicite.js';
+
+/** Vie privée : ce que cette page fait réellement, selon les services présents. */
+function ViePrivee() {
+  const { sauvegarde, mesure } = plateforme();
+  const annonces = publiciteActive();
+  if (!sauvegarde && !mesure && !annonces) {
+    return <>Aucun compte, aucun cookie publicitaire, aucune mesure d'audience. Votre partie et vos réglages restent dans votre navigateur ; vous pouvez les exporter (menu « Sauvegarder ») ou les effacer à tout moment. Pendant que vous jouez, le jeu ne contacte aucun serveur et ne charge rien depuis d'autres sites.</>;
+  }
+  return (
+    <>
+      Aucun compte. Votre partie et vos réglages restent dans votre navigateur ; vous pouvez les exporter ou les effacer à tout moment.
+      {sauvegarde && <> Si vous demandez un code pour continuer sur un autre appareil, une copie <strong>chiffrée</strong> de la partie est gardée en ligne : nous ne pouvons pas la lire, et vous pouvez l'effacer.</>}
+      {mesure && <> Les visites et les parties sont comptées sans cookie ni identifiant : des totaux, jamais une personne. Vous pouvez refuser dans les Options.</>}
+      {annonces ? <> Des annonces financent le jeu ; vous choisissez si elles peuvent utiliser vos données.</> : <> Aucune publicité, aucun traceur publicitaire.</>}
+    </>
+  );
+}
 
 /** À propos : objectif, avertissements, données, vie privée, contact. */
 export default function APropos({ onFermer, codePartie }) {
   // Dans le site complet, les pages Confidentialité et Contact sont à côté du jeu
   const site = dansLeSite();
   return (
-    <Modale titre="À propos de « Chef de gouvernement »" onFermer={onFermer} largeur={640}>
+    <Modale titre={`À propos de « ${IDENTITE.nom} »`} onFermer={onFermer} largeur={640}>
       <div className="pile petit">
         <p style={{ margin: 0 }}><strong>Un jeu pour comprendre</strong> comment se décident un budget, une réforme ou une sortie de crise : arbitrages entre dette et services publics, majorités au Parlement, réactions de l'opinion et des marchés, contraintes européennes et constitutionnelles.</p>
         <div>
@@ -21,7 +41,7 @@ export default function APropos({ onFermer, codePartie }) {
         </div>
         <div>
           <h3>Vie privée</h3>
-          <p style={{ margin: 0 }}>Aucun compte, aucun cookie publicitaire, aucune mesure d'audience. Votre partie et vos réglages restent dans votre navigateur ; vous pouvez les exporter (menu « Sauvegarder ») ou les effacer à tout moment. Pendant que vous jouez, le jeu ne contacte aucun serveur et ne charge rien depuis d'autres sites.{site && <> Détails : <a href={fichierRacine('confidentialite/index.html')}>politique de confidentialité</a>.</>}</p>
+          <p style={{ margin: 0 }}><ViePrivee />{site && <> Détails : <a href={fichierRacine('confidentialite/index.html')}>politique de confidentialité</a>.</>}</p>
           <p style={{ margin: '0.4rem 0 0' }}><strong>Sécurité.</strong> N'importez que des sauvegardes de personnes de confiance : le jeu les contrôle avant de les charger (taille, structure, liens) et refuse celles qui paraissent modifiées ou endommagées.</p>
         </div>
         <div>

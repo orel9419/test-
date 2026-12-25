@@ -7,7 +7,10 @@
 .liste-codes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; max-height: 15rem; overflow: auto; }
 .liste-codes li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--surface-2); }
 .deux-versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
-.deux-versions .carte { box-shadow: none; }
+.deux-versions .carte { box-shadow: none; display: flex; flex-direction: column; gap: 0.35rem; }
+.deux-versions h3, .deux-versions p { margin: 0; }
+.deux-versions .bouton { margin-top: auto; }
+.en-ligne-etat { margin: 0.7rem 0 0; }
 /* Annonces : toujours signalées, jamais collées à un bouton de jeu */
 .annonce-jeu { margin: 1.6rem auto; max-width: 970px; text-align: center; clear: both; }
 .annonce-jeu:empty, .annonce-jeu.vide, .annonce-jeu:has(ins[data-ad-status="unfilled"]) { display: none; }

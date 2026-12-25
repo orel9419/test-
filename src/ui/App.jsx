@@ -21,6 +21,11 @@ import { enregistrerTrophees, stockageNavigateur } from './trophees.js';
 import { lireOptions, ecrireOptions, appliquerOptions, ONGLETS_AVANCES, codeDePartie, graineDepuisCode } from './options.js';
 import { partager } from './partage.js';
 import { preparerSons, jouerSon } from './sons.js';
+import { useEnLigne, codeDuLien } from './enLigne.js';
+import { IDENTITE } from '../identite.js';
+import { compter } from '../plateforme/mesure.js';
+import { PALIERS_TOURS } from '../plateforme/evenements.js';
+import { pauseAvantPartie } from '../plateforme/publicite.js';
 import Accueil from './ecrans/Accueil.jsx';
 
 /** Mode Express : chargé à part, pour qu'un lien vers le défi du jour s'ouvre vite. */
@@ -153,18 +158,21 @@ export default function App() {
   const [quitter, setQuitter] = useState(false);
   // Dernière partie jouée (enregistrement automatique), relue à chaque retour à l'accueil
   const [sauvegardeExistante, setSauvegardeExistante] = useState(chargerLocal);
-  const premierAffichage = useRef(true);
-  useEffect(() => {
-    if (premierAffichage.current) { premierAffichage.current = false; return; }
-    if (!partie) setSauvegardeExistante(chargerLocal());
-  }, [partie]);
   // « Mes parties » : parties enregistrées sous un nom ; « lien » : celle que la partie en cours met à jour
   const [biblio, setBiblio] = useState(null);
   const [fiches, setFiches] = useState([]);
   const [lien, setLien] = useState(null);
   const [mesParties, setMesParties] = useState(false);
   const [enregistrement, setEnregistrement] = useState(null); // 'courante' | 'accueil' | null
-  const [garde, setGarde] = useState(null); // { type: 'reprendre', fiche, note } | { type: 'demarrer', params }
+  const [garde, setGarde] = useState(null); // { type: 'reprendre', fiche, note } | { type: 'demarrer', params } | { type: 'enligne', version }
+  // Copie en ligne de la partie, pour continuer sur un autre appareil (absente du jeu servi seul)
+  const enLigne = useEnLigne();
+  const [avecCode, setAvecCode] = useState(null); // fenêtre « J'ai un code » : code prérempli ('' : aucun), null : fermée
+  const [choixVersion, setChoixVersion] = useState(false); // la partie a avancé sur deux appareils : au joueur de choisir
+  useEffect(() => { setChoixVersion(enLigne.etat === 'conflit'); }, [enLigne.etat]);
+  const partieAffichee = useRef(null);
+  partieAffichee.current = partie;
+  const dernierTourCompte = useRef(0); // statistiques : un tour annulé puis rejoué ne compte qu'une fois
   useEffect(() => {
     let actif = true;
     ouvrirBibliotheque()
@@ -182,7 +190,7 @@ export default function App() {
       const q = new URLSearchParams(window.location.search);
       if (!q.has('reprendre')) return;
       window.history.replaceState(null, '', window.location.pathname);
-      if (sauvegardeExistante && !partie) reprendre(sauvegardeExistante, sauvegardeExistante.lien);
+      if (sauvegardeExistante && !partie) reprendreDerniere();
     } catch { /* pas de fenêtre */ }
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const minuterie = useRef(null);
@@ -256,7 +264,8 @@ export default function App() {
   }, []);
   const fermerNotification = useCallback((id) => setNotifications((n) => n.filter((x) => x.id !== id)), []);
 
-  const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, camp, code }) => avecJeu(() => {
+  const demarrer = useCallback(({ pays, mode: m, calendrier, role, intensite, camp, code }) => avecJeu(async () => {
+    await pauseAvantPartie('nouvelle-partie');
     const graine = graineDepuisCode(code) ?? Math.floor(Math.random() * 2 ** 31);
     const p = Jeu.creerPartie({ pays, donnees: Jeu.PAYS[pays].donnees, contexte: Jeu.contexte, mode: m, graine, calendrier, role, intensite, camp, rythme: 'semestre' });
     try { window.scrollTo({ top: 0 }); } catch { /* environnement sans fenêtre */ }
@@ -265,30 +274,72 @@ export default function App() {
     setOnglet('tableau');
     setPrecedent(null);
     setLien(null);
+    enLigne.attacher(null);
     sauvegarderLocal(p, decisionsInitiales(p), null);
     if (p.mode === 'facile' && !lirePreference('cdg:visite')) setVisite(true);
-  }), [avecJeu]);
+    dernierTourCompte.current = 0;
+    for (const e of [['partie', 'commencee'], ['formule', 'classique'], ['pays-joue', pays], ['difficulte', p.mode]]) compter(...e);
+  }), [avecJeu, enLigne.attacher]);
 
-  /** Reprend une sauvegarde ; « l » : la partie de « Mes parties » qu'elle mettra à jour, s'il y en a une. */
-  const reprendre = useCallback((s, l = null) => avecJeu(() => {
+  /** Installe une sauvegarde comme partie en cours, avec sa fiche de « Mes parties » (l) et son code en ligne. */
+  const poser = useCallback((s, l, code) => {
     enregistrerTrophees(stockageNavigateur(), s.partie?.succes ?? [], { mode: s.partie?.mode, role: s.partie?.role });
     const d = { ...DECISIONS_VIDES, ...(s.decisions ?? decisionsInitiales(s.partie)) };
     const lienRepris = lienValide(l);
     setPartie(s.partie);
     setDecisions(d);
     setLien(lienRepris);
+    enLigne.attacher(code);
     setOnglet('tableau');
     setPrecedent(null);
+    dernierTourCompte.current = tourDeJeu(s.partie) - 1;
     sauvegarderLocal(s.partie, d, lienRepris);
-  }), [avecJeu]);
+  }, [enLigne.attacher]);
 
-  /** Après chaque tour : la partie enregistrée sous un nom suit la partie en cours. */
+  /** La partie enregistrée sous un nom suit la partie en cours. */
   const suivreLien = useCallback((p, d, l) => {
     if (!l || !biblio) return;
     biblio.enregistrer({ id: l.id, partie: p, decisions: d })
       .then((f) => { ranger(f); setLien((x) => (x && x.id === f.id && x.nom !== f.nom ? { id: f.id, nom: f.nom } : x)); })
       .catch((err) => setMessage(`La partie « ${l.nom} » n'a pas pu être mise à jour dans Mes parties : ${err.message}`));
   }, [biblio, ranger]);
+  /** Après chaque tour : la partie est gardée ici, dans sa fiche de « Mes parties », et en ligne si elle a un code. */
+  const conserver = useCallback((p, d, l) => {
+    sauvegarderLocal(p, d, l);
+    suivreLien(p, d, l);
+    enLigne.suivre(p, d, l?.nom ?? null);
+  }, [suivreLien, enLigne.suivre]);
+
+  /**
+   * Au retour sur une partie qui a un code. Elle a avancé sur un autre appareil et rien n'est à
+   * perdre ici : on prend la suite. Des tours joués ici ne sont pas partis : on les envoie.
+   */
+  const synchroniser = useCallback(async (s, l, code) => {
+    const comparaison = await enLigne.comparer();
+    if (comparaison === 'devant') {
+      const v = await enLigne.lire(code).catch(() => null);
+      const affichee = partieAffichee.current;
+      if (!v || !affichee || enLigne.codeCourant() !== code) return;
+      if (affichee !== s.partie) { enLigne.declarerConflit(); return; } // un tour a été joué entre-temps
+      enLigne.adopter(v);
+      poser(v.sauvegarde, l, code);
+      suivreLien(v.sauvegarde.partie, v.sauvegarde.decisions, l);
+      setMessage(`Vous aviez continué sur un autre appareil : la partie reprend au tour ${tourDeJeu(v.sauvegarde.partie)}.`);
+    } else if (['a-jour', 'inconnu'].includes(comparaison) && partieAffichee.current === s.partie && enLigne.entreeDe(code)?.enAttente) {
+      enLigne.suivre(s.partie, s.decisions, l?.nom ?? null);
+    }
+  }, [enLigne.comparer, poser, suivreLien]);
+
+  /** Reprend une sauvegarde ; « l » : la partie de « Mes parties » qu'elle mettra à jour ; « code » : sa copie en ligne. */
+  const reprendre = useCallback((s, l = null, code = null) => avecJeu(() => {
+    poser(s, l, code);
+    compter('partie', 'reprise');
+    if (code) setTimeout(() => synchroniser(s, lienValide(l), code), 0);
+  }), [avecJeu, poser, synchroniser]);
+  /** Relue en même temps que la partie se ferme : l'accueil propose aussitôt de la reprendre. */
+  const revenirAccueil = useCallback(() => { setSauvegardeExistante(chargerLocal()); setLien(null); setPartie(null); }, []);
+  /** Dernière partie jouée : elle garde sa fiche et son code. */
+  const reprendreDerniere = () => reprendre(sauvegardeExistante, sauvegardeExistante.lien, enLigne.courant);
 
   const exigerBiblio = useCallback(() => {
     if (!biblio) throw new ErreurBibliotheque('« Mes parties » est en cours d\'ouverture : réessayez dans un instant.');
@@ -299,13 +350,13 @@ export default function App() {
   const reprendreFiche = useCallback(async (fiche, note = '') => {
     try {
       const s = await exigerBiblio().charger(fiche.id);
-      reprendre(s, fiche.fige ? null : { id: fiche.id, nom: fiche.nom });
+      reprendre(s, fiche.fige ? null : { id: fiche.id, nom: fiche.nom }, fiche.fige ? null : enLigne.codeDeFiche(fiche.id));
       setMesParties(false);
       setMessage(`${note}${fiche.fige ? `Vous repartez de la copie figée « ${fiche.nom} », qui restera intacte. Pour garder la suite, enregistrez-la sous un nouveau nom (💾 en haut).` : `Partie « ${fiche.nom} » reprise : elle continue d'être enregistrée à chaque tour.`}`);
     } catch (err) {
       setMessage(err.message);
     }
-  }, [exigerBiblio, reprendre]);
+  }, [exigerBiblio, reprendre, enLigne.codeDeFiche]);
 
   /** Une partie en cours avec des tours joués, qui n'est enregistrée sous aucun nom ? */
   const progresNonEnregistre = partie
@@ -315,6 +366,70 @@ export default function App() {
     if (progresNonEnregistre) setGarde({ type: 'reprendre', fiche, note });
     else reprendreFiche(fiche, note);
   }, [progresNonEnregistre, reprendreFiche]);
+
+  /** Une version trouvée avec un code devient la partie en cours ; si elle a un nom, elle rejoint « Mes parties ». */
+  const prendreVersion = useCallback(async (v, note = '') => {
+    const { partie: p, decisions: d } = v.sauvegarde;
+    const fiche = fiches.find((f) => f.id === enLigne.entreeDe(v.code)?.ficheId);
+    enLigne.adopter(v);
+    let l = fiche ? { id: fiche.id, nom: fiche.nom } : null;
+    if (!l && v.nom && biblio) {
+      try {
+        const f = await biblio.enregistrer({ nom: v.nom, partie: p, decisions: d ?? null });
+        ranger(f);
+        l = { id: f.id, nom: f.nom };
+        enLigne.noter({ code: v.code, ficheId: f.id, nom: f.nom });
+      } catch { /* bibliothèque pleine ou indisponible : la partie se joue quand même */ }
+    }
+    poser(v.sauvegarde, l, v.code);
+    if (fiche) suivreLien(p, d, l);
+    setBilan(null);
+    setScenes(null);
+    setMessage(`${note}${l ? `Partie « ${l.nom} »` : 'Partie'} reprise au tour ${tourDeJeu(p)}. Le même code reste valable : chaque tour joué ici est envoyé en ligne.`);
+  }, [fiches, biblio, ranger, poser, suivreLien, enLigne.adopter]);
+  /** Le joueur a donné un code et la partie est trouvée. */
+  const demanderVersion = useCallback((v) => {
+    setAvecCode(null);
+    setMesParties(false);
+    compter('en-ligne', 'recuperee');
+    // Des tours joués ici ne sont pas en ligne : on rouvre la partie de cet appareil, et le choix entre les deux versions suit
+    if (enLigne.entreeDe(v.code)?.enAttente) {
+      if (enLigne.courant === v.code && partie) { synchroniser({ partie, decisions }, lien, v.code); return; }
+      if (enLigne.courant === v.code && sauvegardeExistante) { reprendreDerniere(); return; }
+      const fiche = fiches.find((f) => f.id === enLigne.entreeDe(v.code).ficheId);
+      if (fiche) { demanderReprise(fiche); return; }
+    }
+    if (progresNonEnregistre && enLigne.courant !== v.code) setGarde({ type: 'enligne', version: v });
+    else prendreVersion(v);
+  }, [enLigne, partie, decisions, lien, sauvegardeExistante, fiches, progresNonEnregistre, demanderReprise, prendreVersion, synchroniser]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Lien « #partie=CODE » reçu d'un autre appareil : la fenêtre s'ouvre avec le code, retiré de l'adresse aussitôt
+  useEffect(() => {
+    const lireLien = () => {
+      const code = codeDuLien(window.location.hash);
+      if (!code) return;
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      if (enLigne.disponible) avecJeu(() => setAvecCode(code));
+      else setMessage('La sauvegarde en ligne n\'est pas disponible ici.');
+    };
+    lireLien();
+    window.addEventListener('hashchange', lireLien);
+    return () => window.removeEventListener('hashchange', lireLien);
+  }, [enLigne.disponible, avecJeu]);
+
+  // Retour sur l'onglet après une absence : la partie a peut-être avancé sur un autre appareil
+  useEffect(() => {
+    if (!partie || !enLigne.courant) return undefined;
+    let depart = null;
+    const suivreVisibilite = async () => {
+      if (document.visibilityState === 'hidden') { depart = Date.now(); return; }
+      const absence = depart ? Date.now() - depart : 0;
+      depart = null;
+      if (absence > 60_000 && await enLigne.comparer() === 'devant') enLigne.declarerConflit();
+    };
+    document.addEventListener('visibilitychange', suivreVisibilite);
+    return () => document.removeEventListener('visibilitychange', suivreVisibilite);
+  }, [!partie, enLigne.courant]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Événements encore sans réponse (le premier choix s'appliquerait par défaut). */
   const evenementsSansReponse = partie && !partie.termine ? partie.evenements.enAttente.filter((ev) => !decisions.evenements?.[ev.id]).length : 0;
@@ -346,6 +461,7 @@ export default function App() {
     }
     // Un tour joué : la visite guidée a fait son office (elle reste accessible par « ? »)
     setVisite((v) => { if (v) ecrirePreference('cdg:visite', '1'); return false; });
+    setMessage(null); // il parlait du tour précédent
     const suivantes = decisionsInitiales(apres);
     if (MODES[normaliserMode(avant.mode)]?.annulerTour) setPrecedent({ partie: avant, decisions });
     setPartie(apres);
@@ -354,12 +470,17 @@ export default function App() {
     // Votes au Parlement et soirées électorales : mis en scène avant le bilan
     const aJouer = options.scenes === false ? [] : Jeu.scenesDuTour(avant, apres);
     setScenes(aJouer.length ? aJouer : null);
-    sauvegarderLocal(apres, suivantes, lien);
-    suivreLien(apres, suivantes, lien);
+    conserver(apres, suivantes, lien);
+    const joue = tourDeJeu(avant);
+    if (joue > dernierTourCompte.current) {
+      dernierTourCompte.current = joue;
+      if (PALIERS_TOURS.includes(joue)) compter('avancee', joue);
+    }
+    if (apres.termine) compter('partie', apres.issue?.type === 'defaite' ? 'defaite' : 'terminee');
     // Salle des trophées : les succès du tour restent acquis d'une partie à l'autre
     enregistrerTrophees(stockageNavigateur(), apres.resultatsTour?.succes ?? [], { mode: apres.mode, role: apres.role });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [partie, decisions, lien, suivreLien, options.scenes]);
+  }, [partie, decisions, lien, conserver, options.scenes]);
 
   /** Valide le tour : le bouton annonce « … se joue » avant le calcul (quelques dixièmes de seconde) ; un second clic est ignoré. */
   const validerTour = useCallback(() => {
@@ -384,9 +505,8 @@ export default function App() {
   /** La feuille de route change sans jouer de tour (signée, déchirée, promesse abandonnée) : les décisions en préparation restent. */
   const changerFeuille = useCallback((p) => {
     setPartie(p);
-    sauvegarderLocal(p, decisions, lien);
-    suivreLien(p, decisions, lien);
-  }, [decisions, lien, suivreLien]);
+    conserver(p, decisions, lien);
+  }, [decisions, lien, conserver]);
   const ouvrirFeuille = useCallback(() => setFenetre('feuille'), []);
   const signerFeuille = useCallback((choix) => { setFenetre(null); changerFeuille(Jeu.signerFeuilleDeRoute(partie, choix)); }, [partie, changerFeuille]);
   const dechirerFeuille = useCallback(() => { jouerSon('dechirer'); changerFeuille(Jeu.dechirerPromesses(partie)); }, [partie, changerFeuille]);
@@ -403,22 +523,21 @@ export default function App() {
     if (!precedent) return;
     setPartie(precedent.partie);
     setDecisions(precedent.decisions);
-    sauvegarderLocal(precedent.partie, precedent.decisions, lien);
-    suivreLien(precedent.partie, precedent.decisions, lien);
+    conserver(precedent.partie, precedent.decisions, lien);
     setPrecedent(null);
     setBilan(null);
     setScenes(null);
     notifier([{ type: 'info', icone: '↩️', titre: 'Tour annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
-  }, [precedent, notifier, lien, suivreLien]);
+  }, [precedent, notifier, lien, conserver]);
 
   // Raccourci clavier : Ctrl + Entrée (ou Cmd + Entrée) pour valider le tour
   useEffect(() => {
     const touche = (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !bilan && !fenetre && !mesParties && !enregistrement && !garde) { ev.preventDefault(); demanderValidation(); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !bilan && !fenetre && !mesParties && !enregistrement && !garde && !choixVersion && avecCode === null) { ev.preventDefault(); demanderValidation(); }
     };
     window.addEventListener('keydown', touche);
     return () => window.removeEventListener('keydown', touche);
-  }, [demanderValidation, bilan, fenetre, mesParties, enregistrement, garde]);
+  }, [demanderValidation, bilan, fenetre, mesParties, enregistrement, garde, choixVersion, avecCode]);
 
   /** Importe un fichier : il rejoint « Mes parties » (une partie seule est aussitôt reprise). */
   const importer = useCallback(async (ev) => {
@@ -461,17 +580,20 @@ export default function App() {
     const l = { id: f.id, nom: f.nom };
     if (enregistrement === 'accueil') { sauvegarderLocal(src.partie, src.decisions, l); setSauvegardeExistante(chargerLocal()); }
     else { setLien(l); sauvegarderLocal(src.partie, src.decisions, l); }
+    if (enLigne.courant) enLigne.noter({ code: enLigne.courant, ficheId: f.id, nom: f.nom });
     demanderConservation();
     return f;
-  }, [sourceEnregistrement, enregistrement, exigerBiblio, ranger]);
+  }, [sourceEnregistrement, enregistrement, exigerBiblio, ranger, enLigne.courant]); // eslint-disable-line react-hooks/exhaustive-deps
   const renommerFiche = useCallback(async (id, nom) => {
     const f = await exigerBiblio().renommer(id, nom);
     ranger(f);
     const l = { id, nom: f.nom };
+    const code = enLigne.codeDeFiche(id);
+    if (code) enLigne.noter({ code, nom: f.nom });
     if (partie && lien?.id === id) { setLien(l); sauvegarderLocal(partie, decisions, l); }
     if (!partie && sauvegardeExistante?.lien?.id === id) { sauvegarderLocal(sauvegardeExistante.partie, sauvegardeExistante.decisions, l); setSauvegardeExistante(chargerLocal()); }
     return f;
-  }, [exigerBiblio, ranger, partie, lien, decisions, sauvegardeExistante]);
+  }, [exigerBiblio, ranger, partie, lien, decisions, sauvegardeExistante]); // eslint-disable-line react-hooks/exhaustive-deps
   const figerCopie = useCallback(async (nom) => {
     const src = sourceEnregistrement;
     const f = await exigerBiblio().enregistrer({ nom, partie: src.partie, decisions: src.decisions, fige: true, origine: { id: src.lien?.id ?? null, nom: src.lien?.nom ?? null, trimestre: src.partie.historique?.at(-1)?.trimestre ?? 'Départ' } });
@@ -483,7 +605,9 @@ export default function App() {
     setFiches((l) => l.filter((f) => f.id !== id));
     if (partie && lien?.id === id) { setLien(null); sauvegarderLocal(partie, decisions, null); }
     if (!partie && sauvegardeExistante?.lien?.id === id) { sauvegarderLocal(sauvegardeExistante.partie, sauvegardeExistante.decisions, null); setSauvegardeExistante(chargerLocal()); }
-  }, [exigerBiblio, partie, lien, decisions, sauvegardeExistante]);
+    const code = enLigne.codeDeFiche(id);
+    return code ? ` Sa copie en ligne existe toujours (code ${code}) : pour l'effacer aussi, touchez « J'ai un code ».` : '';
+  }, [exigerBiblio, partie, lien, decisions, sauvegardeExistante, enLigne.codeDeFiche]);
   const telechargerFiche = useCallback(async (id) => {
     const x = await exigerBiblio().exporterUne(id);
     telechargerTexte(x.texte, x.nomFichier);
@@ -511,8 +635,9 @@ export default function App() {
       }
     }
     if (g.type === 'reprendre') await reprendreFiche(g.fiche, note);
+    else if (g.type === 'enligne') await prendreVersion(g.version, note);
     else { demarrer(g.params); if (note) setMessage(note.trim()); }
-  }, [garde, partie, decisions, sauvegardeExistante, exigerBiblio, ranger, reprendreFiche, demarrer]);
+  }, [garde, partie, decisions, sauvegardeExistante, exigerBiblio, ranger, reprendreFiche, prendreVersion, demarrer]);
 
   const fenetresParties = (
     <>
@@ -522,7 +647,7 @@ export default function App() {
           stockage={biblio?.type ?? null}
           enCours={partie ? { partie, lien } : sauvegardeExistante ? { partie: sauvegardeExistante.partie, lien: sauvegardeExistante.lien, accueil: true } : null}
           onReprendre={(f) => demanderReprise(f)}
-          onReprendreEnCours={!partie && sauvegardeExistante ? () => { setMesParties(false); reprendre(sauvegardeExistante, sauvegardeExistante.lien); } : null}
+          onReprendreEnCours={!partie && sauvegardeExistante ? () => { setMesParties(false); reprendreDerniere(); } : null}
           onEnregistrerEnCours={() => setEnregistrement(partie ? 'courante' : 'accueil')}
           onRenommer={renommerFiche}
           onSupprimer={supprimerFiche}
@@ -530,6 +655,8 @@ export default function App() {
           onToutTelecharger={toutTelecharger}
           onImporterFichier={importer}
           onColler={() => { setMesParties(false); setSauvegarde('import'); }}
+          onCode={enLigne.disponible ? () => setAvecCode('') : null}
+          codeDeFiche={enLigne.codeDeFiche}
           onFermer={() => setMesParties(false)}
         />
       )}
@@ -545,13 +672,26 @@ export default function App() {
           onMesParties={() => { setEnregistrement(null); setMesParties(true); }}
           onTelecharger={() => exporterJSON(sourceEnregistrement.partie, sourceEnregistrement.decisions, sourceEnregistrement.lien?.nom ?? null)}
           onCopierTexte={partie ? () => { setEnregistrement(null); setSauvegarde('export'); } : null}
+          enLigne={enLigne}
+          decisions={sourceEnregistrement.decisions}
+          onChoisirVersion={partie ? () => { setEnregistrement(null); setChoixVersion(true); } : null}
           onFermer={() => setEnregistrement(null)}
+        />
+      )}
+      {avecCode !== null && <Jeu.RecupererEnLigne enLigne={enLigne} codeInitial={avecCode} onReprendre={demanderVersion} onFermer={() => setAvecCode(null)} />}
+      {choixVersion && partie && enLigne.courant && !bilan && !scenes && !calcul && (
+        <Jeu.ConflitEnLigne
+          enLigne={enLigne}
+          partie={partie}
+          onPrendre={(v) => { setChoixVersion(false); prendreVersion(v); }}
+          onGarder={async () => { await enLigne.remplacer(partie, decisions, lien?.nom ?? null); setMessage('La version de cet appareil a remplacé celle en ligne.'); }}
+          onFermer={() => setChoixVersion(false)}
         />
       )}
       {garde && (
         <Modale titre={garde.type === 'demarrer' ? 'Commencer une nouvelle partie ?' : 'Reprendre une autre partie ?'} onFermer={() => setGarde(null)} largeur={480}>
           <p className="petit" style={{ margin: 0 }}>
-            {partie ? 'La partie en cours' : 'Votre dernière partie'} ({(partie ?? sauvegardeExistante?.partie)?.statique?.nom}, tour {(partie ?? sauvegardeExistante?.partie)?.tour}) n'est enregistrée sous aucun nom. {garde.type === 'demarrer' ? 'La nouvelle partie la remplacera.' : `Si vous reprenez « ${garde.fiche.nom} », elle sera remplacée.`}
+            {partie ? 'La partie en cours' : 'Votre dernière partie'} ({(partie ?? sauvegardeExistante?.partie)?.statique?.nom}, tour {(partie ?? sauvegardeExistante?.partie)?.tour}) n'est enregistrée sous aucun nom. {garde.type === 'demarrer' ? 'La nouvelle partie la remplacera.' : `Si vous reprenez ${garde.type === 'enligne' ? 'la partie en ligne' : `« ${garde.fiche.nom} »`}, elle sera remplacée.`}
           </p>
           <div className="ligne">
             <button type="button" className="bouton principal" onClick={() => executerGarde(true)}>💾 L'enregistrer, puis {garde.type === 'demarrer' ? 'commencer' : 'reprendre'}</button>
@@ -576,12 +716,13 @@ export default function App() {
         <Accueil
           onDemarrer={(params) => (progresNonEnregistre ? setGarde({ type: 'demarrer', params }) : demarrer(params))}
           sauvegarde={sauvegardeExistante}
-          onReprendre={() => reprendre(sauvegardeExistante, sauvegardeExistante.lien)}
+          onReprendre={reprendreDerniere}
           fiches={fiches}
           onMesParties={() => avecJeu(() => setMesParties(true))}
           onReprendreFiche={(f) => demanderReprise(f)}
           onImporter={importer}
           onColler={() => setSauvegarde('import')}
+          onCode={enLigne.disponible ? () => avecJeu(() => setAvecCode('')) : null}
           onOptions={() => setFenetre('options')}
           onExpress={(q) => setExpress({ quotidien: q })}
           onHangar={() => avecJeu(() => setHangar({ partie: chargerLocal()?.partie ?? null }))}
@@ -593,7 +734,7 @@ export default function App() {
         {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
         {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} />}
         {hangar && <Jeu.Hangar onFermer={() => setHangar(false)} partie={hangar.partie} />}
-        <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(fenetre || hangar || sauvegarde || mesParties || enregistrement || garde || attente)} />
+        <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(fenetre || hangar || sauvegarde || mesParties || enregistrement || garde || attente || avecCode !== null)} />
         {sauvegarde && <ModaleSauvegarde mode="import" onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage(null); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
         {fenetresParties}
         {attente && <Attente echec={attente === 'echec'} onFermer={() => setAttente(null)} />}
@@ -674,8 +815,8 @@ export default function App() {
           <div title={parlant.chomage}>Chômage<strong><Nombre valeur={partie.macro.chomage} format={(v) => pct(v)} favorableSiHausse={false} /></strong></div>
         </div>
         <div className="ligne actions-entete">
-          <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque tour` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
-            <span aria-hidden="true">💾</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
+          <button type="button" className={`bouton bouton-enregistrer ${lien ? 'enregistree' : ''}`} onClick={() => setEnregistrement('courante')} title={enLigne.etat === 'conflit' ? 'Deux versions de cette partie existent : choisissez laquelle continuer' : lien ? `Enregistrée sous « ${lien.nom} » : mise à jour à chaque tour` : 'Enregistrer la partie sous un nom'} aria-label={lien ? `Partie enregistrée sous « ${lien.nom} »` : 'Enregistrer la partie sous un nom'}>
+            <span aria-hidden="true">{enLigne.etat === 'conflit' ? '⚠️' : '💾'}</span><span className="nom-enregistrement" aria-hidden="true">{lien ? lien.nom : 'Enregistrer'}</span>
           </button>
           <button type="button" className="bouton bouton-son" onClick={basculerSons} aria-pressed={options.sons !== false} title={options.sons === false ? 'Activer les sons' : 'Couper les sons'} aria-label="Sons">{options.sons === false ? '🔇' : '🔊'}</button>
           <button type="button" className="bouton bouton-visite" onClick={() => setVisite(true)} title="Visite guidée" aria-label="Visite guidée">?</button>
@@ -687,7 +828,7 @@ export default function App() {
       {message && <div className="alerte bonne" style={{ margin: '0.6rem 1.2rem' }} role="status">{message} <button type="button" className="bouton petit" onClick={() => setMessage(null)}>OK</button></div>}
 
       {partie.termine ? (
-        <Jeu.FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); setLien(null); setPartie(null); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(Jeu.continuerPartie(partie)) : null} />
+        <Jeu.FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); enLigne.attacher(null); revenirAccueil(); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(Jeu.continuerPartie(partie)) : null} />
       ) : (
         <div className="mise-en-page">
           <nav className="navigation" aria-label="Rubriques">
@@ -817,7 +958,7 @@ export default function App() {
       )}
       {scenes && <Jeu.Scenes scenes={scenes} onFin={finDesScenes} />}
       {bilan && !scenes && <Jeu.BilanTour avant={bilan.avant} apres={bilan.apres} fete={bilan.fete} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
-      {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul)} />}
+      {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul || choixVersion || avecCode !== null)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
         <Modale titre="Menu" onFermer={() => setFenetre(null)} largeur={440}>
@@ -826,11 +967,12 @@ export default function App() {
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setExpress({ quotidien: true }); }}>📅 Défi du jour</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setEnregistrement('courante'); }}>💾 Enregistrer la partie… <span className="tres-petit muet">{lien ? `(« ${lien.nom} », mise à jour à chaque tour)` : '(lui donner un nom)'}</span></button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setMesParties(true); }}>📂 Mes parties{fiches.length ? ` (${fiches.length})` : ''} <span className="tres-petit muet">reprendre, comparer, importer</span></button>
+            {enLigne.disponible && <button type="button" className="bouton" onClick={() => setFenetre('enligne')}>📱 Continuer sur un autre appareil <span className="tres-petit muet">{enLigne.courant ? '(code actif)' : '(sans compte)'}</span></button>}
             <button type="button" className="bouton" onClick={() => setFenetre('options')}>⚙️ Options <span className="tres-petit muet">(interface {essentielle ? 'essentielle' : 'complète'}, thème, texte…)</span></button>
             <button type="button" className="bouton" onClick={() => setOptions((o) => ({ ...o, interface: essentielle ? 'complete' : 'essentielle' }))}>{essentielle ? '➕ Afficher toutes les rubriques' : '➖ Revenir à l\'interface essentielle'}</button>
             <button type="button" className="bouton" onClick={() => setFenetre('trophees')}>🏆 Salle des trophées</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setVisite(true); }}>❔ Visite guidée</button>
-            <button type="button" className="bouton" onClick={async () => { const r = await partager({ titre: 'Chef de gouvernement', texte: 'Un jeu gratuit pour gouverner la France (ou l\'Allemagne, ou les États-Unis) avec des données réelles : budget, réformes, Parlement, opinion, marchés.' }); setMessage(r); setFenetre(null); }}>🔗 Partager le jeu</button>
+            <button type="button" className="bouton" onClick={async () => { const r = await partager({ titre: IDENTITE.nom, texte: 'Un jeu gratuit pour gouverner la France (ou l\'Allemagne, ou les États-Unis) avec des données réelles : budget, réformes, Parlement, opinion, marchés.' }); setMessage(r); setFenetre(null); }}>🔗 Partager le jeu</button>
             <button type="button" className="bouton" onClick={() => setFenetre('apropos')}>ℹ️ À propos, données et vie privée</button>
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setQuitter(true); }}>🏠 Revenir à l'accueil</button>
           </div>
@@ -840,6 +982,12 @@ export default function App() {
       {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
       {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} />}
       {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
+      {fenetre === 'enligne' && (
+        <Modale titre="Continuer sur un autre appareil" onFermer={() => setFenetre(null)} largeur={520}>
+          <Jeu.CarteEnLigne enLigne={enLigne} partie={partie} decisions={decisions} lien={lien} titre={false} onChoisir={() => { setFenetre(null); setChoixVersion(true); }} />
+          <div className="ligne"><button type="button" className="bouton petit" onClick={() => { setFenetre(null); setAvecCode(''); }}>J'ai déjà un code</button></div>
+        </Modale>
+      )}
       {fenetre === 'feuille' && <Jeu.SignerFeuille partie={partie} onSigner={signerFeuille} onFermer={() => setFenetre(null)} />}
       {fenetre === 'rupture' && <Jeu.RuptureParole partie={partie} ruptures={aRompre} onRevenir={() => setFenetre(null)} onRenoncer={renoncer} onRompre={() => { setFenetre(null); validerTour(); }} />}
       {fenetre === 'confirmer' && (
@@ -852,24 +1000,21 @@ export default function App() {
         </Modale>
       )}
       {quitter && (
-        <div className="voile" role="dialog" aria-modal="true" aria-labelledby="titre-quitter" onKeyDown={(ev) => ev.key === 'Escape' && setQuitter(false)}>
-          <div className="modale pile entree-modale" style={{ maxWidth: 460 }}>
-            <h2 id="titre-quitter">Revenir au menu ?</h2>
-            {lien ? (
-              <p className="petit">La partie est enregistrée sous <strong>« {lien.nom} »</strong> : vous la retrouverez dans « Mes parties » pour la reprendre ou la comparer.</p>
-            ) : (
-              <p className="petit">Cette partie n'est enregistrée sous aucun nom. Elle reste reprenable depuis l'accueil (enregistrement automatique) tant que vous n'en commencez pas une autre. Pour la garder à coup sûr, donnez-lui un nom.</p>
-            )}
-            <div className="ligne">
-              {!lien && <button type="button" className="bouton principal" onClick={() => { setQuitter(false); setEnregistrement('courante'); }}>💾 L'enregistrer d'abord</button>}
-              <button type="button" className={`bouton ${lien ? 'principal' : ''}`} onClick={() => { setQuitter(false); setLien(null); setPartie(null); }}>Revenir au menu</button>
-              <button type="button" className="bouton" onClick={() => setQuitter(false)}>Annuler</button>
-            </div>
+        <Modale titre="Revenir au menu ?" onFermer={() => setQuitter(false)} largeur={460}>
+          {lien ? (
+            <p className="petit" style={{ margin: 0 }}>La partie est enregistrée sous <strong>« {lien.nom} »</strong> : vous la retrouverez dans « Mes parties » pour la reprendre ou la comparer.</p>
+          ) : (
+            <p className="petit" style={{ margin: 0 }}>Cette partie n'est enregistrée sous aucun nom. Elle reste reprenable depuis l'accueil (enregistrement automatique) tant que vous n'en commencez pas une autre. Pour la garder à coup sûr, donnez-lui un nom.</p>
+          )}
+          <div className="ligne">
+            {!lien && <button type="button" className="bouton principal" onClick={() => { setQuitter(false); setEnregistrement('courante'); }}>💾 L'enregistrer d'abord</button>}
+            <button type="button" className={`bouton ${lien ? 'principal' : ''}`} onClick={() => { setQuitter(false); revenirAccueil(); }}>Revenir au menu</button>
+            <button type="button" className="bouton" onClick={() => setQuitter(false)}>Annuler</button>
           </div>
-        </div>
+        </Modale>
       )}
       {fenetresParties}
-      <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(bilan || fenetre || sauvegarde || quitter || visite || mesParties || enregistrement || garde)} />
+      <Notifications liste={notifications} onFermer={fermerNotification} masquees={!!(bilan || fenetre || sauvegarde || quitter || visite || mesParties || enregistrement || garde || choixVersion || avecCode !== null)} />
     </div>
   );
 }

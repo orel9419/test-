@@ -45,6 +45,7 @@ export { default as Ressources, nombreDecisionsRessources } from './ecrans/Resso
 export { default as Conseiller } from './composants/Conseiller.jsx';
 export { default as EnregistrerPartie } from './composants/EnregistrerPartie.jsx';
 export { default as MesParties } from './composants/MesParties.jsx';
+export { CarteEnLigne, RecupererEnLigne, ConflitEnLigne } from './composants/SauvegardeEnLigne.jsx';
 export { default as SignerFeuille } from './composants/SignerFeuille.jsx';
 export { RappelParole, RuptureParole } from './composants/FeuilleDeRoute.jsx';
 export { default as Scenes } from './composants/Scenes.jsx';

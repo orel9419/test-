@@ -19,6 +19,8 @@ import { tourDeJeu } from '../../engine/calendrier.js';
 import { CAMPS, CAMP_DEFAUT } from '../../data/camps.js';
 import { chiffresParlants, parSeconde } from '../../engine/concret.js';
 import ChoixCamp from '../composants/ChoixCamp.jsx';
+import Annonce from '../composants/Annonce.jsx';
+import { IDENTITE } from '../../identite.js';
 
 /** Réglages conseillés pour découvrir le jeu. */
 const DEFAUT = { pays: 'france', mode: 'facile', calendrier: 'horizon2050', intensite: 'accentuee', role: 'chef_gouvernement', camp: CAMP_DEFAUT };
@@ -86,7 +88,7 @@ function Choix({ libelle, options, valeur, onChoisir, classe = '' }) {
 }
 
 /** Écran d'accueil : la cour du palais, les choix essentiels et un seul grand bouton. */
-export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onOptions, onAPropos, onExpress, onHangar, message, fiches = [], onMesParties, onReprendreFiche, sons = true, onSons }) {
+export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporter, onColler, onCode = null, onOptions, onAPropos, onExpress, onHangar, message, fiches = [], onMesParties, onReprendreFiche, sons = true, onSons }) {
   const etroit = useEtroit();
   const [choix, setChoix] = useState(choixMemorise);
   const [code, setCode] = useState('');
@@ -126,7 +128,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
         </div>
         <div className="accueil-panneau">
           <header>
-            <h1>Chef de gouvernement</h1>
+            <h1>{IDENTITE.nom}</h1>
             <p className="accueil-accroche">La voiture s'arrête, la presse attend. Le pays est à vous.</p>
           </header>
           {sauvegarde && !nouvelle ? (
@@ -156,6 +158,7 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
                 {france && <button type="button" onClick={() => setFenetre('camp')}>Changer de camp</button>}
                 <button type="button" onClick={() => setFenetre('reglages')}>Plus de réglages</button>
                 {sauvegarde && <button type="button" onClick={() => setNouvelle(false)}>Reprendre ma partie</button>}
+                {!sauvegarde && onCode && <button type="button" onClick={onCode}>Reprendre avec un code</button>}
               </div>
             </div>
           )}
@@ -174,12 +177,14 @@ export default function Accueil({ onDemarrer, sauvegarde, onReprendre, onImporte
       </nav>
 
       <EtatDuPays pays={pays} role={role} camp={camp} />
+      <Annonce id="jeu-accueil" />
       <TroisGestes />
       <Installation />
 
       <div className="ligne pied-accueil accueil-large">
         <label className="bouton">Importer une partie<input type="file" accept="application/json,.json" onChange={onImporter} hidden /></label>
         {onColler && <button type="button" className="bouton" onClick={onColler}>Coller une sauvegarde</button>}
+        {onCode && <button type="button" className="bouton" onClick={onCode}>Reprendre avec un code</button>}
         <button type="button" className="bouton" onClick={onAPropos}>À propos et vie privée</button>
       </div>
 
