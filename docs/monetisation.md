@@ -75,7 +75,7 @@ Un achat unique retire les annonces ; aucune fonction du jeu n'est réservée au
 | --- | --- | --- | --- |
 | [Stripe Managed Payments](https://stripe.com/managed-payments/pricing) | 3,5 % en plus des frais de paiement | vend à votre place : TVA de chaque pays, factures, litiges | **Retenu**, le code est écrit pour Stripe |
 | [Paddle](https://www.paddle.com/pricing) | 5 % + 0,50 $ | la même chose | Repli |
-| Stripe seul | 1,5 % + 0,25 € par carte européenne | le paiement seulement | TVA européenne à votre charge |
+| [Stripe seul](https://stripe.com/en-fr/pricing) | 1,5 % + 0,25 € par carte européenne courante | le paiement seulement | TVA européenne à votre charge |
 | Abonnement | | | Écarté : trop d'obligations pour ce que le jeu apporte |
 
 Marche à suivre :

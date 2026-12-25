@@ -118,6 +118,17 @@ describe('services annoncés aux pages', () => {
     expect(lire(sites.particulier, 'jouer/index.html')).toBe(null);
     expect(lire(particulier, 'jouer/index.html')).toMatchObject({ api: '/api/', sauvegarde: true, mesure: true, erreurs: true, publicite: null, premium: null });
   });
+  it('la reprise en ligne n\'est annoncée que là où le service existe', () => {
+    for (const [nom, site] of Object.entries(sites)) {
+      const annoncee = html(site).filter(([f]) => ['nouveautes/index.html', 'index.html'].includes(f)).map(([, c]) => /code de 16 caractères|sauvegarder en ligne/.test(texteDe(c)));
+      expect(annoncee, nom).toEqual([site.config.serveur, site.config.serveur]);
+    }
+  });
+  it('le tableau de bord charge les fonctions que les navigateurs de 2020 n\'ont pas', () => {
+    const t = particulier.fichiers.get('admin/index.html');
+    expect(t.indexOf('demarrage.js')).toBeGreaterThan(0);
+    expect(t.indexOf('demarrage.js')).toBeLessThan(t.indexOf('type="module"'));
+  });
   it('tous les emplacements prévus sont posés, et eux seuls', () => {
     expect(lire(pub, 'jouer/index.html').publicite.emplacements).toEqual(lire(pub, 'index.html').publicite.emplacements);
     const poses = new Set(html(pub).flatMap(([, c]) => [...c.matchAll(/data-emplacement-pub="([^"]+)"/g)].map((m) => m[1])));

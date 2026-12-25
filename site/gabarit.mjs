@@ -224,6 +224,7 @@ ${tete({ chemin, ...entete })}
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
     <title>Tableau de bord</title>
+    <script src="@/demarrage.js"></script>
     <link rel="icon" type="image/svg+xml" href="@/icones/icone.svg" />
     <link rel="stylesheet" href="@/${style}" />
   </head>

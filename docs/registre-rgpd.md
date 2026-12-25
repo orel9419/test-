@@ -34,4 +34,4 @@ Délai légal : un mois. En pratique :
 
 ## En cas de fuite
 
-Prévenir la CNIL [sous 72 heures](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles) si des personnes courent un risque. Une fuite de la base seule exposerait des parties illisibles et des totaux par jour : notez-la ici, avec la date, les faits et ce qui a été fait.
+Prévenir la CNIL [sous 72 heures](https://www.cnil.fr/fr/services-en-ligne/notifier-une-violation-de-donnees-personnelles) si des personnes courent un risque. Une fuite de la base seule exposerait des parties illisibles et des totaux par jour : notez-la ici, avec la date, les faits et ce qui a été fait.

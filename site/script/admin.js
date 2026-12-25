@@ -78,7 +78,8 @@ function evolution({ titre, aide, dates, series, format = NOMBRE }) {
   }
   const nbDates = Math.min(etroit ? 4 : 6, dates.length);
   for (const i of new Set(Array.from({ length: nbDates }, (_, k) => Math.round(k * (dates.length - 1) / Math.max(1, nbDates - 1))))) {
-    const t = svg('text', { x: x(i), y: H - 8, class: 'cran', 'text-anchor': i === 0 && series.length === 1 ? 'start' : i === dates.length - 1 && series.length === 1 ? 'end' : 'middle' });
+    const fin = i > 0 && x(i) + 26 > L; // centrée sous la dernière colonne, la date serait rognée par le bord du dessin
+    const t = svg('text', { x: fin ? L - D : x(i), y: H - 8, class: 'cran', 'text-anchor': fin ? 'end' : i === 0 && series.length === 1 ? 'start' : 'middle' });
     t.textContent = DATE.format(midi(dates[i]));
     dessin.append(t);
   }

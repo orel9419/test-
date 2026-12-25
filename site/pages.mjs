@@ -45,6 +45,10 @@ export function valeurs(config) {
     FAQ_COMPTE: config.serveur
       ? 'Non. Votre partie est enregistrée dans votre navigateur, sur votre appareil. Pour la continuer ailleurs, le jeu peut la sauvegarder en ligne, chiffrée, avec un simple code : sans compte ni adresse e-mail.'
       : 'Non. Votre partie est enregistrée dans votre navigateur, sur votre appareil. Vous pouvez l\'exporter dans un fichier pour la reprendre ailleurs.',
+    // Annoncée seulement là où elle existe : l'aperçu privé n'a pas de service en ligne
+    NOUVEAUTE_REPRISE: config.serveur
+      ? '<li><strong>Reprendre sa partie ailleurs</strong> : un code de 16 caractères suffit pour continuer sur un autre appareil. La partie est chiffrée dans votre navigateur avant l\'envoi, sans compte ni adresse e-mail.</li>'
+      : '',
     CONTACT: contact ? `<a href="mailto:${e(contact)}">${e(contact)}</a>` : '<mark class="a-completer">adresse de contact à compléter</mark>',
   };
 }

@@ -2,7 +2,7 @@
 
 ## Le nom
 
-Recherches faites en décembre 2026 sur le web. **Deux vérifications restent à faire au moment de choisir** : la disponibilité du nom de domaine, et la [base des marques de l'INPI](https://data.inpi.fr/), qui n'étaient pas accessibles depuis l'environnement de développement.
+Recherches faites en décembre 2026 sur le web. **Deux vérifications restent à faire au moment de choisir** : la disponibilité du nom de domaine, et la [base des marques de l'INPI](https://www.inpi.fr/ressources/propriete-intellectuelle/rechercher-une-marque-base-marques), gratuite, qui n'étaient pas accessibles depuis l'environnement de développement.
 
 | Nom | Pour | Contre | Homonymes trouvés |
 | --- | --- | --- | --- |
