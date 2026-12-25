@@ -8,7 +8,7 @@
     "regime": "semi-presidentiel",
     "date_collecte": "2026-12-02",
     "derniere_mise_a_jour": "2026-12-02",
-    "methode": "Collecte manuelle par recherche web le 01/11/2026, mise à jour le 02/12/2026 avec les publications de novembre (PIB du T3 révisé, inflation de novembre, chômage du T3, notation S&P, prévisions de la Commission européenne, budget 2027, SMIC, sondages). Les API Eurostat, FMI, Banque mondiale et OCDE n'étaient pas joignables depuis l'environnement de collecte : à rafraîchir avec le script update-data.",
+    "methode": "Collecte manuelle par recherche web le 01/11/2026, mise à jour le 02/12/2026 avec les publications de novembre (PIB du T3 révisé, inflation de novembre, chômage du T3, notation S&P, prévisions de la Commission européenne, budget 2027, SMIC, sondages). Le 25/12/2026, l'inflation de novembre a reçu ses valeurs définitives et les premières années de jeu ont été calées sur les prévisions de décembre de l'Insee et de la Banque de France. Les API Eurostat, FMI, Banque mondiale et OCDE n'étaient pas joignables depuis l'environnement de collecte : à rafraîchir avec le script update-data.",
     "legende_statut": {
       "officiel": "Publication de l'institut statistique, de la banque centrale ou du Parlement",
       "prevision_officielle": "Prévision du gouvernement ou d'une institution publique",
@@ -75,24 +75,34 @@
       "note": "Taux le plus bas des 21 pays de la zone euro (1,2 % en moyenne). Prévision du gouvernement non collectée."
     },
     "inflation_ipc": {
-      "valeur": 2.9,
+      "valeur": 2.8,
       "unite": "% a/a",
       "periode": "2026-11",
-      "source": "Insee, estimation provisoire de l'IPC de novembre 2026 (Informations rapides n° 295), via Ouest-France",
-      "url": "https://www.ouest-france.fr/economie/inflation/linflation-ralentit-a-2-9-pourcent-sur-un-an-en-novembre-selon-linsee-e3978588-ea2f-11f1-bb2d-c71dc7920c2a",
-      "date": "2026-11-27",
-      "statut": "secondaire",
-      "note": "3,4 % en octobre, 3,0 % en septembre. Énergie +19,2 % sur un an (après +24,1 %), services +2,3 %, alimentation +1,3 % ; prix en baisse de 0,7 % sur un mois. Résultats définitifs le 11/12/2026."
+      "source": "Insee, prix à la consommation de novembre 2026, résultats définitifs (Informations rapides n° 297)",
+      "url": "https://www.insee.fr/fr/statistiques/9189458",
+      "date": "2026-12-11",
+      "statut": "officiel",
+      "note": "3,4 % en octobre, 3,0 % en septembre ; première estimation de novembre : 2,9 %. Énergie +18,6 % sur un an, services +2,3 %, alimentation +1,3 % ; prix en baisse de 0,7 % sur un mois. L'Insee attend environ 3 % jusqu'en février 2027 puis 2,5 % en juin (note de conjoncture du 16/12/2026)."
+    },
+    "inflation_sous_jacente": {
+      "valeur": 1.5,
+      "unite": "% a/a",
+      "periode": "2026-11",
+      "source": "Insee, prix à la consommation de novembre 2026, résultats définitifs (Informations rapides n° 297)",
+      "url": "https://www.insee.fr/fr/statistiques/9189458",
+      "date": "2026-12-11",
+      "statut": "officiel",
+      "note": "1,7 % en octobre. Hors énergie, produits frais, tabac et tarifs publics : la hausse de l'énergie ne s'est pas encore transmise aux autres prix. La Banque de France attend 2,6 % hors énergie et alimentation en 2027 (projections de décembre 2026)."
     },
     "inflation_ipch": {
-      "valeur": 3.2,
+      "valeur": 3.1,
       "unite": "% a/a",
       "periode": "2026-11",
-      "source": "Insee, estimation provisoire de novembre 2026 (via Ouest-France)",
-      "url": "https://www.ouest-france.fr/economie/inflation/linflation-ralentit-a-2-9-pourcent-sur-un-an-en-novembre-selon-linsee-e3978588-ea2f-11f1-bb2d-c71dc7920c2a",
-      "date": "2026-11-27",
-      "statut": "secondaire",
-      "note": "3,7 % en octobre."
+      "source": "Insee, prix à la consommation de novembre 2026, résultats définitifs (Informations rapides n° 297)",
+      "url": "https://www.insee.fr/fr/statistiques/9189458",
+      "date": "2026-12-11",
+      "statut": "officiel",
+      "note": "3,7 % en octobre ; première estimation de novembre : 3,2 %."
     },
     "chomage_bit": {
       "valeur": 8.2,

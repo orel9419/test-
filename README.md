@@ -747,9 +747,25 @@ Il met à jour les valeurs avec la date du jour. Une source qui ne répond pas l
 
 Ces API ne couvrent ni la politique (sièges, sondages, gouvernement), ni les budgets nationaux détaillés, ni les données sociales fines (retraites, ménages types). Ces données se mettent à jour à la main dans le fichier JSON du pays, en renseignant `source`, `url`, `date` et `statut`.
 
-### Dernière mise à jour (France, 2 décembre 2026)
+### Trajectoire de départ : calée sur les prévisions officielles (25 décembre 2026)
 
-Mise à jour manuelle avec les publications de novembre 2026 : PIB du troisième trimestre révisé à −0,2 % (Insee), inflation de novembre à 2,9 % (estimation provisoire), chômage du troisième trimestre à 8,2 %, OAT à 10 ans vers 4,7 % et écart avec le Bund vers 140 pb, perspective négative de S&P (27 novembre : les trois agences sont désormais en perspective négative), prévisions d'automne de la Commission européenne, état du budget 2027 (rejeté par l'Assemblée le 4 novembre, au Sénat jusqu'au 9 décembre, délai de 70 jours au 17 décembre) et du budget de la Sécurité sociale (échec de la commission mixte paritaire le 26 novembre), SMIC relevé de 1,6 % au 1er décembre, baromètres de popularité et sondages présidentiels de fin novembre. Le contexte mondial suit : Brent vers 95 $, gaz vers 96 €/MWh, inflation de la zone euro à 3,7 %. La popularité de départ est calée sur les baromètres de novembre (environ 21 %) et le second tour de départ sur les sondages de fin novembre (47/53).
+La partie commence toujours le 2 décembre 2026, avant le vote du budget. Les chiffres parus depuis servent à deux choses : corriger le chiffre définitif de l'inflation de novembre (2,8 % et non 2,9 %, inflation sous-jacente à 1,5 %) et **caler les premières années sans décision du joueur sur les prévisions publiées en décembre** par l'[Insee](https://www.insee.fr/fr/statistiques/fichier/9204521/ndc-dec-2026.pdf) et la [Banque de France](https://www.banque-france.fr/fr/actualites/projections-macroeconomiques-decembre-2026).
+
+| Sans décision du joueur (moyenne de 20 parties, France) | Avant | Maintenant | Prévision officielle |
+|---|---|---|---|
+| Inflation en 2027 | 1,6 % | 2,7 % | 2,9 % (IPCH, Banque de France) ; 2,5 % en juin 2027 (IPC, Insee) |
+| Chômage en 2027 | 8,1 % | 8,4 % | 8,4 à 8,5 % au plus haut |
+| Croissance en 2027, 2028, 2029 | 1,1 ; 1,4 ; 1,3 % | 0,4 ; 1,0 ; 1,2 % | 0,5 ; 1,0 ; 1,2 % |
+
+Le calage (`CONJONCTURE`, dans `src/model/pays/france.js`) ajoute trois impulsions qui s'effacent en quatre ans et demi au plus : demande faible, effets indirects de l'énergie sur les prix, destructions d'emplois. Les effets sur les prix dépendent de ce qui arrive à l'énergie dans la partie : une désescalade au Moyen-Orient les allège, une escalade les aggrave. Les parties déjà enregistrées gardent l'ancien calcul ; l'Allemagne et les États-Unis ne changent pas. Empreinte des trois parties de contrôle (graine 7, 24 trimestres, défaites traversées) : `96309b4e804de25c` avant, `27838a2af0abf29f` maintenant.
+
+Conséquence : la présidentielle d'avril 2027 est plus difficile, comme dans la réalité. L'incertitude de campagne passe à 3 points pour ce scrutin (2 ensuite) ; sans aucune action, le camp sortant gagne environ une fois sur cinq, et deux fois sur cinq avec une communication régulière.
+
+Le bilan de tour compare la partie à l'actualité (« **Et dans la réalité ?** ») : le vrai vote du budget 2027 et la décision de la BCE du 17 décembre après le premier tour, puis, à la fin de 2027, 2028 et 2029, vos résultats face aux prévisions (`src/data/realite.js`, `src/engine/realite.js`).
+
+### Dernière mise à jour des données (France, 2 décembre 2026)
+
+Mise à jour manuelle avec les publications de novembre 2026 : PIB du troisième trimestre révisé à −0,2 % (Insee), inflation de novembre à 2,8 % (chiffre définitif), chômage du troisième trimestre à 8,2 %, OAT à 10 ans vers 4,7 % et écart avec le Bund vers 140 pb, perspective négative de S&P (27 novembre : les trois agences sont désormais en perspective négative), prévisions d'automne de la Commission européenne, état du budget 2027 (rejeté par l'Assemblée le 4 novembre, au Sénat jusqu'au 9 décembre, délai de 70 jours au 17 décembre) et du budget de la Sécurité sociale (échec de la commission mixte paritaire le 26 novembre), SMIC relevé de 1,6 % au 1er décembre, baromètres de popularité et sondages présidentiels de fin novembre. Le contexte mondial suit : Brent vers 95 $, gaz vers 96 €/MWh, inflation de la zone euro à 3,7 %. La popularité de départ est calée sur les baromètres de novembre (environ 21 %) et le second tour de départ sur les sondages de fin novembre (47/53).
 
 ## Architecture
 

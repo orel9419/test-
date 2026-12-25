@@ -140,7 +140,7 @@ describe('Robustesse', () => {
   });
 
   it('tire des chocs de marché plausibles sur une longue partie', () => {
-    let e = nouvelle({ mode: 'normal', graine: 5 });
+    let e = nouvelle({ mode: 'facile', graine: 5 });
     let max = 0;
     for (let k = 0; k < 20 && !e.termine; k++) {
       e = jouerTour(e, {});

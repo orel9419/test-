@@ -7,6 +7,7 @@ import Scenes from '../composants/Scenes.jsx';
 import Confettis from '../composants/Confettis.jsx';
 import Vignette from '../composants/Vignette.jsx';
 import { ParoleDuTour } from '../composants/ParoleTenue.jsx';
+import Realite from '../composants/Realite.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
 import { tempsForts, faitsMarquants, autresNouvelles, chiffresMarquants, ordreDuJour, sceneUne } from '../compteRendu.js';
 import { mediasDuPays, variationsParlantes } from '../../engine/index.js';
@@ -179,13 +180,15 @@ export default function BilanTour({ avant, apres, fete = false, onFermer, onAnnu
           )}
 
           <section aria-labelledby="titre-chiffres">
-            <h3 id="titre-chiffres">{periode === 'semestre' ? 'Le pays, six mois plus tard' : 'Le pays, trois mois plus tard'}</h3>
+            <h3 id="titre-chiffres">{apres.tour - avant.tour > 1 ? 'Le pays, six mois plus tard' : 'Le pays, trois mois plus tard'}</h3>
             <div className="bilan-indicateurs marquants" role="table" aria-label={`Indicateurs qui ont le plus bougé ce ${periode}`}>{marquants.map(tuile)}</div>
             <details className="bilan-details">
               <summary>Les autres chiffres</summary>
               <div className="bilan-indicateurs" role="table" aria-label="Autres indicateurs">{autres.map(tuile)}</div>
             </details>
           </section>
+
+          <Realite avant={avant} apres={apres} />
 
           {(faits.length > 0 || aussi.length > 0) && (
             <section aria-labelledby="titre-faits">

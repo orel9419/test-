@@ -10,6 +10,22 @@
  */
 import { lire, provenance as prov } from '../outils.js';
 
+/**
+ * Premières années selon les prévisions de l'Insee (note du 16/12/2026) et de la Banque de France (décembre 2026) :
+ * croissance de 0,2 % en 2026, 0,5 % en 2027, 1,0 % en 2028 et 1,2 % en 2029 ; chômage au plus haut à 8,4-8,5 % en
+ * 2027 ; inflation encore proche de 3 % début 2027. Sans cette trajectoire, le modèle effaçait la crise en six mois.
+ * Trimestre par trimestre à partir du T4 2026 ; les décisions du joueur s'y ajoutent, et l'inflation suit aussi
+ * le prix mondial de l'énergie. Valeurs obtenues par calage (moyenne de plusieurs parties sans décision).
+ */
+export const CONJONCTURE = {
+  // Demande (points d'écart de production) : climat des affaires, investissement gelé avant la présidentielle
+  demande: [0.1, -0.46, -0.32, -0.32, -0.2, -0.3, -0.15, -0.13, -0.12, -0.2, -0.1, -0.08, -0.07, -0.04, -0.02],
+  // Prix hors énergie (points) : tarifs du gaz et de l'électricité, transports, alimentation, services
+  prix: [0.8, 1.15, 1.75, 1.95, 1.9, 1.7, 1.4, 1.1, 0.9, 0.75, 0.6, 0.5, 0.45, 0.35, 0.3, 0.2, 0.15, 0.1],
+  // Chômage au-delà de ce qu'explique l'activité (points) : moins d'apprentis et d'emplois aidés
+  emploi: [0.13, 0.23, 0.27, 0.16, 0.11, 0.06],
+};
+
 export function profilFrance(d) {
   const fp = d.finances_publiques;
   const cofog = fp.depenses_par_fonction_cofog.valeurs;
@@ -127,7 +143,7 @@ export function profilFrance(d) {
       nbTours: 20, // mandat de 5 ans
       echeances: [
         { id: 'budget2027', annee: 2026, t: 4, type: 'vote_budget', nom: 'Vote du budget 2027 (PLF et PLFSS)' },
-        { id: 'presidentielle2027', annee: 2027, t: 2, type: 'presidentielle', nom: 'Élection présidentielle (avril-mai 2027)' },
+        { id: 'presidentielle2027', annee: 2027, t: 2, type: 'presidentielle', nom: 'Élection présidentielle (11 et 25 avril 2027)' },
         { id: 'regionales2028', annee: 2028, t: 1, type: 'regionales', nom: 'Élections régionales et départementales (mars 2028, date à vérifier)' },
         { id: 'europeennes2029', annee: 2029, t: 2, type: 'europeennes', nom: 'Élections européennes (juin 2029, date à vérifier)' },
         { id: 'pde2029', annee: 2029, t: 4, type: 'regle_ue', nom: 'Retour visé sous 3 % de déficit (procédure européenne)' },
@@ -139,10 +155,14 @@ export function profilFrance(d) {
       croissancePotentielle: 0.9,   // estimation (% par an)
       ecartProduction: -1.3,        // estimation : trois trimestres sans croissance en 2026 ; l'écart se creuse selon la Commission européenne
       croissancesRecentes: [-0.2, 0.0, -0.2], // Insee : T1, T2, T3 2026 (% t/t, T3 révisé le 27/11/2026)
-      inflation: lire(d.macro.inflation_ipc),          // 2,9 % (novembre 2026, provisoire)
-      inflationSousJacente: 1.2,    // dérivé : 2,9 - 0,09 × 19,2 % d'énergie
+      inflation: lire(d.macro.inflation_ipc),          // 2,8 % (novembre 2026, définitif)
+      inflationSousJacente: lire(d.macro.inflation_sous_jacente), // 1,5 % (novembre 2026, définitif)
+      // Part de la hausse annuelle des prix passée à chaque trimestre : le choc de l'énergie date de mars 2026,
+      // il ne sortira donc du calcul sur un an qu'au printemps 2027 (Insee : 3 % jusqu'en février, 2,5 % en juin)
+      calendrierPrix: [0.12, 0.26, 0.37, 0.25],
+      conjoncture: CONJONCTURE,
       poidsEnergieConso: 0.09,      // estimation : poids de l'énergie dans l'indice des prix
-      hausseEnergieConsoAnnuelle: 19.2, // Insee, novembre 2026 (provisoire)
+      hausseEnergieConsoAnnuelle: 18.6, // Insee, novembre 2026 (définitif)
       chomage: lire(d.macro.chomage_bit),              // 8,2 % (T3 2026)
       populationActive: 32.5,       // estimation (millions)
       tauxDirecteur: lire(d.macro.taux_directeur_bce_depot), // 2,50 %

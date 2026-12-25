@@ -54,7 +54,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
 
   // --- Énergie : on cale la répercussion sur la hausse sourcée des prix de l'énergie ---
   const energie = { ...ENERGIE[pays], poidsConso: p.macro.poidsEnergieConso };
-  const hausse = p.macro.hausseEnergieConsoAnnuelle / 100;  // ex. +19,2 % en France (novembre 2026)
+  const hausse = p.macro.hausseEnergieConsoAnnuelle / 100;  // ex. +18,6 % en France (novembre 2026)
   const cibleAvantTaxe = 1 + hausse / (1 - energie.partTaxes);
   energie.repercussion = Math.log(cibleAvantTaxe) / Math.log(monde.energie / 100);
   const prixEnergie0 = 100 * (1 + hausse);
@@ -86,8 +86,13 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     emploi: p.macro.populationActive * (1 - p.macro.chomage / 100),
     instabilitePolitique: p.macro.instabilitePolitique,
   };
+  // Trajectoire des premières années selon les prévisions officielles, si le profil du pays la donne
+  if (p.macro.conjoncture) macro.conjoncture = { ...p.macro.conjoncture, energieDepart: monde.energie };
   // Historique de prix : 5 points, dont le dernier = 100, pour une inflation annuelle de départ exacte
-  macro.historiquePrix = [4, 3, 2, 1, 0].map((k) => 100 / Math.pow(1 + p.macro.inflation / 100, k / 4));
+  // (la hausse se répartit également sur l'année, sauf si le profil dit quand elle a eu lieu)
+  const calendrierPrix = p.macro.calendrierPrix ?? [0.25, 0.25, 0.25, 0.25];
+  const encoreAPasser = (k) => calendrierPrix.slice(k).reduce((s, x) => s + x, 0);
+  macro.historiquePrix = [0, 1, 2, 3, 4].map((k) => 100 / Math.pow(1 + p.macro.inflation / 100, encoreAPasser(k)));
 
   // --- Finances ----------------------------------------------------------------
   const detteRatio = p.finances.dette / p.macro.pibNominal * 100;

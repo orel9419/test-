@@ -69,3 +69,14 @@
 }
 [data-animations="reduites"] .bilan-tour * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .bilan-tour * { animation: none !important; } }
+
+/* « Et dans la réalité ? » : l'actualité, puis les prévisions officielles face à la partie */
+.bilan-realite { background: var(--surface-2); border-radius: 12px; padding: 0.9rem 1.1rem 1rem; }
+.bilan-realite h3 { margin-top: 0; }
+.bilan-realite ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.bilan-realite li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0.5rem; line-height: 1.45; }
+.bilan-realite li > span:first-child { font-size: 1.15rem; }
+.bilan-realite p { margin: 0.2rem 0 0; }
+.bilan-realite-vous { font-weight: 600; }
+.bilan-realite table { max-width: 30rem; }
+.bilan-realite table + p { margin-top: 0.5rem; }

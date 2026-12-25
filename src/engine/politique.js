@@ -743,7 +743,8 @@ function majIntentions(e) {
 /** Élection présidentielle française (au T2 2027). */
 function presidentielle(e, alea) {
   const pol = e.politique;
-  const part = projectionPresidentielle(e) + alea.normale(0, 2);
+  // 2027 se joue à quelques mois des sondages de départ, avant même la campagne : 3 points d'écart type, 2 ensuite
+  const part = projectionPresidentielle(e) + alea.normale(0, pol.presidentielles?.length ? 2 : 3);
   pol.presidentielle = { ...pol.presidentielle, tenue: true, resultat: part };
   const victoire = part >= 50;
   const lib = libelleTrimestre(e.trimestre);

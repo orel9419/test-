@@ -38,7 +38,7 @@ describe('Calibrage de départ sur les données sourcées', () => {
     expect(e.finances.taux10).toBeCloseTo(4.7, 2);         // OAT 10 ans, fin novembre 2026
     expect(e.finances.spread).toBeGreaterThan(100);
     expect(e.macro.chomage).toBe(8.2);                      // Insee, T3 2026
-    expect(e.macro.inflation).toBeCloseTo(2.9, 5);          // Insee, novembre 2026 (provisoire)
+    expect(e.macro.inflation).toBeCloseTo(2.8, 5);          // Insee, novembre 2026 (définitif)
   });
   it('France : postes de dépense et prélèvements bouclent les totaux', () => {
     const e = nouvelle('france');
@@ -258,7 +258,7 @@ describe('Institutions et vie politique', () => {
     expect(Object.keys(e.score.composantes)).toContain('objectifs');
   });
   it('l\'état de la partie est sérialisable en JSON (sauvegarde)', () => {
-    let e = nouvelle('france');
+    let e = nouvelle('france', { mode: 'facile' }); // sans risque de censure au premier tour
     e = jouerTour(e, {}, {});
     const copie = JSON.parse(JSON.stringify(e));
     const suite = jouerTour(copie, {}, {});

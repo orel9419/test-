@@ -196,7 +196,7 @@ export const MALBOUFFE = {
   nutriments: { part: 1, report: 0.1, reformulation: 0.25, importations: -0.05 },
 };
 /** Achats mensuels de ces produits par ménage type (€, hypothèse de jeu). */
-const DEPENSE_MALBOUFFE = { smic: 45, couple: 120, retraite: 35, jeune: 50, fonctionnaire: 60, artisan: 60, agriculteur: 45 };
+export const DEPENSE_MALBOUFFE = { smic: 45, couple: 120, retraite: 35, jeune: 50, fonctionnaire: 60, artisan: 60, agriculteur: 45 };
 const TAUX_MALBOUFFE = 0.15;
 
 /** Assiette taxée (Md€ TTC par an, euros de 2026) selon l'option, l'âge de la mesure et les décisions prises lors des événements. */

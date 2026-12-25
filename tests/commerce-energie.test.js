@@ -20,10 +20,13 @@ const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, im
 const contexte = lire('_contexte-mondial');
 const nouvelle = (graine = 7) => creerPartie({ pays: 'france', donnees: lire('france'), contexte, graine, mode: 'intermediaire', calendrier: 'horizon2050' });
 const SANS = { evenementsActifs: false, sansPolitique: true, forcerReformes: true };
-/** Joue jusqu'au premier trimestre de l'année donnée. */
+/** Joue jusqu'au premier trimestre de l'année donnée (une crise de la dette n'arrête pas la comparaison). */
 const jusqua = (annee, premier = {}) => {
   let e = jouerTour(nouvelle(), premier, SANS);
-  while (!e.termine && (e.trimestre.annee < annee || e.trimestre.t !== 1)) e = jouerTour(e, {}, SANS);
+  while (e.trimestre.annee < annee || e.trimestre.t !== 1) {
+    if (e.termine) { if (e.issue?.type !== 'defaite') break; e = continuerPartie(e); }
+    e = jouerTour(e, {}, SANS);
+  }
   return e;
 };
 const AXES = ['social', 'fiscal', 'retraites', 'travail', 'ecologie', 'europe', 'marche', 'securite', 'rigueur'];
@@ -174,7 +177,9 @@ describe('Réformes pour réduire le déficit commercial', () => {
   });
 
   it('chaque réforme améliore le solde commercial au bout de dix ans', () => {
-    const base = resumeCommerce(jusqua(2038)).solde;
+    const reference = jusqua(2038);
+    expect(reference.trimestre).toEqual({ annee: 2038, t: 1 });
+    const base = resumeCommerce(reference).solde;
     for (const [id, option] of [['reparation_reconditionnement', 'duree_de_vie'], ['filiere_bois', 'filiere'], ['interconnexions', 'accelerer']]) {
       const avec = resumeCommerce(jusqua(2038, { reformes: [{ id, option }] })).solde;
       expect(avec - base, `${id}/${option}`).toBeGreaterThan(0.3);

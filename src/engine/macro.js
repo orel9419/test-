@@ -61,6 +61,11 @@ export function majMacro(e, impulsions, structure) {
     - (e.social.coutMobilisation ?? 0);
   m.instabilitePrecedente = m.instabilitePolitique;
 
+  // --- Conjoncture de départ (prévisions officielles, voir le profil du pays) ---
+  // Creux prévu les premières années, indépendant des décisions : elles s'y ajoutent
+  const conjoncture = m.conjoncture;
+  const impulsionConjoncture = conjoncture?.demande[e.tour - 1] ?? 0;
+
   // --- Écart de production --------------------------------------------------
   let impulsionBudget = impulsions.budget;
   if (m.ecartProduction < 0) impulsionBudget *= 1 + P.amplificationBasCycle * Math.abs(m.ecartProduction) / 2;
@@ -70,7 +75,7 @@ export function majMacro(e, impulsions, structure) {
   m.composanteBudgetaire = P.persistanceBudgetaire * composantePrec + impulsionBudget;
   const horsBudget = m.ecartProduction - composantePrec;
   m.ecartProduction = borner(
-    P.persistanceEcart * horsBudget + m.composanteBudgetaire + impulsionEnergie + impulsionExport + impulsionTaux + impulsionConfiance + (impulsions.chocs ?? 0),
+    P.persistanceEcart * horsBudget + m.composanteBudgetaire + impulsionEnergie + impulsionExport + impulsionTaux + impulsionConfiance + impulsionConjoncture + (impulsions.chocs ?? 0),
     -12, 8,
   );
   m.impulsions = { budget: impulsionBudget, energie: impulsionEnergie, export: impulsionExport, taux: impulsionTaux, confiance: impulsionConfiance, chocs: impulsions.chocs ?? 0 };
@@ -97,10 +102,18 @@ export function majMacro(e, impulsions, structure) {
 
   // --- Inflation ------------------------------------------------------------
   const anticipations = P.ancrageAnticipations * 2 + (1 - P.ancrageAnticipations) * m.inflation;
+  const sousJacentePropre = m.inflationSousJacente - (m.effetsIndirects ?? 0);
   m.inflationSousJacente = borner(
-    m.inflationSousJacente + P.vitesseInflation * (anticipations - m.inflationSousJacente) + P.pentePhillips * m.ecartProduction * 0.25,
+    sousJacentePropre + P.vitesseInflation * (anticipations - sousJacentePropre) + P.pentePhillips * m.ecartProduction * 0.25,
     -2, 12,
   );
+  if (conjoncture) {
+    // Effets de second tour : l'énergie chère gagne peu à peu les transports, l'alimentation, les services.
+    // Ils s'allègent si les prix mondiaux retombent, et s'aggravent en cas d'escalade.
+    const ampleur = borner((e.monde.energie * (e.international.facteurEnergie ?? 1) - 100) / (conjoncture.energieDepart - 100), 0, 1.6);
+    m.effetsIndirects = (conjoncture.prix[e.tour - 1] ?? 0) * ampleur;
+    m.inflationSousJacente += m.effetsIndirects;
+  }
   const w = e.statique.energie.poidsConso;
   const facteurPrix = (1 - w) * (1 + m.inflationSousJacente / 400) + w * (m.prixEnergieConso / prixEnergiePrec)
     + (structure.chocPrix ?? 0) / 100;
@@ -116,7 +129,7 @@ export function majMacro(e, impulsions, structure) {
 
   // --- Marché du travail ------------------------------------------------------
   m.chomageStructurel = m.chomageStructurelBase + (structure.chomageStructurel ?? 0);
-  const cibleChomage = m.chomageStructurel - P.okun * m.ecartProduction;
+  const cibleChomage = m.chomageStructurel - P.okun * m.ecartProduction + (conjoncture?.emploi[e.tour - 1] ?? 0);
   m.chomage = borner(m.chomage + P.vitesseChomage * (cibleChomage - m.chomage), 1.5, 25);
   // Population active : seuls les actifs supplémentaires (seniors maintenus...) comptent, pas les heures en plus
   m.populationActive = m.populationActiveBase + (structure.actifsSupplementaires ?? 0);

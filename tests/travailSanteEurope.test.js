@@ -18,7 +18,7 @@ import { PROGRAMMES } from '../src/data/programmes.js';
 import { REFORMES } from '../src/data/reformes.js';
 import {
   REFORMES_TRAVAIL_SANTE_EUROPE, EVENEMENTS_TRAVAIL_SANTE_EUROPE, GAINS_UE, PART_RNB_FRANCE, tauxRetard, chanceRabais, chanceFrugaux,
-  BASE_MALBOUFFE, rendementMalbouffe, CIBLE_40, SCENARIOS_68, COUT_HEURES_SUP, effetsHeuresSup,
+  BASE_MALBOUFFE, DEPENSE_MALBOUFFE, rendementMalbouffe, CIBLE_40, SCENARIOS_68, COUT_HEURES_SUP, effetsHeuresSup,
 } from '../src/data/reformesTravailSanteEurope.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
@@ -212,8 +212,10 @@ describe('Taxe sur la malbouffe', () => {
   it('les ménages modestes paient une part plus grande de leur revenu (taxe régressive)', () => {
     const e = avec(6, 'taxe_malbouffe', 'nutriments');
     const eff = trouverReforme('taxe_malbouffe').effets(e, 'nutriments', 4, entree(e, 'taxe_malbouffe'));
-    const part = (id) => -eff.menages[id][0].montant / e.statique.menages.find((m) => m.id === id).revenuNet;
-    expect(part('smic')).toBeGreaterThan(part('couple'));
+    const revenu = (id) => e.statique.menages.find((m) => m.id === id).revenuNet;
+    // La taxe est proportionnelle à la dépense : on compare la dépense au revenu, sans l'arrondi à l'euro du montant affiché
+    expect(DEPENSE_MALBOUFFE.smic / revenu('smic')).toBeGreaterThan(DEPENSE_MALBOUFFE.couple / revenu('couple'));
+    for (const id of ['smic', 'couple']) expect(eff.menages[id][0].montant, id).toBeLessThan(0);
   });
 });
 
