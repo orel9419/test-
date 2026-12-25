@@ -6,6 +6,7 @@ import Enjeux from '../composants/Enjeux.jsx';
 import Scenes from '../composants/Scenes.jsx';
 import Confettis from '../composants/Confettis.jsx';
 import Vignette from '../composants/Vignette.jsx';
+import { useFocusFenetre } from '../composants/focus.js';
 import { ParoleDuTour } from '../composants/ParoleTenue.jsx';
 import Realite from '../composants/Realite.jsx';
 import { noteTrimestre, uneDuTrimestre, serieBonsTrimestres, stature } from '../bilan.js';
@@ -75,8 +76,9 @@ export default function BilanTour({ avant, apres, fete = false, onFermer, onAnnu
   const fenetre = useRef(null);
   const [scene, setScene] = useState(null); // vote ou soirée électorale que l'on revoit
   const [tout, setTout] = useState(false);
-  // Le focus va à la fenêtre, pas au bouton du bas : le bilan s'ouvre sur sa Une
-  useEffect(() => { fenetre.current?.focus({ preventScroll: true }); }, []);
+  // Le focus va à la fenêtre, pas au bouton du bas : le bilan s'ouvre sur sa Une. À la fermeture, il ne
+  // revient pas à « Valider le semestre » : un second appui sur Entrée jouerait un tour sans le vouloir
+  useFocusFenetre(fenetre, { rendre: false });
   const h0 = avant.historique.at(-1), h1 = apres.historique.at(-1);
   const r = apres.resultatsTour ?? {};
   const periode = nomPeriode(avant);

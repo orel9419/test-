@@ -6,8 +6,8 @@
  * - fichiers de l'application (noms uniques à chaque version) : le cache
  *   d'abord, puis le réseau.
  */
-const CACHE = 'chef-de-gouvernement-v68';
-const ESSENTIELS = ['./', './index.html', './theme-initial.js', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
+const CACHE = 'chef-de-gouvernement-v69';
+const ESSENTIELS = ['./', './index.html', './demarrage.js', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
 
 self.addEventListener('install', (ev) => {
   ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(ESSENTIELS)).catch(() => {}));

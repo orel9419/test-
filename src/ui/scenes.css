@@ -172,6 +172,7 @@ h2 { font-size: 1.45rem; }
 .bouton-scene:hover { background: rgba(255, 255, 255, 0.22); }
 .bouton-scene.principal { background: #e4c47c; border-color: #e4c47c; color: #1b1406; font-size: 1.05rem; }
 .bouton-scene.principal:hover { background: #f0d598; }
+.scene:focus { outline: none; }
 .scene :is(button):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* Soirée électorale */

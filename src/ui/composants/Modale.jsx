@@ -1,16 +1,17 @@
 import React, { useEffect, useRef } from 'react';
+import { useFocusFenetre } from './focus.js';
 
 /** Fenêtres ouvertes, la plus récente en dernier. */
 const ouvertes = [];
 
-/** Fenêtre modale accessible : titre, fermeture par Échap ou par le bouton, focus initial. */
+/** Fenêtre modale accessible : titre, fermeture par Échap ou par le bouton, clavier gardé dans la fenêtre. */
 export default function Modale({ titre, onFermer, children, largeur = 560 }) {
   const ref = useRef(null);
   const id = useRef(`modale-${Math.random().toString(36).slice(2)}`).current;
   const fermer = useRef(onFermer);
   fermer.current = onFermer;
+  useFocusFenetre(ref);
   useEffect(() => {
-    if (!ref.current?.contains(document.activeElement)) ref.current?.focus(); // un champ en « autoFocus » garde le focus
     const moi = {};
     ouvertes.push(moi);
     // Un bouton cliqué qui disparaît emporte le focus : Échap doit encore fermer la fenêtre du dessus

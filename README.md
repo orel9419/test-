@@ -18,7 +18,7 @@ npm run build      # version de production dans dist/
 npm run preview    # sert la version de production
 
 npm run site        # le site complet, dans site-construit/ (contrôles compris)
-npm run site:essai  # le même, avec son serveur, sur http://localhost:8787
+npm run site:essai  # le même, avec son serveur, sur http://localhost:8787 (HTTPS=oui pour https, que Safari exige)
 ```
 
 Simulation en ligne de commande, utile pour tester des scénarios :
@@ -41,7 +41,15 @@ Le jeu est une **application web installable** (PWA). Une fois installée, elle 
    - **iPhone et iPad** (Safari) : bouton Partager → « Sur l'écran d'accueil » ;
    - **ordinateur** (Chrome, Edge) : icône d'installation dans la barre d'adresse.
 
-Sur mobile, la navigation passe dans une barre en bas de l'écran, avec un bouton « Valider le semestre » toujours accessible. La partie est sauvegardée sur l'appareil ; « ☰ Menu → Sauvegarder » permet aussi de la copier pour la reprendre ailleurs.
+Sur téléphone, la navigation passe dans une barre en bas de l'écran ; sur téléphone comme sur tablette, le bouton « Valider le semestre » reste toujours visible. La partie est sauvegardée sur l'appareil ; « ☰ Menu → Sauvegarder » permet aussi de la copier pour la reprendre ailleurs.
+
+## Navigateurs pris en charge
+
+Ordinateur, tablette et téléphone, avec **Chrome, Edge ou un navigateur de la même famille depuis la version 87 (fin 2020), Firefox depuis la 78, Safari depuis la 14.1** (iPhone et iPad : iOS 15). Parcours complet joué en vrai (tous les écrans, deux tours, sauvegardes, mode Express) avec Chromium 87, Firefox 78 et 162, et le moteur de Safari dans ses versions 15.4 et 26 (WebKitGTK 2.36 et 2.52). La 3D a été vue avec Chromium 87, Firefox 162 et WebKitGTK 2.52 ; les deux autres installations d'essai n'avaient pas WebGL, et le jeu l'a annoncé. Safari 14.1 à 15.3 n'a pas pu être essayé.
+
+- L'écriture récente du code est traduite à la construction (`scripts/compatibilite.mjs`), et les mélanges de couleurs, inconnus avant 2023, y reçoivent une couleur de repli.
+- Les fonctions absentes de ces navigateurs sont ajoutées par `public/demarrage.js`, lu avant tout le reste. Si le jeu ne peut pas démarrer, ce fichier l'explique au joueur au lieu de laisser une page vide.
+- Tout se joue au clavier : dans une fenêtre, la touche Tab n'en sort pas ; à la fermeture, le focus revient au bouton qui l'avait ouverte.
 
 ## Mode Express (3 minutes, à partager)
 
@@ -916,7 +924,7 @@ src/ui/                 interface React (écrans, composants, sauvegarde, option
   composants/           dont MesParties.jsx, EnregistrerPartie.jsx et ComparaisonParties.jsx (bibliothèque et comparaison)
 src/ui/3d/              modèles 3D (three.js, chargés à la demande par famille : modeles.js, avions.js, aeronefs.js, materiels.js, palais.js, marine.js pour les bâtiments de la Marine) et visionneuse
 src/ui/express/         interface du mode Express et image de score à partager
-public/                 manifeste de l'application, service worker (hors connexion), icônes
+public/                 manifeste de l'application, service worker (hors connexion), icônes, demarrage.js (thème, navigateurs anciens)
 tests/                  tests (Vitest) : moteur, interface, serveur (serveur/), site (site/), exploitation
 ```
 
@@ -1054,7 +1062,7 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
 - Électricité : les facteurs de charge, les capacités de fin 2026 (estimées à partir de celles de fin 2025), les rythmes de référence, les probabilités d'autorisation de l'ASNR, les indemnités de fermeture, la marge d'hiver, les coûts des aides à l'électrification et le partage des revenus du nucléaire au-delà de 78 €/MWh (versement nucléaire universel) sont des hypothèses de jeu. Le modèle raisonne par filière et par trimestre (en rythme annuel) : il ne simule ni le réseau heure par heure, ni les interconnexions pays par pays. Les capacités de l'Allemagne et des États-Unis sont des ordres de grandeur (sauf le nucléaire américain) ; le calendrier des EPR2 suit EDF, sans garantie qu'il soit tenu.
 - Allocution : le classement de départ des préoccupations s'inspire d'enquêtes (Cofidis/CSA, L'ObSoCo/CEVIPOF), mais les poids, les groupes concernés par chaque thème, la crédibilité et le risque de petite phrase sont des hypothèses de jeu. Les préoccupations de l'Allemagne et des États-Unis sont des estimations.
 - Chiffres parlants : les montants par habitant divisent un total national par la population entière, bébés compris ; la dette par habitant n'est pas une facture individuelle, et le déficit couvre toutes les administrations publiques (État, sécurité sociale, collectivités) en France et en Allemagne, mais seulement l'État fédéral aux États-Unis. Le nombre d'adultes par point de popularité s'appuie sur une population adulte arrondie (55 millions en France, 70 en Allemagne, 268 aux États-Unis).
-- Mes parties : les parties restent dans le navigateur qui les a créées, sans synchronisation entre appareils (il faut les télécharger puis les importer), et le navigateur peut les effacer. Si la même partie enregistrée est ouverte dans deux onglets, chaque trimestre validé écrase la version de l'autre onglet. La ★ ne pondère pas les indicateurs : être « seule en tête sur 4 indicateurs » ne fait pas la meilleure partie ; le score, lui, les pondère. Les sauvegardes antérieures à cette version n'ont pas gardé leur code de départ : le code affiché reste celui du trimestre en cours, et la comparaison ne peut pas dire si elles partent du même tirage.
+- Mes parties : les parties nommées restent dans le navigateur qui les a créées, et celui-ci peut les effacer. Sur le site complet avec serveur, la partie en cours peut continuer sur un autre appareil grâce à un code ; sinon, il faut la télécharger puis l'importer. Si la même partie enregistrée est ouverte dans deux onglets, chaque trimestre validé écrase la version de l'autre onglet. La ★ ne pondère pas les indicateurs : être « seule en tête sur 4 indicateurs » ne fait pas la meilleure partie ; le score, lui, les pondère. Les sauvegardes antérieures à cette version n'ont pas gardé leur code de départ : le code affiché reste celui du trimestre en cours, et la comparaison ne peut pas dire si elles partent du même tirage.
 - Camps politiques : les coalitions de gauche ou d'union des droites avec l'Assemblée de 2024 sont des scénarios de jeu ; les points de départ à la présidentielle sont des estimations tirées des sondages publiés (les camps de gauche partent loin derrière, autour de 35 à 44 % au second tour selon le parti), et le seuil à partir duquel une mesure est jugée contraire à la ligne du parti est une hypothèse de jeu.
 - Rythme semestriel : les décisions s'appliquent au premier trimestre du tour ; le second trimestre se joue sans nouvelle décision, sauf les rendez-vous datés.
 - Ressources : les cours de départ sont ceux de décembre 2026 ; la vitesse de retour à l'équilibre, l'ampleur des chocs, les coûts de stockage et les primes des stratégies d'achat sont des hypothèses de jeu ; les chocs de marché sont des scénarios.

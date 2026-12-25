@@ -109,7 +109,7 @@
 @media (prefers-reduced-motion: reduce) { .bureau, .bureau * { animation: none !important; transition: none !important; } }
 
 /* --- Cadrans du pouvoir ------------------------------------------------------ */
-.cadrans { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+.cadrans { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; } /* toutes de front : jamais une jauge seule sur sa ligne */
 .cadran { display: grid; justify-items: center; align-content: start; gap: 0.2rem; text-align: center; background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; padding: 0.7rem 0.7rem 0.75rem; box-shadow: var(--ombre); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
 .cadran:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 22px rgba(10, 20, 40, 0.12); } .cadran:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .cadran-titre { font-size: 0.8rem; color: var(--encre-2); line-height: 1.25; min-height: 1.25em; }
@@ -138,7 +138,7 @@
 .segment { border: 0; background: none; border-radius: 9px; padding: 0.36rem 0.75rem; font-size: 0.86rem; cursor: pointer; color: var(--encre-2); } .segment:hover { color: var(--encre); background: var(--surface-3); } .segment.actif { background: var(--surface); color: var(--encre); font-weight: 650; box-shadow: 0 1px 4px rgba(10, 20, 40, 0.16); } .segment:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chiffres-cles .grille-tuiles { animation: apparition-tuiles 0.25s ease-out; } @keyframes apparition-tuiles { from { opacity: 0.3; } }
 @media (max-width: 720px) {
-  .cadrans { grid-template-columns: 1fr 1fr; gap: 0.55rem; } .cadran { padding: 0.6rem 0.5rem; } .cadran-valeur { font-size: 1.6rem; }
+  .cadrans { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 0.55rem; } .cadran { padding: 0.6rem 0.5rem; } .cadran-valeur { font-size: 1.6rem; }
   .segments { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; } .segments::-webkit-scrollbar { display: none; } .segment { white-space: nowrap; min-height: 40px; }
   .chiffres-cles .grille-tuiles { grid-template-columns: 1fr 1fr; gap: 0.55rem; }
 }

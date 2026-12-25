@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { CIBLE, couleursDeRepli } from './scripts/compatibilite.mjs';
 
 /**
  * Politique de sécurité du contenu (CSP), ajoutée à la page construite
@@ -38,7 +39,8 @@ export default defineConfig({
   // Le JSX passe par src/ui/typo, qui soigne la typographie de tout texte affiché
   plugins: [react({ jsxImportSource: '@typo' }), politiqueDeSecurite()],
   resolve: { alias: { '@typo': fileURLToPath(new URL('./src/ui/typo', import.meta.url)) } },
-  build: { sourcemap: false },
+  css: { postcss: { plugins: [couleursDeRepli()] } },
+  build: { sourcemap: false, target: CIBLE },
   base: './',
   // Certains tests jouent des parties entières ou des centaines de tirages : 20 s, pour les ordinateurs lents ou occupés
   test: { include: ['tests/**/*.test.js'], testTimeout: 20_000 },

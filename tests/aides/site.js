@@ -38,7 +38,7 @@ export const ACTIFS = {
 };
 /** Fichiers que la construction ajoute aux pages (images, icônes, programmes). */
 export const DEPOSES = [
-  'assets/site.css', 'assets/site.js', 'assets/jeu.js', 'assets/jeu.css', 'assets/admin.js', 'assets/admin.css', 'theme-initial.js', 'navigateur-ancien.js', 'apercu-partage.jpg', 'sw.js',
+  'assets/site.css', 'assets/site.js', 'assets/jeu.js', 'assets/jeu.css', 'assets/admin.js', 'assets/admin.css', 'demarrage.js', 'apercu-partage.jpg', 'sw.js',
   'icones/icone.svg', 'icones/favicon-32.png', 'icones/apple-touch-icon.png', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-maskable-512.png',
   'images/jeu-tableau.webp', 'images/jeu-bilan.webp', 'images/jeu-3d.webp',
 ];

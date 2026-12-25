@@ -14,6 +14,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { CIBLE, couleursDeRepli } from './compatibilite.mjs';
 import { lireConfiguration } from '../site/configuration.mjs';
 import { assemblerSite } from '../site/assemblage.mjs';
 import { controlerSite } from '../site/controles.mjs';
@@ -37,8 +38,8 @@ export async function construireSite(env = process.env, { sortie = SORTIE, jeuDe
   await Promise.all([
     jeuDejaConstruit && existsSync(join(jeu, 'index.html')) ? null : build({ root: RACINE, logLevel: 'warn', build: { outDir: jeu, emptyOutDir: true } }),
     build({
-      root: RACINE, configFile: false, base: './', publicDir: false, logLevel: 'warn',
-      build: { outDir: pages, emptyOutDir: true, manifest: true, modulePreload: { polyfill: false }, rollupOptions: { input: { site: join(RACINE, 'site/script/site.js'), admin: join(RACINE, 'site/script/admin.js') } } },
+      root: RACINE, configFile: false, base: './', publicDir: false, logLevel: 'warn', css: { postcss: { plugins: [couleursDeRepli()] } },
+      build: { target: CIBLE, outDir: pages, emptyOutDir: true, manifest: true, modulePreload: { polyfill: false }, rollupOptions: { input: { site: join(RACINE, 'site/script/site.js'), admin: join(RACINE, 'site/script/admin.js') } } },
     }),
   ]);
 

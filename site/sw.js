@@ -7,7 +7,7 @@
  * ne sont jamais interceptées : une sauvegarde en ligne relue doit être la dernière.
  */
 const CACHE = 'chef-de-gouvernement-__VERSION__';
-const ESSENTIELS = ['./', './jouer/', './theme-initial.js', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
+const ESSENTIELS = ['./', './jouer/', './demarrage.js', './manifest.webmanifest', './icones/icone-192.png', './icones/icone-512.png'];
 const JAMAIS = /\/(api|admin)\/|\/version\.json$/;
 
 self.addEventListener('install', (ev) => {
