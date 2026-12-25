@@ -4,7 +4,8 @@
  * - relations : de −100 (hostile) à +100 (allié proche), qui reviennent
  *   lentement vers leur niveau de départ ;
  * - influence : de 0 à 100, nourrie par la défense, la diplomatie, l'aide au
- *   développement, la crédibilité budgétaire et les initiatives réussies ;
+ *   développement, la crédibilité budgétaire et, dans une moindre mesure, les
+ *   initiatives réussies (vite oubliées si les moyens ne suivent pas) ;
  * - capital diplomatique : points disponibles chaque trimestre pour agir ;
  * - modificateurs durables issus des accords (prix de l'énergie, recettes,
  *   dépenses, croissance potentielle...).
@@ -13,6 +14,16 @@ import { ACTIONS_DIPLOMATIQUES, PARTENAIRES } from '../data/diplomatie.js';
 import { borner } from '../model/outils.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
+
+/**
+ * Part des initiatives (sommets, médiations, grands événements) conservée d'un
+ * trimestre à l'autre : la moitié est oubliée en deux ans et demi environ.
+ */
+const OUBLI_INITIATIVES = 0.93;
+/** Gain maximal que les seules initiatives peuvent apporter (points d'influence). */
+const PLAFOND_INITIATIVES = 12;
+/** Rendement décroissant : le premier succès compte plein, le dixième presque pas. */
+const poidsInitiatives = (x) => Math.sign(x) * PLAFOND_INITIATIVES * (1 - Math.exp(-Math.abs(x) / PLAFOND_INITIATIVES));
 
 export function initialiserInternational(e, p) {
   return {
@@ -142,8 +153,10 @@ export function majInternational(e) {
   const moyenneInitiale = Object.values(i.relationsInitiales).reduce((s, v) => s + v, 0) / Object.keys(i.relationsInitiales).length;
   const cibleInfluence = i.influenceInitiale + 5 * (defensePct - i.defense0) + 8 * variationAE + 0.15 * (moyenneRelations - moyenneInitiale)
     + 4 * e.finances.credibilite + 0.5 * (e.macro.croissanceAnnuelle - 1) - (e.finances.crise ? 10 : 0) + (e.effetsDurables?.influence ?? 0);
-  i.bonusInfluence *= 0.97;
-  i.influence = borner(i.influence + 0.25 * (cibleInfluence + i.bonusInfluence - i.influence), 0, 100);
+  // Sommets, médiations, grands événements : on les oublie en quelques années, et leur
+  // accumulation rapporte de moins en moins (l'influence durable vient des moyens)
+  i.bonusInfluence *= OUBLI_INITIATIVES;
+  i.influence = borner(i.influence + 0.25 * (cibleInfluence + poidsInitiatives(i.bonusInfluence) - i.influence), 0, 100);
 
   return { recettes: i.recettesExterieures, depenses: i.depenses, potentielBonus: i.potentielBonus, economieInterets };
 }

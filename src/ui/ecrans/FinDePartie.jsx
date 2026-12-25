@@ -6,10 +6,11 @@ import Jauge from '../composants/Jauge.jsx';
 import { LIBELLES_COMPOSANTES } from '../../engine/score.js';
 import { nombre, pct, signe, classeVariation, euros, devise } from '../format.js';
 import { ParoleDonnee } from '../composants/ParoleTenue.jsx';
+import PageHistoire from '../composants/PageHistoire.jsx';
 import Annonce from '../composants/Annonce.jsx';
 
-/** Écran de fin de partie : score pondéré, objectifs, trajectoires. */
-export default function FinDePartie({ partie, codePartie, nomEnregistrement = null, onEnregistrer, onMesParties, onNouvelle, onExporter, onContinuer }) {
+/** Écran de fin de partie : page d'Histoire, score pondéré, objectifs, trajectoires. */
+export default function FinDePartie({ partie, codePartie, nomEnregistrement = null, onEnregistrer, onMesParties, onNouvelle, onExporter, onContinuer, onRevenir = null }) {
   const [messagePartage, setMessagePartage] = useState(null);
   const sc = partie.score;
   const h = partie.historique;
@@ -17,7 +18,7 @@ export default function FinDePartie({ partie, codePartie, nomEnregistrement = nu
   const d0 = h[0], d1 = h.at(-1);
   return (
     <div className="page-seule pile">
-      <h1>{partie.issue?.type === 'defaite' ? (partie.horizon ? 'Fin prématurée de la partie' : 'Fin prématurée du mandat') : partie.horizon ? `Fin de la partie (${partie.horizon})` : 'Fin du mandat'}</h1>
+      <h1>{partie.issue?.type === 'defaite' ? (partie.horizon ? 'Fin prématurée de la partie' : 'Fin prématurée du mandat') : partie.issue?.type === 'retrait' ? 'Vous quittez le pouvoir' : partie.horizon ? `Fin de la partie (${partie.horizon})` : 'Fin du mandat'}</h1>
       <div className={`alerte ${partie.issue?.type === 'defaite' ? 'critique' : 'bonne'}`}>{partie.issue?.texte}</div>
       {onContinuer && partie.issue?.type === 'defaite' && partie.tour <= partie.nbTours && (
         <div className="carte ligne espace">
@@ -25,6 +26,13 @@ export default function FinDePartie({ partie, codePartie, nomEnregistrement = nu
           <button type="button" className="bouton principal" onClick={onContinuer}>Continuer en bac à sable</button>
         </div>
       )}
+      {onRevenir && (
+        <div className="carte ligne espace">
+          <p className="petit" style={{ margin: 0 }}>Vous avez clos la partie vous-même : rien n'est perdu si vous changez d'avis maintenant.</p>
+          <button type="button" className="bouton" onClick={onRevenir}>↩ Revenir au pouvoir</button>
+        </div>
+      )}
+      <PageHistoire partie={partie} />
       {(partie.defaites ?? []).length > 0 && <p className="petit muet">Défaites précédentes : {partie.defaites.map((d) => `${d.texte} (score à ce moment : ${d.score ?? '—'}/100)`).join(' ; ')}</p>}
       {sc && (
         <div className="carte pile">

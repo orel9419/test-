@@ -21,7 +21,7 @@ export const SUCCES = [
   { id: 'souverainete', nom: 'État stratège', description: 'Gagner dix points de souveraineté économique.', icone: '🛡️', test: (e) => e.entreprises && e.entreprises.souverainete >= e.entreprises.souverainete0 + 10 },
   { id: 'climat_affaires', nom: 'Terre d\'investissement', description: 'Porter le climat des affaires à 105 (100 = moyenne).', icone: '🏭', test: (e) => (e.entreprises?.climatAffaires ?? 0) >= 105 },
   { id: 'paix_sociale', nom: 'Paix sociale', description: 'Huit trimestres sans mouvement social.', icone: '🕊️', test: (e) => e.tour >= 7 && !e.journal.some((j) => j.type === 'social' && j.tour > e.tour - 8) },
-  { id: 'influence', nom: 'Puissance d\'influence', description: 'Gagner cinq points d\'influence internationale.', icone: '🌍', test: (e) => e.international.influence >= e.international.influenceInitiale + 5 },
+  { id: 'influence', nom: 'Puissance d\'influence', description: 'Gagner dix points d\'influence internationale.', icone: '🌍', test: (e) => e.international.influence >= e.international.influenceInitiale + 10 },
   { id: 'parole', nom: 'Parole tenue', description: 'Tenir en entier trois promesses signées dans la feuille de route.', icone: '🤝', test: (e) => bilanParole(e).tenues >= 3 },
   { id: 'tour_de_france', nom: 'Tour de France', description: 'Se déplacer dans les dix-huit régions, outre-mer compris.', icone: '🚲', test: (e) => { const b = bilanTerritoires(e); return b.regions >= b.total; } },
   { id: 'parole_locale', nom: 'Retour sur place', description: 'Tenir trois engagements pris dans les régions.', icone: '🗺️', test: (e) => bilanTerritoires(e).tenues >= 3 },

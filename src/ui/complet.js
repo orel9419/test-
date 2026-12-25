@@ -46,6 +46,7 @@ export { default as Energie, nombreDecisionsEnergie } from './ecrans/Energie.jsx
 export { default as Ressources, nombreDecisionsRessources } from './ecrans/Ressources.jsx';
 
 export { default as Conseiller } from './composants/Conseiller.jsx';
+export { default as ClorePartie } from './composants/ClorePartie.jsx';
 export { default as EnregistrerPartie } from './composants/EnregistrerPartie.jsx';
 export { default as MesParties } from './composants/MesParties.jsx';
 export { CarteEnLigne, RecupererEnLigne, ConflitEnLigne } from './composants/SauvegardeEnLigne.jsx';

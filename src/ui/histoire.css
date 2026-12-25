@@ -1,0 +1,68 @@
+/* ==========================================================================
+   La page d'Histoire : une page de manuel scolaire (fin de partie, menu).
+   ========================================================================== */
+.manuel {
+  --papier: #fdfaf1; --papier-2: #f2ecdc; --filet: #ded3b8; --bandeau: #1f4e8c; --rubrique: #1f4e8c;
+  background: var(--papier); border: 1px solid var(--filet); border-radius: 6px; overflow: hidden;
+  box-shadow: 0 14px 34px rgba(40, 30, 10, 0.13); animation: page-tournee 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+:root[data-theme="dark"] .manuel { --papier: #221f19; --papier-2: #2c2820; --filet: #443d30; --bandeau: #2a5c9f; --rubrique: #9cc0f2; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4); }
+@keyframes page-tournee { from { opacity: 0; transform: translateY(16px); } }
+.manuel :is(h2, h3, p, ul, ol, blockquote, figure) { margin: 0; }
+.manuel h3 { font: 700 1.15rem/1.25 var(--titre); color: var(--rubrique); }
+
+.manuel-tete { display: flex; gap: 1.3rem; padding: 0 1.7rem; align-items: flex-end; }
+.manuel-periode { display: grid; gap: 0.1rem; flex: none; padding: 1.3rem 0.95rem 0.75rem; background: var(--bandeau); color: #fff; font: 700 1.65rem/1.1 var(--titre); font-variant-numeric: lining-nums tabular-nums; text-align: center; }
+.manuel-periode span + span { border-top: 1px solid rgba(255, 255, 255, 0.45); padding-top: 0.15rem; }
+.manuel-edition { padding-top: 1.1rem; font-size: 0.9rem; color: var(--encre-2); }
+.manuel h2 { font: 700 clamp(1.9rem, 1.3rem + 2.4vw, 2.9rem)/1.05 var(--titre); letter-spacing: -0.02em; margin: 0.15rem 0 0.25rem; text-wrap: balance; }
+.manuel-pays { font: italic 400 1.1rem/1.3 var(--titre); color: var(--encre-2); }
+
+.manuel-corps { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 1.7rem; padding: 1.4rem 1.7rem 1.5rem; }
+.manuel-recit { font: 400 1.16rem/1.6 var(--titre); max-width: 62ch; text-wrap: pretty; }
+.manuel-recit::first-letter { float: left; font-size: 3.35em; line-height: 0.82; font-weight: 700; padding: 0.06em 0.09em 0 0; color: var(--rubrique); }
+.manuel-bilan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--filet); }
+.manuel-bilan ul { list-style: none; padding: 0; margin-top: 0.5rem; display: grid; gap: 0.5rem; font-size: 0.97rem; line-height: 1.45; }
+.manuel-bilan li { padding-left: 1.05rem; position: relative; }
+.manuel-bilan li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 0.45rem; height: 0.45rem; background: var(--rubrique); }
+
+.manuel-dates { background: var(--papier-2); border-radius: 4px; padding: 0.95rem 1.05rem 1.05rem; align-self: start; }
+.manuel-dates ol { list-style: none; padding: 0; margin-top: 0.6rem; display: grid; gap: 0.55rem; font-size: 0.93rem; line-height: 1.38; }
+.manuel-dates li { display: grid; grid-template-columns: 2.7rem minmax(0, 1fr); gap: 0.4rem; }
+.manuel-dates li strong { font-variant-numeric: tabular-nums; }
+
+.manuel-documents { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 1.7rem; padding: 1.2rem 1.7rem 1.4rem; border-top: 1px solid var(--filet); align-items: start; }
+.manuel-numero { width: fit-content; padding: 0.1rem 0.55rem; margin-bottom: 0.6rem; background: var(--bandeau); color: #fff; font-size: 0.84rem; font-weight: 600; border-radius: 3px; }
+.manuel .manuel-numero { margin-bottom: 0.6rem; }
+.manuel-colonne { display: grid; gap: 1.4rem; }
+.manuel-reperes { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.manuel-reperes caption { text-align: left; font-weight: 700; padding-bottom: 0.25rem; }
+.manuel-reperes :is(th, td) { padding: 0.32rem 0; border: 0; border-bottom: 1px solid var(--filet); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; background: none; color: inherit; white-space: nowrap; }
+.manuel-reperes thead th { color: var(--encre-2); font-size: 0.88rem; }
+.manuel-reperes tbody th { text-align: left; white-space: normal; font-size: inherit; }
+.manuel-reperes td:last-child { font-weight: 700; } .manuel-reperes td { padding-left: 0.9rem; }
+.manuel-une { background: #ece4cf; color: #1b1a17; padding: 0.8rem 1rem 1rem; border: 1px solid #cbbf9d; transform: rotate(-1deg); box-shadow: 0 6px 16px rgba(40, 30, 10, 0.16); display: grid; gap: 0.35rem; }
+.manuel-une span { font-size: 0.86rem; color: #4d483d; padding-bottom: 0.35rem; border-bottom: 1px solid #1b1a17; }
+.manuel-une strong { font: 700 1.3rem/1.18 var(--titre); text-wrap: balance; }
+
+.manuel-sujet { margin: 0 1.7rem 1.4rem; padding: 1rem 1.15rem 1.05rem; background: var(--papier-2); border-radius: 4px; }
+.manuel-question { font: italic 400 1.28rem/1.35 var(--titre); margin-top: 0.3rem !important; text-wrap: balance; }
+.manuel-sujet summary { cursor: pointer; width: fit-content; padding: 0.55rem 0 0.2rem; font-weight: 600; color: var(--accent); }
+.manuel-sujet details ul { padding-left: 1.15rem; margin: 0.35rem 0 0.65rem; display: grid; gap: 0.45rem; line-height: 1.5; max-width: 72ch; }
+
+.manuel-pied { display: flex; gap: 1.2rem; align-items: center; justify-content: space-between; padding: 1rem 1.7rem 1.1rem; border-top: 1px solid var(--filet); font-size: 0.95rem; line-height: 1.45; }
+.manuel-pied .bouton { flex: none; }
+.manuel-message { padding: 0 1.7rem 1rem; text-align: right; }
+.modale .manuel { box-shadow: none; animation: none; }
+
+@media (max-width: 760px) {
+  .manuel-tete { padding: 0 1.05rem; gap: 0.9rem; align-items: flex-start; }
+  .manuel-periode { font-size: 1.3rem; padding: 1rem 0.65rem 0.6rem; }
+  .manuel-edition { padding-top: 0.9rem; }
+  .manuel-corps, .manuel-documents { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; padding: 1.1rem 1.05rem 1.3rem; }
+  .manuel-bilan { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .manuel-recit { font-size: 1.08rem; }
+  .manuel-sujet { margin: 0 1.05rem 1.2rem; }
+  .manuel-pied { flex-direction: column; align-items: stretch; padding: 1rem 1.05rem 1.1rem; }
+  .manuel-message { padding: 0 1.05rem 1rem; text-align: left; }
+}

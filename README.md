@@ -243,6 +243,20 @@ L'onglet « Territoires » (et sa version réduite au tableau de bord) montre le
 - **Calcul** (`src/engine/territoires.js`) : tout est déduit de la partie. Une partie sans déplacement régional reste identique au chiffre près (empreinte `27838a2af0abf29f`). Les effets d'une visite, le montant des aides et les coefficients sont des hypothèses de jeu.
 - **Limite** : les régions suivent la moyenne nationale ; elles n'ont ni budget propre ni politique économique séparée.
 
+### La page d'Histoire
+
+À la fin d'une partie, le jeu écrit la page qu'un manuel scolaire vous consacrerait vingt-cinq ans plus tard (`src/engine/histoire.js`, `src/ui/composants/PageHistoire.jsx`) :
+
+- un **nom d'époque** : « Les années à crédit », « Le retour des usines », « Les années de colère »… C'est le changement le plus marqué qui le donne, chacun étant comparé à un seuil. Si les chiffres bougent peu, c'est la priorité de vos réformes (« Les années de l'énergie », « Les années retraites »…), et à défaut « Les années de continuité ». Le camp au pouvoir ne compte jamais ;
+- le **récit**, ce que l'on retient, ce qui fait débat et les dates clés, tirés de la partie ;
+- trois **documents** : la courbe qui illustre l'époque, un tableau avant/après, une Une de la presse ;
+- un **sujet de réflexion** (« Un État peut-il s'endetter sans limite ? »), avec des éléments de réponse, un exemple tiré de la partie et une source pour aller plus loin ;
+- votre **place dans le manuel**, d'une note de bas de page à un chapitre entier, selon le score.
+
+La page se partage en image. Elle se consulte aussi en cours de partie (☰ Menu → « Votre page d'Histoire »), dans une version provisoire ; on peut y clore la partie quand on le souhaite, puis encore revenir au pouvoir depuis l'écran de fin. Les seuils et les noms d'époque sont des hypothèses de jeu ; rien n'est ajouté à la sauvegarde.
+
+**Influence internationale.** Les sommets et les grands événements réussis s'oublient en quelques années et rapportent de moins en moins quand ils s'accumulent (`src/engine/international.js`). Auparavant, un joueur inactif gagnait 16 à 22 points d'influence en cinq ans ; il en gagne maintenant 5 à 8. L'influence durable vient des moyens : défense, diplomatie, crédibilité budgétaire.
+
 ### Choisir son camp au démarrage (France)
 
 À l'accueil rapide comme dans la partie personnalisée, choisissez une **orientation** (gauche, centre ou droite) ou directement un **parti** : PS, LFI, Les Écologistes, PCF, Renaissance, MoDem, Horizons, LR, RN ou UDR. Avant de commencer, un aperçu montre le rapport de force : sièges du gouvernement, voix qui manquent pour une censure, groupes arbitres, point de départ à la présidentielle, entente avec l'Élysée et programme de référence.
@@ -837,6 +851,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   industrie.js          politique industrielle en % du PIB : effort, capital industriel aidé, part de l'industrie
   souverainete.js       souveraineté et puissance économique : indicateurs, événements, tableau de bord
   international.js      relations, influence, accords
+  histoire.js           page d'Histoire de fin de partie : nom d'époque, récit, sujet de réflexion
   politique.js          partis, votes, 49.3, censure, coalition, Congrès, shutdown, plafond de la dette
   opinion.js            baromètre de satisfaction et intentions de vote
   elections.js          élections du calendrier, législatives, municipales, Länder, mi-mandat, Congrès, référendum

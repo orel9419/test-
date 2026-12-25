@@ -531,6 +531,14 @@ export default function App() {
     window.scrollTo({ top: 0 });
     if (avis) { jouerSon('passage'); notifier([avis]); }
   }, [lien, conserver, notifier]);
+  /** Clore la partie depuis le menu : l'écran de fin permet encore de revenir au pouvoir. */
+  const clorePartie = () => {
+    const avant = { partie, decisions, cloture: true };
+    setFenetre(null);
+    changerDePouvoir(Jeu.quitterLePouvoir(partie));
+    setPrecedent(avant);
+    compter('partie', 'terminee');
+  };
   const prendreFonctions = (p) => changerDePouvoir(p, { type: 'info', icone: '🏛️', titre: `Vous gouvernez avec ${Jeu.campDe(p).court}`, texte: 'De nouveaux dossiers vous attendent, et une nouvelle feuille de route à signer.' });
 
   const annulerTour = useCallback(() => {
@@ -541,7 +549,7 @@ export default function App() {
     setPrecedent(null);
     setBilan(null);
     setScenes(null);
-    notifier([{ type: 'info', icone: '↩️', titre: 'Tour annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
+    notifier([precedent.cloture ? { type: 'info', icone: '🏛️', titre: 'De retour au pouvoir', texte: 'La partie reprend où vous l\'aviez laissée.' } : { type: 'info', icone: '↩️', titre: 'Tour annulé', texte: 'Vous pouvez revoir vos décisions.' }]);
   }, [precedent, notifier, lien, conserver]);
 
   // Raccourci clavier : Ctrl + Entrée (ou Cmd + Entrée) pour valider le tour
@@ -851,7 +859,7 @@ export default function App() {
         <Jeu.Passation key={alternance.annee} partie={partie} choix={alternance} onReleve={(camp) => { compter('partie', 'releve'); prendreFonctions(Jeu.prendreLaReleve(partie, camp)); }} onOpposition={() => { compter('partie', 'opposition'); changerDePouvoir(Jeu.passerDansLOpposition(partie)); }}
           onRester={() => changerDePouvoir(Jeu.resterEnPoste(partie))} onQuitter={() => changerDePouvoir(Jeu.quitterLePouvoir(partie))} />
       ) : partie.termine ? (
-        <Jeu.FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); enLigne.attacher(null); revenirAccueil(); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(Jeu.continuerPartie(partie)) : null} />
+        <Jeu.FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); enLigne.attacher(null); revenirAccueil(); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(Jeu.continuerPartie(partie)) : null} onRevenir={precedent?.cloture ? annulerTour : null} />
       ) : (
         <div className="mise-en-page">
           <nav className="navigation" aria-label="Rubriques">
@@ -995,6 +1003,7 @@ export default function App() {
             <button type="button" className="bouton" onClick={() => setFenetre('options')}>⚙️ Options <span className="tres-petit muet">(interface {essentielle ? 'essentielle' : 'complète'}, thème, texte…)</span></button>
             <button type="button" className="bouton" onClick={() => setOptions((o) => ({ ...o, interface: essentielle ? 'complete' : 'essentielle' }))}>{essentielle ? '➕ Afficher toutes les rubriques' : '➖ Revenir à l\'interface essentielle'}</button>
             <button type="button" className="bouton" onClick={() => setFenetre('trophees')}>🏆 Salle des trophées</button>
+            {!partie.termine && partie.historique.length > 1 && <button type="button" className="bouton" onClick={() => setFenetre('histoire')}>📖 Votre page d'Histoire <span className="tres-petit muet">ce que l'on retiendrait de vous, et clore la partie</span></button>}
             <button type="button" className="bouton" onClick={() => { setFenetre(null); setVisite(true); }}>❔ Visite guidée</button>
             <button type="button" className="bouton" onClick={async () => { const r = await partager({ titre: IDENTITE.nom, texte: 'Un jeu gratuit pour gouverner la France (ou l\'Allemagne, ou les États-Unis) avec des données réelles : budget, réformes, Parlement, opinion, marchés.' }); setMessage(r); setFenetre(null); }}>🔗 Partager le jeu</button>
             <button type="button" className="bouton" onClick={() => setFenetre('apropos')}>ℹ️ À propos, données et vie privée</button>
@@ -1006,6 +1015,7 @@ export default function App() {
       {fenetre === 'options' && <Options options={options} onChange={setOptions} onFermer={() => setFenetre(null)} />}
       {fenetre === 'apropos' && <APropos onFermer={() => setFenetre(null)} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} />}
       {fenetre === 'trophees' && <SalleTrophees onFermer={() => setFenetre(null)} />}
+      {fenetre === 'histoire' && !partie.termine && <Jeu.ClorePartie partie={partie} onClore={clorePartie} onFermer={() => setFenetre(null)} />}
       {fenetre === 'enligne' && (
         <Modale titre="Continuer sur un autre appareil" onFermer={() => setFenetre(null)} largeur={520}>
           <Jeu.CarteEnLigne enLigne={enLigne} partie={partie} decisions={decisions} lien={lien} titre={false} onChoisir={() => { setFenetre(null); setChoixVersion(true); }} />

@@ -3,18 +3,7 @@
  * adapté à Instagram, X, WhatsApp, LinkedIn).
  */
 import { FINS, JAUGES, mention } from '../../express/moteur.js';
-
-function lignes(ctx, texte, largeur) {
-  const mots = texte.split(' ');
-  const res = [];
-  let ligne = '';
-  for (const m of mots) {
-    const essai = ligne ? `${ligne} ${m}` : m;
-    if (ctx.measureText(essai).width > largeur && ligne) { res.push(ligne); ligne = m; } else ligne = essai;
-  }
-  if (ligne) res.push(ligne);
-  return res;
-}
+import { couperEnLignes } from '../canevas.js';
 
 export function imageDeScore(etat, { numero = null, adresse = '' } = {}) {
   const W = 1080, H = 1350;
@@ -61,7 +50,7 @@ export function imageDeScore(etat, { numero = null, adresse = '' } = {}) {
     ctx.fillText(`${fin.icone}  ${fin.titre}`, 100, 630);
     ctx.font = `400 36px ${police}`;
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    lignes(ctx, fin.texte, W - 200).slice(0, 4).forEach((l, i) => ctx.fillText(l, 100, 700 + i * 48));
+    couperEnLignes(ctx, fin.texte, W - 200).slice(0, 4).forEach((l, i) => ctx.fillText(l, 100, 700 + i * 48));
   }
   // Jauges finales
   Object.entries(JAUGES).forEach(([k, j], i) => {

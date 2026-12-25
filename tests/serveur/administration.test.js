@@ -40,8 +40,10 @@ describe('rapports d\'erreur', () => {
   it('se regroupent, se rouvrent après correction, et ne remplissent pas la base', async () => {
     const s = serveurDEssai();
     const rapport = (n) => ({ message: `Tour ${n} impossible`, pile: `Error\n at jouer (assets/index-${n}.js:${n}:4)`, contexte: 'tour', page: 'jouer', version: `v${n}` });
-    for (const n of [1, 2, 3]) expect((await s.demander('POST', '/api/erreurs', rapport(n))).status).toBe(204);
-    await s.finir();
+    for (const n of [1, 2, 3]) {
+      expect((await s.demander('POST', '/api/erreurs', rapport(n))).status).toBe(204);
+      await s.finir(); // l'écriture suit la réponse : on attend chacune, pour que « v3 » soit bien la dernière
+    }
     let lignes = s.base.lignes('SELECT * FROM erreurs');
     expect(lignes).toHaveLength(1);
     expect(lignes[0]).toMatchObject({ nombre: 3, version: 'v3', navigateur: 'chrome' });
