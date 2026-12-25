@@ -90,7 +90,7 @@ function commentaire(s) {
   if (s.genre === 'referendum') return s.victoire ? 'Les Français vous ont suivi. Un référendum gagné, c\'est rare.' : 'Beaucoup ont répondu à la question « pour ou contre vous ? ».';
   if (s.genre === 'presidentielle') return s.victoire ? 'Savourez : l\'état de grâce ne dure que quelques mois.' : 'Nous n\'avons pas su convaincre. Il faut l\'entendre.';
   if (s.genre === 'legislatives') return s.victoire ? 'Avec cette majorité, vos textes passeront.' : 'Il faudra négocier chaque texte, groupe par groupe.';
-  if (s.genre === 'mi_mandat') return s.victoire ? 'Nous gardons la main au Congrès.' : 'Chaque texte devra désormais convaincre l\'autre camp.';
+  if (s.genre === 'mi_mandat') return s.victoire ? 'La Chambre est de notre côté.' : 'Chaque texte devra convaincre l\'autre camp.';
   return s.victoire === false ? 'Les électeurs ont envoyé un message. À nous d\'y répondre.' : 'Un scrutin intermédiaire qui ne nous affaiblit pas.';
 }
 

@@ -289,11 +289,17 @@ function chronologie(e, reformes) {
     if (a.type === 'releve') noter(a.annee ?? anneeDuTour(a.tour), a.tour, 7, `Alternance : une nouvelle majorité gouverne${camp ? ` (${camp})` : ''}.`, 'election');
     if (a.type === 'opposition') noter(a.annee ?? anneeDuTour(a.tour), a.tour, 7, 'Passage dans l\'opposition.', 'election');
   }
+  let chambreDem = false; // États-Unis : les républicains tiennent la Chambre au départ
   for (const x of e.elections?.historique ?? []) {
     const sieges = x.resume?.match(/Votre camp[^:]*: (\d+) sièges/)?.[1];
     if (x.type === 'legislatives') noter(annee(x.trimestre), x.tour, 3.5, sieges ? `Législatives : ${sieges} sièges sur 577 pour votre camp et ses alliés.` : 'Élections législatives.', 'election');
     if (x.type === 'europeennes') noter(annee(x.trimestre), x.tour, 1.5, `Européennes. ${x.resume?.split('. ')[0] ?? 'Le Parlement européen est renouvelé'}.`, 'election');
-    if (x.type === 'mi_mandat') noter(annee(x.trimestre), x.tour, 6, `Mi-mandat. ${x.resume?.match(/Les [^.]*prennent[^.]*\.|Les [^.]*gardent[^.]*\./)?.[0] ?? 'Le Congrès est renouvelé.'}`, 'election');
+    if (x.type === 'presidentielle') noter(annee(x.trimestre), x.tour, x.victoireCamp ? 5.2 : 6.5, `Présidentielle ${x.victoireCamp ? 'gagnée' : 'perdue'} (${nb(x.resultats[0].part)} %).`, 'election');
+    if (x.type === 'mi_mandat') {
+      const dem = x.resultats?.find((r) => r.nom === 'Démocrates')?.sieges >= 218;
+      noter(annee(x.trimestre), x.tour, dem === chambreDem ? 1.5 : 6, `${/en même temps/.test(x.nom) ? 'Congrès' : 'Mi-mandat'}. ${x.resume?.match(/Les (?:démocrates|républicains) [^.]*\./)?.[0] ?? 'La Chambre est renouvelée.'}`, 'election');
+      chambreDem = dem;
+    }
   }
   for (const m of e.politique?.motions ?? []) if (m.adoptee) noter(anneeDuTour(m.tour), m.tour, 6, 'Une motion de censure renverse le gouvernement.', 'crise');
   for (const x of e.defaites ?? []) noter(annee(x.trimestre) ?? anneeDuTour(x.tour), x.tour ?? 0, 6.5, x.texte, 'crise');

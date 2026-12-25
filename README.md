@@ -45,7 +45,7 @@ Sur téléphone, la navigation passe dans une barre en bas de l'écran ; sur té
 
 ## Navigateurs pris en charge
 
-Ordinateur, tablette et téléphone, avec **Chrome, Edge ou un navigateur de la même famille depuis la version 87 (fin 2020), Firefox depuis la 78, Safari depuis la 14.1** (iPhone et iPad : iOS 15). Parcours complet joué en vrai (tous les écrans, deux tours, sauvegardes, mode Express) avec Chromium 87, Firefox 78 et 162, et le moteur de Safari dans ses versions 15.4 et 26 (WebKitGTK 2.36 et 2.52). La 3D a été vue avec Chromium 87, Firefox 162 et WebKitGTK 2.52 ; les deux autres installations d'essai n'avaient pas WebGL, et le jeu l'a annoncé. Safari 14.1 à 15.3 n'a pas pu être essayé.
+Ordinateur, tablette et téléphone, avec **Chrome, Edge ou un navigateur de la même famille depuis la version 87 (fin 2020), Firefox depuis la 78, Safari depuis la 14.1** (iPhone et iPad : iOS 15). Parcours complet joué en vrai (tous les écrans, deux tours, sauvegardes, mode Express) avec Chromium 87, Firefox 78 et 162, et le moteur de Safari en version de 2022 et en version actuelle (WebKitGTK 2.36 et 2.52). La 3D a été vue avec Chromium 87, Firefox 162 et WebKitGTK 2.52 ; les deux autres installations d'essai n'avaient pas WebGL, et le jeu l'a annoncé. Safari 14.1 à 15.3 n'a pas pu être essayé.
 
 - L'écriture récente du code est traduite à la construction (`scripts/compatibilite.mjs`), et les mélanges de couleurs, inconnus avant 2023, y reçoivent une couleur de repli.
 - Les fonctions absentes de ces navigateurs sont ajoutées par `public/demarrage.js`, lu avant tout le reste. Si le jeu ne peut pas démarrer, ce fichier l'explique au joueur au lieu de laisser une page vide.
@@ -823,7 +823,7 @@ Perdre la présidentielle arrêtait la partie (ou ouvrait un bac à sable sans e
 - **Le gouvernement simulé** suit le programme public du camp élu, une mesure par tour. Il reporte celles qui porteraient le déficit au-delà de 6 % du PIB, rabote les dépenses au-dessus de 5 %, n'utilise le 49.3 qu'une fois par an et s'use avec le temps. Les mêmes règles valent pour tous les camps.
 - **Législatives** : le camp du président tout juste élu arrive en tête, avec ou sans majorité absolue (275 sièges sur 577 en 1988, environ 250 en 2022). Précédents : [Vie publique](https://www.vie-publique.fr/fiches/23951-quelle-est-la-place-des-elections-legislatives-dans-la-ve-republique), [Public Sénat](https://www.publicsenat.fr/actualites/institutions/dissolution-de-lassemblee-quels-sont-les-cinq-precedents-sous-la-ve-republique).
 - **Retour au pouvoir** : sur 32 parties simulées (Renaissance et RN, mode Intermédiaire), le camp du joueur revient après cinq ans dans environ trois cas sur dix.
-- **Limite** : un seul adversaire est simulé par élection et le programme appliqué est celui publié en 2026 ; c'est un scénario de jeu, pas une prévision.
+- **Limites** : un seul adversaire est simulé par élection et le programme appliqué est celui publié en 2026 ; c'est un scénario de jeu, pas une prévision. L'Allemagne et les États-Unis n'ont pas cette suite : une défaite nationale y arrête la partie (en mode Facile, elle continue).
 
 ### Dernière mise à jour des données (France, 2 décembre 2026)
 
@@ -840,6 +840,7 @@ scripts/
   deployer.mjs          mise en ligne, vérification, retour arrière (hebergeur.mjs : réglages de l'hébergeur)
   surveiller.mjs        surveillance horaire ; copier-base.mjs : copies de secours ; depanner.mjs : retours en arrière
   carte-france.mjs      prépare les contours des régions
+  compatibilite.mjs     traduit l'écriture récente du code pour les navigateurs depuis fin 2020
 site/                   pages de présentation et pages légales, gabarit, référencement, contrôles de construction
 serveur/                API (Cloudflare Workers et D1) : sauvegardes chiffrées, statistiques, erreurs, alertes, revenus, Premium
 docs/                   guides de mise en ligne, d'exploitation, de coûts, de monétisation, de marque, registre RGPD

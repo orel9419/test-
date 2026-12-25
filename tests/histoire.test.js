@@ -78,6 +78,30 @@ describe('la page du manuel', () => {
   });
 });
 
+describe('les scrutins américains', () => {
+  const e = jouerJusquAuBout(nouvelle({ pays: 'etatsUnis', calendrier: 'horizon2050' }));
+
+  it('chaque élection au Congrès dit qui garde et qui prend la Chambre', () => {
+    let tenaient = false; // les républicains au départ
+    const scrutins = e.elections.historique.filter((x) => x.type === 'mi_mandat');
+    expect(scrutins.length).toBeGreaterThan(8);
+    for (const x of scrutins) {
+      const democrates = x.resultats.find((r) => r.nom === 'Démocrates').sieges >= 218;
+      expect(x.resume).toContain(`Les ${democrates ? 'démocrates' : 'républicains'} ${democrates === tenaient ? 'gardent' : 'prennent'} la Chambre`);
+      tenaient = democrates;
+    }
+  });
+
+  it('les dates clés distinguent présidentielles et mi-mandats', () => {
+    const dates = pageHistoire(e).chronologie;
+    expect(dates.some((x) => /^Présidentielle (gagnée|perdue) \(\d+,\d\u00a0%\)\.$/.test(x.texte))).toBe(true);
+    for (const x of dates) {
+      if (/^Mi-mandat/.test(x.texte)) expect((x.annee - 2026) % 4).toBe(0);
+      if (/^(Congrès|Présidentielle)/.test(x.texte)) expect((x.annee - 2028) % 4).toBe(0);
+    }
+  });
+});
+
 describe('le nom donné à l\'époque', () => {
   const base = jouerJusquAuBout(nouvelle({ graine: 26 }));
   const depart = base.historique[0];

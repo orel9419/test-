@@ -196,6 +196,14 @@ function europeennes(e, alea) {
 // États-Unis
 // ---------------------------------------------------------------------------
 
+/** Qui tient chaque chambre, et ce que le vote change : « Les démocrates prennent la Chambre et gardent le Sénat. » */
+function controleDuCongres(avant, apres) {
+  const issue = (dem, tenaient) => ({ camp: dem ? 'démocrates' : 'républicains', verbe: dem === tenaient ? 'gardent' : 'prennent' });
+  const c = issue(apres.chambre, avant.chambre), s = issue(apres.senat, avant.senat);
+  if (c.camp !== s.camp) return `Les ${c.camp} ${c.verbe} la Chambre, les ${s.camp} ${s.verbe} le Sénat.`;
+  return `Les ${c.camp} ${c.verbe} la Chambre et ${c.verbe === s.verbe ? '' : `${s.verbe} `}le Sénat.`;
+}
+
 /**
  * Élections de mi-mandat : toute la Chambre et un tiers du Sénat. Sièges
  * démocrates à la Chambre ≈ 214 + 7 × (part démocrate − 50,5) ; au Sénat
@@ -204,6 +212,7 @@ function europeennes(e, alea) {
  */
 function miMandat(e, alea, nom = 'Élections de mi-mandat') {
   const pol = e.politique;
+  const avant = { chambre: (pol.groupes.find((g) => g.id === 'DEM')?.sieges ?? 0) >= 218, senat: pol.senat.DEM >= 51 };
   const partD = e.opinion.intentions.DEM + alea.normale(0, 1.5);
   const dem = borner(Math.round(214 + 7 * (partD - 50.5)), 150, 290);
   const rep = 435 - dem;
@@ -224,7 +233,7 @@ function miMandat(e, alea, nom = 'Élections de mi-mandat') {
     type: 'mi_mandat', nom,
     resultats: [{ nom: 'Démocrates', part: partD, sieges: dem }, { nom: 'Républicains', part: 100 - partD, sieges: rep }],
     victoireCamp: !chambreDem,
-    resume: `Chambre : ${dem} démocrates, ${rep} républicains ; Sénat : ${senatD} démocrates, ${100 - senatD} républicains. ${chambreDem ? 'Les démocrates prennent la Chambre' : 'Les républicains gardent la Chambre'}${senatDem ? ' et le Sénat.' : '.'} ${pol.gouvernementDivise ? 'Gouvernement divisé : vos textes devront obtenir l\'accord des démocrates.' : ''}`,
+    resume: `Chambre : ${dem} démocrates, ${rep} républicains ; Sénat : ${senatD} démocrates, ${100 - senatD} républicains. ${controleDuCongres(avant, { chambre: chambreDem, senat: senatDem })} ${pol.gouvernementDivise ? 'Gouvernement divisé : vos textes devront obtenir l\'accord des démocrates.' : ''}`,
   });
 }
 

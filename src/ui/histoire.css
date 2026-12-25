@@ -46,7 +46,7 @@
 .manuel-une strong { font: 700 1.3rem/1.18 var(--titre); text-wrap: balance; }
 
 .manuel-sujet { margin: 0 1.7rem 1.4rem; padding: 1rem 1.15rem 1.05rem; background: var(--papier-2); border-radius: 4px; }
-.manuel-question { font: italic 400 1.28rem/1.35 var(--titre); margin-top: 0.3rem !important; text-wrap: balance; }
+.manuel-question { font: italic 400 1.28rem/1.35 var(--titre); margin-top: 0.3rem !important; text-wrap: pretty; }
 .manuel-sujet summary { cursor: pointer; width: fit-content; padding: 0.55rem 0 0.2rem; font-weight: 600; color: var(--accent); }
 .manuel-sujet details ul { padding-left: 1.15rem; margin: 0.35rem 0 0.65rem; display: grid; gap: 0.45rem; line-height: 1.5; max-width: 72ch; }
 

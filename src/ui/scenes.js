@@ -257,7 +257,8 @@ function sceneScrutin(avant, apres, r) {
     return { ...s, barres, majorite: apres.politique.majorite, total: 577, annonce: r.victoireCamp ? 'Majorité absolue pour votre camp' : 'Aucune majorité absolue pour votre camp' };
   }
   if (r.type === 'mi_mandat') {
-    return { ...s, sousTitre: /en même temps/.test(r.nom) ? 'Chambre et Sénat, le même jour que la présidentielle' : 'Chambre des représentants et Sénat', titre: /en même temps/.test(r.nom) ? 'Élections au Congrès' : s.titre, barres, majorite: 218, total: 435, annonce: r.victoireCamp ? 'Votre camp garde la Chambre' : 'Les démocrates prennent la Chambre' };
+    const tenueParDem = avant.politique.groupes.find((g) => g.id === 'DEM')?.sieges >= 218;
+    return { ...s, sousTitre: /en même temps/.test(r.nom) ? 'Chambre et Sénat, le même jour que la présidentielle' : 'Chambre des représentants et Sénat', titre: /en même temps/.test(r.nom) ? 'Élections au Congrès' : s.titre, barres, majorite: 218, total: 435, annonce: r.victoireCamp ? `Votre camp ${tenueParDem ? 'reprend' : 'garde'} la Chambre` : `Les démocrates ${tenueParDem ? 'gardent' : 'prennent'} la Chambre` };
   }
   const votre = barres.find((x) => x.camp);
   const nomCamp = FAMILLES_COURT[familleCamp(avant)] ?? 'votre camp';
