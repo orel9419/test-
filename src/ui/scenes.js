@@ -210,7 +210,7 @@ function scenePresidentielle(avant, apres, p) {
     ],
     victoire: p.victoire,
     annonce: p.victoire ? `Votre camp l'emporte avec ${pc(p.part)}` : `${adv.vainqueur.charAt(0).toUpperCase()}${adv.vainqueur.slice(1)} l'emporte avec ${pc(100 - p.part)}`,
-    resume: p.victoire ? 'Place aux législatives, qui diront si votre camp dispose d\'une majorité pour gouverner.' : 'Votre camp perd l\'Élysée.',
+    resume: p.victoire ? 'Place aux législatives, qui diront si votre camp dispose d\'une majorité pour gouverner.' : 'Votre camp perd l\'Élysée. Le nouveau président va former un gouvernement de son bord et demander aux électeurs une Assemblée qui le soutienne.',
   };
 }
 

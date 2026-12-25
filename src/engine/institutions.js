@@ -119,7 +119,9 @@ export function titulaires(e) {
     const p = pol.premierMinistre?.profil ?? 'camp';
     const profils = profilsPremierMinistre(e);
     const premier = p === 'camp' && !pol.nominations && !x?.demissions;
-    premierMinistre = { nom: premier ? (reel ? 'Sébastien Lecornu' : `Un Premier ministre issu ${camp.issu}`) : profils[p]?.nom ?? p, detail: profils[p]?.description ?? '', joueur: false };
+    premierMinistre = { nom: premier ? (reel && !elections.at(-1)?.alternance ? 'Sébastien Lecornu' : `Un Premier ministre issu ${camp.issu}`) : profils[p]?.nom ?? p, detail: profils[p]?.description ?? '', joueur: false };
+  } else if (elections.at(-1)?.alternance) {
+    premierMinistre = { nom: `Vous (Premier ministre issu ${camp.issu})`, detail: `Nommé par le président élu en ${elections.at(-1).annee}, après l'alternance.`, joueur: true };
   } else if (reel) {
     premierMinistre = { nom: pol.gouvernementsRenverses ? 'Vous (nouveau gouvernement de votre camp)' : 'Sébastien Lecornu (vous)', detail: 'Gouvernement Lecornu II depuis octobre 2025.', joueur: true };
   } else {
@@ -154,13 +156,20 @@ export function prioritesElysee(e) {
   const actives = new Set(e.reformes.actives.map((a) => a.id));
   const nom = (id) => trouverReforme(id)?.nom ?? id;
   if (!(e.politique.presidentielles ?? []).length) return PRIORITES_ELYSEE_2027.filter((id) => !actives.has(id) && trouverReforme(id)).map((id) => ({ id, nom: nom(id) }));
+  return reformesSoutenues(e, groupeElysee(e)).slice(0, 3).map(({ id, nom: n }) => ({ id, nom: n }));
+}
+
+/** Réformes que soutient le plus un groupe et qui ne sont pas en vigueur : { id, option, nom, score }, la mieux vue d'abord. */
+export function reformesSoutenues(e, groupe) {
+  const actives = new Set(e.reformes.actives.map((a) => a.id));
   return REFORMES
     .filter((r) => (r.pays === 'tous' || r.pays.includes('france')) && !actives.has(r.id) && !r.majoriteRenforcee && !(r.unique && e.reformes.historique.some((h) => h.id === r.id)))
-    .map((r) => ({ id: r.id, nom: r.nom, score: Math.max(...r.options.map((o) => avis(e, r, o.id, groupeElysee(e)))) }))
+    .map((r) => {
+      const option = r.options.reduce((m, o) => { const s = avis(e, r, o.id, groupe); return s > m.score ? { id: o.id, score: s } : m; }, { id: null, score: -Infinity });
+      return { id: r.id, option: option.id, nom: r.nom, score: option.score };
+    })
     .filter((r) => r.score >= 0.5)
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-    .slice(0, 3)
-    .map(({ id, nom: n }) => ({ id, nom: n }));
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 }
 
 /** Réaction de l'Élysée (ou de Matignon) aux réformes adoptées ce trimestre. */

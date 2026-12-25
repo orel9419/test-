@@ -350,6 +350,7 @@ const TITRES_POSTURE = {
   election_victoire: { ami: [['Une victoire méritée', 'eloge'], ['Le cap validé par les électeurs', 'favorable']], neutre: [['Un sursis pour {executif}', 'favorable'], ['Une victoire qui oblige', 'favorable']], hostile: [['Une victoire par défaut', 'critique'], ['Un répit qui ne règle rien', 'critique']] },
   election_defaite: { ami: [['Un avertissement à entendre', 'mitige'], ['Une défaite, pas une déroute', 'mitige']], neutre: [['Un désaveu cinglant', 'critique'], ['Le message des urnes', 'critique']], hostile: [['Le pays a dit stop', 'charge'], ['Le vent tourne', 'charge']] },
   election_neutre: { ami: [['Un scrutin encourageant', 'favorable'], ['Rien n\'est perdu', 'mitige']], neutre: [['Un scrutin à méditer', 'mitige'], ['Le paysage se recompose', 'mitige']], hostile: [['L\'abstention, premier parti', 'critique'], ['Le divorce avec les électeurs', 'critique']] },
+  alternance: { ami: [['Une page se tourne', 'favorable'], ['L\'heure du changement', 'favorable']], neutre: [['Cent jours pour convaincre', 'mitige'], ['Tout reste à prouver', 'mitige']], hostile: [['Une victoire qui divise le pays', 'critique'], ['Les contre-pouvoirs en première ligne', 'critique']] },
   budget_493: { ami: [['L\'essentiel : le pays a un budget', 'favorable'], ['La stabilité d\'abord', 'favorable'], ['Un budget, enfin', 'favorable'], ['La continuité de l\'État assurée', 'favorable']], neutre: [['Un budget adopté, une majorité introuvable', 'mitige'], ['Un budget sans vote', 'mitige'], ['Le 49.3, faute de mieux', 'mitige'], ['Une adoption sans majorité', 'mitige'], ['L\'Assemblée contournée, une fois de plus', 'mitige']], hostile: [['Un passage en force', 'charge'], ['Un déni de démocratie', 'charge'], ['Le Parlement bâillonné', 'charge'], ['Le 49.3 comme méthode', 'charge'], ['Gouverner sans majorité', 'charge']] },
   budget_adopte: { ami: [['Un budget responsable', 'favorable'], ['Le pays tient son cap', 'favorable']], neutre: [['Un compromis qui tient', 'mitige'], ['Un budget de compromis', 'mitige']], hostile: [['Un budget sans souffle', 'critique'], ['Rien pour le pouvoir d\'achat', 'critique', GAUCHE_POP], ['Toujours pas d\'économies sérieuses', 'critique', ORTHODOXES], ['Un budget de renoncements', 'critique']] },
   budget_rejete: { ami: [['Une crise dont le pays se serait passé', 'mitige'], ['L\'irresponsabilité des oppositions', 'mitige']], neutre: [['Le pays sans budget', 'critique'], ['L\'impasse', 'critique']], hostile: [['Le désaveu', 'charge'], ['Une majorité introuvable', 'critique']] },
@@ -1237,6 +1238,43 @@ export function majPresse(e, etat, decisions = {}) {
   if (e.presse.editions.length > ARCHIVES_PRESSE) e.presse.editions.splice(0, e.presse.editions.length - ARCHIVES_PRESSE);
   e.presse.unes.push(uneCompacte(edition));
   if (e.presse.unes.length > UNES_MAX) e.presse.unes.splice(0, e.presse.unes.length - UNES_MAX);
+  e.presse.graine = alea.etat();
+  return edition;
+}
+
+/**
+ * Édition spéciale d'une alternance : le nouveau pouvoir, l'Assemblée qui sort des urnes, ce qu'il trouve en
+ * arrivant. L'attitude des titres repart de leur ligne éditoriale face au nouveau camp.
+ */
+export function editionPassation(e, { camp, part, legislatives, groupes }) {
+  if (!e.presse) e.presse = structure(e);
+  const alea = creerAleatoire(e.presse.graine);
+  for (const m of mediasDuPays(e.pays)) e.presse.tonalites[m.id] = departMedia(e, m);
+  const red = nouvelleRedaction(e, alea);
+  const f = e.finances, m = e.macro, pol = e.politique;
+  const manque = pol.majorite - groupes;
+  ajouter(red, {
+    id: 'alternance', rubrique: 'politique', importance: 11, notion: 'election',
+    titre: `Alternance : un gouvernement issu ${camp.issu}`,
+    chapo: `Le nouveau président, élu avec ${nombrePresse(part, 1)} % des voix, s'installe à l'Élysée. ${legislatives ? 'Il dissout aussitôt l\'Assemblée nationale.' : 'Il gouvernera avec l\'Assemblée en place, qui ne peut pas être dissoute deux fois en un an.'}`,
+    regards: regardsPosture(red, troisContrastes(red), 'alternance'),
+  });
+  if (legislatives) {
+    ajouter(red, {
+      id: 'alternance-legislatives', rubrique: 'elections', importance: 9, notion: 'election',
+      titre: manque <= 0 ? `Législatives : ${groupes} sièges, une majorité absolue pour le président` : `Législatives : ${groupes} sièges, une majorité relative pour le président`,
+      chapo: manque <= 0 ? `La majorité absolue est de ${pol.majorite} sièges : le nouveau gouvernement peut faire voter ses textes seul.` : `Il en manque ${manque} pour la majorité absolue (${pol.majorite}) : le nouveau gouvernement devra trouver des alliés, texte par texte.`,
+    });
+  }
+  ajouter(red, {
+    id: 'alternance-heritage', rubrique: 'economie', importance: 6, notion: 'deficit',
+    titre: `Ce que trouve la nouvelle équipe : un déficit de ${nombrePresse(f.deficitRatio, 1)} % du PIB`,
+    chapo: `Dette publique : ${nombrePresse(f.detteRatio, 0)} % du PIB. Chômage : ${nombrePresse(m.chomage, 1)} %. Inflation : ${nombrePresse(m.inflation, 1)} %. L'État emprunte à ${nombrePresse(f.taux10, 2)} % à dix ans.`,
+  });
+  const edition = boucler(red, { tour: e.tour, trimestre: 'Passation de pouvoir', sondage: null, breves: [], chiffres: chiffresCles(e) });
+  e.presse.editions.push(edition);
+  if (e.presse.editions.length > ARCHIVES_PRESSE) e.presse.editions.splice(0, e.presse.editions.length - ARCHIVES_PRESSE);
+  e.presse.unes.push(uneCompacte(edition));
   e.presse.graine = alea.etat();
   return edition;
 }

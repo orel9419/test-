@@ -5,6 +5,7 @@
 export {
   creerPartie, jouerTour, apercuDecisions, previsionPolitique, conseils as calculerConseils, continuerPartie,
   cohabitationJoueur, campDe, apercuCamp, nombreDecisionsCommerce,
+  alternancePossible, prendreLaReleve, passerDansLOpposition, resterEnPoste, quitterLePouvoir, recitOpposition, recitLu,
   suiviFeuilleDeRoute, rupturesFeuilleDeRoute, signerFeuilleDeRoute, dechirerPromesses, renoncerPromesse,
 } from '../engine/index.js';
 export { PAYS, contexte } from './donnees.js';
@@ -26,6 +27,7 @@ export { default as Journal } from './ecrans/Journal.jsx';
 export { default as RevuePresse } from './ecrans/RevuePresse.jsx';
 export { default as Sources } from './ecrans/Sources.jsx';
 export { default as FinDePartie } from './ecrans/FinDePartie.jsx';
+export { default as Passation, Opposition } from './ecrans/Passation.jsx';
 export { default as Objectifs } from './ecrans/Objectifs.jsx';
 export { default as BilanTour } from './ecrans/BilanTour.jsx';
 export { default as Classements } from './ecrans/Classements.jsx';

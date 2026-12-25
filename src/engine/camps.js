@@ -73,6 +73,12 @@ function mesuresValides(programme) {
   }).map((m) => ({ reforme: m.reforme, option: m.option }));
 }
 
+/** Engagements d'un camp : les mesures de son programme de référence que le jeu connaît. */
+export function engagementsCamp(camp) {
+  const prog = PROGRAMMES.find((p) => p.id === camp.programmes[0]);
+  return { programme: prog?.id ?? null, nom: prog?.nom ?? null, mesures: mesuresValides(prog) };
+}
+
 /** Mesures du programme de référence déjà en vigueur (avec la bonne option). */
 export function mesuresProgrammeEnVigueur(e) {
   const eng = e.politique?.engagements;
@@ -184,8 +190,7 @@ export function appliquerCamp(e, campId) {
   const camp = CAMPS[campValide(campId)];
   const pol = e.politique;
   pol.camp = camp.id;
-  const prog = PROGRAMMES.find((p) => p.id === camp.programmes[0]);
-  pol.engagements = { programme: prog?.id ?? null, nom: prog?.nom ?? null, mesures: mesuresValides(prog) };
+  pol.engagements = engagementsCamp(camp);
   if (camp.id === CAMP_DEFAUT) return false;
 
   const president = e.role === 'president';

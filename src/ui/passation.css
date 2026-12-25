@@ -1,0 +1,55 @@
+/* ==========================================================================
+   Alternance : passation de pouvoir, puis chronique des années d'opposition.
+   Le perron et ses couleurs viennent de accueil.css ; « nuit » : soir de défaite.
+   ========================================================================== */
+.passation { --hs: clamp(230px, 56vw, 420px); display: grid; gap: 1.5rem; padding-bottom: 2.5rem; }
+.passation > .accueil-large { display: grid; gap: 1.9rem; }
+.passation h2 { font-family: var(--titre); font-size: 1.6rem; line-height: 1.15; margin: 0 0 0.7rem; }
+.passation .accueil-scene { height: clamp(340px, 50vh, 470px); display: flex; align-items: flex-end; }
+.passation .perron { transform-origin: 66% 80%; }
+.passation-titre { position: relative; z-index: 1; width: min(520px, 46vw); margin: 0 0 1.8rem max(1rem, calc((100vw - 1180px) / 2)); color: #fff; }
+.passation-titre h1 { font-family: var(--titre); font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.05; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.passation-titre > p { margin: 0.7rem 0 0; font-size: 1.08rem; line-height: 1.45; color: #dfe5f3; text-wrap: pretty; }
+.passation-titre > .passation-surtitre { margin: 0 0 0.45rem; font-size: 0.95rem; font-weight: 600; color: #f0dca8; }
+/* Le joueur s'en va : la voiture attend, puis repart */
+.passation.nuit .p-voiture { animation: p-voiture-part 2.6s cubic-bezier(0.6, 0, 0.9, 0.5) 2.4s both; }
+@keyframes p-voiture-part { to { transform: translateX(460px); } }
+.passation.nuit .p-joueur { animation: p-joueur-part 0.7s ease-in 1.7s both; }
+@keyframes p-joueur-part { to { opacity: 0; } }
+.passation-duel { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin-top: 1.1rem; }
+.passation-duel p { margin: 0; font-size: 0.95rem; color: #dfe5f3; } .passation-duel p:nth-child(2) { text-align: right; }
+.passation-duel strong { font-family: var(--titre); font-size: 1.3rem; color: #fff; margin-right: 0.15rem; }
+.passation-duel > div { grid-column: 1 / -1; display: flex; gap: 2px; height: 12px; } .passation-duel > div span { flex-basis: 0; } .passation-duel > div span:first-child { border-radius: 4px 0 0 4px; } .passation-duel > div span:last-child { border-radius: 0 4px 4px 0; }
+
+.passation-suites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
+.passation-suite { display: flex; flex-direction: column; gap: 0.6rem; padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--bordure); border-radius: 14px; background: var(--surface); box-shadow: var(--ombre); }
+.passation-suite :is(h3, p, ul) { margin: 0; } .passation-suite h3 { font-family: var(--titre); font-size: 1.25rem; line-height: 1.2; text-wrap: balance; }
+.passation-suite ul { padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.92rem; color: var(--encre-2); }
+.passation-suite > .bouton { margin-top: auto; min-height: 44px; }
+.passation-camps { border: 0; margin: 0; padding: 0; display: grid; gap: 0.1rem; } .passation-camps legend { padding: 0; font-weight: 600; font-size: 0.92rem; margin-bottom: 0.2rem; }
+.passation-camps label { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; cursor: pointer; } .passation-camps input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.passation-quitter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 1rem 0 0; }
+.passation-bilan { width: 100%; max-width: 44rem; } .passation-bilan th[scope="row"] { font-weight: 500; font-size: 0.95rem; color: var(--encre); }
+.passation-bilan + p { margin: 0.5rem 0 0; }
+.passation-savoir { padding: 1rem 1.2rem; border-radius: 12px; background: var(--surface-2); max-width: 62rem; } .passation-savoir h2 { font-size: 1.2rem; margin-bottom: 0.4rem; } .passation-savoir p { margin: 0 0 0.4rem; line-height: 1.5; max-width: 75ch; } .passation-savoir p:last-child { margin-bottom: 0; }
+.passation-savoir summary { cursor: pointer; font-weight: 600; min-height: 28px; } .passation-savoir[open] summary { margin-bottom: 0.4rem; }
+
+/* Chronique : une ligne par année, reliée par un fil */
+.frise { list-style: none; margin: 0 0 1rem; padding: 0; }
+.frise > li { position: relative; display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 0 1rem; padding-bottom: 1.1rem; }
+.frise > li::before { content: ''; position: absolute; left: calc(5.2rem + 0.4rem); top: 0.55rem; bottom: -0.55rem; width: 2px; background: var(--axe); } .frise > li:last-child::before { bottom: 0.4rem; }
+.frise h3 { font-family: var(--titre); font-size: 1.5rem; line-height: 1.15; margin: 0; padding-right: 0.4rem; text-align: right; }
+.frise > li > div { padding-left: 1.1rem; position: relative; } .frise > li > div::before { content: ''; position: absolute; left: calc(-0.6rem - 4px); top: 0.4rem; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); box-sizing: border-box; }
+.frise ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; } .frise li li { line-height: 1.45; } .frise-censure { color: var(--texte-critique); } .frise-une { font-style: italic; }
+.frise > li > div > p { margin: 0.3rem 0 0; }
+.passation-courbes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 0.9rem; margin-top: 1.1rem; }
+
+@media (max-width: 860px) {
+  .passation { gap: 1.1rem; }
+  .passation .accueil-scene { height: auto; flex-direction: column; align-items: stretch; }
+  .passation .accueil-scene::after { background: linear-gradient(180deg, rgba(16, 26, 51, 0) 60%, #101a33 100%); }
+  .passation-titre { width: auto; margin: -2.4rem 0 0; padding: 0 1rem 1.2rem; } .passation-titre h1 { font-size: clamp(1.7rem, 7.4vw, 2.3rem); } .passation-titre > p { font-size: 1rem; }
+  .frise > li { grid-template-columns: 3.7rem minmax(0, 1fr); gap: 0 0.8rem; } .frise > li::before { left: calc(3.7rem + 0.3rem); } .frise h3 { font-size: 1.2rem; } .frise > li > div { padding-left: 0.8rem; } .frise > li > div::before { left: calc(-0.5rem - 5px); top: 0.25rem; }
+}
+[data-animations="reduites"] .passation * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .passation * { animation: none !important; } }

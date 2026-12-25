@@ -57,7 +57,7 @@ export function calculerScore(e) {
   const duree = Math.min(1, (e.tour - 1) / e.nbTours);
   const instabiliteMoyenne = m.instabilitePolitique;
   const defaites = (e.issue?.type === 'defaite' ? 1 : 0) + (e.defaites?.length ?? 0);
-  c.stabilite = borner(100 * duree - 30 * instabiliteMoyenne - 25 * defaites - 6 * (e.politique.gouvernementsRenverses ?? 0), 0, 100);
+  c.stabilite = borner(100 * duree - 30 * instabiliteMoyenne - 25 * defaites - 12 * (e.alternances?.length ?? 0) - 6 * (e.politique.gouvernementsRenverses ?? 0), 0, 100);
   c.influence = borner(50 + 2.5 * (e.international.influence - e.international.influenceInitiale), 0, 100);
   const objs = e.objectifs ?? [];
   const poids = objs.reduce((s, o) => s + (o.type === 'principal' ? 2 : 1), 0) || 1;

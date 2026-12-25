@@ -763,6 +763,23 @@ Conséquence : la présidentielle d'avril 2027 est plus difficile, comme dans la
 
 Le bilan de tour compare la partie à l'actualité (« **Et dans la réalité ?** ») : le vrai vote du budget 2027 et la décision de la BCE du 17 décembre après le premier tour, puis, à la fin de 2027, 2028 et 2029, vos résultats face aux prévisions (`src/data/realite.js`, `src/engine/realite.js`).
 
+### Après une présidentielle perdue : l'alternance
+
+Perdre la présidentielle arrêtait la partie (ou ouvrait un bac à sable sans enjeu). Depuis le 25 décembre 2026, la France a une suite, comme dans la réalité : un nouveau président forme un gouvernement de son bord et demande une Assemblée qui le soutienne. L'écran « Passation de pouvoir » propose :
+
+| Choix | Ce qui se passe |
+|---|---|
+| **Prendre la tête de la nouvelle majorité** | Vous changez de camp : majorité, programme, partenaires et adversaires sont ceux du vainqueur. L'économie, la dette et les réformes déjà votées restent. L'état de grâce dure environ deux ans. |
+| **Passer dans l'opposition** | Le gouvernement applique son programme sans vous pendant cinq ans, raconté année par année (réformes, budgets, chutes de gouvernement, ce que le pays est devenu), puis les électeurs tranchent. Si votre camp gagne, vous héritez du pays qu'il laisse. |
+| **Rester à l'Élysée ou à Matignon** (mode Facile) | L'ancien bac à sable, inchangé. |
+| **Quitter la vie politique** | Le bilan et la note. |
+
+- **Calcul** (`src/engine/alternance.js`) : il se fait entre deux tours, avec le même moteur et la même graine ; mêmes choix, même histoire. Le calcul d'un tour ne change pas (empreinte `27838a2af0abf29f`, identique).
+- **Le gouvernement simulé** suit le programme public du camp élu, une mesure par tour. Il reporte celles qui porteraient le déficit au-delà de 6 % du PIB, rabote les dépenses au-dessus de 5 %, n'utilise le 49.3 qu'une fois par an et s'use avec le temps. Les mêmes règles valent pour tous les camps.
+- **Législatives** : le camp du président tout juste élu arrive en tête, avec ou sans majorité absolue (275 sièges sur 577 en 1988, environ 250 en 2022). Précédents : [Vie publique](https://www.vie-publique.fr/fiches/23951-quelle-est-la-place-des-elections-legislatives-dans-la-ve-republique), [Public Sénat](https://www.publicsenat.fr/actualites/institutions/dissolution-de-lassemblee-quels-sont-les-cinq-precedents-sous-la-ve-republique).
+- **Retour au pouvoir** : sur 32 parties simulées (Renaissance et RN, mode Intermédiaire), le camp du joueur revient après cinq ans dans environ trois cas sur dix.
+- **Limite** : un seul adversaire est simulé par élection et le programme appliqué est celui publié en 2026 ; c'est un scénario de jeu, pas une prévision.
+
 ### Dernière mise à jour des données (France, 2 décembre 2026)
 
 Mise à jour manuelle avec les publications de novembre 2026 : PIB du troisième trimestre révisé à −0,2 % (Insee), inflation de novembre à 2,8 % (chiffre définitif), chômage du troisième trimestre à 8,2 %, OAT à 10 ans vers 4,7 % et écart avec le Bund vers 140 pb, perspective négative de S&P (27 novembre : les trois agences sont désormais en perspective négative), prévisions d'automne de la Commission européenne, état du budget 2027 (rejeté par l'Assemblée le 4 novembre, au Sénat jusqu'au 9 décembre, délai de 70 jours au 17 décembre) et du budget de la Sécurité sociale (échec de la commission mixte paritaire le 26 novembre), SMIC relevé de 1,6 % au 1er décembre, baromètres de popularité et sondages présidentiels de fin novembre. Le contexte mondial suit : Brent vers 95 $, gaz vers 96 €/MWh, inflation de la zone euro à 3,7 %. La popularité de départ est calée sur les baromètres de novembre (environ 21 %) et le second tour de départ sur les sondages de fin novembre (47/53).

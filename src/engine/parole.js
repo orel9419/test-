@@ -22,7 +22,7 @@ export const promesseEnCours = (e, id) => (e.promesses?.liste ?? []).find((p) =>
 export function effetParole(e) {
   if (!e.promesses) return 0;
   let s = 0;
-  for (const p of e.promesses.liste) if (p.finTour && e.tour - p.finTour <= MEMOIRE) s += POIDS_ELECTORAL[p.statut] ?? 0;
+  for (const p of e.promesses.liste) if (p.finTour && !p.archivee && e.tour - p.finTour <= MEMOIRE) s += POIDS_ELECTORAL[p.statut] ?? 0;
   return Math.max(-4, Math.min(3, s));
 }
 

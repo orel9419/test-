@@ -268,6 +268,26 @@ function objectifsLongTerme(e, k) {
   return l.map((o) => ({ ...o, type: 'principal', categorie: 'long_terme' }));
 }
 
+/** Valeur de départ et statut d'un objectif qui commence. */
+function demarrer(e, o) {
+  const depart = MESURES[o.mesure](e);
+  return Object.assign(o, { depart, valeur: depart, progression: 0, statut: 'en_cours' });
+}
+
+/** Objectif « tenir vos engagements » du camp au pouvoir (France), à remplir avant la fin du tour `echeanceTour`. */
+export function objectifProgramme(e, echeanceTour) {
+  const eng = e.pays === 'france' ? e.politique?.engagements : null;
+  if (!eng?.mesures?.length) return null;
+  const cible = Math.min(eng.mesures.length, Math.max(2, Math.round(4 * (EXIGENCE[e.mode] ?? 1))));
+  return demarrer(e, {
+    id: 'programme', type: 'secondaire', categorie: 'politique',
+    nom: `Tenir vos engagements : ${cible} mesures du programme de ${eng.nom}`,
+    description: `Votre camp (${campDe(e)?.nom ?? 'votre parti'}) attend que vous appliquiez son programme : ${eng.mesures.length} mesures existent dans le jeu (onglet Réformes, « Programmes des personnalités »). Chacune doit être en vigueur avec l'option annoncée.`,
+    mesure: 'programme', sens: '>=', cible,
+    ...(echeanceTour ? { echeanceTour } : {}),
+  });
+}
+
 /** Génère les objectifs de départ (3 à 5 principaux, le reste secondaires). */
 export function genererObjectifs(e) {
   const k = EXIGENCE[e.mode] ?? 1;
@@ -289,25 +309,9 @@ export function genererObjectifs(e) {
   }
   const retenus = objectifs.filter((o, i) => o.type === 'principal' || i < 11);
   // Engagements de votre camp : faire adopter des mesures de son programme de référence
-  const eng = e.pays === 'france' ? e.politique?.engagements : null;
-  if (eng?.mesures?.length) {
-    const cible = Math.min(eng.mesures.length, Math.max(2, Math.round(4 * k)));
-    const camp = campDe(e);
-    retenus.push({
-      id: 'programme', type: 'secondaire', categorie: 'politique',
-      nom: `Tenir vos engagements : ${cible} mesures du programme de ${eng.nom}`,
-      description: `Votre camp (${camp?.nom ?? 'votre parti'}) attend que vous appliquiez son programme : ${eng.mesures.length} mesures existent dans le jeu (onglet Réformes, « Programmes des personnalités »). Chacune doit être en vigueur avec l'option annoncée.`,
-      mesure: 'programme', sens: '>=', cible,
-      ...(e.horizon ? { echeanceTour: e.nbToursMandat ?? e.nbTours } : {}),
-    });
-  }
-  for (const o of retenus) {
-    o.depart = MESURES[o.mesure](e);
-    o.valeur = o.depart;
-    o.progression = 0;
-    o.statut = 'en_cours';
-  }
-  return retenus;
+  const programme = objectifProgramme(e, e.horizon ? e.nbToursMandat ?? e.nbTours : undefined);
+  if (programme) retenus.push(programme);
+  return retenus.map((o) => demarrer(e, o));
 }
 
 /** Met à jour la valeur, la progression et le statut des objectifs. */

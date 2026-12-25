@@ -442,7 +442,7 @@ export default function App() {
     validerTourRef.current?.();
   }, [partie, decisions, options.confirmer]);
   const demanderValidation = useCallback(() => {
-    if (!partie || partie.termine) return;
+    if (!partie || partie.termine || Jeu.alternancePossible(partie)) return;
     if (options.confirmer && evenementsSansReponse > 0) { setFenetre('confirmer'); return; }
     validerSaufRupture();
   }, [partie, options.confirmer, evenementsSansReponse, validerSaufRupture]);
@@ -518,6 +518,19 @@ export default function App() {
     changerFeuille(liste.reduce((p, id) => Jeu.renoncerPromesse(p, id), partie));
     notifier([{ type: 'alerte', icone: '📜', titre: slogans.length > 1 ? 'Vous renoncez à vos promesses' : 'Vous renoncez à votre promesse', texte: `${slogans.join(' ')} L'opinion vous en veut, deux fois moins que si vous l'aviez trahie.` }]);
   }, [partie, changerFeuille, notifier]);
+
+  /** Présidentielle perdue : relève, opposition, départ. Tout se joue entre deux tours. */
+  const changerDePouvoir = useCallback((p, avis = null) => {
+    const suivantes = decisionsInitiales(p);
+    setPrecedent(null);
+    setPartie(p);
+    setDecisions(suivantes);
+    conserver(p, suivantes, lien);
+    setOnglet('tableau');
+    window.scrollTo({ top: 0 });
+    if (avis) { jouerSon('passage'); notifier([avis]); }
+  }, [lien, conserver, notifier]);
+  const prendreFonctions = (p) => changerDePouvoir(p, { type: 'info', icone: '🏛️', titre: `Vous gouvernez avec ${Jeu.campDe(p).court}`, texte: 'De nouveaux dossiers vous attendent, et une nouvelle feuille de route à signer.' });
 
   const annulerTour = useCallback(() => {
     if (!precedent) return;
@@ -790,6 +803,9 @@ export default function App() {
     parlement: trimestreBudget ? 'budget' : null,
     presse: derniereEdition !== null && derniereEdition !== editionLue && onglet !== 'presse' ? 'nouveau' : null,
   }[id] ?? null);
+  // Présidentielle perdue : le choix du joueur, puis le récit de ses années d'opposition (une fois le bilan du tour refermé)
+  const recit = bilan ? null : Jeu.recitOpposition(partie);
+  const alternance = bilan || recit ? null : Jeu.alternancePossible(partie);
   // Dossiers tranchés et décisions préparées, toutes rubriques confondues (le groupe aéronaval est déjà compté avec la géopolitique)
   const nbTranches = nbEvenements - evenementsSansReponse;
   const nbPretes = ONGLETS.filter((o) => !['evenements', 'gan'].includes(o.id) && !reserveFrance(o.id)).reduce((n, o) => n + (typeof badge(o.id) === 'number' ? badge(o.id) : 0), nbTranches);
@@ -805,7 +821,7 @@ export default function App() {
             <span className={`etiquette mode-${partie.mode}`}>mode {mode.nom}</span>
             {partie.bacASable && <span className="etiquette">bac à sable</span>}
           </span>
-          <span className="petit identite-date">{partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : <><strong>{libellePeriodePartie(partie).replace(/ \(.*\)$/, '')}<span className="large-seulement">{libellePeriodePartie(partie).match(/ \(.*\)$/)?.[0] ?? ''}</span></strong> <span className="muet"><span className="large-seulement">tour </span><span className="etroit-seulement">· </span>{tourDeJeu(partie)}<span className="large-seulement"> sur </span><span className="etroit-seulement">/</span>{nbToursDeJeu(partie)}</span></>}</span>
+          <span className="petit identite-date">{alternance || recit ? 'Passation de pouvoir' : partie.termine ? (partie.horizon ? 'Partie terminée' : 'Mandat terminé') : <><strong>{libellePeriodePartie(partie).replace(/ \(.*\)$/, '')}<span className="large-seulement">{libellePeriodePartie(partie).match(/ \(.*\)$/)?.[0] ?? ''}</span></strong> <span className="muet"><span className="large-seulement">tour </span><span className="etroit-seulement">· </span>{tourDeJeu(partie)}<span className="large-seulement"> sur </span><span className="etroit-seulement">/</span>{nbToursDeJeu(partie)}</span></>}</span>
         </div>
         <div className="indicateurs" aria-label="Indicateurs clés">
           <div title={parlant.popularite}>Popularité<strong><Nombre valeur={partie.social.popularite} format={(v) => pct(v, 0)} favorableSiHausse /></strong></div>
@@ -827,7 +843,12 @@ export default function App() {
 
       {message && <div className="alerte bonne" style={{ margin: '0.6rem 1.2rem' }} role="status">{message} <button type="button" className="bouton petit" onClick={() => setMessage(null)}>OK</button></div>}
 
-      {partie.termine ? (
+      {recit ? (
+        <Jeu.Opposition partie={partie} recit={recit} onContinuer={() => (recit.retour ? prendreFonctions(Jeu.recitLu(partie)) : changerDePouvoir(Jeu.recitLu(partie)))} />
+      ) : alternance ? (
+        <Jeu.Passation key={alternance.annee} partie={partie} choix={alternance} onReleve={(camp) => { compter('partie', 'releve'); prendreFonctions(Jeu.prendreLaReleve(partie, camp)); }} onOpposition={() => { compter('partie', 'opposition'); changerDePouvoir(Jeu.passerDansLOpposition(partie)); }}
+          onRester={() => changerDePouvoir(Jeu.resterEnPoste(partie))} onQuitter={() => changerDePouvoir(Jeu.quitterLePouvoir(partie))} />
+      ) : partie.termine ? (
         <Jeu.FinDePartie partie={partie} codePartie={codeDePartie(partie.graineDepart ?? partie.graine)} nomEnregistrement={lien?.nom ?? null} onEnregistrer={() => setEnregistrement('courante')} onMesParties={() => setMesParties(true)} onNouvelle={() => { effacerLocal(); enLigne.attacher(null); revenirAccueil(); }} onExporter={() => setSauvegarde('export')} onContinuer={partie.horizon ? () => setPartie(Jeu.continuerPartie(partie)) : null} />
       ) : (
         <div className="mise-en-page">
@@ -950,7 +971,7 @@ export default function App() {
           </aside>
         </div>
       )}
-      {!partie.termine && (
+      {!partie.termine && !recit && !alternance && (
         <div className="barre-validation-mobile">
           <span className="petit">{evenementsSansReponse > 0 ? <strong>{combien(evenementsSansReponse, 'dossier')} à trancher</strong> : nbPretes ? combien(nbPretes, 'décision prête', 'décisions prêtes') : 'Aucune décision prête'}</span>
           <button type="button" className="bouton principal" onClick={demanderValidation} disabled={calcul} aria-busy={calcul || undefined}>{calcul ? <><span className="sablier" aria-hidden="true" /> Le {periode} se joue…</> : `Valider le ${periode}`}</button>
@@ -958,7 +979,7 @@ export default function App() {
       )}
       {scenes && <Jeu.Scenes scenes={scenes} onFin={finDesScenes} />}
       {bilan && !scenes && <Jeu.BilanTour avant={bilan.avant} apres={bilan.apres} fete={bilan.fete} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
-      {visite && !partie.termine && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul || choixVersion || avecCode !== null)} />}
+      {visite && !partie.termine && !recit && !alternance && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul || choixVersion || avecCode !== null)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
         <Modale titre="Menu" onFermer={() => setFenetre(null)} largeur={440}>

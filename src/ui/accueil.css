@@ -10,7 +10,7 @@
   --p-arbre-1: #c97a33; --p-arbre-2: #eaa650; --p-arbre-3: #a9452e; --p-arbre-4: #d5703f; --p-feuille-1: #3f7746; --p-feuille-2: #62a05c;
   position: relative; isolation: isolate; overflow: hidden; height: clamp(560px, 82vh, 780px); background: #17254a;
 }
-:root[data-theme="dark"] .accueil-scene {
+:is(:root[data-theme="dark"], .nuit) .accueil-scene {
   --p-ciel-1: #0a1335; --p-ciel-2: #4b4a86; --p-ciel-3: #8a6a8c; --p-lueur: #8d74a8; --p-pierre: #8c84a0; --p-pierre-2: #9890aa; --p-clair: #b4acbf; --p-ombre: #5d5880; --p-toit: #333b60;
   --p-cheminee: #5b4358; --p-vitre: #39416c; --p-allumee: #ffd583; --p-croisee: #6c688c; --p-porte: #ffd07a; --p-loin: #2b3260; --p-cour: #4b4766; --p-gravier: #36334f; --p-herbe: #2c4a38; --p-haie: #21382f;
   --p-arbre-1: #5a3b3c; --p-arbre-2: #7a5444; --p-arbre-3: #4b2a38; --p-arbre-4: #683a40; --p-feuille-1: #24453a; --p-feuille-2: #315c48;
@@ -24,7 +24,7 @@
 .p-arbre-1 { fill: var(--p-arbre-1); } .p-arbre-2 { fill: var(--p-arbre-2); } .p-arbre-1.roux { fill: var(--p-arbre-3); } .p-arbre-2.roux { fill: var(--p-arbre-4); } .p-feuillage-1 { fill: var(--p-feuille-1); } .p-feuillage-2 { fill: var(--p-feuille-2); }
 .p-astre { fill: #fff8e1; } .p-nuages { fill: #fff; opacity: 0.72; animation: p-nuages 90s linear infinite alternate; } @keyframes p-nuages { to { transform: translateX(130px); } }
 .p-oiseaux { stroke: #51617d; opacity: 0.8; animation: p-oiseaux 34s linear infinite; } @keyframes p-oiseaux { from { transform: translate(560px, 300px); } to { transform: translate(1700px, 90px); } }
-.p-etoiles, .p-projecteurs { display: none; } :root[data-theme="dark"] :is(.p-etoiles, .p-projecteurs) { display: inline; } :root[data-theme="dark"] .p-nuages { fill: #56588c; opacity: 0.55; } :root[data-theme="dark"] .p-oiseaux { display: none; }
+.p-etoiles, .p-projecteurs { display: none; } :is(:root[data-theme="dark"], .nuit) :is(.p-etoiles, .p-projecteurs) { display: inline; } :is(:root[data-theme="dark"], .nuit) .p-nuages { fill: #56588c; opacity: 0.55; } :is(:root[data-theme="dark"], .nuit) .p-oiseaux { display: none; }
 .p-drapeau { animation: p-drapeau 3.6s ease-in-out infinite; transform-origin: 0 15px; } @keyframes p-drapeau { 0%, 100% { transform: skewY(-2deg); } 50% { transform: skewY(6deg) scaleX(0.96); } }
 .p-flash { opacity: 0; animation: p-flash 5.2s infinite; } @keyframes p-flash { 0%, 3.2%, 100% { opacity: 0; } 1% { opacity: 0.95; } 1.8% { opacity: 0.2; } 2.4% { opacity: 0.8; } }
 .p-voiture { animation: p-voiture 2.4s cubic-bezier(0.15, 0.7, 0.25, 1) both; } @keyframes p-voiture { from { transform: translateX(460px); } }

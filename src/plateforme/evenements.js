@@ -20,7 +20,7 @@ export const MESURES = {
   appareil: ['telephone', 'tablette', 'ordinateur'],
   duree: ['1', '5', '15', '30', '60'],
   // Jeu
-  partie: ['commencee', 'reprise', 'terminee', 'defaite'],
+  partie: ['commencee', 'reprise', 'terminee', 'defaite', 'releve', 'opposition'],
   formule: ['classique', 'express', 'defi'],
   'pays-joue': ['france', 'allemagne', 'etatsUnis'],
   difficulte: ['facile', 'intermediaire', 'expert'],

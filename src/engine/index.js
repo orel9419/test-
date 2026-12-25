@@ -69,6 +69,7 @@ import { fixerDepart as fixerDepartCommerce, injecterEvenementsCommerce } from '
 import { initialiserInstitutions, majInstitutions, gouvernementCohabitation, neutraliserDecisions, reactionAuxReformes, propositionGouvernement, accordPresident, injecterEvenementsInstitutions } from './institutions.js';
 import { etatCommunicationInitial, communiquer, majCommunication } from './communication.js';
 import { conseils } from './conseiller.js';
+import { prendreLaReleve as releve, passerDansLOpposition as opposition } from './alternance.js';
 import { annoncerPromesses, compterLoi, jugerPromesses, surveillerLignes, proposerPromesses, signerPromesses, suivrePromesses, rupturesPrevues } from './promesses.js';
 import { initialiserEntreprises, effetsEntreprises, majEntreprises, executerActionEntreprise, piloterProgramme, ACTIONS_PAR_TRIMESTRE } from './entreprises.js';
 import { referendum } from './elections.js';
@@ -126,6 +127,8 @@ export { reconductionDe, ANNEES_RECONDUCTION } from './evenements.js';
 export { enjeuxEvenement, domaineEvenement, niveauIndices, CAPITALES } from './enjeux.js';
 export { MAX_PROMESSES, MAX_LIGNES, NIVEAUX as NIVEAUX_PROMESSE, blocageSignature, peutDechirer, dechirerPromesses, renoncerPromesse, valeurPromesse, libelleIssue, effetsPromesse, groupesTexte, definitionPromesse, echeancePromesses } from './promesses.js';
 export { bilanParole, effetParole, promessesEnCours } from './parole.js';
+export { faitsReels, faceAuxPrevisions } from './realite.js';
+export { alternancePossible, heritage, resterEnPoste, quitterLePouvoir, campDuJoueur, recitOpposition, recitLu } from './alternance.js';
 
 /**
  * Prévision des votes avec les décisions envisagées (curseurs, taux, réformes),
@@ -752,16 +755,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   if (e.termine) {
     cloturerObjectifs(e);
     e.score = calculerScore(e);
-  } else if (options.evenementsActifs !== false && options.finDeTour !== false) {
-    // Dossiers du tour suivant : en rythme semestriel, le tour suivant couvre deux trimestres
-    // (événements possibles aux deux trimestres deux fois plus probables, événements saisonniers
-    // tirés une fois, rendez-vous à date fixe des deux trimestres)
-    const nSuivant = trimestresDuTourPartie(e);
-    genererEvenements(e, alea, mode.frequenceEvenements, { max: mode.maxEvenements ?? 3, trimestres: nSuivant });
-    if (nSuivant > 1) evenementsDuSecondTrimestre(e);
-    // Crises géopolitiques et pénuries (France), tirées avec leur propre aléa
-    if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); injecterChocsMatieres(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); injecterEvenementsCommerce(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); }
-  }
+  } else if (options.evenementsActifs !== false && options.finDeTour !== false) dossiersSuivants(e, alea, mode, options);
   if (e.statique.devise === '$') {
     e.journal = e.journal.map((j, i) => (i >= etat.journal.length ? adapterDevise(j) : j));
     e.evenements.enAttente = adapterDevise(e.evenements.enAttente);
@@ -770,6 +764,18 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   if (!options.sansPolitique && !options.sansPresse) majPresse(e, etat, decisions);
   e.graine = alea.etat();
   return e;
+}
+
+/** Dossiers du tour suivant : événements tirés au sort, rendez-vous du calendrier, crises. */
+function dossiersSuivants(e, alea, mode, options = {}) {
+  // Dossiers du tour suivant : en rythme semestriel, le tour suivant couvre deux trimestres
+  // (événements possibles aux deux trimestres deux fois plus probables, événements saisonniers
+  // tirés une fois, rendez-vous à date fixe des deux trimestres)
+  const nSuivant = trimestresDuTourPartie(e);
+  genererEvenements(e, alea, mode.frequenceEvenements, { max: mode.maxEvenements ?? 3, trimestres: nSuivant });
+  if (nSuivant > 1) evenementsDuSecondTrimestre(e);
+  // Crises géopolitiques et pénuries (France), tirées avec leur propre aléa
+  if (!options.sansPolitique) { injecterCrises(e, mode.maxEvenements ?? 3); injecterPenuries(e, mode.maxEvenements ?? 3); injecterEvenementsInstitutions(e, mode.maxEvenements ?? 3); injecterOpex(e, mode.maxEvenements ?? 3); injecterMenaces(e, mode.maxEvenements ?? 3); injecterCrisesCommerciales(e, mode.maxEvenements ?? 3); injecterChocsMatieres(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); injecterEvenementsCommerce(e, mode.maxEvenements ?? 3, mode.frequenceEvenements); }
 }
 
 /**
@@ -789,6 +795,16 @@ function evenementsDuSecondTrimestre(e) {
     e.tour = tour;
   }
 }
+
+/** Après une alternance, la nouvelle équipe trouve des dossiers sur son bureau (aléa séparé). */
+function ouvrirDossiers(e) {
+  if (!e.termine && !e.opposition && !e.evenements.enAttente.length) dossiersSuivants(e, creerAleatoire(((e.graine ?? 1) ^ 0x2545f491) >>> 0), MODES[normaliserMode(e.mode)]);
+  return e;
+}
+/** Présidentielle perdue : prendre la tête de la nouvelle majorité (voir alternance.js). */
+export const prendreLaReleve = (etat, campId) => { const e = releve(etat, campId); return e === etat ? etat : ouvrirDossiers(e); };
+/** Présidentielle perdue : passer dans l'opposition jusqu'à la présidentielle suivante. */
+export const passerDansLOpposition = (etat) => { const e = opposition(etat, jouerTour, (x, id, option) => chiffrerReforme(x, id, option, 4).final.soldeMd); return e === etat ? etat : ouvrirDossiers(e); };
 
 /**
  * Après une défaite, poursuivre la partie en mode bac à sable : utile en

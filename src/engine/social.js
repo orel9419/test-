@@ -22,6 +22,9 @@ import { borner } from '../model/outils.js';
 /** Sensibilité au chômage par groupe (les jeunes y sont plus exposés). */
 const SENS_CHOMAGE = { jeunes: 1.4, salaries: 1.0, fonctionnaires: 0.4, entrepreneurs: 0.6, agriculteurs: 0.4, retraites: 0.5 };
 
+/** Usure du pouvoir après une alternance : part de l'écart comblée chaque trimestre (hypothèse : les deux tiers en cinq ans). */
+const USURE = 0.055;
+
 export function initialiserSocial(e) {
   const groupes = {};
   for (const [id, g] of Object.entries(e.statique.groupes)) {
@@ -136,7 +139,10 @@ export function majSocial(e, alea) {
       const dEn = imp.accisesEnergie.taux - imp.accisesEnergie.tauxRef;
       fiscalite -= (id === 'agriculteurs' ? 0.08 : id === 'jeunes' ? 0.01 : 0.04) * dEn;
     }
-    const ancrage = g.ancrage0 + economie + pouvoirAchat + budget + fiscalite + (opinionReformes[id] ?? 0);
+    // Après une alternance, le nouveau gouvernement est jugé sur ce qui change depuis son arrivée (heritage),
+    // et l'usure du pouvoir ramène peu à peu son socle à celui d'une équipe en place depuis longtemps
+    if (g.ancrageUse !== undefined) g.ancrage0 += USURE * (g.ancrageUse - g.ancrage0);
+    const ancrage = g.ancrage0 + economie + pouvoirAchat + budget + fiscalite + (opinionReformes[id] ?? 0) - (g.heritage ?? 0);
     // Composantes, pour expliquer au joueur ce qui fait bouger sa popularité
     g.composantes = { economie, pouvoirAchat, budget, fiscalite, reformes: opinionReformes[id] ?? 0 };
     g.popularite = borner(g.popularite + P.retourAncrage * (ancrage - g.popularite) + g.chocs, 2, 95);

@@ -46,7 +46,7 @@ export const MAQUETTES = [
 export function vitrine(partie, max = 9) {
   const actives = new Map((partie.reformes?.actives ?? []).map((r) => [r.id, r]));
   const objets = [];
-  const victoires = (partie.politique?.presidentielles ?? []).filter((x) => x.victoire).length + (partie.politique?.dernierScrutin?.victoire ? 1 : 0)
+  const victoires = (partie.politique?.presidentielles ?? []).filter((x) => x.victoire && !x.alternance).length + (partie.politique?.dernierScrutin?.victoire ? 1 : 0)
     + (partie.elections?.historique ?? []).filter((x) => x.type === 'legislatives' && x.victoireCamp).length;
   if (victoires) objets.push({ id: 'coupe', nom: victoires > 1 ? `${victoires} élections gagnées` : 'Élection gagnée', tour: Infinity });
   for (const m of MAQUETTES) {
