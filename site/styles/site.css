@@ -13,12 +13,11 @@
   text-align: center;
   clear: both;
 }
-.emplacement-pub.en-attente {
-  min-height: 120px;
-}
-.emplacement-pub.vide,
-.emplacement-pub:has(ins[data-ad-status="unfilled"]) {
+.emplacement-pub.vide {
   display: none;
+}
+.emplacement-pub:not(.remplie) .emplacement-pub-libelle {
+  visibility: hidden;
 }
 .emplacement-pub-libelle {
   margin: 0 0 0.3rem;

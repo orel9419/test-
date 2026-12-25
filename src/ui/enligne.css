@@ -12,7 +12,10 @@
 .deux-versions .bouton { margin-top: auto; }
 .en-ligne-etat { margin: 0.7rem 0 0; }
 /* Annonces : toujours signalées, jamais collées à un bouton de jeu */
-.annonce-jeu { margin: 1.6rem auto; max-width: 970px; text-align: center; clear: both; }
-.annonce-jeu:empty, .annonce-jeu.vide, .annonce-jeu:has(ins[data-ad-status="unfilled"]) { display: none; }
+/* 150 pixels au moins entre une annonce et une commande : règle de Google contre les clics accidentels */
+.annonce-jeu { margin: 0 auto; max-width: 970px; text-align: center; clear: both; }
+.annonce-jeu.remplie { margin: 150px auto; }
+.annonce-jeu.vide { display: none; }
+.annonce-jeu:not(.remplie) .emplacement-pub-libelle { visibility: hidden; height: 0; margin: 0; }
 .emplacement-pub-libelle { margin: 0 0 0.3rem; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-attenuee, var(--encre-2)); }
 @media (max-width: 520px) { .en-ligne-code { grid-template-columns: 1fr; } .code-a-scanner { justify-self: center; } }

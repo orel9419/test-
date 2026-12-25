@@ -20,7 +20,8 @@ import { premiumActif } from './premium.js';
 const PROGRAMME = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 const DELAI_ANNONCE = 4000;
 
-let etat = null; // { pret, attente: [], bloque }
+let etat = null; // { pret, attente: [], bloque, montees: Set }
+let partiesDeLaVisite = 0;
 
 export const publiciteActive = (f = globalThis.window) => Boolean(plateforme().publicite && f?.document && !premiumActif(f));
 
@@ -51,7 +52,7 @@ function attendreChoix(f, suite, debut = Date.now()) {
 export function preparerPublicite(f = globalThis.window) {
   if (etat || !publiciteActive(f)) return etat;
   const { client, essai, pauseEntreParties } = plateforme().publicite;
-  etat = { pret: false, attente: [], bloque: false };
+  etat = { pret: false, attente: [], bloque: false, montees: new Set() };
   f.adsbygoogle = f.adsbygoogle || [];
   f.adsbygoogle.pauseAdRequests = 1;
   const s = f.document.createElement('script');
@@ -63,7 +64,8 @@ export function preparerPublicite(f = globalThis.window) {
     s.setAttribute('data-ad-frequency-hint', '180s');
     if (essai) s.setAttribute('data-adbreak-test', 'on');
   }
-  s.onerror = () => { etat.bloque = true; };
+  // Bloqueur de publicité, ou réseau coupé : les cadres se referment, le jeu continue
+  s.onerror = () => { etat.bloque = true; for (const e of etat.montees) e.classList.add('vide'); };
   f.document.head.appendChild(s);
   attendreChoix(f, () => {
     etat.pret = true;
@@ -74,11 +76,10 @@ export function preparerPublicite(f = globalThis.window) {
   return etat;
 }
 
-/** Installe une annonce dans un élément. Rend la fonction qui l'abandonne. */
+/** Installe une annonce dans un élément. Rend la fonction qui la retire (écran quitté). */
 export function monterAnnonce(element, id, f = globalThis.window) {
   const a = publiciteActive(f) ? attributs(id) : null;
-  const { media } = EMPLACEMENTS[id] ?? {};
-  if (!element || !a || element.dataset.monte || (media && !f.matchMedia?.(media).matches)) return () => {};
+  if (!element || !a || element.dataset.monte) return () => {};
   element.dataset.monte = '1';
   const { document: d } = f;
   const libelle = d.createElement('p');
@@ -89,17 +90,39 @@ export function monterAnnonce(element, id, f = globalThis.window) {
   ins.style.display = 'block';
   for (const [k, v] of Object.entries(a)) ins.setAttribute(k, v);
   element.append(libelle, ins);
+  // Google écrit sur le cadre s'il a une annonce ou non : le mot « Publicité » n'apparaît qu'avec elle
+  const surveillance = f.MutationObserver ? new f.MutationObserver(() => {
+    const issue = ins.getAttribute('data-ad-status');
+    element.classList.toggle('remplie', issue === 'filled');
+    element.classList.toggle('vide', issue === 'unfilled');
+  }) : null;
+  surveillance?.observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
   const demander = () => { try { f.adsbygoogle.push({}); } catch { element.classList.add('vide'); } };
   const p = preparerPublicite(f);
+  p.montees.add(element);
+  element.classList.toggle('vide', p.bloque);
   if (p.pret) demander(); else p.attente.push(demander);
-  return () => { p.attente = p.attente.filter((x) => x !== demander); };
+  return () => {
+    p.attente = p.attente.filter((x) => x !== demander);
+    p.montees.delete(element);
+    surveillance?.disconnect();
+    element.replaceChildren();
+    element.classList.remove('vide', 'remplie');
+    delete element.dataset.monte;
+  };
 }
 
+/** Une partie commence. La première de la visite n'est jamais précédée d'une annonce. */
+export const noterPartie = () => { partiesDeLaVisite += 1; };
+
 /**
- * Pause publicitaire avant une partie. La promesse se résout toujours : tout de suite si
- * la publicité est absente, sinon après l'annonce, ou au bout de quatre secondes sans annonce.
+ * Pause publicitaire entre deux parties. La promesse se résout toujours : tout de suite si
+ * la publicité est absente ou si aucune partie n'a encore été jouée pendant cette visite,
+ * sinon après l'annonce, ou au bout de quatre secondes si aucune annonce ne vient.
  */
 export function pauseAvantPartie(nom, type = 'start', f = globalThis.window) {
+  noterPartie();
+  if (partiesDeLaVisite < 2) return Promise.resolve(false);
   if (!etat?.pret || etat.bloque || !publiciteActive(f) || !plateforme().publicite.pauseEntreParties) return Promise.resolve(false);
   return new Promise((suite) => {
     let affichee = false;
@@ -123,4 +146,4 @@ export function rouvrirChoix(f = globalThis.window) {
 }
 
 /** Pour les tests. */
-export const oublierPublicite = () => { etat = null; };
+export const oublierPublicite = () => { etat = null; partiesDeLaVisite = 0; };

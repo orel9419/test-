@@ -4,7 +4,7 @@ import { lirePreference, ecrirePreference } from '../sauvegarde.js';
 import { partagerImage, partager, adresseDuJeu } from '../partage.js';
 import { imageDeScore } from './imagePartage.js';
 import { compter } from '../../plateforme/mesure.js';
-import { pauseAvantPartie } from '../../plateforme/publicite.js';
+import { noterPartie, pauseAvantPartie } from '../../plateforme/publicite.js';
 
 const CLE_RECORDS = 'cdg:express';
 const SEUIL = 90; // pixels de glissement pour valider un choix
@@ -30,6 +30,7 @@ export default function Express({ quotidien = false, onQuitter, onChanger }) {
   const depart = useRef(null);
   const nouveauRecord = useRef(false);
   useEffect(() => { compter('partie', 'commencee'); compter('formule', quotidien ? 'defi' : 'express'); }, [quotidien]);
+  useEffect(noterPartie, []);
 
   const c = etat.fin ? null : carteParId(etat.carte);
   const cote = sortie ?? (Math.abs(dx) > 24 ? (dx < 0 ? 'gauche' : 'droite') : survol);
