@@ -230,6 +230,19 @@ Elles pèsent aussi sur la crédibilité, le Parlement, les urnes, la presse et 
 
 Repères réels : les gouvernements étudiés tiennent en moyenne 67 % de leurs promesses ([Pétry et Collette, 2009](https://link.springer.com/chapter/10.1007%2F978-0-387-89672-4_5)), et une promesse rompue pèse plus qu'une promesse tenue ([Naurin, Soroka et Markwat, 2019](https://api.isr.umich.edu/?p=198685)). Chaque promesse du jeu cite un précédent et sa source (`src/data/promesses.js`).
 
+### La France des régions (France)
+
+L'onglet « Territoires » (et sa version réduite au tableau de bord) montre les 18 régions, outre-mer compris, avec trois lectures au choix : humeur, chômage, couleur des exécutifs régionaux. Choisir une région explique d'où vient son écart avec la moyenne du pays, puis permet de s'y rendre.
+
+- **Une moyenne cache dix-huit histoires.** L'humeur d'une région est votre popularité nationale, corrigée de cinq causes affichées en points : population, habitudes de vote (2022), chantiers et usines, dossier local, souvenir de vos visites. La moyenne pondérée des régions redonne toujours le chiffre national, pour la popularité comme pour le chômage.
+- **Dix-huit dossiers locaux réels**, un par région (désert médical en Centre-Val de Loire, trains saturés vers le Luxembourg, vie chère en Martinique, licenciements dans l'automobile franc-comtoise…), chacun avec ses faits et ses sources. Trois sont ouverts à la fois ; un dossier refermé sans réponse laisse un mauvais souvenir de deux ans.
+- **Quatre façons de se déplacer** : écouter, défendre une réforme déjà votée, débloquer une aide (de 40 à 300 M€ sur un an), s'engager. L'accueil, chaleureux, poli ou hostile, dépend de l'humeur locale : le risque est affiché avant de partir. Un engagement est jugé dans les deux ans ; rompu, il coûte plus qu'il n'avait rapporté.
+- **Vos chantiers sur la carte** : centrales, EPR2 lancés, usines obtenues dans « Produire en France », porte-avions, sous-marin, Jeux de 2030, canal ou ports si vous les faites voter. Les emplois créés font baisser le chômage de la région.
+- **Suites** : la presse raconte la visite, le bilan du tour juge les engagements, et le souvenir laissé dans les régions vaut jusqu'à trois points aux élections régionales. Deux trophées (« Tour de France », « Retour sur place »).
+- **Données de départ** (`src/data/regions.js`) : population et chômage 2025-2026, âge et emploi 2023 (Insee), premier tour de 2022 (ministère de l'Intérieur), majorités régionales de fin 2026. Tracés (`src/data/carteFrance.js`, générés par `scripts/carte-france.mjs`) simplifiés à partir de Natural Earth et Datamaps (licence MIT).
+- **Calcul** (`src/engine/territoires.js`) : tout est déduit de la partie. Une partie sans déplacement régional reste identique au chiffre près (empreinte `27838a2af0abf29f`). Les effets d'une visite, le montant des aides et les coefficients sont des hypothèses de jeu.
+- **Limite** : les régions suivent la moyenne nationale ; elles n'ont ni budget propre ni politique économique séparée.
+
 ### Choisir son camp au démarrage (France)
 
 À l'accueil rapide comme dans la partie personnalisée, choisissez une **orientation** (gauche, centre ou droite) ou directement un **parti** : PS, LFI, Les Écologistes, PCF, Renaissance, MoDem, Horizons, LR, RN ou UDR. Avant de commencer, un aperçu montre le rapport de force : sièges du gouvernement, voix qui manquent pour une censure, groupes arbitres, point de départ à la présidentielle, entente avec l'Élysée et programme de référence.
@@ -813,6 +826,8 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   constitution.js       contrôle de constitutionnalité des réformes adoptées (censure totale ou partielle)
   defense.js            programmes d'armement, capacités, commandes supplémentaires renouvelables, opérations, exportations, dissuasion
   chantiers.js          chantiers des grands événements : lots, offres, coûts, aléas, qualité
+  alternance.js         après une présidentielle perdue : relève, opposition, héritage
+  territoires.js        la France des régions : humeur, chômage, dossiers locaux, déplacements, engagements (bilanTerritoires.js : lecture légère pour les trophées)
   geopolitique.js       théâtres, tensions, groupe aéronaval (déploiement, usure, entretien), crises
   institutions.js       Élysée et Matignon (entente, configuration), Sénat (navette, article 89), cohabitation, 49.1, Congrès
   relocalisation.js     « Produire en France » : leviers, chances, usines, résilience, pénuries

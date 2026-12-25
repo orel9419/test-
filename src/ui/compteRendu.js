@@ -157,7 +157,14 @@ export function tempsForts(avant, apres) {
       enjeux: effet?.incertain ? [] : (effet?.enjeux ?? []).slice(0, 4), sens: 0,
     });
   }
-  if (r.communication?.texte) cartes.push({ cle: 'communication', genre: 'parole', domaine: 'opinion', etiquette: 'Prise de parole', titre: r.communication.nom ?? 'Communication', suite: r.communication.texte, sens: r.communication.gaffe ? -1 : 1 });
+  if (r.communication?.visite) {
+    const { visite: v, gaffe } = r.communication;
+    const titres = { chaleureux: `Bel accueil ${v.dans}`, poli: `Votre visite ${v.dans}`, hostile: `Hué ${v.dans}` };
+    cartes.push({
+      cle: 'communication', genre: 'parole', domaine: 'opinion', etiquette: 'Déplacement', titre: titres[v.accueil], choix: v.dossier ? `${v.dossier.icone} ${v.dossier.titre}` : null,
+      suite: [v.texte, gaffe && 'Une petite phrase malheureuse fait polémique et gâche une partie de l\'effet.'].filter(Boolean).join(' ') || 'Une journée d\'échanges avec les habitants.', sens: gaffe || v.accueil === 'hostile' ? -1 : 1,
+    });
+  } else if (r.communication?.texte) cartes.push({ cle: 'communication', genre: 'parole', domaine: 'opinion', etiquette: 'Prise de parole', titre: r.communication.nom ?? 'Communication', suite: r.communication.texte, sens: r.communication.gaffe ? -1 : 1 });
   (r.diplomatie ?? []).filter((x) => x.texte).forEach((x, i) => cartes.push({ cle: `diplomatie-${i}`, genre: 'autre', domaine: 'diplomatie', etiquette: 'Diplomatie', titre: x.reussite ? 'Votre démarche aboutit' : 'Votre démarche échoue', suite: x.texte, sens: x.reussite ? 1 : -1 }));
   (r.relocalisations ?? []).filter((x) => x.texte).forEach((x) => cartes.push({ cle: `relocalisation-${x.id}`, genre: 'autre', domaine: 'industrie', etiquette: 'Produire en France', titre: x.accepte ? 'L\'entreprise accepte' : 'L\'entreprise décline', suite: x.texte, sens: x.accepte ? 1 : -1 }));
   (r.entreprises ?? []).filter((x) => x.texte).forEach((x, i) => cartes.push({ cle: `entreprise-${i}`, genre: 'autre', domaine: 'economie', etiquette: 'Entreprises', titre: 'L\'État actionnaire', suite: x.texte, sens: 0 }));
@@ -177,6 +184,7 @@ export function faitsMarquants(avant, apres) {
     const c = r.institutions.confiance;
     ajouter('confiance', '⚖️', `Question de confiance (49.1) : ${c.pour} pour, ${c.contre} contre. ${c.accordee ? 'La confiance est accordée.' : 'La confiance est refusée, le gouvernement démissionne (article 50).'}`, c.accordee ? 1 : -1);
   }
+  for (const x of r.territoires ?? []) ajouter(`region-${x.region}`, x.statut === 'tenue' ? '🤝' : '💔', `« ${x.titre} » : votre engagement ${x.dans} ${x.statut === 'tenue' ? 'est tenu' : 'n\'est pas tenu'}. ${x.texte}`, x.statut === 'tenue' ? 1 : -1);
   if (r.cohabitation?.texte) ajouter('cohabitation', '⚖️', r.cohabitation.texte.replace(/^Cohabitation — /, ''), r.cohabitation.type === 'adoption' ? 0 : 1);
   for (const f of recitNotation(r.notation)) faits.push(f);
   if (r.referendum && !r.referendum.adopte) ajouter('referendum', '🗳️', `Le référendum « ${r.referendum.nom} » est perdu : ${(100 - r.referendum.oui).toFixed(1).replace('.', ',')} % de non.`, -1);
@@ -206,7 +214,7 @@ export function aFeter(avant, apres) {
 export function autresNouvelles(avant, apres, cartes = tempsForts(avant, apres), faits = faitsMarquants(avant, apres)) {
   const duTour = dansLeTour(avant, apres);
   const dits = [...cartes.map((c) => c.suite), ...faits.map((f) => f.texte)].filter(Boolean);
-  const exclus = /^(Prise de fonctions|Réforme adoptée|Texte rejeté|Budget \d|Crédits de l'exercice|Notation — |Communication — |Navette — |Cohabitation — |Institutions — Article 49)/;
+  const exclus = /^(Prise de fonctions|Réforme adoptée|Texte rejeté|Budget \d|Crédits de l'exercice|Notation — |Communication — |Navette — |Cohabitation — |Institutions — Article 49|Engagement (tenu|non tenu) )/;
   const dossiers = cartes.filter((c) => c.genre === 'dossier').map((c) => `${c.titre} — `);
   // Un scrutin raconté par sa carte n'est pas répété dans la liste
   const scrutins = cartes.filter((c) => c.genre === 'election').map((c) => c.titre.toLowerCase());

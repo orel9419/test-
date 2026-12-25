@@ -28,6 +28,7 @@ import { objectifProgramme, cloturerObjectifs } from './objectifs.js';
 import { reformesDisponibles, trouverReforme } from './reformes.js';
 import { editionPassation } from './presse.js';
 import { calculerScore } from './score.js';
+import { oublierVisites } from './territoires.js';
 
 /**
  * Popularité d'un exécutif qui s'installe, et niveau vers lequel elle retombe
@@ -212,6 +213,7 @@ function installer(e, campId, part) {
     e.promesses.echeanceAnnee = null;
   }
   e.objectifs = e.objectifs.filter((o) => o.id !== 'programme');
+  oublierVisites(e);
 
   calculerPositions(e);
   majSatisfactions(e);

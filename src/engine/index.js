@@ -74,6 +74,7 @@ import { annoncerPromesses, compterLoi, jugerPromesses, surveillerLignes, propos
 import { initialiserEntreprises, effetsEntreprises, majEntreprises, executerActionEntreprise, piloterProgramme, ACTIONS_PAR_TRIMESTRE } from './entreprises.js';
 import { referendum } from './elections.js';
 import { initialiserPresse, majPresse } from './presse.js';
+import { majTerritoires } from './territoires.js';
 import { initialiserElectricite, majElectricite } from './electricite.js';
 import { initialiserMatieres, majPrixMatieres, majApprovisionnement, injecterChocsMatieres } from './matieres.js';
 import { trouverReforme } from './reformes.js';
@@ -110,7 +111,10 @@ export { nombreDecisionsCommerce, chanceDefense, EMPLOIS_PAR_MD } from './commer
 export { SECTEURS as SECTEURS_COMMERCE, PARTENAIRES as PARTENAIRES_COMMERCE, DEFENSE_COMMERCIALE, MARCHES_PRIORITAIRES, SOURCES_COMMERCE } from '../data/commerce.js';
 export { resumeInstitutions, configuration as configurationInstitutions, cohabitationJoueur } from './institutions.js';
 export { resumeChantiers } from './chantiers.js';
-export { actionsCommunication, ACTIONS_COMMUNICATION, GROUPES_CIBLES, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre } from './communication.js';
+export {
+  ATTITUDES, ACCUEILS, DOSSIERS_LOCAUX, REGIONS, accueilAttendu, attitudesPossibles, bilanTerritoires, deplacementConseille, dossiersActifs, etatRegion, etatRegions, primeRegionales, sitesFrance, suiviEngagement, texteEngagement,
+} from './territoires.js';
+export { actionsCommunication, deplacementsPossibles, ACTIONS_COMMUNICATION, GROUPES_CIBLES, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre } from './communication.js';
 export { POPULATIONS, population, montant, effectif, parHabitant, parSeconde, personnesPourPoints, chomeurs, comparaisonBudget, chiffresParlants, variationsParlantes, coutParHabitant } from './concret.js';
 export { previsionG7, prochainSommet, peutNegocier, membreG7 } from './g7.js';
 export { intentions as intentionsDeVote, THEMES } from './opinion.js';
@@ -687,6 +691,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   // Feuille de route : le verdict des caps, puis les lignes rouges, avant les élections du trimestre
   // (ou après le vote du budget, qui peut encore en faire franchir une)
   jugerPromesses(e, 'cap');
+  // Engagements pris dans les régions (data/regions.js)
+  if (!options.sansPolitique) majTerritoires(e);
   const voteBudget = trimestreBudget && !options.sansPolitique;
   const jugerLignes = () => { surveillerLignes(e, etat, 'fin', { simulation: options.sansPolitique }); jugerPromesses(e, 'ligne'); };
   if (!voteBudget) jugerLignes();

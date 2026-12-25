@@ -32,6 +32,7 @@ export { default as Objectifs } from './ecrans/Objectifs.jsx';
 export { default as BilanTour } from './ecrans/BilanTour.jsx';
 export { default as Classements } from './ecrans/Classements.jsx';
 export { default as Communication } from './ecrans/Communication.jsx';
+export { default as Territoires } from './ecrans/Territoires.jsx';
 export { default as Armees } from './ecrans/Armees.jsx';
 export { default as Dissuasion } from './ecrans/Dissuasion.jsx';
 export { default as GroupeAeronaval } from './ecrans/GroupeAeronaval.jsx';

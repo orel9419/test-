@@ -18,6 +18,7 @@ import { appliquerChocs } from './social.js';
 import { libelleTrimestre, dureeTrimestres } from './calendrier.js';
 import { THEMES } from './opinion.js';
 import { trouverReforme } from './reformes.js';
+import { visiter, attitudesPossibles, accueilAttendu, etatRegion } from './territoires.js';
 
 export const GROUPES_CIBLES = { salaries: 'Salariés', fonctionnaires: 'Fonctionnaires', retraites: 'Retraités', jeunes: 'Jeunes', entrepreneurs: 'Entrepreneurs', agriculteurs: 'Agriculteurs' };
 
@@ -190,6 +191,20 @@ export function efficacite(e) {
 }
 
 /**
+ * Déplacements possibles dans une région : pour chaque attitude, l'accueil
+ * probable et l'effet attendu si l'accueil est simplement poli (écran Territoires).
+ * @returns {Array} { ...attitude, risque: { hostile, chaleureux }, cible, effetCible, effetDurable, effetLocal }
+ */
+export function deplacementsPossibles(e, region, groupe = 'salaries') {
+  const r = etatRegion(e, region);
+  if (!r) return [];
+  const k = efficacite(e);
+  const cible = r.dossier && !r.dossier.traite ? r.dossier.cible : groupe;
+  const { chocs, opinion } = ACTIONS_COMMUNICATION.terrain.effets(e, k, cible);
+  return attitudesPossibles(e, region).map((a) => ({ ...a, risque: accueilAttendu(e, region, a.id), cible, effetCible: chocs[cible] + a.cible * k, effetDurable: opinion[cible], effetLocal: a.memoire }));
+}
+
+/**
  * Exécute l'action de communication du trimestre.
  * @returns {object|null} { id, nom, texte, gaffe }
  */
@@ -201,12 +216,20 @@ export function communiquer(e, decision, alea) {
   if (!dispo?.disponible) return { erreur: `${a.nom} : pas encore possible (encore ${dureeTrimestres(dispo?.disponibleDans ?? 0)}).` };
   const sujet = a.sujets && SUJETS_ALLOCUTION[decision.sujet] && decision.sujet !== 'general' ? decision.sujet : null;
   if (sujet) return allocutionSurSujet(e, decision, sujet, alea);
-  const cible = a.options ? (a.options[decision.option] ? decision.option : Object.keys(a.options)[0]) : null;
+  let cible = a.options ? (a.options[decision.option] ? decision.option : Object.keys(a.options)[0]) : null;
   const titre = a.sujets ? nettoyerTitre(decision.titre) : '';
   const k = efficacite(e);
+  // Déplacement dans une région précise : dossier local, accueil, souvenir laissé (data/regions.js)
+  const visite = decision.id === 'terrain' && decision.region ? visiter(e, decision, cible) : null;
+  if (visite) cible = visite.cible;
   const eff = a.effets(e, k, cible);
+  if (visite) {
+    for (const effet of [eff.chocs, eff.opinion]) for (const g of Object.keys(effet)) effet[g] *= visite.facteur;
+    eff.chocs[cible] += visite.chocCible * k;
+  }
+  const nomAction = visite ? `Déplacement ${visite.dans}` : a.nom;
   appliquerChocs(e, eff.chocs);
-  if (eff.opinion) e.reformes.actives.push({ id: `communication:${decision.id}:${e.tour}`, nom: a.nom, diplomatique: true, opinion: { ...eff.opinion }, grief: {}, appliquee: true, tourAdoption: e.tour });
+  if (eff.opinion) e.reformes.actives.push({ id: `communication:${decision.id}:${e.tour}`, nom: nomAction, diplomatique: true, opinion: { ...eff.opinion }, grief: {}, appliquee: true, tourAdoption: e.tour });
   if (eff.credibilite) e.finances.credibilite = borner(e.finances.credibilite + eff.credibilite, -1, 1);
   if (eff.apaisement) for (const r of e.reformes.actives) for (const g of Object.keys(r.grief ?? {})) r.grief[g] *= 1 - eff.apaisement;
   if (a.cout) e.depensesTemporaires.push({ poste: 'economieFinances', valeur: a.cout * 4, fin: e.tour + 1 });
@@ -215,10 +238,10 @@ export function communiquer(e, decision, alea) {
   if (gaffe) appliquerChocs(e, tous(-2));
   c.usure = borner(c.usure + a.usure, 0, 1.5);
   c.derniersTours[decision.id] = e.tour;
-  const texte = `${a.nom}${titre ? ` « ${titre} »` : ''}${cible ? ` (${GROUPES_CIBLES[cible].toLowerCase()})` : ''} : efficacité ${Math.round(k * 100)} %.${gaffe ? ' Une petite phrase malheureuse fait polémique et gâche une partie de l\'effet.' : ''}`;
-  c.historique.push({ tour: e.tour, id: decision.id, cible, efficacite: k, gaffe, ...(titre ? { titre } : {}) });
+  const texte = `${nomAction}${titre ? ` « ${titre} »` : ''}${cible ? ` (${GROUPES_CIBLES[cible].toLowerCase()})` : ''} : efficacité ${Math.round(k * 100)} %.${visite ? ` ${visite.texte}` : ''}${gaffe ? ' Une petite phrase malheureuse fait polémique et gâche une partie de l\'effet.' : ''}`;
+  c.historique.push({ tour: e.tour, id: decision.id, cible, efficacite: k, gaffe, ...(titre ? { titre } : {}), ...(visite ? { region: visite.region } : {}) });
   e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'politique', texte: `Communication — ${texte}` });
-  return { id: decision.id, nom: a.nom, texte, gaffe, ...(titre ? { titre } : {}) };
+  return { id: decision.id, nom: nomAction, texte, gaffe, ...(titre ? { titre } : {}), ...(visite ? { visite } : {}) };
 }
 
 /**

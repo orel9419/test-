@@ -7,6 +7,7 @@ import { GROUPES } from '../../model/ministeres.js';
 import Conseiller from '../composants/Conseiller.jsx';
 import ImpactReformes from '../composants/ImpactReformes.jsx';
 import { ALaUne } from '../composants/Presse.jsx';
+import { ApercuTerritoires } from './Territoires.jsx';
 import SoliditePouvoir from '../composants/SoliditePouvoir.jsx';
 import Bureau from '../composants/Bureau.jsx';
 import FeuilleDeRoute from '../composants/FeuilleDeRoute.jsx';
@@ -124,6 +125,7 @@ export default function TableauDeBord({ partie, decisions, apercu, prevision, al
         </div>
       )}
       <ALaUne partie={partie} allerA={allerA} />
+      <ApercuTerritoires partie={partie} decisions={decisions} allerA={allerA} />
 
       <section className="chiffres-cles" aria-label="Vos chiffres">
         <div className="ligne espace chiffres-entete">

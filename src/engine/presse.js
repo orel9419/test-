@@ -364,6 +364,11 @@ const TITRES_POSTURE = {
   notation_perspective_positive: { ami: [['Les efforts paient', 'favorable'], ['La confiance revient', 'favorable']], neutre: [['L\'horizon s\'éclaircit', 'favorable'], ['Un signal encourageant', 'favorable']], hostile: [['Un satisfecit trompeur', 'mitige'], ['Des notes, pas des salaires', 'mitige', GAUCHE_POP], ['Le plus dur reste à faire', 'mitige', ORTHODOXES]] },
   crise: { ami: [['Une réponse à la hauteur', 'favorable'], ['Sang-froid', 'favorable'], ['L\'État tient la barre', 'favorable'], ['Une décision assumée', 'favorable'], ['Le calme dans la tempête', 'favorable'], ['Une réponse rapide', 'favorable']], neutre: [['Une réponse prudente', 'mitige'], ['Un choix sous contrainte', 'mitige'], ['Une décision attendue', 'mitige'], ['Un arbitrage délicat', 'mitige'], ['Gérer l\'urgence, penser la suite', 'mitige'], ['L\'exécutif avance à vue', 'mitige']], hostile: [['Trop peu, trop tard', 'critique'], ['L\'improvisation', 'critique'], ['Un pari risqué', 'critique'], ['Une réponse à contretemps', 'critique'], ['Des annonces, pas de plan', 'critique'], ['Le service minimum', 'critique'], ['On colmate', 'critique']] },
   communication: { ami: [['Le ton juste', 'favorable'], ['Un exercice réussi', 'favorable']], neutre: [['Un exercice de pédagogie', 'mitige'], ['Des mots, il faudra des actes', 'mitige']], hostile: [['Du vent', 'critique'], ['Opération séduction', 'critique']] },
+  deplacement_chaleureux: { ami: [['Un bain de foule', 'eloge'], ['Le contact retrouvé', 'favorable'], ['Quand le pays dit merci', 'eloge']], neutre: [['Un accueil chaleureux', 'favorable'], ['Une visite réussie', 'favorable'], ['Une journée sans fausse note', 'favorable']], hostile: [['Des sourires, et après ?', 'mitige'], ['Une visite bien préparée', 'mitige'], ['Un public choisi ?', 'mitige']] },
+  deplacement_poli: { ami: [['À l\'écoute du terrain', 'favorable'], ['Loin des dorures', 'favorable'], ['Le terrain plutôt que les plateaux', 'favorable'], ['Des réponses concrètes', 'favorable'], ['Au plus près des habitants', 'favorable']], neutre: [['Les habitants attendent la suite', 'mitige'], ['Poignées de main et questions', 'mitige'], ['Une visite, des attentes', 'mitige'], ['« On jugera sur pièces »', 'mitige'], ['Les élus locaux posent leurs conditions', 'mitige'], ['Ce que les habitants ont demandé', 'mitige']], hostile: [['Une visite, peu de réponses', 'critique'], ['Une journée de photos', 'critique'], ['Trois petits tours, et puis s\'en va', 'critique'], ['Le terrain comme décor', 'critique'], ['Des questions sans réponse', 'critique']] },
+  deplacement_hostile: { ami: [['Le courage d\'y aller', 'mitige'], ['Un dialogue difficile, mais nécessaire', 'mitige'], ['Venir, malgré tout', 'mitige']], neutre: [['Un accueil au son des casseroles', 'critique'], ['La colère en face', 'critique'], ['Une visite sous tension', 'critique']], hostile: [['Chassé par les sifflets', 'charge'], ['Le pays réel a répondu', 'charge'], ['La visite de trop', 'charge']] },
+  engagement_tenu: { ami: [['La parole tenue', 'eloge'], ['Dit sur place, fait ensuite', 'favorable']], neutre: [['Promesse tenue sur le terrain', 'favorable'], ['Les travaux ont suivi la visite', 'favorable']], hostile: [['Une promesse sur combien ?', 'mitige'], ['Il aura fallu insister', 'mitige']] },
+  engagement_rompu: { ami: [['Le compte n\'y est pas', 'critique'], ['Une promesse trop vite faite', 'mitige']], neutre: [['Deux ans après, rien', 'critique'], ['La promesse oubliée', 'critique']], hostile: [['Ils étaient venus pour la photo', 'charge'], ['Le mépris des territoires', 'charge']] },
   decision_energie: { ami: [['Un choix d\'avenir', 'favorable'], ['Le bon cap énergétique', 'favorable']], neutre: [['Un pari sur l\'avenir', 'mitige'], ['Une décision qui engage pour des décennies', 'mitige']], hostile: [['Un choix idéologique', 'critique'], ['La facture viendra plus tard', 'critique']] },
   allocution_bilan: { ami: [['Le bilan comme argument', 'eloge'], ['Des résultats à faire valoir', 'favorable']], neutre: [['Un message appuyé sur des résultats', 'favorable'], ['Le bon sujet, au bon moment', 'favorable']], hostile: [['L\'autosatisfaction', 'critique'], ['Un satisfecit un peu rapide', 'mitige']] },
   allocution_decalage: { ami: [['Un exercice difficile', 'mitige'], ['Le courage d\'affronter le sujet', 'mitige']], neutre: [['Le décalage', 'critique'], ['Un discours qui bute sur les faits', 'critique']], hostile: [['Hors-sol', 'charge'], ['Le déni', 'charge']] },
@@ -648,6 +653,20 @@ function sujetsParlement(red) {
         chapo: couper(phrases.join(' '), 300),
         regards: regardsPosture(red, troisContrastes(red), cle),
       });
+    } else if (com.visite) {
+      // Déplacement dans une région : l'accueil fait le titre, le quotidien régional est toujours là
+      const v = com.visite;
+      const regional = red.medias.find((m) => m.archetype === 'regional');
+      const titres = {
+        chaleureux: `{Executif} ${v.dans} : l'accueil est chaleureux`,
+        poli: v.attitude === 'aide' ? `{Executif} ${v.dans}, un chèque à la main` : v.attitude === 'promettre' ? `{Executif} s'engage ${v.dans}` : `{Executif} en déplacement ${v.dans}`,
+        hostile: `Sifflets et casseroles : {executif} bousculé ${v.dans}`,
+      };
+      ajouter(red, {
+        id: 'communication', rubrique: 'politique', importance: v.accueil === 'hostile' ? 5 : 4, notion: null, titre: titres[v.accueil],
+        chapo: couper([v.dossier ? `Au cœur de la visite : « ${v.dossier.titre} ».` : null, v.depeche].filter(Boolean).join(' '), 300),
+        regards: regardsPosture(red, [regional, pop, parAttitude(red).at(-1)].filter((m, i, l) => m && l.indexOf(m) === i), `deplacement_${v.accueil}`),
+      });
     } else {
       const efficacite = e.communication?.historique?.at(-1)?.efficacite ?? 1;
       ajouter(red, {
@@ -690,6 +709,18 @@ function sujetsPromesses(red) {
       id: `promesse-${statut}`, rubrique: 'politique', importance: v.importance, notion: 'promesse', titre: v.titre(premiere),
       chapo: couper([premiere.motif, autres.length ? `Même verdict pour ${autres.map(cite).join(' et ')}` : null].filter(Boolean).join(' '), 300) || null,
       regards: parTrois(v.cle(premiere)),
+    });
+  }
+}
+
+/** Engagements pris dans les régions : la presse revient sur place quand ils sont jugés. */
+function sujetsRegions(red) {
+  for (const x of red.e.resultatsTour?.territoires ?? []) {
+    const tenu = x.statut === 'tenue';
+    ajouter(red, {
+      id: `region-${x.region}`, rubrique: 'politique', importance: tenu ? 4 : 6, notion: 'promesse',
+      titre: tenu ? `« ${x.titre} » : la promesse faite ${x.dans} est tenue` : `« ${x.titre} » : ${x.dans}, la promesse n'est pas tenue`,
+      chapo: couper(x.texte, 260), regards: regardsPosture(red, troisContrastes(red), tenu ? 'engagement_tenu' : 'engagement_rompu'),
     });
   }
 }
@@ -1220,6 +1251,7 @@ export function majPresse(e, etat, decisions = {}) {
   sujetsReformes(red, decisions);
   sujetsParlement(red);
   sujetsPromesses(red);
+  sujetsRegions(red);
   sujetsEconomie(red, etat);
   sujetsMonde(red, etat);
   sujetsElections(red, etat);

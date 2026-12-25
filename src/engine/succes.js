@@ -4,6 +4,7 @@
  * force, dette stabilisée, réforme menée à bien, grands événements réussis...).
  */
 import { bilanParole } from './parole.js';
+import { bilanTerritoires } from './bilanTerritoires.js';
 
 export const SUCCES = [
   { id: 'premier_budget', nom: 'Premier budget', description: 'Faire adopter un budget.', icone: '📜', test: (e) => e.politique.budgetsAdoptes.length > 0 },
@@ -22,6 +23,8 @@ export const SUCCES = [
   { id: 'paix_sociale', nom: 'Paix sociale', description: 'Huit trimestres sans mouvement social.', icone: '🕊️', test: (e) => e.tour >= 7 && !e.journal.some((j) => j.type === 'social' && j.tour > e.tour - 8) },
   { id: 'influence', nom: 'Puissance d\'influence', description: 'Gagner cinq points d\'influence internationale.', icone: '🌍', test: (e) => e.international.influence >= e.international.influenceInitiale + 5 },
   { id: 'parole', nom: 'Parole tenue', description: 'Tenir en entier trois promesses signées dans la feuille de route.', icone: '🤝', test: (e) => bilanParole(e).tenues >= 3 },
+  { id: 'tour_de_france', nom: 'Tour de France', description: 'Se déplacer dans les dix-huit régions, outre-mer compris.', icone: '🚲', test: (e) => { const b = bilanTerritoires(e); return b.regions >= b.total; } },
+  { id: 'parole_locale', nom: 'Retour sur place', description: 'Tenir trois engagements pris dans les régions.', icone: '🗺️', test: (e) => bilanTerritoires(e).tenues >= 3 },
   { id: 'emissions', nom: 'Cap climatique', description: 'Réduire les émissions de 5 % depuis le départ.', icone: '🌱', test: (e) => e.climat.emissions <= 0.95 * e.climat.emissions0 },
 ];
 

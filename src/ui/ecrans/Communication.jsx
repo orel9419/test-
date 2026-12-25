@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import Info from '../composants/Info.jsx';
-import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, personnesPourPoints, effectif } from '../../engine/index.js';
+import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, personnesPourPoints, effectif, REGIONS } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import { nombre, pct, signe } from '../format.js';
 import { nomPeriode, dureeTrimestres } from '../../engine/calendrier.js';
@@ -173,7 +173,13 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
               <div key={a.id} className={`carte action-com ${choisie ? 'choisie' : ''} ${a.disponible ? '' : 'indisponible'}`}>
                 <div className="ligne espace"><strong><span aria-hidden="true">{a.icone}</span> {a.nom}</strong></div>
                 <p className="tres-petit muet" style={{ margin: 0 }}>{a.description}</p>
-                {a.options && (
+                {a.id === 'terrain' && partie.pays === 'france' && (
+                  <p className="tres-petit" style={{ margin: 0 }}>
+                    {choisie && choix.region ? <>Destination : <strong>{REGIONS.find((r) => r.id === choix.region)?.nom}</strong>. </> : 'Choisissez la région pour traiter un dossier local. '}
+                    <button type="button" className="lien" onClick={() => allerA?.('territoires')}>{choisie && choix.region ? 'Modifier sur la carte' : 'Choisir sur la carte'}</button>
+                  </p>
+                )}
+                {a.options && !(choisie && choix.region) && (
                   <label className="tres-petit">Auprès de :{' '}
                     <select value={choisie ? choix.option : Object.keys(a.options)[0]} onChange={(ev) => majDecisions({ communication: { id: a.id, option: ev.target.value } })} disabled={!a.disponible}>
                       {Object.entries(GROUPES_CIBLES).map(([g, nom]) => <option key={g} value={g}>{nom}</option>)}
@@ -182,7 +188,7 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
                 )}
                 {a.sujets && choisie && <span className="tres-petit">Sujet : <strong>{SUJETS_ALLOCUTION[choix.sujet ?? 'general']?.nom}</strong>{choix.titre ? <> · « {nettoyerTitre(choix.titre)} »</> : null}</span>}
                 {a.disponible
-                  ? <button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => majDecisions({ communication: a.sujets ? { id: a.id, sujet: choisie ? choix.sujet : 'general', titre: choisie ? choix.titre : '' } : { id: a.id, option: choisie ? choix.option : a.options ? Object.keys(a.options)[0] : undefined } })} aria-pressed={choisie}>{choisie ? '✓ Choisie' : 'Choisir'}</button>
+                  ? <button type="button" className={`bouton ${choisie ? '' : 'principal'}`} onClick={() => majDecisions({ communication: a.sujets ? { id: a.id, sujet: choisie ? choix.sujet : 'general', titre: choisie ? choix.titre : '' } : { ...(choisie ? choix : {}), id: a.id, option: choisie ? choix.option : a.options ? Object.keys(a.options)[0] : undefined } })} aria-pressed={choisie}>{choisie ? '✓ Choisie' : 'Choisir'}</button>
                   : <span className="tres-petit muet">Possible dans {dureeTrimestres(a.disponibleDans)}</span>}
               </div>
             );

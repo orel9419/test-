@@ -13,6 +13,7 @@ import './ui/accueil.css';
 import './ui/bilan.css';
 import './ui/feuille.css';
 import './ui/passation.css';
+import './ui/territoires.css';
 import './ui/enligne.css';
 
 surveillerErreurs(); // d'abord : une erreur au premier affichage doit être signalée aussi

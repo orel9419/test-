@@ -13,6 +13,7 @@ import { intentions as intentionsCourantes, FAMILLES } from './opinion.js';
 import { appliquerChocs } from './social.js';
 import { projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT } from './camps.js';
+import { primeRegionales } from './territoires.js';
 import { combien } from './accord.js';
 
 /** Le joueur joue-t-il le bloc central (situation réelle) ? Les textes d'origine sont alors conservés. */
@@ -92,6 +93,8 @@ function regionalesFrance(e, alea) {
   const i = intentionsCourantes(e);
   // Prime aux sortants locaux (LR et PS dirigent la plupart des régions) : hypothèse
   const loc = { ...i, LR: (i.LR ?? 0) + 4, gauche: (i.gauche ?? 0) + 4, RN: (i.RN ?? 0) - 3 };
+  // Prime de terrain : le souvenir laissé par vos déplacements dans les régions
+  loc[familleCamp(e)] = (loc[familleCamp(e)] ?? 0) + primeRegionales(e);
   for (const k of Object.keys(loc)) loc[k] = Math.max(0, loc[k] + alea.normale(0, 1.5));
   const regionsRN = borner(Math.round(((loc.RN ?? 0) - 26) / 2), 0, 10);
   const fam = familleCamp(e);
