@@ -8,7 +8,7 @@ Tant que le dépôt GitHub est public, une phrase du jeu tapée dans un moteur d
 
 ## Étape 1 : le compte de l'hébergeur
 
-1. Créez un compte gratuit sur [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), **avec l'adresse e-mail dédiée au projet**, pas la vôtre. Activez la double authentification.
+1. Créez un compte gratuit sur [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), **avec l'adresse e-mail dédiée au projet**, pas la vôtre. Cliquez sur le lien de confirmation reçu par e-mail : sans lui, l'hébergeur refuse l'envoi du site. Activez la double authentification.
 2. Donnez votre identité à l'hébergeur : *Billing → Billing Address → Edit*, avec vos vrais nom, prénoms, adresse et téléphone ([documentation](https://developers.cloudflare.com/billing/get-started/update-billing-info/)). Aucun moyen de paiement n'est nécessaire. Si la rubrique n'est pas accessible, écrivez ces informations au support, depuis votre compte.
 
 > **Pourquoi donner son identité à Cloudflare ?** Un particulier qui édite un site sans en tirer d'argent peut rester anonyme aux yeux du public. La loi y met une condition : l'hébergeur, lui, doit savoir qui il est ([article 1-1 de la loi du 21 juin 2004](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049568614)). La page « Mentions légales » affirme que c'est fait : cela doit être vrai. L'hébergeur garde le secret ; la justice peut le lever.
@@ -17,9 +17,19 @@ L'adresse gratuite du site n'est pas à choisir : le programme réserve `jeu.che
 
 ## Étape 2 : le jeton, qui autorise l'envoi du site
 
-1. Dans Cloudflare : *Manage Account → Account API Tokens → Create Token* ([documentation](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)).
-2. Choisissez le modèle **Edit Cloudflare Workers**, puis ajoutez l'autorisation **D1 : Edit** (la base de données).
-3. Copiez le jeton : il ne s'affiche qu'une fois.
+1. Une fois connecté à Cloudflare, ouvrez [ce formulaire déjà rempli](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22d1%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%5D&accountId=*&zoneId=all&name=Chef%20de%20gouvernement).
+2. Vérifiez qu'il contient ces quatre autorisations, et aucune autre. Si les lignes paraissent vides, rechargez la page ; s'il en manque une, ajoutez-la avec *Add more*.
+
+| Autorisation | Pour quoi faire |
+| --- | --- |
+| *Account → Account Settings → Read* | reconnaître votre compte |
+| *Account → Workers Scripts → Edit* | envoyer le site |
+| *Account → D1 → Edit* | tenir la base de données |
+| *Zone → Workers Routes → Edit* | brancher un nom de domaine, plus tard |
+
+3. *Continue to summary*, puis *Create Token*. Copiez le jeton : il ne s'affiche qu'une fois.
+
+Si le lien ne marche pas : *My Profile → API Tokens → Create Token*, modèle **Edit Cloudflare Workers**, auquel vous ajoutez l'autorisation **D1 : Edit** ([modèles de Cloudflare](https://developers.cloudflare.com/fundamentals/api/reference/template/)).
 
 Un jeton ne s'écrit **jamais** dans une conversation, un e-mail ou un fichier du projet. En cas de doute, supprimez-le dans Cloudflare et refaites-en un : le site reste en ligne.
 

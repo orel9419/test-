@@ -88,6 +88,12 @@ jobs:
         run: |
           npm ci
           npm ci --prefix serveur
+      # Le journal affiche les réglages de l'étape suivante, donc les réponses du formulaire : on les masque avant
+      - name: Rien dans le journal ne relie le site à son auteur
+        if: steps.hebergeur.outputs.regle == 'oui'
+        run: |
+          jq -r '(.inputs // {}) | (.contact, .adresse) | select(. != null and . != "")
+            | "::add-mask::" + ., "::add-mask::" + (sub("^https?://"; "") | sub("/.*$"; ""))' "$GITHUB_EVENT_PATH"
       - name: Envoi, vérification, retour arrière au besoin
         if: steps.hebergeur.outputs.regle == 'oui'
         run: npm run deployer

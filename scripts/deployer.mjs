@@ -141,11 +141,15 @@ export async function deployer(env = process.env, { essai = false } = {}) {
     }
     lancer(args, acces);
   } finally { rmSync(dossier, { recursive: true, force: true }); }
+  const garder = () => client.requete(base, 'INSERT INTO etat (cle, valeur, modifie_le) VALUES (\'reglages\', ?, ?) ON CONFLICT DO UPDATE SET valeur = excluded.valeur, modifie_le = excluded.modifie_le', [JSON.stringify(reglages), Date.now()]);
+  // Première ouverture : aucune version à remettre en place, le site est ouvert. La surveillance doit déjà le savoir.
+  if (!lus.length) await garder();
   dire('Envoyé. Vérification de la version en ligne…');
 
-  // 6. Vérification ; sans réponse correcte, retour à la version précédente
+  // 6. Vérification ; sans réponse correcte, retour à la version précédente.
+  // Une adresse neuve met parfois quelques minutes à répondre (annuaire d'internet, certificat).
   let etat;
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (planAvant ? 12 : 36); i++) {
     etat = await controlerEnLigne(url, { version });
     if (!etat.problemes.length) break;
     await attendre(i < 3 ? 5_000 : 10_000);
@@ -162,7 +166,7 @@ export async function deployer(env = process.env, { essai = false } = {}) {
   } else dire(`Version ${version} en ligne et vérifiée (accueil en ${etat.ms} ms).`);
 
   // 7. Ce qui servira la prochaine fois, et les moteurs de recherche prévenus des seules pages changées
-  await client.requete(base, 'INSERT INTO etat (cle, valeur, modifie_le) VALUES (\'reglages\', ?, ?) ON CONFLICT DO UPDATE SET valeur = excluded.valeur, modifie_le = excluded.modifie_le', [JSON.stringify(reglages), Date.now()]);
+  await garder();
   if (!etat.injoignable) {
     const planApres = await fetch(`${url}/sitemap.xml`, { signal: AbortSignal.timeout(10_000) }).then((r) => r.text()).catch(() => null);
     const changees = pagesChangees(planAvant, planApres).slice(0, 1000);

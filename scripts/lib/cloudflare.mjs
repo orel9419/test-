@@ -27,7 +27,8 @@ export function creerClient({ jeton, compte = null, appel = fetch, delai = 30_00
     const d = await r.json().catch(() => null);
     if (!r.ok || !d?.success) {
       const details = (d?.errors ?? []).map((e) => e.message).filter(Boolean).join(' ; ');
-      const aide = r.status === 401 || r.status === 403 ? ' Le jeton est refusé ou il lui manque une autorisation (docs/mise-en-ligne.md, étape 2).' : '';
+      const aide = /email_verification_required/.test(details) ? ' Confirmez d\'abord l\'adresse e-mail du compte : lien reçu par e-mail, ou à redemander sur dash.cloudflare.com.'
+        : r.status === 401 || r.status === 403 ? ' Le jeton est refusé ou il lui manque une autorisation (docs/mise-en-ligne.md, étape 2).' : '';
       throw new ErreurHebergeur(`L'hébergeur a refusé ${methode} ${chemin.replace(/[0-9a-f]{32}/g, '…')} (${r.status}${details ? ` : ${details}` : ''}).${aide}`, r.status, (d?.errors ?? []).map((e) => e.code));
     }
     return d.result;
@@ -38,7 +39,8 @@ export function creerClient({ jeton, compte = null, appel = fetch, delai = 30_00
   async function lireCompte() {
     if (identifiant) return identifiant;
     const comptes = await demander('/accounts?per_page=5');
-    if (comptes.length !== 1) throw new ErreurHebergeur(`Le jeton ouvre ${comptes.length} comptes : précisez CLOUDFLARE_ACCOUNT_ID.`, 0);
+    if (!comptes.length) throw new ErreurHebergeur('Le jeton n\'ouvre aucun compte : il lui manque l\'autorisation « Account Settings : Read » (docs/mise-en-ligne.md, étape 2).', 0);
+    if (comptes.length > 1) throw new ErreurHebergeur(`Le jeton ouvre ${comptes.length} comptes : précisez CLOUDFLARE_ACCOUNT_ID.`, 0);
     identifiant = comptes[0].id;
     return identifiant;
   }
