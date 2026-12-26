@@ -9,7 +9,7 @@ Tant que le dépôt GitHub est public, une phrase du jeu tapée dans un moteur d
 ## Étape 1 : le compte de l'hébergeur
 
 1. Créez un compte gratuit sur [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), **avec l'adresse e-mail dédiée au projet**, pas la vôtre. Cliquez sur le lien de confirmation reçu par e-mail : sans lui, l'hébergeur refuse l'envoi du site. Activez la double authentification.
-2. Donnez votre identité à l'hébergeur : *Billing → Billing Address → Edit*, avec vos vrais nom, prénoms, adresse et téléphone ([documentation](https://developers.cloudflare.com/billing/get-started/update-billing-info/)). Aucun moyen de paiement n'est nécessaire. Si la rubrique n'est pas accessible, écrivez ces informations au support, depuis votre compte.
+2. Donnez votre identité à l'hébergeur : *Billing → Billing Address → Edit*, avec vos vrais nom, prénoms, adresse et téléphone ([documentation](https://developers.cloudflare.com/billing/get-started/update-billing-info/)). Aucun moyen de paiement n'est nécessaire. Si la rubrique n'est pas accessible, ou s'il y manque un champ (le téléphone, par exemple), écrivez ces informations au support, depuis votre compte.
 
 > **Pourquoi donner son identité à Cloudflare ?** Un particulier qui édite un site sans en tirer d'argent peut rester anonyme aux yeux du public. La loi y met une condition : l'hébergeur, lui, doit savoir qui il est ([article 1-1 de la loi du 21 juin 2004](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049568614)). La page « Mentions légales » affirme que c'est fait : cela doit être vrai. L'hébergeur garde le secret ; la justice peut le lever.
 
