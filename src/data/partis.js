@@ -70,7 +70,8 @@ export const SONDAGES_DEPART = {
 
 /**
  * Engagements de l'accord de coalition allemand suivis par le jeu (CDU/CSU-SPD, 2025).
- * Formulations simplifiées, à vérifier dans le texte de l'accord.
+ * Formulations simplifiées, à vérifier dans le texte de l'accord. Ceux des Verts sont supposés :
+ * ils ne comptent que si un scrutin les fait entrer au gouvernement (voir engine/coalition.js).
  */
 export const ACCORD_COALITION = [
   { id: 'pas_hausse_impots', nom: 'Pas de hausse de l\'impôt sur le revenu ni de la TVA', porteur: 'CDUCSU', test: (e) => e.impots.impotRevenu.taux <= 100 && e.impots.tva.taux <= 19 },
@@ -80,4 +81,6 @@ export const ACCORD_COALITION = [
   { id: 'defense', nom: 'Hausse continue de la défense (objectif OTAN)', porteur: 'CDUCSU', test: (e) => (e.budget.defense.variationVolume ?? 0) >= 0 },
   { id: 'pas_67_plus', nom: 'Pas de recul de l\'âge légal au-delà de 67 ans', porteur: 'SPD', test: (e) => e.retraites.ageCible <= 67.01 },
   { id: 'prestations', nom: 'Pas de gel des prestations sociales', porteur: 'SPD', test: (e) => !e.politiqueSociale.gel },
+  { id: 'climat_2045', nom: 'Pas de recul sur le climat (neutralité carbone en 2045)', porteur: 'GRUENE', test: (e) => (e.politique.positions?.ecologie ?? 0) >= -0.35 },
+  { id: 'credits_ecologie', nom: 'Crédits de l\'écologie et de l\'énergie maintenus', porteur: 'GRUENE', test: (e) => (e.budget.ecologieEnergie.variationVolume ?? 0) >= 0 },
 ];

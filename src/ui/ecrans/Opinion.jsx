@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import GraphiqueLignes from '../composants/GraphiqueLignes.jsx';
 import Info from '../composants/Info.jsx';
-import { THEMES, intentionsDeVote, siegesLegislativesFrance, reformesDisponibles, campDe } from '../../engine/index.js';
+import { THEMES, intentionsDeVote, siegesLegislativesFrance, projectionRegionale, reformesDisponibles, campDe } from '../../engine/index.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from '../../engine/objectifs.js';
 import { FAMILLES } from '../../engine/opinion.js';
 import { libelleTrimestre, nomPeriode } from '../../engine/calendrier.js';
 import { nombre, pct, signe, classeVariation } from '../format.js';
+import { nomAllies } from '../../engine/coalition.js';
 
 const NOMS_DE = { CDUCSU: 'CDU/CSU', AFD: 'AfD', SPD: 'SPD', GRUENE: 'Verts', LINKE: 'Die Linke', autres: 'Autres' };
 const nomParti = (pays, k) => (pays === 'allemagne' ? NOMS_DE[k] : FAMILLES[pays]?.[k]?.nom) ?? k;
@@ -38,6 +39,10 @@ function Projection({ partie, ech }) {
   }
   if (ech.type === 'legislatives' && partie.pays === 'allemagne') {
     return <span>CDU/CSU {pct(i.CDUCSU, 0)}, AfD {pct(i.AFD, 0)}, SPD {pct(i.SPD, 0)}, Verts {pct(i.GRUENE, 0)}.</span>;
+  }
+  if (ech.type === 'landtag') {
+    const laender = projectionRegionale(partie, ech);
+    if (laender.length) return <span>{laender.length > 1 ? 'Parti en tête : ' : 'En tête : '}{laender.map((l) => `${laender.length > 1 ? `${l.nom}, ` : ''}${l.premier} (${pct(l.part, 0)})`).join(' ; ')}.</span>;
   }
   const tri = Object.entries(i).sort((a, b) => b[1] - a[1]);
   return <span>En tête : {nomParti(partie.pays, tri[0][0])} ({pct(tri[0][1], 0)}), puis {nomParti(partie.pays, tri[1][0])} ({pct(tri[1][1], 0)}).</span>;
@@ -140,7 +145,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
           <>
             <p className="petit">La Loi fondamentale ne prévoit pas de référendum national (seulement des référendums locaux et régionaux, comme ceux qui jalonnent les candidatures olympiques). Le chancelier peut en revanche poser la <strong>question de confiance</strong> (article 68) : la gagner ressoude la coalition ; la perdre ouvre la voie à des élections anticipées, comme en décembre 2024.</p>
             <label className="petit" style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}><input type="checkbox" checked={!!decisions.questionConfiance} onChange={(ev) => majDecisions({ questionConfiance: ev.target.checked })} />
-              <span>Poser la question de confiance ce {nomPeriode(partie)} (satisfaction du SPD : {nombre(pol.coalition?.satisfaction ?? 0, 0)}/100 ; il faut au moins 30 pour la gagner).</span>
+              <span>Poser la question de confiance ce {nomPeriode(partie)} (satisfaction {nomAllies(partie, 'du')} : {nombre(pol.coalition?.satisfaction ?? 0, 0)}/100 ; il faut au moins 30 pour la gagner).</span>
             </label>
           </>
         )}

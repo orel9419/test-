@@ -36,7 +36,7 @@ function passe(e, r, option) {
 const SANS_MAJORITE = {
   france: 'à négocier ou à soumettre au référendum',
   etatsUnis: 'à négocier avec l\'autre parti',
-  allemagne: 'à proposer avec une contrepartie, pour convaincre le SPD ou les Länder',
+  allemagne: 'à proposer avec une contrepartie, pour convaincre vos alliés ou les Länder',
 };
 
 /**

@@ -10,6 +10,9 @@ export const mot = (n, singulier, pluriel = `${singulier}s`) => (estPluriel(n) ?
 /** Le nombre et le mot accordé : combien(3, 'trimestre') → « 3 trimestres ». */
 export const combien = (n, singulier, pluriel) => `${n} ${mot(n, singulier, pluriel)}`;
 
+/** Un vote en toutes lettres : « 318 pour, 224 contre, 53 abstentions » ; sans abstention, elles ne sont pas citées. */
+export const voixEnClair = (v) => `${v.pour} pour, ${v.contre} contre${v.abstention ? `, ${combien(v.abstention, 'abstention')}` : ''}`;
+
 /** « A », « A et B », « A, B et C ». */
 export const enumeration = (liste) => (liste.length < 2 ? (liste[0] ?? '') : `${liste.slice(0, -1).join(', ')} et ${liste[liste.length - 1]}`);
 

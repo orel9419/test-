@@ -18,6 +18,7 @@ import { FLEURONS, INDICES, SOUVERAINETE_DEPART, PROGRAMMES, ACTIONS_ENTREPRISES
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
+import { voixEnClair } from './accord.js';
 import { appliquerChocs } from './social.js';
 import { calculerPositions, voter, voteSenat } from './politique.js';
 
@@ -127,7 +128,7 @@ function voterNationalisation(e, def) {
     const senat = voteSenat(e, positions, saillance);
     return { adopte: vote.adopte && senat.pour >= 60, texte: `Chambre : ${vote.pour} pour, ${vote.contre} contre ; Sénat : ${senat.pour} voix (60 nécessaires)` };
   }
-  return { adopte: vote.adopte, texte: `${vote.pour} pour, ${vote.contre} contre, ${vote.abstention} abstentions` };
+  return { adopte: vote.adopte, texte: voixEnClair(vote) };
 }
 
 /**

@@ -15,6 +15,7 @@ import NoteSouveraine from '../composants/NoteSouveraine.jsx';
 import { chiffresParlants, resumeElectricite, partiPresident } from '../../engine/index.js';
 import { motDuCabinet } from '../bureau.js';
 import { invitationSignature } from '../feuille.js';
+import { nomAllies } from '../../engine/coalition.js';
 
 /** Explications pédagogiques des indicateurs. */
 export const EXPLICATIONS = {
@@ -64,7 +65,7 @@ export default function TableauDeBord({ partie, decisions, apercu, prevision, al
   const soutienValeur = fr
     ? `${pol.siegesCenseurs ?? '—'} / ${pol.majorite}`
     : us ? `${siegesParti} / 435` : `${nombre(pol.coalition.satisfaction, 0)}/100`;
-  const soutienLibelle = fr ? 'Censeurs potentiels' : us ? `${parti.court} à la Chambre` : 'Satisfaction du SPD';
+  const soutienLibelle = fr ? 'Censeurs potentiels' : us ? `${parti.court} à la Chambre` : `Satisfaction ${nomAllies(partie, 'du')}`;
   const banque = partie.statique.banqueCentrale === 'fed' ? 'Fed' : 'BCE';
   // Chiffres parlants : chaque grand indicateur ramené à une échelle humaine
   const parlant = chiffresParlants(partie);
@@ -74,7 +75,7 @@ export default function TableauDeBord({ partie, decisions, apercu, prevision, al
   if (f.spread > 200) alertes.push({ cle: 'marches', niveau: f.spread > 260 ? 'critique' : '', texte: `Les marchés s'inquiètent : écart de taux de ${Math.round(f.spread)} pb (crise au-delà de 300 pb).` });
   if (s.mobilisation) alertes.push({ niveau: 'critique', texte: `Mouvement social en cours (${GROUPES[s.mobilisation.groupe]?.nom}).` });
   if (fr && (pol.siegesCenseurs ?? 0) >= pol.majorite - 15) alertes.push({ niveau: 'critique', texte: `Censure imminente : ${pol.siegesCenseurs} députés hostiles pour ${pol.majorite} nécessaires.` });
-  if (pol.coalition && pol.coalition.satisfaction < 30) alertes.push({ niveau: 'critique', texte: `La coalition vacille : satisfaction du SPD à ${nombre(pol.coalition.satisfaction, 0)}/100.` });
+  if (pol.coalition && pol.coalition.satisfaction < 30) alertes.push({ niveau: 'critique', texte: `La coalition vacille : satisfaction ${nomAllies(partie, 'du')} à ${nombre(pol.coalition.satisfaction, 0)}/100.` });
   for (const [id, g] of Object.entries(s.groupes)) if (g.risque > 45) alertes.push({ niveau: '', texte: `Risque de mobilisation élevé chez les ${GROUPES[id].nom.toLowerCase()} (${nombre(g.risque, 0)}/100).` });
   // Les dossiers à trancher et le sujet du dialogue sont déjà sur le bureau : le cabinet parle du reste
   const { sujet } = motDuCabinet(partie, { decisions, conseils, prevision, promettre: invitationSignature(partie) });

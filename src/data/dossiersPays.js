@@ -44,6 +44,7 @@
  */
 import { attenuerCatastrophe } from './reformesDefis.js';
 import { voterAuCongres } from '../engine/politique.js';
+import { accordAllies, allies, nomAllies } from '../engine/coalition.js';
 
 /** Réserve stratégique de pétrole : le niveau de fin 2026 n'est rappelé que la première année. */
 const reserveVide = (e) => (e.trimestre.annee <= 2027 ? ' La réserve stratégique est tombée fin 2026 à 259 millions de barils, son plus bas niveau depuis 1982.' : '');
@@ -214,7 +215,7 @@ export const DOSSIERS_PAR_PAYS = {
     mouvement_social: {
       description: (e) => `${MOBILISES_DE[e.social.mobilisation.groupe] ?? 'Des collectifs'} appellent à manifester dans tout le pays. La grève politique étant jugée illicite en Allemagne, la pression passe par la rue et par des grèves d'avertissement pendant les négociations salariales.`,
       choix: [
-        { id: 'tenir', texte: 'Tenir bon', effets: (e) => ({ chocs: { [e.social.mobilisation.groupe]: -4, entrepreneurs: 1, retraites: 1 }, instabilite: 0.05, coalition: -4, texte: 'Le mouvement s\'installe dans la durée ; le SPD s\'inquiète.' }) },
+        { id: 'tenir', texte: 'Tenir bon', effets: (e) => ({ chocs: { [e.social.mobilisation.groupe]: -4, entrepreneurs: 1, retraites: 1 }, instabilite: 0.05, coalition: -4, texte: `Le mouvement s'installe dans la durée ; ${nomAllies(e)} ${accordAllies(allies(e), 's\'inquiète', 's\'inquiètent')}.` }) },
         { id: 'concessions', texte: 'Ouvrir des négociations et faire des concessions (3 Md€ par an)', effets: (e) => ({ depensesTemporaires: [{ poste: 'protectionSociale', valeur: 3, duree: 8 }], reduireGrief: { groupe: e.social.mobilisation.groupe, part: 0.4 }, chocs: { [e.social.mobilisation.groupe]: 3 }, texte: 'Les concessions apaisent une partie des manifestants.' }) },
         { id: 'retirer', texte: 'Retirer la réforme contestée', effets: () => ({ retirerReforme: true, credibilite: -0.15, chocs: { entrepreneurs: -3 }, texte: 'Le gouvernement recule. Les marchés y voient un aveu de faiblesse.' }) },
       ],

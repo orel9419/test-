@@ -184,6 +184,18 @@ describe('réformes commentées', () => {
     expect(sujet.chapo).toMatch(/Accueil de la presse/);
   });
 
+  it('les mots suivent les chiffres : un scrutin local ne se « gagne » pas, une petite baisse n\'est pas une chute', () => {
+    const avant = nouvelle('france', 4);
+    const edition = (prepare) => { const x = jouerTour(avant, {}, SANS); prepare(x); return majPresse(x, avant, {}).sujets; };
+    const municipales = edition((x) => x.elections.historique.push({ tour: avant.tour, type: 'municipales', nom: 'Élections municipales', victoireCamp: true, resultats: [], resume: 'Les maires sortants résistent : votre camp 19 %.' }));
+    expect(municipales.find((s) => s.id.startsWith('election-municipales')).titre).toBe('Élections municipales : votre camp résiste');
+    const sondage = (delta) => edition((x) => { x.social.popularite = avant.social.popularite + delta; }).find((s) => s.id === 'sondage').titre;
+    expect(sondage(-2)).toMatch(/recule à/);
+    expect(sondage(-6)).toMatch(/chute à/);
+    const prochain = jouer(nouvelle('allemagne', 5), 1).presse.editions.at(-1).sujets.find((s) => s.id.startsWith('agenda-') && s.rubrique === 'elections');
+    expect(prochain.titre).toMatch(/^Prochain scrutin/);
+  });
+
   it('une réforme rejetée devient un revers en une', () => {
     const avant = nouvelle('france', 4);
     const apres = jouerTour(avant, {}, SANS);

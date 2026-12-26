@@ -22,7 +22,7 @@
  * seuils de ton sont des hypothèses de jeu.
  */
 import { creerAleatoire } from './aleatoire.js';
-import { enMonnaie } from './accord.js';
+import { combien, enMonnaie, enumeration } from './accord.js';
 import { exigeVote, trouverReforme } from './reformes.js';
 import { intentions as intentionsCourantes, FAMILLES, THEMES } from './opinion.js';
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
@@ -351,10 +351,13 @@ const ORTHODOXES = ['economique', 'international', 'droite', 'reference'];
 /** Regards « selon la posture » (élections, budget, sondages, notation, crises) : [titre, ton, archétypes ?]. */
 const TITRES_POSTURE = {
   election_victoire: { ami: [['Une victoire méritée', 'eloge'], ['Le cap validé par les électeurs', 'favorable']], neutre: [['Un sursis pour {executif}', 'favorable'], ['Une victoire qui oblige', 'favorable']], hostile: [['Une victoire par défaut', 'critique'], ['Un répit qui ne règle rien', 'critique']] },
-  election_defaite: { ami: [['Un avertissement à entendre', 'mitige'], ['Une défaite, pas une déroute', 'mitige']], neutre: [['Un désaveu cinglant', 'critique'], ['Le message des urnes', 'critique']], hostile: [['Le pays a dit stop', 'charge'], ['Le vent tourne', 'charge']] },
-  election_neutre: { ami: [['Un scrutin encourageant', 'favorable'], ['Rien n\'est perdu', 'mitige']], neutre: [['Un scrutin à méditer', 'mitige'], ['Le paysage se recompose', 'mitige']], hostile: [['L\'abstention, premier parti', 'critique'], ['Le divorce avec les électeurs', 'critique']] },
+  election_resiste: { ami: [['Un scrutin encourageant', 'favorable'], ['Une assise qui tient', 'favorable']], neutre: [['Un résultat honorable', 'favorable'], ['Une résistance, pas un élan', 'mitige']], hostile: [['Un répit qui ne règle rien', 'critique'], ['On ne gagne pas en résistant', 'critique']] },
+  election_defaite: { ami: [['Un avertissement à entendre', 'mitige'], ['Une défaite, pas une déroute', 'mitige']], neutre: [['Un désaveu dans les urnes', 'critique'], ['Le message des urnes', 'critique']], hostile: [['Le pays a dit stop', 'charge'], ['Le vent tourne', 'charge']] },
+  election_neutre: { ami: [['Pas de quoi changer de cap', 'favorable'], ['Rien n\'est perdu', 'mitige']], neutre: [['Un scrutin à méditer', 'mitige'], ['Le paysage se recompose', 'mitige']], hostile: [['L\'abstention, premier parti', 'critique'], ['Le divorce avec les électeurs', 'critique']] },
+  congres_adverse: { ami: [['Le président garde la main', 'favorable'], ['Place à la négociation', 'mitige']], neutre: [['Washington coupé en deux', 'mitige'], ['Rien ne passera sans compromis', 'mitige']], hostile: [['La fin du pouvoir sans partage', 'critique'], ['Le Congrès reprend la main', 'critique']] },
   alternance: { ami: [['Une page se tourne', 'favorable'], ['L\'heure du changement', 'favorable']], neutre: [['Cent jours pour convaincre', 'mitige'], ['Tout reste à prouver', 'mitige']], hostile: [['Une victoire qui divise le pays', 'critique'], ['Les contre-pouvoirs en première ligne', 'critique']] },
   budget_493: { ami: [['L\'essentiel : le pays a un budget', 'favorable'], ['La stabilité d\'abord', 'favorable'], ['Un budget, enfin', 'favorable'], ['La continuité de l\'État assurée', 'favorable']], neutre: [['Un budget adopté, une majorité introuvable', 'mitige'], ['Un budget sans vote', 'mitige'], ['Le 49.3, faute de mieux', 'mitige'], ['Une adoption sans majorité', 'mitige'], ['L\'Assemblée contournée, une fois de plus', 'mitige']], hostile: [['Un passage en force', 'charge'], ['Un déni de démocratie', 'charge'], ['Le Parlement bâillonné', 'charge'], ['Le 49.3 comme méthode', 'charge'], ['Gouverner sans majorité', 'charge']] },
+  budget_provisoire: { ami: [['L\'essentiel : l\'État reste ouvert', 'favorable'], ['Une loi pour laisser le temps de négocier', 'favorable']], neutre: [['Un sursis, pas un budget', 'mitige'], ['Le vrai débat est remis à plus tard', 'mitige']], hostile: [['Gouverner au jour le jour', 'critique'], ['Rien n\'est réglé', 'critique'], ['Des crédits gelés, faute de choix', 'critique']] },
   budget_adopte: { ami: [['Un budget responsable', 'favorable'], ['Le pays tient son cap', 'favorable']], neutre: [['Un compromis qui tient', 'mitige'], ['Un budget de compromis', 'mitige']], hostile: [['Un budget sans souffle', 'critique'], ['Rien pour le pouvoir d\'achat', 'critique', GAUCHE_POP], ['Toujours pas d\'économies sérieuses', 'critique', ORTHODOXES], ['Un budget de renoncements', 'critique']] },
   budget_rejete: { ami: [['Une crise dont le pays se serait passé', 'mitige'], ['L\'irresponsabilité des oppositions', 'mitige']], neutre: [['Le pays sans budget', 'critique'], ['L\'impasse', 'critique']], hostile: [['Le désaveu', 'charge'], ['Une majorité introuvable', 'critique']] },
   budget_censure: { ami: [['Un gâchis politique', 'mitige'], ['Le saut dans l\'inconnu', 'mitige']], neutre: [['Le gouvernement tombe', 'critique'], ['La crise politique', 'critique']], hostile: [['La sanction', 'charge'], ['La fin d\'un gouvernement', 'charge']] },
@@ -558,7 +561,7 @@ function sujetsReformes(red, decisions) {
       ajouter(red, {
         id: `reforme-${res.id}`, rubrique: 'politique', importance: 6 + Math.min(3, impact / 2) + (res.referendum ? 1 : 0), notion: 'cadrage',
         titre: res.referendum ? `Référendum : le oui l'emporte, « ${def.nom} » adoptée` : `Réforme adoptée : « ${def.nom} »`,
-        chapo: `Option retenue : ${libelleOption}. ${voie}. Entrée en vigueur ${delai}.${res.censurePartielle ? ' Le juge constitutionnel en a censuré une partie.' : ''}${res.compromis ? ' Un compromis avec les Länder en a réduit la portée de moitié.' : ''} Accueil de la presse : ${fav} titre${fav > 1 ? 's' : ''} favorable${fav > 1 ? 's' : ''}, ${crit} critique${crit > 1 ? 's' : ''}.`,
+        chapo: `Option retenue : ${libelleOption}. ${voie}. Entrée en vigueur ${delai}.${res.censurePartielle ? ' Le juge constitutionnel en a censuré une partie.' : ''}${res.compromis ? ' Un compromis avec les Länder en a réduit la portée de moitié.' : ''} ${fav + crit ? `Accueil de la presse : ${enumeration([fav && `${fav} titre${fav > 1 ? 's' : ''} favorable${fav > 1 ? 's' : ''}`, crit && `${crit} ${fav ? '' : crit > 1 ? 'titres ' : 'titre '}critique${crit > 1 ? 's' : ''}`].filter(Boolean))}.` : 'La presse attend de voir.'}`,
         regards, reforme: { id: res.id, option, accueil: positions.reduce((t, x) => t + x.s, 0) / positions.length },
       });
       continue;
@@ -612,9 +615,9 @@ function sujetsParlement(red) {
       if (n >= 3) importance = 6;
     }
     else if (b.procedure === 'ordonnances') { cle = 'budget_493'; titre = 'Budget par ordonnances : une première sous la Ve République'; importance = 8; }
-    else if (b.procedure === 'cr') { cle = 'budget_adopte'; titre = 'Financement provisoire : le shutdown évité, pour l\'instant'; importance = 6; }
+    else if (b.procedure === 'cr' || b.procedure === 'auto_cr') { cle = 'budget_provisoire'; titre = 'Financement provisoire : le shutdown évité, pour l\'instant'; importance = 6; }
     else { cle = 'budget_adopte'; titre = e.pays === 'etatsUnis' ? 'Les crédits fédéraux adoptés' : `Le budget ${annee} adopté`; importance = 6; }
-    const votes = `${b.pour} voix pour, ${b.contre} contre${b.abstention ? `, ${b.abstention} abstentions` : ''}${b.senat !== null && b.senat !== undefined ? ` ; Sénat : ${b.senat} voix (60 nécessaires)` : ''}.`;
+    const votes = `${b.pour} voix pour, ${b.contre} contre${b.abstention ? `, ${combien(b.abstention, 'abstention')}` : ''}${b.senat !== null && b.senat !== undefined ? ` ; Sénat : ${b.senat} voix (60 nécessaires)` : ''}.`;
     const censure = b.censure ? ` Motion de censure : ${b.censure.voix} voix sur ${b.censure.majorite} nécessaires, ${b.censure.adoptee ? 'adoptée' : 'rejetée'}.` : '';
     ajouter(red, {
       id: 'budget', rubrique: 'politique', importance, notion: b.procedure === '49.3' ? '493' : 'budget', titre,
@@ -918,15 +921,15 @@ function sujetsElections(red, etat) {
   for (const x of tenues) {
     // États-Unis : le Congrès élu avant l'arrivée du joueur prend ses fonctions. Ce n'est pas une défaite de plus
     if (x.reel) {
-      ajouter(red, { id: `election-congres-${tour}`, rubrique: 'elections', importance: 8, notion: 'election', titre: `Le Congrès change de camp : place aux ${partiAdverse(e).pluriel}`, chapo: couper(majuscule(x.resume.replace(/^Résultat réel[^.]*\. /, '')), 300), regards: regardsPosture(red, troisContrastes(red), 'election_neutre') });
+      ajouter(red, { id: `election-congres-${tour}`, rubrique: 'elections', importance: 8, notion: 'election', titre: `Le Congrès change de camp : place aux ${partiAdverse(e).pluriel}`, chapo: couper(majuscule(x.resume.replace(/^Résultat réel[^.]*\. /, '')), 300), regards: regardsPosture(red, troisContrastes(red), 'congres_adverse') });
       continue;
     }
     const issue = x.victoireCamp === true ? 'victoire' : x.victoireCamp === false ? 'defaite' : 'neutre';
     const nationale = ['legislatives', 'presidentielle', 'mi_mandat', 'bundestag', 'federales'].includes(x.type);
     ajouter(red, {
       id: `election-${x.type}-${tour}`, rubrique: 'elections', importance: nationale ? 9 : 6, notion: 'election',
-      titre: `${x.nom} : ${issue === 'victoire' ? 'votre camp l\'emporte' : issue === 'defaite' ? 'revers pour votre camp' : 'les résultats'}`,
-      chapo: couper(majuscule(x.resume), 300), regards: regardsPosture(red, troisContrastes(red), `election_${issue}`),
+      titre: `${x.nom} : ${issue === 'victoire' ? (nationale ? 'votre camp l\'emporte' : 'votre camp résiste') : issue === 'defaite' ? 'revers pour votre camp' : 'les résultats'}`,
+      chapo: couper(majuscule(x.resume), 300), regards: regardsPosture(red, troisContrastes(red), issue === 'victoire' && !nationale ? 'election_resiste' : `election_${issue}`),
     });
   }
   // Scrutins écrits seulement au journal (présidentielle française, élections fédérales allemandes)
@@ -948,8 +951,8 @@ function sujetsElections(red, etat) {
     const proj = projectionSecondTour(e);
     ajouter(red, {
       id: `agenda-${prochain.id ?? prochain.type}`, rubrique: 'elections', importance: prochain.dans === 0 ? 5 : 3, notion: 'sondage',
-      titre: prefixer(prochain.dans === 0 ? 'Ce trimestre' : `Dans ${prochain.dans} trimestre${prochain.dans > 1 ? 's' : ''}`, prochain.nom),
-      chapo: proj && ['presidentielle'].includes(prochain.type) ? `Projection du second tour : votre camp à ${nombrePresse(proj.camp, 0)} %, ${proj.adversaire} à ${nombrePresse(100 - proj.camp, 0)} %.` : 'Les partis entrent en campagne : chaque décision sera scrutée.',
+      titre: prefixer('Prochain scrutin', prochain.nom),
+      chapo: proj && ['presidentielle'].includes(prochain.type) ? `${e.pays === 'etatsUnis' ? 'Projection du vote populaire' : 'Projection du second tour'} : votre camp à ${nombrePresse(proj.camp, 0)} %, ${proj.adversaire} à ${nombrePresse(100 - proj.camp, 0)} %.` : 'Les partis entrent en campagne : chaque décision sera scrutée.',
     });
   }
 }
@@ -1016,7 +1019,7 @@ function sujetsSondages(red, s) {
   const sens = s.variation >= 1.5 ? 'hausse' : s.variation <= -1.5 ? 'baisse' : 'stable';
   const tete = s.intentions[0];
   const p = nombrePresse(s.popularite, 0);
-  const titre = sens === 'hausse' ? `Sondage : la popularité de l'exécutif remonte à ${p} %` : sens === 'baisse' ? `Sondage : la popularité de l'exécutif chute à ${p} %`
+  const titre = sens === 'hausse' ? `Sondage : la popularité de l'exécutif remonte à ${p} %` : sens === 'baisse' ? `Sondage : la popularité de l'exécutif ${s.variation <= -4 ? 'chute' : 'recule'} à ${p} %`
     : titreVarie(red, 'sondage', [
       `Sondage : la popularité de l'exécutif stable à ${p} %`,
       `Baromètre : l'exécutif toujours à ${p} % d'opinions favorables`,
@@ -1025,7 +1028,7 @@ function sujetsSondages(red, s) {
     ]);
   ajouter(red, {
     id: 'sondage', rubrique: 'sondages', importance: Math.abs(s.variation) >= 3 ? 6 : Math.abs(s.variation) >= 1.5 ? 4 : 2, notion: 'sondage', titre,
-    chapo: `${Math.abs(s.variation) < 0.05 ? `Stable sur ${dureeDuTour(red)}.` : `${s.variation > 0 ? '+' : '−'}${nombrePresse(Math.abs(s.variation), 1)} point${Math.abs(s.variation) >= 2 ? 's' : ''} en ${dureeDuTour(red)}.`} ${tete ? `Intentions de vote : ${tete.nom} en tête (${nombrePresse(tete.valeur, 0)} %).` : ''}${s.secondTour ? ` ${s.secondTour.libelle} : votre camp à ${nombrePresse(s.secondTour.camp, 0)} %.` : ''}`,
+    chapo: `${Math.abs(s.variation) < 0.05 ? `Stable sur ${dureeDuTour(red)}.` : `${s.variation > 0 ? '+' : '−'}${nombrePresse(Math.abs(s.variation), 1)} point${Math.abs(s.variation) >= 1.95 ? 's' : ''} en ${dureeDuTour(red)}.`} ${tete ? `Intentions de vote : ${tete.nom} en tête (${nombrePresse(tete.valeur, 0)} %).` : ''}${s.secondTour ? ` ${s.secondTour.libelle} : votre camp à ${nombrePresse(s.secondTour.camp, 0)} %.` : ''}`,
     regards: [regardPosture(red, pop, `sondage_${sens}`), ...(ref && Math.abs(s.variation) >= 1 && Math.abs(s.variation) < 3 ? [regard(red, ref, choisirFrais(red, ['Prudence : une variation dans la marge d\'erreur', 'Dans la marge d\'erreur', 'Un mouvement à confirmer', 'Gare aux petites variations']), 'info', `Avec ${s.echantillon === 1000 ? '1\u00a0000' : s.echantillon} personnes interrogées, la marge d'erreur est d'environ ± ${nombrePresse(s.marge, 1)} points.`)] : [])],
   });
 }
@@ -1069,7 +1072,9 @@ function sujetsEnergie(red) {
   const regardsDe = (liste) => liste.map(([a, titre, ton, texte]) => { const m = media(a); return m ? regard(red, m, Array.isArray(titre) ? choisirFrais(red, titre) : titre, ton, texte ?? null) : null; }).filter(Boolean);
   const fr = e.pays === 'france';
   for (const ev of (r.evenements ?? []).filter((x) => !x.discret)) {
-    const base = { rubrique: 'societe', notion: 'electricite', chapo: couper(ev.texte, 300) };
+    // Le titre dit déjà « Canicule » ou « Grand froid » : le chapô commence par ce qui se passe
+    const texte = ['canicule', 'alerte_froid'].includes(ev.type) ? majuscule(ev.texte.replace(/^[^:]+ : /, '')) : ev.texte;
+    const base = { rubrique: 'societe', notion: 'electricite', chapo: couper(texte, 300) };
     if (ev.type === 'delestage') ajouter(red, { ...base, id: 'energie-delestage', importance: 9, titre: 'Coupures d\'électricité : le pays en délestage', regards: regardsPosture(red, troisContrastes(red), 'crise') });
     else if (ev.type === 'alerte_froid') ajouter(red, { ...base, id: 'energie-froid', importance: 6, titre: 'Grand froid : alerte rouge sur le réseau électrique', regards: regardsDe([['populaire', 'Chauffage, lave-linge : les gestes qui comptent', 'info'], ['economique', 'L\'industrie priée de s\'effacer aux heures de pointe', 'info']]) });
     else if (ev.type === 'canicule') ajouter(red, { ...base, id: 'energie-canicule', importance: 5, titre: fr ? 'Canicule : des réacteurs nucléaires au ralenti' : 'Canicule : la consommation d\'électricité bat des records', regards: regardsDe([['regional', fr ? ['Le Rhône et la Garonne trop chauds pour les centrales', 'Au bord du fleuve, on surveille le thermomètre', 'Quand l\'eau du fleuve manque au réacteur', 'L\'été où la centrale a levé le pied'] : ['Les climatiseurs à plein régime', 'La ruée sur les ventilateurs', 'Les nuits sans fraîcheur'], 'info'], ['reference', ['Le climat, nouvelle contrainte du système électrique', 'Adapter le réseau à un pays plus chaud', 'Produire de l\'électricité par 40 degrés', 'Ce que les étés à venir demanderont au réseau'], 'info']]) });

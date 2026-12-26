@@ -12,6 +12,8 @@ import { THINK_TANKS } from '../../data/reformesThinkTanks.js';
 import { SOURCE_LFI } from '../../data/reformesLFI.js';
 import { signe, classeVariation, devise } from '../format.js';
 import { nomPeriode } from '../../engine/calendrier.js';
+import { voixEnClair } from '../../engine/accord.js';
+import { nomAllies } from '../../engine/coalition.js';
 
 /** Sources des propositions : deux think tanks et un programme présidentiel. */
 const SOURCES = { ...THINK_TANKS, ...SOURCE_LFI };
@@ -34,8 +36,8 @@ const VEHICULES = {
     'loi constitutionnelle': { nom: 'Révision constitutionnelle', aide: 'Révision de la Constitution : trois cinquièmes des suffrages exprimés au Congrès, pas de 49.3 possible.' },
   },
   allemagne: {
-    PLF: { nom: 'Loi fiscale ou budgétaire', aide: 'Loi votée par le Bundestag, avec l\'accord du SPD. Un impôt partagé avec les Länder demande aussi 35 voix sur 69 au Bundesrat.' },
-    loi: { nom: 'Loi fédérale', aide: 'Loi votée par le Bundestag, avec l\'accord du SPD.' },
+    PLF: { nom: 'Loi fiscale ou budgétaire', aide: 'Loi votée par le Bundestag, avec l\'accord de chaque parti de la coalition. Un impôt partagé avec les Länder demande aussi 35 voix sur 69 au Bundesrat.' },
+    loi: { nom: 'Loi fédérale', aide: 'Loi votée par le Bundestag, avec l\'accord de chaque parti de la coalition.' },
     aucun: { nom: 'Sans nouvelle loi', aide: 'Il suffit de ne pas modifier la loi en vigueur : rien n\'est soumis au vote.' },
     'décret': { nom: 'Règlement', aide: 'Décision du gouvernement fédéral, sans vote du Bundestag.' },
   },
@@ -87,7 +89,7 @@ function pronostic(partie, r, option) {
   if (partie.pays === 'allemagne') {
     const { coalition, bundestag: vote, revision, bundesrat } = parcoursLoi(partie, [{ id: r.id, option }]);
     const voix = `(${vote.pour} pour, ${vote.contre} contre)`;
-    if (!coalition.accord) return { classe: 'mauvais', texte: 'Refus du SPD', vote };
+    if (!coalition.accord) return { classe: 'mauvais', texte: `Refus ${nomAllies(partie, 'du', [coalition.parti])}`, vote };
     if (!vote.adopte) return { classe: 'mauvais', texte: `Rejet probable ${voix}`, vote };
     if (revision) {
       const ok = vote.pour >= revision.requis && revision.bundesrat.adopte;
@@ -176,7 +178,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
   return (
     <div className="pile">
       <h2>Réformes <span className="muet petit">({liste.length} disponibles)</span></h2>
-      <p className="petit muet">Chaque réforme agit sur le budget, l'économie et l'opinion. Les plus conflictuelles créent un <strong>grief</strong> que des <strong>compensations</strong> peuvent réduire. {fr && 'Le badge de vote indique si une majorité se dégage à l\'Assemblée : les députés jugent d\'abord le contenu du texte, ce qui permet des majorités différentes d\'une réforme à l\'autre.'}{us && 'Une loi demande 60 voix au Sénat, donc des élus des deux partis. Une fois par exercice, une loi budgétaire peut passer à 50 voix : c\'est la réconciliation.'}{partie.pays === 'allemagne' && 'Une loi demande l\'accord du SPD, puis une majorité au Bundestag. Les impôts partagés avec les Länder passent aussi devant le Bundesrat. Toutes les réformes d\'un même tour forment un seul texte : une mesure qui plaît au SPD peut en faire accepter une autre.'}</p>
+      <p className="petit muet">Chaque réforme agit sur le budget, l'économie et l'opinion. Les plus conflictuelles créent un <strong>grief</strong> que des <strong>compensations</strong> peuvent réduire. {fr && 'Le badge de vote indique si une majorité se dégage à l\'Assemblée : les députés jugent d\'abord le contenu du texte, ce qui permet des majorités différentes d\'une réforme à l\'autre.'}{us && 'Une loi demande 60 voix au Sénat, donc des élus des deux partis. Une fois par exercice, une loi budgétaire peut passer à 50 voix : c\'est la réconciliation.'}{partie.pays === 'allemagne' && `Une loi demande l'accord ${nomAllies(partie, 'du')}, puis une majorité au Bundestag. Les impôts partagés avec les Länder passent aussi devant le Bundesrat. Toutes les réformes d'un même tour forment un seul texte : une mesure qui plaît ${nomAllies(partie, 'au')} peut en faire accepter une autre.`}</p>
 
       {proposees.length > 0 && (
         <div className="carte pile">
@@ -192,7 +194,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
           })}
           {pt && fr && (
             <div className={`alerte ${pt.adopte ? 'bonne' : ''}`}>
-              <strong>Prévision du vote{prevision?.incertitude ? ' (± 25 voix)' : ''} :</strong> {pt.pour} pour, {pt.contre} contre, {pt.abstention} abstentions → {pt.adopte ? 'adoption probable' : 'rejet probable'}.
+              <strong>Prévision du vote{prevision?.incertitude ? ' (± 25 voix)' : ''} :</strong> {voixEnClair(pt)} → {pt.adopte ? 'adoption probable' : 'rejet probable'}.
               {!pt.adopte && pt.censureApres493 && <> Avec le 49.3, la motion de censure réunirait <strong>{pt.censureApres493.voix}</strong> voix sur {pt.censureApres493.majorite} : {pt.censureApres493.adoptee ? <strong className="negatif">le gouvernement tomberait.</strong> : 'elle échouerait.'}</>}
               {pt.senatFrance && <> Sénat : {pt.senatFrance.pour} pour, {pt.senatFrance.contre} contre → {pt.senatFrance.adopte ? 'accord en commission mixte paritaire' : 'désaccord : l\'Assemblée aura le dernier mot (article 45)'}{proposees.some((x) => x.id === 'reduction_parlementaires') && !pt.senatFrance.adopte ? <strong className="negatif"> ; la loi organique relative au Sénat serait bloquée (article 46)</strong> : ''}.</>}
               {pt.revision && <> Révision constitutionnelle (article 89) : {pt.revision.adopte ? `adoptée par les deux assemblées puis par le Congrès (${pt.revision.congres.pour} voix, ${pt.revision.congres.requis} requises)` : <strong className="negatif">{pt.revision.raison}</strong>}</>}

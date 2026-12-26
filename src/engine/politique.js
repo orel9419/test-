@@ -31,9 +31,11 @@ import { confianceParlementaire, effetParole, promesseEnCours } from './parole.j
 import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
 import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
-import { mot } from './accord.js';
+import { enumeration, grandNombre, mot, voixEnClair } from './accord.js';
+import { NOMS_PARTIS_ALLEMANDS } from '../data/laender.js';
 import { decrireChangementImpot, nomImpot } from './fiscalite.js';
-import { bundesratDeDepart, majLaender, parcoursLoi } from './loiAllemande.js';
+import { bundesratDeDepart, majLaender, parcoursLoi, voixAcquises } from './loiAllemande.js';
+import { accordAllies, allieMecontent, engagementsDe, installerCoalition, nomAllies, phraseAllies } from './coalition.js';
 
 const AXES = ['social', 'fiscal', 'retraites', 'travail', 'ecologie', 'europe', 'marche', 'securite', 'rigueur'];
 const POSTURE = { gouvernement: 1.5, soutien: 0.5, pivot: -0.3, opposition: -1.5 };
@@ -72,7 +74,7 @@ export function initialiserPolitique(e, donnees) {
     ciblesMdDebutAnnee: { ...(e.ciblesMd ?? {}) },
   };
   if (e.pays === 'allemagne') {
-    pol.coalition = { partenaire: 'SPD', satisfaction: 45, trimestresCrise: 0, rompue: false, engagements: ACCORD_COALITION.map((x) => ({ id: x.id, nom: x.nom, porteur: x.porteur, respecte: true })) };
+    pol.coalition = { allies: ['SPD'], satisfaction: 45, trimestresCrise: 0, rompue: false, engagements: engagementsDe(['SPD']) };
     pol.bundesrat = bundesratDeDepart();
     pol.intentions = { ...SONDAGES_DEPART.allemagne.intentions };
     pol.departIntentions = { ...pol.intentions, popularite: e.social?.popularite ?? 12, chomage: e.macro.chomage };
@@ -385,7 +387,7 @@ export function validerReformes(e, reformes, procedure = 'vote', impots = {}) {
     if (censure.adoptee) return { acceptees: [], rejet: null, vote, censure };
     return apresNavette({ acceptees: reformes, rejet: null, vote, censure });
   }
-  return { acceptees: directes, rejet: { raison: `Rejet à l'Assemblée (${vote.pour} pour, ${vote.contre} contre, ${vote.abstention} abstentions).`, vote } };
+  return { acceptees: directes, rejet: { raison: `Rejet à l'Assemblée (${voixEnClair(vote)}).`, vote } };
 }
 
 // ---------------------------------------------------------------------------
@@ -650,6 +652,7 @@ function voterBudgetEtatsUnis(e, procedure) {
     note = `Financement provisoire : les crédits discrétionnaires de l'an passé sont reconduits${fin ? `, jusqu'au ${dateEnLettres(fin.siProvisoire)} seulement` : ''}.`;
   }
   const { vote, senat, adopte } = scrutinBudgetEtatsUnis(e, procedure);
+  if (!adopte && (procedure === 'cr' || procedure === 'auto_cr')) note = 'Même le financement provisoire, qui reconduirait les crédits de l\'an passé, ne passe pas.';
   pol.votes.push({ tour: e.tour, texte: `Crédits de l'exercice ${fy}`, ...resumeVote(vote), senat: senat.pour });
   // Votés par la Chambre, mais arrêtés par l'obstruction : le scrutin qui compte est celui du Sénat
   if (vote.adopte && !adopte) pol.votes.push({ tour: e.tour, texte: `Crédits de l'exercice ${fy} (Sénat)`, ...resumeSenat(e, senat, false) });
@@ -672,7 +675,7 @@ function voterBudgetEtatsUnis(e, procedure) {
     pol.shutdown.trimestres += 1;
     appliquerChocsSociaux(e, { fonctionnaires: -6, salaries: -2, retraites: -1, jeunes: -2, entrepreneurs: -2, agriculteurs: -2 });
     pol.chocInstabilite = (pol.chocInstabilite ?? 0) + 0.08;
-    note += ' SHUTDOWN : environ 750 000 agents fédéraux au chômage technique, parcs et services fermés, versements agricoles suspendus.';
+    note = `${note} SHUTDOWN : environ 750 000 agents fédéraux au chômage technique, parcs et services fermés, versements agricoles suspendus.`.trim();
   }
   e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Crédits de l'exercice ${fy} : Chambre ${vote.pour} pour, ${vote.contre} contre ; Sénat ${senat.pour} voix (60 nécessaires). ${adopte ? 'Adoptés.' : 'Rejetés.'} ${note}`.trim() });
   return resultat;
@@ -757,7 +760,7 @@ function gererPlafondDette(e, choix = 'negocier') {
     f.margePlafond += montant;
     pl.relevements.push({ tour: e.tour, montant, comment });
     pl.trimestresMesuresExceptionnelles = 0;
-    e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Plafond de la dette relevé de ${montant} Md$ (${comment}). Nouveau plafond : ${Math.round(e.statique.regles.nationale.plafond)} Md$.` });
+    e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Plafond de la dette relevé de ${grandNombre(montant)} Md$ (${comment}). Nouveau plafond : ${grandNombre(e.statique.regles.nationale.plafond)} Md$.` });
   };
   if (choix === 'reconciliation') {
     const fy = exerciceBudgetaire(e);
@@ -812,14 +815,13 @@ function noterMotion(e, censure, article, texte) {
 
 /**
  * Concessions accordées pour faire voter le budget (France : aux socialistes ;
- * Allemagne : au SPD). Elles modifient le budget et la satisfaction.
+ * Allemagne : aux alliés de la CDU/CSU). Elles modifient le budget et la satisfaction.
  */
 function compromisBudgetaire(e) {
   const pol = e.politique;
   for (const p of ['protectionSociale', 'education', 'sante']) e.budget[p].variationVolume = (e.budget[p].variationVolume ?? 0) + (p === 'protectionSociale' ? 2 : 1);
   if (e.impots.droitsSuccession) e.impots.droitsSuccession.taux = Math.min(e.impots.droitsSuccession.bornes[1], e.impots.droitsSuccession.taux + 10);
-  const cible = pol.groupes.find((g) => (e.pays === 'france' ? g.id === 'SOC' : g.partenaire));
-  if (cible) cible.concessions += 1.2;
+  for (const g of pol.groupes) if (e.pays === 'france' ? g.id === 'SOC' : g.partenaire) g.concessions += 1.2;
   for (const g of pol.groupes) if (g.axes.rigueur > 0.6 && g.posture !== 'gouvernement') g.concessions -= 0.3;
   if (pol.coalition) pol.coalition.satisfaction = Math.min(100, pol.coalition.satisfaction + 10);
   return 'Compromis : +2 % pour les solidarités, +1 % pour l\'éducation et la santé, droits de succession relevés.';
@@ -882,35 +884,40 @@ export function voterBudget(e, procedure = 'auto') {
     pol.ciblesDebutAnnee = { ...(e.ciblesPIB ?? {}) };
     pol.ciblesMdDebutAnnee = { ...(e.ciblesMd ?? {}) };
   }
-  const texteVote = `${vote.pour} pour, ${vote.contre} contre, ${vote.abstention} abstentions`;
-  let texte = `Budget ${e.trimestre.annee + 1} : ${texteVote}. `;
-  if (resultat.censure) texte += `Adoption par le 49.3. Motion de censure : ${resultat.censure.voix} voix sur ${resultat.censure.majorite} nécessaires — ${resultat.censure.adoptee ? 'ADOPTÉE, le gouvernement est renversé.' : 'rejetée, le budget est adopté.'}`;
-  else texte += resultat.adopte ? 'Budget adopté.' : '';
+  let texte = `Budget ${e.trimestre.annee + 1} : ${voixEnClair(vote)}.`;
+  if (resultat.censure) texte += ` Adoption par le 49.3. Motion de censure : ${resultat.censure.voix} voix sur ${resultat.censure.majorite} nécessaires — ${resultat.censure.adoptee ? 'ADOPTÉE, le gouvernement est renversé.' : 'rejetée, le budget est adopté.'}`;
+  else if (resultat.adopte) texte += ' Budget adopté.';
   if (resultat.note) texte += ` ${resultat.note}`;
   e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte });
   return resultat;
 }
 
-/** Satisfaction du partenaire de coalition (Allemagne) et respect de l'accord. */
+/** Score au-dessous duquel un allié s'inquiète pour sa survie électorale (% des intentions de vote). */
+const PLANCHER_ALLIES = { SPD: 14, GRUENE: 12.5 };
+
+/** Satisfaction des partenaires de coalition (Allemagne) et respect de l'accord. */
 function majCoalition(e) {
   const pol = e.politique;
   const c = pol.coalition;
   if (!c || c.rompue) return null;
-  let violationsSPD = 0, violationsCDU = 0;
+  const violations = {};
   for (const eng of c.engagements) {
     const def = ACCORD_COALITION.find((x) => x.id === eng.id);
     eng.respecte = def.test(e);
-    if (!eng.respecte) { if (eng.porteur === 'SPD') violationsSPD++; else violationsCDU++; }
+    if (!eng.respecte) violations[eng.porteur] = (violations[eng.porteur] ?? 0) + 1;
   }
-  const spd = pol.groupes.find((g) => g.partenaire);
-  const alignement = satisfaction(e, { ...spd, posture: 'pivot', concessions: 0 }, pol.positions);
-  const popSPD = pol.intentions.SPD;
-  const cible = 50 + 18 * alignement - 8 * violationsSPD - 2 * violationsCDU - 0.8 * Math.max(0, 14 - popSPD) - (e.social.mobilisation ? 5 : 0);
-  c.satisfaction = borner(c.satisfaction + 0.2 * (cible - c.satisfaction) + (c.choc ?? 0), 0, 100);
+  // À deux ou à trois, la coalition ne tient que si le moins content de ses alliés y trouve son compte
+  const attentes = pol.groupes.filter((g) => g.partenaire).map((g) => ({
+    id: g.id,
+    cible: 50 + 18 * satisfaction(e, { ...g, posture: 'pivot', concessions: 0 }, pol.positions)
+      - 8 * (violations[g.id] ?? 0) - 2 * (violations.CDUCSU ?? 0) - 0.8 * Math.max(0, PLANCHER_ALLIES[g.id] - pol.intentions[g.id]) - (e.social.mobilisation ? 5 : 0),
+  })).sort((a, b) => a.cible - b.cible);
+  c.mecontent = attentes[0].id;
+  c.satisfaction = borner(c.satisfaction + 0.2 * (attentes[0].cible - c.satisfaction) + (c.choc ?? 0), 0, 100);
   c.choc = 0;
-  c.violations = { SPD: violationsSPD, CDUCSU: violationsCDU };
+  c.violations = violations;
   // Revendications internes de la CDU/CSU : leur non-respect pèse sur la popularité chez les entrepreneurs
-  if (violationsCDU) e.social.groupes.entrepreneurs.chocs -= 0.5 * violationsCDU;
+  if (violations.CDUCSU) e.social.groupes.entrepreneurs.chocs -= 0.5 * violations.CDUCSU;
   if (c.satisfaction < 20) c.trimestresCrise += 1; else c.trimestresCrise = 0;
   if (c.trimestresCrise >= 2) {
     c.rompue = true;
@@ -963,6 +970,9 @@ function presidentielle(e, alea) {
   return { victoire, part, defaite: defaiteLegislatives };
 }
 
+/** Alliances qui garderaient la chancellerie à la CDU/CSU, dans l'ordre où elle les cherche ; aucune avec l'AfD ni Die Linke. */
+export const COALITIONS_DU_CHANCELIER = [['CDUCSU', 'SPD'], ['CDUCSU', 'GRUENE'], ['CDUCSU', 'SPD', 'GRUENE']];
+
 /** Élection fédérale allemande. */
 function electionFederale(e, alea) {
   const pol = e.politique;
@@ -974,13 +984,23 @@ function electionFederale(e, alea) {
   const sieges = Object.fromEntries(representes.map((k) => [k, Math.round(630 * i[k] / total)]));
   for (const g of pol.groupes) g.sieges = sieges[g.id] ?? 0;
   const majorite = 316;
-  const coalitionsPossibles = [['CDUCSU', 'SPD'], ['CDUCSU', 'GRUENE'], ['CDUCSU', 'SPD', 'GRUENE']];
-  const possible = coalitionsPossibles.find((c) => c.reduce((s, k) => s + (sieges[k] ?? 0), 0) >= majorite);
+  const possible = COALITIONS_DU_CHANCELIER.find((c) => c.reduce((s, k) => s + (sieges[k] ?? 0), 0) >= majorite);
   const premierHorsAfD = (sieges.CDUCSU ?? 0) >= Math.max(sieges.SPD ?? 0, sieges.GRUENE ?? 0);
   const victoire = !!possible && premierHorsAfD;
+  const devant = ['SPD', 'GRUENE'].find((k) => (sieges[k] ?? 0) > (sieges.CDUCSU ?? 0));
+  const issue = victoire ? `Une coalition ${enumeration(possible.map((k) => NOMS_PARTIS_ALLEMANDS[k]))} dispose de la majorité : vous restez chancelier.`
+    : possible && devant ? `La CDU/CSU n'est plus le premier parti hors AfD : ${devant === 'SPD' ? 'le SPD la devance' : 'les Verts la devancent'}, et vous perdez la chancellerie.`
+      : 'Aucune majorité sans l\'AfD ne se dessine autour de la CDU/CSU : vous perdez la chancellerie.';
   const lib = libelleTrimestre(e.trimestre);
-  e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Élections fédérales : CDU/CSU ${i.CDUCSU.toFixed(1).replace('.', ',')} %, AfD ${i.AFD.toFixed(1).replace('.', ',')} %, SPD ${i.SPD.toFixed(1).replace('.', ',')} %. ${victoire ? `Une coalition ${possible.join('-')} dispose de la majorité : vous restez chancelier.` : 'Aucune majorité sans l\'AfD ne se dessine autour de la CDU/CSU : vous perdez la chancellerie.'}` });
-  if (victoire && pol.coalition) { pol.coalition.rompue = false; pol.coalition.satisfaction = 55; pol.coalition.trimestresCrise = 0; }
+  e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Élections fédérales : CDU/CSU ${i.CDUCSU.toFixed(1).replace('.', ',')} %, AfD ${i.AFD.toFixed(1).replace('.', ',')} %, SPD ${i.SPD.toFixed(1).replace('.', ',')} %. ${issue}` });
+  if (victoire && pol.coalition) {
+    const sortants = pol.coalition.allies;
+    installerCoalition(e, possible);
+    Object.assign(pol.coalition, { rompue: false, satisfaction: 55, trimestresCrise: 0 });
+    pol.bundesrat.soutien = voixAcquises(e);
+    const entrants = pol.coalition.allies.filter((p) => !sortants?.includes(p));
+    if (entrants.length) e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `${phraseAllies(entrants, 'entre', 'entrent')} au gouvernement. Leur accord devient nécessaire pour chaque texte ; en échange, la coalition dispose de ${pol.bundesrat.soutien} voix sûres au Bundesrat, sur ${pol.bundesrat.majorite} nécessaires.` });
+  }
   pol.dernierScrutin = { victoire, tour: e.tour, intentions: i, coalition: possible ?? null };
   return { victoire, intentions: i, sieges };
 }
@@ -1007,7 +1027,7 @@ export function majPolitique(e, alea, decisions = {}) {
     majIntentions(e);
     const r = majCoalition(e);
     if (r?.rupture) {
-      e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: 'Rupture de la coalition : le SPD quitte le gouvernement. Vous posez la question de confiance, qui ouvre la voie à des élections anticipées.' });
+      e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Rupture de la coalition : ${nomAllies(e, 'le', [allieMecontent(e)])} ${accordAllies([allieMecontent(e)], 'quitte', 'quittent')} le gouvernement. Vous posez la question de confiance, qui ouvre la voie à des élections anticipées.` });
       const el = electionFederale(e, alea);
       if (e.horizon) replanifier(e, 'legislatives', 4);
       if (!el.victoire) defaite = { cause: 'coalition', texte: 'La coalition s\'est rompue et les élections anticipées vous ont fait perdre la chancellerie.' };

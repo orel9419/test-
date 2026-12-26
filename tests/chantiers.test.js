@@ -31,6 +31,7 @@ describe('Chantiers des grands événements', () => {
     const avant = e.entreprises.fleurons.find((f) => f.id === 'vinci').valeur;
     const r = attribuerLot(e, 'jo2030', 'sites', 0);
     expect(r.texte).toContain('Vinci');
+    expect(r.texte).toMatch(/\((\d{1,3} M€|\d+,\d Md€) d'argent public\)/); // un montant porte toujours son unité
     expect(depensesTemporairesActives(e).transports).toBeGreaterThan(0);
     expect(e.entreprises.fleurons.find((f) => f.id === 'vinci').valeur).toBeGreaterThan(avant);
     expect(attribuerLot(e, 'jo2030', 'sites', 1).erreur).toBeDefined(); // déjà attribué

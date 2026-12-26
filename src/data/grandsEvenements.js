@@ -129,7 +129,7 @@ export const GRANDS_EVENEMENTS = [
   {
     id: 'munich_cio', titre: 'Le CIO ouvre un « dialogue ciblé » avec Munich (scénario de jeu)', pays: DE, calendrier: true, unique: true,
     condition: (e) => quand(2029, 2)(e) && prep(e, 'munich').soutien === 'garanties', probabilite: () => 1,
-    description: () => 'Scénario de jeu : le calendrier réel du CIO n\'est pas connu. Munich entre en négociation exclusive ; il faut confirmer les investissements (transports, village olympique).',
+    description: () => 'Le calendrier réel du CIO n\'est pas connu. Munich entre en négociation exclusive ; il faut confirmer les investissements (transports, village olympique).',
     choix: [
       { id: 'investir', texte: 'Engager 0,5 Md€ par an d\'investissements fédéraux', effets: () => ({ depensesTemporaires: [{ poste: 'transports', valeur: 0.5, duree: 8 }], influence: 3, fierte: 2, texte: 'Munich devient favorite.' }) },
       { id: 'prudence', texte: 'Limiter l\'engagement fédéral', effets: () => ({ influence: -1, texte: 'Le CIO s\'interroge sur la solidité du soutien allemand.' }) },

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { urlSure } from '../securite.js';
+import { nombre } from '../format.js';
 import { PAYS, contexte } from '../donnees.js';
 import { PARAMETRES } from '../../model/parametres.js';
 import { campDe, SOURCES_CAMPS } from '../../engine/index.js';
@@ -60,7 +61,7 @@ export default function Sources({ partie }) {
         <p><strong>Dernière mise à jour des données :</strong> {new Date(d.meta.derniere_mise_a_jour).toLocaleDateString('fr-FR')}.</p>
         <p>{d.meta.methode}</p>
         <p>Pour rafraîchir les données, lancez <code>npm run update-data</code> (voir le README) : le script interroge Eurostat, le FMI et la Banque mondiale et conserve, pour chaque valeur, la source et la date.</p>
-        <p className="muet">Le moteur distingue les <strong>données</strong> (ce fichier, sourcé) des <strong>hypothèses de modélisation</strong> (multiplicateurs, élasticités), regroupées dans <code>src/model/parametres.js</code>. Exemples : multiplicateur de l'investissement public {PARAMETRES.multiplicateursDepense.investissement}, des transferts {PARAMETRES.multiplicateursDepense.transferts} ; loi d'Okun {PARAMETRES.okun} ; seuil de crise des marchés {PARAMETRES.seuilCriseSpread} pb.</p>
+        <p className="muet">Le moteur distingue les <strong>données</strong> (ce fichier, sourcé) des <strong>hypothèses de modélisation</strong> (multiplicateurs, élasticités), regroupées dans <code>src/model/parametres.js</code>. Exemples : multiplicateur de l'investissement public {nombre(PARAMETRES.multiplicateursDepense.investissement, 1)}, des transferts {nombre(PARAMETRES.multiplicateursDepense.transferts, 1)} ; loi d'Okun {nombre(PARAMETRES.okun, 2)} ; seuil de crise des marchés {PARAMETRES.seuilCriseSpread} pb.</p>
       </div>
       {partie.pays === 'france' && campDe(partie) && (
         <div className="carte pile petit">

@@ -10,7 +10,7 @@ import { trimestreDuTour, moisDuTrimestre } from '../engine/calendrier.js';
 import { campDe, familleCamp, FAMILLES_COURT, adversairePresidentielle, partiPresident, partiAdverse } from '../engine/camps.js';
 import { FAMILLES } from '../engine/opinion.js';
 import { mediasDuPays } from '../engine/presse.js';
-import { combien, mot } from '../engine/accord.js';
+import { combien, enumeration, mot } from '../engine/accord.js';
 import { groupesOrdonnes } from './composants/Hemicycle.jsx';
 
 const NB = '\u00a0';
@@ -225,7 +225,9 @@ function sceneFederale(avant, apres, s) {
     ...base(avant, apres, s.tour), genre: 'legislatives', cle: `federale-${s.tour}`, titre: 'Élections fédérales', sousTitre: 'Bundestag', barres, majorite: 316, total: 630,
     victoire: s.victoire,
     annonce: s.victoire ? 'Vous restez à la chancellerie' : 'Vous perdez la chancellerie',
-    resume: s.victoire ? `Une coalition ${s.coalition.map((k) => NOMS_ALLEMANDS[k] ?? k).join(' et ')} dispose de la majorité.` : 'Aucune majorité ne se dessine autour de la CDU/CSU sans l\'AfD.',
+    resume: s.victoire ? `Une coalition ${enumeration(s.coalition.map((k) => NOMS_ALLEMANDS[k] ?? k))} dispose de la majorité.`
+      : s.coalition ? 'La CDU/CSU n\'est plus le premier parti hors AfD : la chancellerie revient à celui qui la devance.'
+        : 'Aucune majorité ne se dessine autour de la CDU/CSU sans l\'AfD.',
   };
 }
 

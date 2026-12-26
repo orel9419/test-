@@ -3,11 +3,14 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { creerPartie, jouerTour, previsionPolitique, parcoursLoi, contreparties, laenderActuels, voixAcquises, reformesDisponibles } from '../src/engine/index.js';
+import { creerPartie, jouerTour, continuerPartie, previsionPolitique, parcoursLoi, contreparties, laenderActuels, voixAcquises, reformesDisponibles, projectionRegionale, soliditePouvoir } from '../src/engine/index.js';
 import { changerGouvernementRegional, gouvernementRegional, PART_CONCILIATION } from '../src/engine/loiAllemande.js';
 import { trouverReforme } from '../src/engine/reformes.js';
+import { allies, allieMecontent, engagementsDe, installerCoalition, nomAllies, phraseAllies } from '../src/engine/coalition.js';
+import { EVENEMENTS } from '../src/data/evenements.js';
 import { VAGUES_REGIONALES, LAENDER } from '../src/data/laender.js';
 import { tempsForts } from '../src/ui/compteRendu.js';
+import { scenesDuTour } from '../src/ui/scenes.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const donnees = lire('allemagne');
@@ -222,6 +225,48 @@ describe('les gouvernements régionaux', () => {
     expect(dernier.premier).toBe(partis.find((l) => l.nom === dernier.nom).premier);
     expect(e.politique.bundesrat.soutien).toBe(voixAcquises(e));
   });
+  it('la projection régionale suit chaque Land, pas le sondage national', () => {
+    const e = nouvelle();
+    const vues = Object.fromEntries(projectionRegionale(e, { laender: LAENDER.map((l) => l.nom) }).map((l) => [l.nom, l]));
+    expect(Object.keys(vues)).toHaveLength(16);
+    // L'AfD est en tête dans le pays, mais pas à Hambourg ni en Bavière
+    expect(vues.Hambourg.premier).toBe('SPD');
+    expect(vues['Bavière'].premier).toBe('CSU');
+    expect(vues.Thuringe.premier).toBe('AfD');
+    for (const v of Object.values(vues)) { expect(v.part).toBeGreaterThan(10); expect(v.part).toBeLessThan(60); }
+  });
+  it('la jauge des élections fédérales donne la part des sièges d\'une coalition possible', () => {
+    const jauge = (intentions) => { const e = nouvelle(); e.politique.intentions = { ...e.politique.intentions, ...intentions }; return soliditePouvoir(e).election.coalition; };
+    // À deux si cela suffit, à trois sinon ; les partis sous 5 % n'ont pas de siège
+    expect(jauge({ CDUCSU: 34, SPD: 16, AFD: 25, GRUENE: 12, LINKE: 9 }).partis).toEqual(['CDUCSU', 'SPD']);
+    const trois = jauge({ CDUCSU: 19, SPD: 15, AFD: 30, GRUENE: 14, LINKE: 10 });
+    expect(trois.partis).toEqual(['CDUCSU', 'SPD', 'GRUENE']);
+    expect(trois.part).toBeCloseTo(48 / 88 * 100, 6);
+    expect(trois.devant).toBeNull();
+    expect(jauge({ CDUCSU: 15, SPD: 21, AFD: 30, GRUENE: 14, LINKE: 4 })).toMatchObject({ devant: 'SPD' });
+    expect(jauge({ CDUCSU: 15, SPD: 21, AFD: 30, GRUENE: 14, LINKE: 4 }).part).toBeCloseTo(50 / 80 * 100, 6);
+  });
+  it('le soir des fédérales, les partis sont nommés et la raison d\'une défaite est dite', () => {
+    const soir = (depart) => {
+      let e = nouvelle({ calendrier: 'horizon2050', rythme: 'semestre', mode: 'facile' });
+      e.politique.departIntentions = { ...e.politique.departIntentions, ...depart };
+      for (;;) {
+        const avant = e;
+        e = jouerTour(avant, {}, calme);
+        if (e.politique.dernierScrutin || e.termine) return { texte: e.journal.find((j) => /^Élections fédérales/.test(j.texte)).texte, scene: scenesDuTour(avant, e).find((s) => /^federale/.test(s.cle)) };
+      }
+    };
+    const gagne = soir({});
+    expect(gagne.texte).toContain('Une coalition CDU/CSU, SPD et Verts dispose de la majorité : vous restez chancelier.');
+    expect(gagne.scene.resume).toBe('Une coalition CDU/CSU, SPD et Verts dispose de la majorité.');
+    const devance = soir({ CDUCSU: 14, SPD: 24, AFD: 26 });
+    expect(devance.texte).toContain('le SPD la devance, et vous perdez la chancellerie');
+    expect(devance.scene).toMatchObject({ victoire: false, annonce: 'Vous perdez la chancellerie' });
+    expect(devance.scene.resume).toContain('n\'est plus le premier parti hors AfD');
+    const battu = soir({ CDUCSU: 12, SPD: 10, AFD: 44 });
+    expect(battu.texte).toContain('Aucune majorité sans l\'AfD');
+    expect(battu.scene.resume).toContain('Aucune majorité');
+  });
   it('chaque Land figure une fois dans le calendrier des scrutins', () => {
     const noms = VAGUES_REGIONALES.flatMap((v) => v.laender);
     expect([...noms].sort()).toEqual(LAENDER.map((l) => l.nom).sort());
@@ -234,5 +279,93 @@ describe('les gouvernements régionaux', () => {
     while (e.trimestre.annee < 2028) e = jouerTour(e, {}, calme);
     expect(e.politique.bundesrat.soutien).toBe(voixAcquises(e));
     expect(changerGouvernementRegional(e, 'Atlantide', { partis: ['SPD'] })).toBe(false);
+  });
+});
+
+describe('après un scrutin, une autre coalition gouverne', () => {
+  /** Une partie semestrielle jouée sans rien décider jusqu'à une année donnée. */
+  const jusqua = (annee, prepare = () => {}, graine = 5) => {
+    let e = nouvelle({ graine, calendrier: 'horizon2050', rythme: 'semestre' });
+    prepare(e);
+    while (e.trimestre.annee < annee && !e.termine) e = jouerTour(e, {}, calme);
+    return e;
+  };
+  const groupe = (e, id) => e.politique.groupes.find((g) => g.id === id);
+  const budgets = (e, depuis) => e.politique.votes.filter((v) => /^Budget/.test(v.texte) && Number(v.texte.slice(-4)) >= depuis);
+  const e = jusqua(2034);
+
+  it('les Verts entrent au gouvernement en 2029, et le budget passe chaque année', () => {
+    expect(e.politique.dernierScrutin.coalition).toEqual(['CDUCSU', 'SPD', 'GRUENE']);
+    expect(allies(e)).toEqual(['SPD', 'GRUENE']);
+    for (const id of ['CDUCSU', 'SPD', 'GRUENE']) expect(groupe(e, id).posture, id).toBe('gouvernement');
+    for (const id of ['AFD', 'LINKE']) expect(groupe(e, id).posture, id).toBe('opposition');
+    expect(budgets(e, 2027).length).toBeGreaterThanOrEqual(7);
+    expect(budgets(e, 2027).filter((v) => !v.adopte)).toEqual([]);
+    expect(e.journal.some((j) => /^Les Verts entrent au gouvernement\./.test(j.texte))).toBe(true);
+  });
+  it('leurs engagements s\'ajoutent à l\'accord, et leurs Länder comptent au Bundesrat', () => {
+    expect(e.politique.coalition.engagements.filter((x) => x.porteur === 'GRUENE')).toHaveLength(2);
+    expect(engagementsDe(['SPD']).some((x) => x.porteur === 'GRUENE')).toBe(false);
+    const x = structuredClone(e);
+    installerCoalition(x, ['CDUCSU', 'SPD']);
+    expect(voixAcquises(e)).toBeGreaterThan(voixAcquises(x));
+    expect(e.politique.bundesrat.soutien).toBe(voixAcquises(e));
+  });
+  it('il suffit d\'un allié pour bloquer un texte, et le jeu dit lequel', () => {
+    const x = structuredClone(e);
+    Object.assign(x.politique.coalition, { satisfaction: 45 });
+    const retraite = parcoursLoi(x, AGE_68);
+    expect(retraite.coalition).toMatchObject({ accord: false, parti: 'SPD' });
+    groupe(x, 'GRUENE').axes = { ...groupe(x, 'GRUENE').axes, retraites: -1 };
+    const verts = parcoursLoi(x, AGE_68);
+    expect(verts.coalition).toMatchObject({ accord: false, parti: 'GRUENE' });
+    expect(verts.raison).toMatch(/^Les Verts bloquent le texte au comité de coalition/);
+  });
+  it('un gouvernement avec les seuls Verts renvoie le SPD dans l\'opposition, puis tout peut revenir', () => {
+    const x = structuredClone(e);
+    installerCoalition(x, ['CDUCSU', 'GRUENE']);
+    expect(groupe(x, 'SPD')).toMatchObject({ posture: 'opposition' });
+    expect(groupe(x, 'SPD').partenaire).toBeUndefined();
+    expect(nomAllies(x, 'du')).toBe('des Verts');
+    expect(allieMecontent(x)).toBe('GRUENE');
+    installerCoalition(x, ['CDUCSU', 'SPD']);
+    expect(groupe(x, 'GRUENE')).toMatchObject({ posture: 'opposition' });
+    expect(groupe(x, 'SPD')).toMatchObject({ posture: 'gouvernement', partenaire: true });
+    expect([nomAllies(x), nomAllies(x, 'au'), phraseAllies(['SPD'], 'perd', 'perdent')]).toEqual(['le SPD', 'au SPD', 'Le SPD perd']);
+  });
+  it('le moins content des alliés décide de l\'avenir de la coalition, et la crise porte son nom', () => {
+    // Couper dans l'écologie quand les Verts gouvernent : ils menacent, puis ils partent
+    let apres = jusqua(2030);
+    expect(allieMecontent(apres)).toBe('SPD');
+    for (let k = 0; k < 2; k++) apres = jouerTour(apres, { budget: { ecologieEnergie: -8 } }, calme);
+    expect(allieMecontent(apres)).toBe('GRUENE');
+    expect(apres.politique.coalition.violations.GRUENE).toBe(2);
+    expect(apres.politique.coalition.satisfaction).toBeLessThan(35);
+    const crise = EVENEMENTS.find((v) => v.id === 'crise_coalition');
+    expect(crise.description(apres)).toMatch(/^Les Verts menacent/);
+    expect(crise.choix[0].effets(apres).texte).toBe('Les Verts obtiennent satisfaction.');
+    expect(crise.description(nouvelle())).toMatch(/^Le SPD menace/);
+    let rupture = apres;
+    while (rupture.trimestre.annee < 2032 && !rupture.journal.some((j) => /^Rupture de la coalition/.test(j.texte))) rupture = jouerTour(rupture, { budget: { ecologieEnergie: -8 } }, calme);
+    expect(rupture.journal.find((j) => /^Rupture de la coalition/.test(j.texte)).texte).toContain('les Verts quittent le gouvernement');
+  });
+  it('une sauvegarde d\'avant décembre 2026, avec les Verts laissés dans l\'opposition, se remet en ordre', () => {
+    const x = jusqua(2030);
+    delete x.politique.coalition.allies;
+    Object.assign(groupe(x, 'GRUENE'), { posture: 'opposition' });
+    delete groupe(x, 'GRUENE').partenaire;
+    let y = x;
+    while (y.trimestre.annee < 2032) y = jouerTour(y, {}, calme);
+    expect(allies(y)).toEqual(['SPD', 'GRUENE']);
+    expect(budgets(y, 2031).every((v) => v.adopte)).toBe(true);
+  });
+  it('après une défaite, la partie poursuivie garde un gouvernement capable de voter un budget', () => {
+    let x = jusqua(2030, (p) => { p.politique.departIntentions = { ...p.politique.departIntentions, CDUCSU: 14, SPD: 24, AFD: 26 }; });
+    expect(x.issue).toMatchObject({ type: 'defaite' });
+    x = continuerPartie(x);
+    expect(x.journal.at(-1).texte).toContain('Le jeu suppose que vous restez à la chancellerie avec le SPD et les Verts.');
+    while (x.trimestre.annee < 2032) x = jouerTour(x, {}, calme);
+    expect(budgets(x, 2031).length).toBeGreaterThan(0);
+    expect(budgets(x, 2031).every((v) => v.adopte)).toBe(true);
   });
 });

@@ -762,10 +762,11 @@ Depuis le 26 décembre 2026, ces deux pays ne sont plus des variantes de la Fran
 
 **Allemagne** (`src/engine/loiAllemande.js`, `src/data/laender.js`)
 
-- **Trois étapes pour une loi** : le comité de coalition (sans le SPD, le texte ne part pas), le Bundestag, puis le Bundesrat pour les impôts partagés avec les Länder et pour la Loi fondamentale.
+- **Trois étapes pour une loi** : le comité de coalition (sans l'accord de chaque allié, le texte ne part pas), le Bundestag, puis le Bundesrat pour les impôts partagés avec les Länder et pour la Loi fondamentale.
 - **Les réformes d'un même semestre forment un seul paquet** : une mesure qui plaît au SPD peut en faire accepter une autre, comme dans un accord de coalition.
 - **Le Bundesrat se compte Land par Land** : 69 voix, majorité à 35, deux tiers à 46. Un Land dont les partis se divisent s'abstient, et cela vaut un refus. La CDU/CSU et le SPD ne tiennent seuls que [24 voix](https://koalitions-rechner.de/bundesrat-mehrheit.html) : il faut convaincre les autres.
 - **Un compromis avec les Länder** sauve une réforme fiscale, réduite de moitié. Précédent : en 2024, une loi d'allègements était passée [de 7 à 3,2 Md€ par an](https://www.beck-aktuell.de/heute-im-recht/rechtspolitik-gesetzgebung/vermittlungsausschuss-wachstumschancengesetz-krankenhaustransparenzgesetz-online-klinik-atlas-kfz-versicherungspflicht-2024-02-22).
+- **La coalition suit les urnes** (`src/engine/coalition.js`) : après une élection fédérale, la CDU/CSU gouverne avec le SPD, avec les Verts ou avec les deux, selon les sièges ; jamais avec l'AfD ni Die Linke. Chaque allié a ses engagements et peut bloquer un texte, le moins content décide de la survie de l'ensemble, et ses Länder comptent au Bundesrat. Les engagements des Verts sont supposés : aucun accord de ce type n'existe à ce jour.
 - Calage sur trois votes réels : retraites (318 voix contre 224), aide minimale (321 contre 268), budget 2027 (316 contre 260).
 
 **Dans les deux pays**, les réformes communes ont leurs propres textes et montants (`src/data/reformesPays.js`), de même que les dossiers (`src/data/dossiersPays.js`) ; les onglets qui n'ont de sens qu'en France sont retirés, et les montants américains s'affichent en dollars. `tests/pays.test.js` relit tous les écrans à la recherche d'un mot français égaré.
@@ -775,7 +776,7 @@ Depuis le 26 décembre 2026, ces deux pays ne sont plus des variantes de la Fran
 | | France (semi-présidentiel) | Allemagne (coalition) | États-Unis (présidentiel) |
 |---|---|---|---|
 | Vote du budget | Chaque T4 ; vote, puis 49.3, compromis avec le PS, ordonnances (art. 47) ou loi spéciale | Chaque T4 ; vote de la coalition (défections possibles) | Crédits votés avant le 1er octobre (T3), et une seconde fois si le financement n'est que provisoire (le premier expire le 19 mars 2027) : Chambre puis 60 voix au Sénat ; budget complet, compromis ou financement provisoire (CR) ; sinon **shutdown** |
-| Survie | Motion de censure (majorité absolue de 289) après un 49.3 ou spontanée | Satisfaction du SPD ; rupture de la coalition, puis élections | Le président ne peut pas être renversé ; défaite en cas de **défaut** (plafond de la dette non relevé) |
+| Survie | Motion de censure (majorité absolue de 289) après un 49.3 ou spontanée | Satisfaction des alliés (le SPD, et parfois les Verts) ; rupture de la coalition, puis élections | Le président ne peut pas être renversé ; défaite en cas de **défaut** (plafond de la dette non relevé) |
 | Autres règles | 49.3 limité à un texte hors budget par session ; dissolution ; référendum ; présidentielle suivie de législatives | Comité de coalition, puis Bundestag ; Bundesrat, Land par Land, pour les impôts partagés (35 voix sur 69) et la Constitution (46 voix) ; conciliation ; question de confiance ; accord de coalition suivi point par point | Obstruction au Sénat (60 voix) ; réconciliation budgétaire à 51 voix une fois par exercice, hors Social Security (règle Byrd) ; impôts votés par le Congrès ; veto, surmonté par deux tiers des deux chambres ; Congrès élu le 3 novembre 2026, installé le 3 janvier 2027 ; présidentielle 2028 sans le président sortant |
 | Règles budgétaires | Procédure européenne pour déficit excessif, clause dérogatoire défense | Frein à l'endettement (défense au-delà de 1 % du PIB et fonds spécial exclus) | Plafond légal de la dette brute (41 100 Md$) ; fonds de la Social Security (épuisement projeté en 2034, 2032 pour le seul fonds retraite) |
 
@@ -913,6 +914,7 @@ src/engine/             moteur de simulation en JavaScript pur (sans interface),
   international.js      relations, influence, accords
   histoire.js           page d'Histoire de fin de partie : nom d'époque, récit, sujet de réflexion
   politique.js          partis, votes, 49.3, censure, coalition, Congrès, shutdown, plafond de la dette
+  loiAllemande.js       comité de coalition, Bundestag, Bundesrat Land par Land, conciliation ; coalition.js : qui gouverne avec la CDU/CSU
   opinion.js            baromètre de satisfaction et intentions de vote
   elections.js          élections du calendrier, législatives, municipales, Länder, mi-mandat, Congrès, référendum
   horizon.js            partie jusqu'en 2050 : scrutins récurrents, recalage après une élection anticipée

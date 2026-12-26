@@ -15,6 +15,7 @@ import { projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { primeRegionales } from './territoires.js';
 import { combien } from './accord.js';
+import { allies } from './coalition.js';
 import { changerGouvernementRegional, gouvernementEnClair, gouvernementRegional, laenderActuels } from './loiAllemande.js';
 
 /** Le joueur joue-t-il le bloc central (situation réelle) ? Les textes d'origine sont alors conservés. */
@@ -135,6 +136,23 @@ function municipalesFrance(e, alea) {
 // Allemagne
 // ---------------------------------------------------------------------------
 
+/** Voix d'un Land : les intentions nationales, décalées selon son histoire. FW et BSW sont surtout des partis régionaux. */
+function partsDuLand(nat, L, ecart = () => 0) {
+  const r = {};
+  for (const p of ['CDUCSU', 'SPD', 'GRUENE', 'AFD', 'LINKE']) r[p] = Math.max(1, (nat[p] ?? 0) + (L.decalage[p] ?? 0) + ecart());
+  for (const p of ['FW', 'BSW']) if (L.decalage[p]) r[p] = Math.max(1, L.decalage[p] + ecart());
+  return r;
+}
+
+/** Ce que donneraient des élections régionales aujourd'hui, hors aléa : [{ nom, premier, part }]. */
+export function projectionRegionale(e, ech) {
+  const nat = intentionsCourantes(e);
+  return laenderActuels(e).filter((L) => (ech.laender ?? []).includes(L.nom)).map((L) => {
+    const [premier, part] = Object.entries(partsDuLand(nat, L)).sort((a, b) => b[1] - a[1])[0];
+    return { nom: L.nom, premier: gouvernementEnClair({ nom: L.nom, partis: [premier] }), part };
+  });
+}
+
 /**
  * Élections régionales : les intentions nationales, décalées selon l'histoire de chaque Land (src/data/laender.js).
  * Le gouvernement qui se forme vote ensuite au Bundesrat.
@@ -147,18 +165,17 @@ function landtag(e, ech, alea) {
   for (const nom of ech.laender ?? []) {
     const L = actuels.find((x) => x.nom === nom);
     if (!L) continue;
-    const r = {};
-    for (const p of ['CDUCSU', 'SPD', 'GRUENE', 'AFD', 'LINKE']) r[p] = Math.max(1, (nat[p] ?? 0) + (L.decalage[p] ?? 0) + alea.normale(0, 1.5));
-    for (const p of ['FW', 'BSW']) if (L.decalage[p]) r[p] = Math.max(1, L.decalage[p] + alea.normale(0, 1.5)); // partis surtout régionaux
+    const r = partsDuLand(nat, L, () => alea.normale(0, 1.5));
     const premier = Object.entries(r).sort((a, b) => b[1] - a[1])[0][0];
     const conserve = premier === L.premier;
-    if (!conserve && L.premier === 'SPD' && e.politique.coalition) e.politique.coalition.choc = (e.politique.coalition.choc ?? 0) - 8;
+    if (!conserve && e.politique.coalition && allies(e).includes(L.premier)) e.politique.coalition.choc = (e.politique.coalition.choc ?? 0) - 8;
     const partis = gouvernementRegional(r, L.partis);
     const change = changerGouvernementRegional(e, nom, { partis, premier });
     const gouvernement = gouvernementEnClair({ nom, partis });
     laender.push({ nom, parts: r, premier, conserve, gouvernement, change });
     if (r.AFD > 20) e.politique.chocAfD = (e.politique.chocAfD ?? 0) + 0.5;
-    resume.push(`${nom} : ${gouvernementEnClair({ nom, partis: [premier] })} en tête (CDU ${r.CDUCSU.toFixed(0)} %, SPD ${r.SPD.toFixed(0)} %, AfD ${r.AFD.toFixed(0)} %), ${change ? 'nouveau gouvernement' : 'gouvernement'} ${gouvernement}`);
+    const podium = Object.entries(r).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, v]) => `${gouvernementEnClair({ nom, partis: [p] })} ${v.toFixed(0)} %`);
+    resume.push(`${nom} : ${podium.join(', ')} (${change ? 'nouveau gouvernement' : 'gouvernement inchangé'} : ${gouvernement})`);
   }
   const { soutien, majorite } = e.politique.bundesrat;
   return enregistrer(e, { type: 'landtag', nom: `Élections régionales (${(ech.laender ?? []).join(', ')})`, resultats: [], laender, bundesrat: soutien, victoireCamp: null, resume: `${resume.join(' ; ')}. Votre coalition dispose de ${soutien} voix sûres au Bundesrat, sur ${majorite} nécessaires.` });

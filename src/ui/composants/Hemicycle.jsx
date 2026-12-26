@@ -18,7 +18,7 @@ export const nomCourt = (pays, g) => g.court ?? NOMS_COURTS_PAYS[pays]?.[g.id] ?
 /** Groupes triés de la gauche vers la droite (vus du fauteuil du président), pour l'hémicycle 3D. */
 export function groupesOrdonnes(pays, groupes) {
   const ordre = ORDRE[pays] ?? groupes.map((g) => g.id);
-  return [...groupes].sort((a, b) => ordre.indexOf(a.id) - ordre.indexOf(b.id)).map((g) => ({ id: g.id, nom: nomCourt(pays, g), sieges: g.sieges, couleur: g.couleur }));
+  return groupes.filter((g) => g.sieges > 0).sort((a, b) => ordre.indexOf(a.id) - ordre.indexOf(b.id)).map((g) => ({ id: g.id, nom: nomCourt(pays, g), sieges: g.sieges, couleur: g.couleur }));
 }
 
 /** Positions des sièges sur des arcs concentriques, triées de gauche à droite (dessin de 320 sur 170, centre en 160, 155). */
@@ -47,7 +47,7 @@ export function positionsSieges(total) {
 export default function Hemicycle({ pays, groupes, majorite }) {
   const [survol, setSurvol] = useState(null);
   const ordre = ORDRE[pays] ?? groupes.map((g) => g.id);
-  const tries = [...groupes].sort((a, b) => ordre.indexOf(a.id) - ordre.indexOf(b.id));
+  const tries = groupes.filter((g) => g.sieges > 0).sort((a, b) => ordre.indexOf(a.id) - ordre.indexOf(b.id));
   const total = tries.reduce((s, g) => s + g.sieges, 0);
   const pts = useMemo(() => positionsSieges(total), [total]);
   let k = 0;

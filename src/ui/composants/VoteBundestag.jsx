@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { contreparties } from '../../engine/loiAllemande.js';
 import { combien, enumeration } from '../../engine/accord.js';
+import { accordAllies, nomAllies } from '../../engine/coalition.js';
+import { NOMS_PARTIS_ALLEMANDS } from '../../data/laender.js';
 
 /** Ce que vote chaque Land, en mots : au Bundesrat, une abstention ne compte pas comme un oui. */
 const VOTES = { pour: ['pour', 'positif'], contre: ['contre', 'negatif'], abstention: ['s\'abstient', 'muet'] };
@@ -31,7 +33,7 @@ function Etape({ nom, etat, verdict, children }) {
 }
 
 /** Les partis qui voient des élus voter contre la consigne. */
-const frondeurs = (vote) => enumeration(vote.detail.filter((d) => d.defections).map((d) => `${d.defections} ${d.id === 'CDUCSU' ? 'CDU/CSU' : d.id}`));
+const frondeurs = (vote) => enumeration(vote.detail.filter((d) => d.defections).map((d) => `${d.defections} ${NOMS_PARTIS_ALLEMANDS[d.id]}`));
 
 function Bundesrat({ vote, constitution }) {
   return (
@@ -63,8 +65,8 @@ export default function VoteBundestag({ partie, decisions, majDecisions, previsi
     <div className="vote-congres petit" role="group" aria-label="Le parcours de votre loi">
       <strong>Le parcours de votre loi{prevision.incertitude ? ` (pointage à ± ${prevision.incertitude} voix)` : ''}</strong>
       <ol className="parcours-loi">
-        <Etape nom="Comité de coalition" etat={coalition.accord ? 'bon' : 'mauvais'} verdict={coalition.avis === null ? 'Plus de coalition' : coalition.accord ? 'Accord du SPD' : 'Refus du SPD'}>
-          {coalition.accord ? null : <>Le texte ne sera pas déposé{coalition.sujet && ` : le SPD refuse ce qu'il prévoit sur ${coalition.sujet}`}.</>}
+        <Etape nom="Comité de coalition" etat={coalition.accord ? 'bon' : 'mauvais'} verdict={coalition.avis === null ? 'Plus de coalition' : coalition.accord ? `Accord ${nomAllies(partie, 'du')}` : `Refus ${nomAllies(partie, 'du', [coalition.parti])}`}>
+          {coalition.accord ? null : <>Le texte ne sera pas déposé{coalition.sujet && ` : ${nomAllies(partie, 'le', [coalition.parti])} ${accordAllies([coalition.parti], 'refuse', 'refusent')} ce qu'il prévoit sur ${coalition.sujet}`}.</>}
         </Etape>
         <Etape nom="Bundestag" etat={!coalition.accord ? 'neutre' : v.adopte && (!revision || v.pour >= revision.requis) ? 'bon' : 'mauvais'}
           verdict={!coalition.accord ? 'Pas de vote' : !v.adopte ? 'Rejet probable' : revision && v.pour < revision.requis ? 'Deux tiers non atteints' : 'Adoption probable'}>

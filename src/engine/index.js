@@ -40,7 +40,8 @@ import { majMacro } from './macro.js';
 import { majFinances, bilanAnnuel } from './finances.js';
 import { majMenages } from './menages.js';
 import { majSocial } from './social.js';
-import { PART_CONCILIATION } from './loiAllemande.js';
+import { PART_CONCILIATION, voixAcquises } from './loiAllemande.js';
+import { installerCoalition, nomAllies } from './coalition.js';
 import { impotsAuCongres, noterImpotsAuCongres, initialiserPolitique, validerReformes, voterBudget, majPolitique, prevoirVotes, remaniement, nommerPremierMinistre, calculerPositions, majSatisfactions } from './politique.js';
 import { appliquerCamp, ententeDepart } from './camps.js';
 import { genererObjectifs, majObjectifs, cloturerObjectifs } from './objectifs.js';
@@ -86,7 +87,7 @@ import { borner } from '../model/outils.js';
 
 export { reformesDisponibles, actionsDisponibles, calculerScore, conseils, SUCCES, succesDuPays };
 export { programmesDisponibles, valeurPortefeuille, fleuron } from './entreprises.js';
-export { siegesLegislativesFrance } from './elections.js';
+export { siegesLegislativesFrance, projectionRegionale } from './elections.js';
 export { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from './capitalisation.js';
 export { voterTexte, voieProbable, impotsVotes, texteFinancier, PROFILS_PREMIER_MINISTRE, profilsPremierMinistre } from './politique.js';
 export { parcoursLoi, contreparties, laenderActuels, voixAcquises, gouvernementEnClair } from './loiAllemande.js';
@@ -374,6 +375,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   // France : institutions (sauvegardes antérieures au module), puis décisions qui relèvent du Gouvernement
   // retirées si le joueur est un président de cohabitation
   if (e.pays === 'france' && e.institutions === undefined) initialiserInstitutions(e);
+  // Allemagne : une sauvegarde antérieure ne disait pas qui était entré au gouvernement après le dernier scrutin
+  if (e.pays === 'allemagne' && !e.politique.coalition.allies) installerCoalition(e, e.politique.dernierScrutin?.victoire ? e.politique.dernierScrutin.coalition : ['CDUCSU', 'SPD']);
   decisions = neutraliserDecisions(e, decisions);
   e.mode = normaliserMode(e.mode); // sauvegardes antérieures (bac à sable, réaliste, difficile)
   const alea = creerAleatoire(e.graine);
@@ -841,7 +844,15 @@ export function continuerPartie(etat) {
   e.score = null;
   // Les objectifs non échus redeviennent en cours
   for (const o of e.objectifs) if (!o.echeanceTour || o.echeanceTour >= e.tour) o.statut = 'en_cours';
-  e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'alerte', texte: 'Vous poursuivez la partie en mode bac à sable : les défaites suivantes seront notées sans arrêter la partie.' });
+  // Allemagne : sans majorité ni alliés, plus rien ne passerait. Le jeu suppose que vous avez réuni la coalition la plus large.
+  let hypothese = '';
+  if (e.pays === 'allemagne') {
+    installerCoalition(e, ['CDUCSU', 'SPD', 'GRUENE']);
+    Object.assign(e.politique.coalition, { rompue: false, satisfaction: 45, trimestresCrise: 0 });
+    e.politique.bundesrat.soutien = voixAcquises(e);
+    hypothese = ` Le jeu suppose que vous restez à la chancellerie avec ${nomAllies(e)}.`;
+  }
+  e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'alerte', texte: `Vous poursuivez la partie en mode bac à sable : les défaites suivantes seront notées sans arrêter la partie.${hypothese}` });
   return e;
 }
 

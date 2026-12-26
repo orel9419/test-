@@ -33,6 +33,7 @@
  * elles-mêmes (demande, PIB potentiel) : ce module tient la comptabilité.
  */
 import { libelleTrimestre } from './calendrier.js';
+import { grandNombre } from './accord.js';
 import { factureEnergieBrute, detailFactureEnergieBrute, electriciteFacture, indicesPetroleGaz } from './matieres.js';
 import { FACTURE_BASE } from '../data/matieres.js';
 import { initialiserDetail, majDetail, enregistrerPrixVolumes, resumeDetail } from './commerceDetail.js';
@@ -180,7 +181,7 @@ export function majCommerce(e, effets = {}, gainIndustrie = 0, decision = null) 
     c.annee.trimestres += 1;
     if (t === 4) {
       c.historique.push({ ...c.annee });
-      e.journal?.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'info', texte: `Commerce extérieur ${annee} : solde de ${c.annee.solde >= 0 ? '+' : '−'}${Math.abs(c.annee.solde).toFixed(1).replace('.', ',')} Md€ (exportations ${c.annee.exportations.toFixed(0)} Md€, facture énergétique ${c.annee.energie.toFixed(0)} Md€, dont ${c.annee.electricite >= 0 ? `${c.annee.electricite.toFixed(1).replace('.', ',')} Md€ d'électricité vendue à l'étranger` : `${(-c.annee.electricite).toFixed(1).replace('.', ',')} Md€ d'électricité achetée à l'étranger`}).` });
+      e.journal?.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'info', texte: `Commerce extérieur ${annee} : solde de ${c.annee.solde >= 0 ? '+' : '−'}${Math.abs(c.annee.solde).toFixed(1).replace('.', ',')} Md€ (exportations ${grandNombre(c.annee.exportations)} Md€, facture énergétique ${c.annee.energie.toFixed(0)} Md€, dont ${c.annee.electricite >= 0 ? `${c.annee.electricite.toFixed(1).replace('.', ',')} Md€ d'électricité vendue à l'étranger` : `${(-c.annee.electricite).toFixed(1).replace('.', ',')} Md€ d'électricité achetée à l'étranger`}).` });
       c.annee = { annee: annee + 1, exportations: 0, importations: 0, energie: 0, solde: 0, electricite: 0, trimestres: 0 };
     }
   }

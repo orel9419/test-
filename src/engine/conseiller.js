@@ -16,6 +16,7 @@ import { combien, mot, finDePhrase, enumeration } from './accord.js';
 import { fleuron } from './entreprises.js';
 import { structurelSchuldenbremse } from './finances.js';
 import { partiAdverse, partiPresident } from './camps.js';
+import { allieMecontent, nomAllies, phraseAllies } from './coalition.js';
 
 const NIVEAUX = { alerte: 3, attention: 2, idee: 1 };
 
@@ -58,7 +59,7 @@ export function conseils(e, prevision = null, decisions = null) {
     if (!passe && provisoire) {
       c.push({ niveau: 'attention', titre: 'Pas de majorité pour votre budget complet', texte: `Prévision : ${b.pour} pour, ${b.contre} contre, ${b.senat} sénateurs (60 nécessaires). Un financement provisoire passerait : il reconduit les crédits de l'an passé, sans vos arbitrages. ${b.compromis?.adopte ? `Un compromis avec les ${partiAdverse(e).pluriel} passerait aussi, et garderait les vôtres.` : `Un compromis avec les ${partiAdverse(e).pluriel} ne suffirait pas à imposer les vôtres.`}`, onglet: 'parlement' });
     } else if (!passe) {
-      const piste = { france: 'Un compromis avec les socialistes (onglet Parlement) ou le 49.3, au risque d\'une censure.', allemagne: 'Des concessions au SPD (compromis) ou des économies moins douloureuses pour ses électeurs.', etatsUnis: fermetureEvitable(e, b) }[e.pays];
+      const piste = { france: 'Un compromis avec les socialistes (onglet Parlement) ou le 49.3, au risque d\'une censure.', allemagne: `Des concessions ${nomAllies(e, 'au')} (compromis) ou des économies moins douloureuses pour leurs électeurs.`, etatsUnis: fermetureEvitable(e, b) }[e.pays];
       c.push({ niveau: 'alerte', titre: 'Le budget ne passe pas en l\'état', texte: `Prévision : ${b.pour} pour, ${b.contre} contre${b.senat !== null && b.senat !== undefined ? `, ${b.senat} sénateurs (60 nécessaires)` : ''}. ${piste}`, onglet: 'parlement' });
     } else {
       c.push({ niveau: 'idee', titre: 'Le budget devrait être adopté', texte: `Vos arbitrages réunissent une majorité ce ${periode}. Attention aux réformes qui pourraient la faire basculer.`, onglet: 'parlement' });
@@ -71,7 +72,8 @@ export function conseils(e, prevision = null, decisions = null) {
   }
   // --- Coalition (Allemagne) ----------------------------------------------------------
   if (pol.coalition && !pol.coalition.rompue && pol.coalition.satisfaction < 35) {
-    c.push({ niveau: pol.coalition.satisfaction < 22 ? 'alerte' : 'attention', titre: 'Le SPD perd patience', texte: `Satisfaction du partenaire : ${Math.round(pol.coalition.satisfaction)}/100. Deux trimestres sous 20 et la coalition se rompt. Respectez l'accord de coalition (retraites à 48 %, investissements).`, onglet: 'parlement' });
+    const qui = allieMecontent(e);
+    c.push({ niveau: pol.coalition.satisfaction < 22 ? 'alerte' : 'attention', titre: `${phraseAllies([qui], 'perd', 'perdent')} patience`, texte: `Satisfaction ${nomAllies(e, 'du', [qui])} : ${Math.round(pol.coalition.satisfaction)}/100. Deux trimestres sous 20 et la coalition se rompt. Respectez l'accord de coalition (${qui === 'GRUENE' ? 'climat, crédits de l\'écologie' : 'retraites à 48 %, investissements'}).`, onglet: 'parlement' });
   }
   // --- États-Unis : shutdown, plafond de la dette ----------------------------------
   if (pol.shutdown) c.push({ niveau: 'alerte', titre: 'Shutdown en cours', texte: `Les administrations non essentielles sont fermées depuis ${combien(pol.shutdown.trimestres, 'trimestre')} : environ −0,15 point de PIB par trimestre. Une loi de financement provisoire sera retentée.`, onglet: 'parlement' });

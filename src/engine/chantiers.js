@@ -8,6 +8,7 @@ import { FLEURONS } from '../data/entreprises.js';
 import { appliquerEffetsEntreprise } from './entreprises.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
+import { nombreTexte } from './accord.js';
 
 const rang = (x) => x.annee * 4 + x.t;
 
@@ -56,7 +57,7 @@ export function attribuerLot(e, chantierId, lotId, indexOffre, nomEntreprise = n
   }
   if (o.local >= 0.75) appliquerChocs(e, { entrepreneurs: 0.5 * o.local, salaries: 0.3 * o.local });
   const nom = nomEntreprise ?? nomOffre(e, o);
-  const texte = `${c.nom} — lot « ${lot.nom} » attribué à ${nom} (${(cout * 1000).toFixed(0)} M d'argent public).`;
+  const texte = `${c.nom} — lot « ${lot.nom} » attribué à ${nom} (${cout >= 1 ? `${nombreTexte(cout)} Md€` : `${nombreTexte(cout * 1000, 0)} M€`} d'argent public).`;
   e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'politique', texte });
   return { texte };
 }

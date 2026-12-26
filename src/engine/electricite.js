@@ -801,7 +801,7 @@ function tirerAleas(e, st, ctx, actifs) {
   a.canicule = t === 3 && uCanicule < 0.35;
   a.intensite = uIntensite;
   a.froid = (t === 1 || t === 4) && uFroid < 0.25;
-  if (a.canicule) evts.push({ type: 'canicule', intensite: uIntensite, texte: e.pays === 'france' ? 'Canicule : EDF réduit la production des centrales refroidies par le Rhône et la Garonne pour respecter les limites de température des rivières.' : 'Canicule : la consommation de climatisation bat des records.' });
+  if (a.canicule) evts.push({ type: 'canicule', intensite: uIntensite, texte: e.pays === 'france' ? 'Canicule : EDF réduit la production des centrales refroidies par le Rhône et la Garonne pour respecter les limites de température des rivières.' : 'Canicule : climatiseurs et ventilateurs tournent à plein. La demande d\'électricité atteint des pics inhabituels en été, surtout en fin de journée, quand les panneaux solaires produisent moins.' });
   if (t === 1 && a.hydraulicite < 0.88) evts.push({ type: 'secheresse', texte: `Hiver sec : les barrages produiront environ ${Math.round((1 - a.hydraulicite) * 100)} % de moins cette année.` });
   if (e.pays === 'france') {
     // Défaut générique (comme la corrosion sous contrainte de 2022) : un palier entier sous surveillance

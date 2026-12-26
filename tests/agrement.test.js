@@ -61,4 +61,24 @@ describe('Décimales à la française dans les textes du jeu', () => {
     expect(e.historique.length).toBeGreaterThan(30);
     expect((e.elections?.historique ?? []).length).toBeGreaterThan(2);
   });
+
+  it('dans les trois pays : milliers séparés, partis nommés, et pas de crédits « reconduits » par un budget rejeté', () => {
+    // « 43600 Md$ », « 3000 militaires » : quatre chiffres collés sans être une année
+    const MILLIERS_COLLES = /(?<![\d_,.])(?!(?:19|20)\d\d(?!\d))\d{4,}\s?(%|Md|M\b|€|\$|militaires|emplois|places)/;
+    const CONTRADICTION = /[Rr]ejetés?\.[^.]*sont reconduits/;
+    const IDENTIFIANT = /CDUCSU|GRUENE|\bAFD\b|\bLINKE\b|etatsUnis/;
+    for (const [pays, fichier] of [['france', 'france'], ['allemagne', 'allemagne'], ['etatsUnis', 'etats-unis']]) {
+      let e = creerPartie({ pays, donnees: lire(fichier), contexte, graine: 3, calendrier: 'horizon2050', mode: 'intermediaire', rythme: 'semestre' });
+      const textes = [];
+      for (let k = 0; k < 16 && !e.termine; k++) {
+        // Un budget sans concession une fois sur deux : il est parfois rejeté
+        e = jouerTour(e, { procedureBudget: k % 2 ? 'complet' : 'cr' });
+        for (const ev of e.evenements.enAttente) textes.push(ev.description ?? '');
+        if (e.termine) e = continuerPartie(e);
+      }
+      textes.push(...e.journal.map((j) => j.texte ?? ''));
+      expect(textes.length).toBeGreaterThan(50);
+      expect(textes.filter((t) => MILLIERS_COLLES.test(t) || CONTRADICTION.test(t) || IDENTIFIANT.test(t) || /\b0 abstentions/.test(t))).toEqual([]);
+    }
+  });
 });

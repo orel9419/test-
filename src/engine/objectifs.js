@@ -253,7 +253,7 @@ function objectifsRegime(e) {
     ];
   }
   return [
-    { id: 'coalition', nom: 'Garder la coalition unie', description: 'Le SPD est le partenaire indispensable : 328 sièges sur 630, soit 12 de marge. Les engagements de l\'accord de coalition sont suivis.', mesure: 'coalition', sens: '>=', cible: 20 },
+    { id: 'coalition', nom: 'Garder la coalition unie', description: 'Sans allié, pas de majorité. Au départ, la CDU/CSU et le SPD ont 328 sièges sur 630, soit 12 d\'avance. Les engagements de l\'accord de coalition sont suivis.', mesure: 'coalition', sens: '>=', cible: 20 },
     { id: 'budget2027', nom: 'Faire adopter le budget fédéral 2027', description: 'Environ 556 Md€ de dépenses, dont 123 Md€ empruntés. Dans la réalité, le Bundestag l\'a adopté le 27 novembre 2026, par 316 ou 317 voix selon les sources contre 260.', mesure: 'budget2027', sens: '>=', cible: 1, echeanceTour: 1 },
     { id: 'election2029', nom: reel ? 'Rester chancelier après les élections de 2029' : 'Rester en position de gagner les prochaines élections', description: 'Garder la CDU/CSU devant ses partenaires et une majorité possible sans l\'AfD.', mesure: 'election2029', sens: '>=', cible: 1, ...(reel ? { echeanceTour: 10 } : {}) },
   ];

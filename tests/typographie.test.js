@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { soignerProps, typographie } from '../src/ui/typo/typographie.js';
-import { combien, mot } from '../src/engine/accord.js';
+import { combien, mot, voixEnClair } from '../src/engine/accord.js';
 
 const F = '\u202f', I = '\u00a0';
 
@@ -42,6 +42,9 @@ describe('Accord en nombre', () => {
     expect(combien(1, 'trimestre')).toBe('1 trimestre');
     expect(mot(1.9, 'million')).toBe('million');
     expect(combien(2, 'texte adopté', 'textes adoptés')).toBe('2 textes adoptés');
+    expect(voixEnClair({ pour: 318, contre: 224, abstention: 53 })).toBe('318 pour, 224 contre, 53 abstentions');
+    expect(voixEnClair({ pour: 300, contre: 276, abstention: 1 })).toBe('300 pour, 276 contre, 1 abstention');
+    expect(voixEnClair({ pour: 255, contre: 180, abstention: 0 })).toBe('255 pour, 180 contre');
     expect(mot(-3, 'point')).toBe('points');
   });
 });

@@ -6,7 +6,8 @@ import { nombre, pct } from '../format.js';
 import { exerciceBudgetaire, profilsPremierMinistre } from '../../engine/politique.js';
 import { resumeInstitutions, promessesEnCours, partiPresident, partiAdverse, laenderActuels, gouvernementEnClair, voixAcquises } from '../../engine/index.js';
 import { congresElu, dateDuTour, dateEnLettres, voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
-import { combien } from '../../engine/accord.js';
+import { combien, enumeration, voixEnClair } from '../../engine/accord.js';
+import { accordAllies, allieMecontent, allies, nomAllies } from '../../engine/coalition.js';
 
 const POSTURES = { gouvernement: 'Gouvernement', soutien: 'Soutien', pivot: 'Pivot', opposition: 'Opposition' };
 
@@ -89,7 +90,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
   const vb = prevision?.budget;
   const incertitude = prevision?.incertitude ?? 0;
   const fy = exerciceBudgetaire(partie);
-  const groupes = prevision?.satisfactions ?? pol.groupes;
+  const groupes = (prevision?.satisfactions ?? pol.groupes).filter((g) => g.sieges > 0);
   const parti = partiPresident(partie), autre = partiAdverse(partie);
   const elu = congresElu(partie)?.resultat;
   const vetos = pol.vetos ?? [];
@@ -147,7 +148,7 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
           <thead><tr><th>Groupe</th><th className="nombre">Sièges</th><th>Position</th><th>Satisfaction</th></tr></thead>
           <tbody>{groupes.map((g) => (
             <tr key={g.id}>
-              <td><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: g.couleur, marginRight: 6 }} />{g.nom}</td>
+              <td><span className="carre-groupe" style={{ background: g.couleur, marginRight: 6 }} />{g.nom}</td>
               <td className="nombre">{g.sieges}</td><td>{POSTURES[g.posture]}</td>
               <td><div className="ligne satisfaction"><Satisfaction valeur={g.satisfaction} /><span className="chiffres">{nombre(g.satisfaction, 1)}</span></div></td>
             </tr>
@@ -180,7 +181,7 @@ export default function Parlement(props) {
   const { partie, decisions, majDecisions, prevision } = props;
   const pol = partie.politique;
   const fr = partie.pays === 'france';
-  const groupes = prevision?.satisfactions ?? pol.groupes;
+  const groupes = (prevision?.satisfactions ?? pol.groupes).filter((g) => g.sieges > 0);
   const voteBudget = prevision?.budget;
   const t4 = voteBudgetPendantLeTour(partie);
   const parole493 = fr && promessesEnCours(partie).some((p) => p.id === 'sans493'); // « Pas de 49.3 » signé dans la feuille de route
@@ -196,7 +197,7 @@ export default function Parlement(props) {
         <div className="carte pile">
           <h3>Rapport de force <Info texte={fr
             ? 'La satisfaction de chaque groupe dépend de la proximité entre votre politique et ses positions (dépenses sociales, impôts, retraites, temps de travail, écologie, Europe, entreprises, sécurité, rigueur), de votre popularité et des concessions obtenues. Un groupe vote la censure si sa satisfaction passe sous son seuil.'
-            : 'La CDU/CSU et le SPD votent ensemble, mais des députés du SPD peuvent faire défection si leur parti est mécontent. Le SPD peut bloquer un texte au comité de coalition.'} /></h3>
+            : `La CDU/CSU gouverne avec ${nomAllies(partie)}. Ces partis votent ensemble, mais des députés peuvent faire défection si le leur est mécontent. Un allié peut aussi bloquer un texte au comité de coalition.`} /></h3>
           {fr ? (
             <>
               <p className="petit">Députés susceptibles de voter une censure : <strong>{pol.siegesCenseurs}</strong> sur <strong>{pol.majorite}</strong> nécessaires.</p>
@@ -205,22 +206,22 @@ export default function Parlement(props) {
             </>
           ) : (
             <>
-              <p className="petit">Satisfaction du SPD : <strong>{nombre(pol.coalition.satisfaction, 0)}/100</strong>{pol.coalition.rompue && <strong className="negatif"> — coalition rompue</strong>}</p>
+              <p className="petit">Satisfaction {nomAllies(partie, 'du')} : <strong>{nombre(pol.coalition.satisfaction, 0)}/100</strong>{allies(partie).length > 1 && ` (${nomAllies(partie, 'le', [allieMecontent(partie)])} ${accordAllies([allieMecontent(partie)], 'est le plus réservé', 'sont les plus réservés')})`}{pol.coalition.rompue && <strong className="negatif"> — coalition rompue</strong>}</p>
               <p className="petit">Majorité : {pol.groupes.filter((g) => g.posture === 'gouvernement').reduce((s, g) => s + g.sieges, 0)} sièges pour {pol.majorite} nécessaires · deux tiers : {Math.ceil(pol.sieges * 2 / 3)}.</p>
-              <p className="petit">Bundesrat : <strong>{voixAcquises(partie)} voix</strong> acquises (Länder gouvernés par la CDU/CSU et le SPD seuls), {pol.bundesrat.majorite} nécessaires sur {pol.bundesrat.voix}. Pour un impôt partagé avec les Länder, il faut donc convaincre d'autres partis.</p>
+              <p className="petit">Bundesrat : <strong>{voixAcquises(partie)} voix</strong> acquises (Länder gouvernés par {enumeration(['la CDU/CSU', ...allies(partie).map((p) => nomAllies(partie, 'le', [p]))])} seuls), {pol.bundesrat.majorite} nécessaires sur {pol.bundesrat.voix}. {voixAcquises(partie) >= pol.bundesrat.majorite ? 'C\'est assez pour un impôt partagé avec les Länder, sauf si l\'un d\'eux juge le texte inacceptable.' : 'Pour un impôt partagé avec les Länder, il faut donc convaincre d\'autres partis.'}</p>
               <details className="petit"><summary>Qui gouverne les seize Länder</summary><ListeLaender laender={laenderActuels(partie).map((L) => ({ ...L, gouvernement: gouvernementEnClair(L) }))} /></details>
             </>
           )}
           {voteBudget && (
             <div className={`alerte ${voteBudget.adopte ? 'bonne' : ''}`}>
-              <strong>{t4 ? `Vote du budget ${partie.trimestre.annee + 1} ${nomPeriode(partie) === 'semestre' ? 'en décembre' : 'ce trimestre'}` : 'Si le budget était voté maintenant'}{prevision?.incertitude ? ' (pointage incertain, ± 25 voix)' : ''} :</strong> {prevision?.incertitude ? '≈ ' : ''}{voteBudget.pour} pour, {voteBudget.contre} contre, {voteBudget.abstention} abstentions → {voteBudget.adopte ? 'adopté' : 'rejeté'}.
+              <strong>{t4 ? `Vote du budget ${partie.trimestre.annee + 1} ${nomPeriode(partie) === 'semestre' ? 'en décembre' : 'ce trimestre'}` : 'Si le budget était voté maintenant'}{prevision?.incertitude ? ' (pointage incertain, ± 25 voix)' : ''} :</strong> {prevision?.incertitude ? '≈ ' : ''}{voixEnClair(voteBudget)} → {voteBudget.adopte ? 'adopté' : 'rejeté'}.
             </div>
           )}
           {t4 && (
             <label className="petit">Procédure pour le budget :
               <select value={decisions.procedureBudget} onChange={(ev) => majDecisions({ procedureBudget: ev.target.value })} style={{ display: 'block', width: '100%', marginTop: 4 }}>
                 <option value="auto">{!fr ? 'Vote au Bundestag' : parole493 ? 'Vote, sans 49.3 : vous l\'avez promis' : 'Vote, puis 49.3 si nécessaire'}</option>
-                <option value="compromis">{fr ? `Compromis avec le PS (concessions sociales et fiscales)${parole493 ? '' : ', puis 49.3'}` : 'Compromis avec le SPD (concessions sociales)'}</option>
+                <option value="compromis">{fr ? `Compromis avec le PS (concessions sociales et fiscales)${parole493 ? '' : ', puis 49.3'}` : `Compromis avec ${nomAllies(partie)} (concessions sociales)`}</option>
                 {fr && !parole493 && <option value="vote">Vote sans 49.3 (loi spéciale si rejet)</option>}
                 {parole493 && <option value="49.3">Vote, puis 49.3 si nécessaire : promesse rompue</option>}
                 {fr && <option value="ordonnances">Ordonnances (article 47){parole493 ? ' : promesse rompue' : ''}</option>}
@@ -262,7 +263,7 @@ export default function Parlement(props) {
             <h3 style={{ margin: 0 }}>Navette et dernier mot <Info texte="Chaque projet de loi adopté par l'Assemblée passe au Sénat. Le Gouvernement engage la procédure accélérée : en cas de désaccord, une commission mixte paritaire (7 députés, 7 sénateurs) cherche un texte commun ; si elle échoue, l'Assemblée statue définitivement (article 45). Exceptions : une révision de la Constitution (article 89) et une loi organique relative au Sénat (article 46) exigent son accord." /></h3>
             <p className="petit" style={{ margin: 0 }}>La droite et le centre (LR, Union centriste) détiennent <strong>{institutions.senat.majoriteDroiteCentre}</strong> sièges sur 348 : le Sénat ne peut ni renverser le Gouvernement ni être dissous, mais il peut ralentir les textes et bloquer les révisions de la Constitution.</p>
             {senatPrevu
-              ? <div className={`alerte petit ${senatPrevu.adopte ? 'bonne' : ''}`}>Vos réformes au Sénat : {senatPrevu.pour} pour, {senatPrevu.contre} contre, {senatPrevu.abstention} abstentions → {senatPrevu.adopte ? 'accord probable' : 'désaccord : l\'Assemblée aurait le dernier mot'}.</div>
+              ? <div className={`alerte petit ${senatPrevu.adopte ? 'bonne' : ''}`}>Vos réformes au Sénat : {voixEnClair(senatPrevu)} → {senatPrevu.adopte ? 'accord probable' : 'désaccord : l\'Assemblée aurait le dernier mot'}.</div>
               : <p className="petit muet" style={{ margin: 0 }}>Proposez des réformes pour voir le pronostic du Sénat.</p>}
             <p className="tres-petit muet" style={{ margin: 0 }}>Prochain renouvellement de la moitié des sièges : septembre {institutions.senat.prochainRenouvellement}. Composition d'octobre 2026 (Sénat, Public Sénat).</p>
           </div>
@@ -276,7 +277,7 @@ export default function Parlement(props) {
           <tbody>
             {groupes.map((g) => (
               <tr key={g.id}>
-                <td><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: g.couleur, marginRight: 6 }} />{g.nom}</td>
+                <td><span className="carre-groupe" style={{ background: g.couleur, marginRight: 6 }} />{g.nom}</td>
                 <td className="nombre">{g.sieges}</td>
                 <td>{POSTURES[g.posture]}</td>
                 <td><div className="ligne satisfaction"><Satisfaction valeur={g.satisfaction} /><span className="chiffres">{nombre(g.satisfaction, 1)}</span></div></td>
@@ -290,9 +291,9 @@ export default function Parlement(props) {
         <div className="carte">
           <h3>Accord de coalition</h3>
           <ul className="petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-            {pol.coalition.engagements.map((x) => <li key={x.id} className={x.respecte ? '' : 'negatif'}>{x.respecte ? '✓' : '✗'} {x.nom} <span className="muet">({x.porteur === 'SPD' ? 'priorité du SPD' : 'priorité de la CDU/CSU'})</span></li>)}
+            {pol.coalition.engagements.map((x) => <li key={x.id} className={x.respecte ? '' : 'negatif'}>{x.respecte ? '✓' : '✗'} {x.nom} <span className="muet">(priorité {x.porteur === 'CDUCSU' ? 'de la CDU/CSU' : nomAllies(partie, 'du', [x.porteur])})</span></li>)}
           </ul>
-          <p className="tres-petit muet">Formulations simplifiées de l'accord « Verantwortung für Deutschland » (2025).</p>
+          <p className="tres-petit muet">Formulations simplifiées de l'accord « Verantwortung für Deutschland » (2025).{allies(partie).includes('GRUENE') && ' Les priorités des Verts sont supposées : aucun accord de ce type n\'existe à ce jour.'}</p>
           <h3 style={{ marginTop: '0.8rem' }}>Intentions de vote</h3>
           <p className="petit">{Object.entries(pol.intentions).map(([p, v]) => `${p === 'CDUCSU' ? 'CDU/CSU' : p === 'AFD' ? 'AfD' : p === 'GRUENE' ? 'Verts' : p === 'LINKE' ? 'Die Linke' : p} ${pct(v, 0)}`).join(' · ')}</p>
         </div>
@@ -302,7 +303,7 @@ export default function Parlement(props) {
         <div className="carte">
           <h3>Derniers votes</h3>
           <ul className="petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-            {pol.votes.slice(-6).reverse().map((v, i) => <li key={i}>{dateDuTour(partie, v.tour)} · {v.texte} : {v.pour} pour, {v.contre} contre, {v.abstention} {v.abstention > 1 ? 'abstentions' : 'abstention'} — {v.adopte ? 'adopté' : 'rejeté'}</li>)}
+            {pol.votes.slice(-6).reverse().map((v, i) => <li key={i}>{dateDuTour(partie, v.tour)} · {v.texte} : {voixEnClair(v)} — {v.adopte ? 'adopté' : 'rejeté'}</li>)}
           </ul>
         </div>
       )}

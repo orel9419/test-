@@ -1,7 +1,8 @@
 /**
  * Allemagne : le parcours d'une loi, jugée sur son contenu à chaque étape.
  *
- *  1. Comité de coalition. La CDU/CSU gouverne avec le SPD : sans son accord, le texte ne part pas.
+ *  1. Comité de coalition. La CDU/CSU gouverne avec le SPD, et parfois les Verts après un scrutin :
+ *     sans l'accord de chaque allié, le texte ne part pas.
  *  2. Bundestag. Majorité simple, ou deux tiers des membres pour réviser la Loi fondamentale. Les
  *     groupes sont disciplinés, mais la coalition n'a que 12 sièges d'avance : un texte qui heurte
  *     un des deux partis produit des frondeurs. L'opposition vote contre, sauf texte proche de ses idées.
@@ -26,6 +27,7 @@ import { LAENDER, NOMS_PARTIS_ALLEMANDS, NOUVEAU_SENAT_BERLIN, PARTIS_REGIONAUX 
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { enumeration } from './accord.js';
 import { libelleTrimestre } from './calendrier.js';
+import { allies, phraseAllies } from './coalition.js';
 import { confianceParlementaire } from './parole.js';
 import { contenuTexte } from './politique.js';
 import { effetOpinionReforme, reformesDisponibles, trouverReforme } from './reformes.js';
@@ -35,7 +37,7 @@ const REGLES = {
   refusCoalition: -0.35, // en deçà, le partenaire refuse le texte en comité de coalition
   opposition: -0.6,      // réflexe d'opposition au Bundestag
   frondeurs: 0.13,       // part des élus qui lâchent leur groupe quand le texte leur est tout à fait contraire
-  landSuit: -0.9,        // CDU/CSU et SPD : leurs Länder suivent l'accord de Berlin, sauf texte inacceptable pour eux
+  landSuit: -0.9,        // partis au pouvoir à Berlin : leurs Länder suivent l'accord, sauf texte inacceptable pour eux
   landAccepte: -0.1,     // autres partis : le Land accepte si le texte ne leur déplaît pas
   landNegocie: -0.6,     // au-delà, une compensation peut encore les convaincre
   majorite: 35,
@@ -44,7 +46,6 @@ const REGLES = {
 /** Part de la mesure conservée après un compromis avec les Länder (en 2024 : 3,2 Md€ sur 7). */
 export const PART_CONCILIATION = 0.5;
 
-const COALITION = ['CDUCSU', 'SPD'];
 /** Ce que chaque axe recouvre, pour expliquer un refus. */
 const SUJETS = {
   social: 'le social', fiscal: 'les impôts', retraites: 'les retraites', travail: 'le temps de travail', ecologie: 'l\'écologie',
@@ -62,7 +63,7 @@ export function laenderActuels(e) {
 }
 
 /** Voix des Länder gouvernés par les seuls partis de la coalition fédérale. */
-export const voixAcquises = (e) => laenderActuels(e).filter((L) => L.partis.every((p) => COALITION.includes(p))).reduce((s, L) => s + L.voix, 0);
+export const voixAcquises = (e) => laenderActuels(e).filter((L) => L.partis.every((p) => p === 'CDUCSU' || allies(e).includes(p))).reduce((s, L) => s + L.voix, 0);
 
 /** Le Bundesrat du premier jour. */
 export const bundesratDeDepart = () => ({ voix: 69, majorite: REGLES.majorite, deuxTiers: REGLES.deuxTiers, laender: {}, soutien: voixAcquises({}) });
@@ -138,10 +139,13 @@ function sujetQuiFache(parti, contenu) {
 
 function comiteDeCoalition(e, contenu) {
   const { coalition, groupes } = e.politique;
-  const spd = groupes.find((g) => g.partenaire);
-  if (coalition.rompue || !spd) return { accord: true, avis: null, sujet: null };
-  const note = avis(spd, contenu) + 0.012 * (coalition.satisfaction - 45) + 0.5 * confianceParlementaire(e, spd);
-  return { accord: note >= REGLES.refusCoalition, avis: note, sujet: sujetQuiFache(spd, contenu) };
+  if (coalition.rompue) return { accord: true, avis: null, sujet: null };
+  // Il suffit d'un allié pour bloquer : on retient le plus réservé
+  const [reserve] = groupes.filter((g) => g.partenaire)
+    .map((g) => ({ g, note: avis(g, contenu) + 0.012 * (coalition.satisfaction - 45) + 0.5 * confianceParlementaire(e, g) }))
+    .sort((a, b) => a.note - b.note);
+  if (!reserve) return { accord: true, avis: null, sujet: null };
+  return { accord: reserve.note >= REGLES.refusCoalition, avis: reserve.note, sujet: sujetQuiFache(reserve.g, contenu), parti: reserve.g.id };
 }
 
 function bundestag(e, contenu) {
@@ -174,7 +178,7 @@ function bundesrat(e, contenu, requis) {
     // Écart entre l'avis de chaque parti et le seuil au-delà duquel il laisse passer le texte
     const positions = L.partis.map((p) => {
       const a = avis(PARTIS_REGIONAUX[p] ?? groupes.find((g) => g.id === p) ?? { id: p, axes: {} }, contenu);
-      const federal = p === 'CDUCSU' || (p === 'SPD' && !coalition.rompue);
+      const federal = p === 'CDUCSU' || (allies(e).includes(p) && !coalition.rompue);
       return { ok: a >= (federal ? REGLES.landSuit : REGLES.landAccepte), negociable: a >= (federal ? REGLES.landSuit : REGLES.landNegocie) };
     });
     const oui = positions.filter((x) => x.ok).length;
@@ -206,7 +210,9 @@ export function parcoursLoi(e, reformes, procedure = 'vote') {
     rejetees: [], compromis: [], adopte: false, raison: null,
   };
   const ids = (l) => l.map((r) => r.id);
-  if (!res.coalition.accord) return { ...res, rejetees: ids(reformes), raison: `Le SPD bloque le texte au comité de coalition${res.coalition.sujet ? `, à cause de ce qu'il prévoit sur ${res.coalition.sujet}` : ''}.` };
+  if (!res.coalition.accord) {
+    return { ...res, rejetees: ids(reformes), raison: `${phraseAllies([res.coalition.parti], 'bloque', 'bloquent')} le texte au comité de coalition${res.coalition.sujet ? `, à cause de ce qu'il prévoit sur ${res.coalition.sujet}` : ''}.` };
+  }
   const v = res.bundestag;
   if (!v.adopte) return { ...res, rejetees: ids(reformes), raison: `Rejet au Bundestag (${v.pour} pour, ${v.contre} contre).` };
 

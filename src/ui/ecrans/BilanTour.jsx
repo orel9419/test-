@@ -15,7 +15,7 @@ import { mediasDuPays, variationsParlantes } from '../../engine/index.js';
 import { conseiller } from '../../data/cabinet.js';
 import { Ton, Climat, regardsContrastes } from '../composants/Presse.jsx';
 import { libellePeriodePartie, nomPeriode, dureeTrimestres } from '../../engine/calendrier.js';
-import { mot } from '../../engine/accord.js';
+import { mot, voixEnClair } from '../../engine/accord.js';
 
 /** Étoiles de la note du tour. */
 function Etoiles({ n, periode = 'trimestre' }) {
@@ -37,7 +37,7 @@ function NombreDepuis({ depart, valeur, format }) {
 function BarreVote({ vote }) {
   const total = Math.max(1, vote.pour + vote.contre + vote.abstention);
   return (
-    <div className="bilan-vote" role="img" aria-label={`${vote.pour} pour, ${vote.abstention} abstentions, ${vote.contre} contre`}>
+    <div className="bilan-vote" role="img" aria-label={voixEnClair(vote)}>
       <span className="pour" style={{ flexGrow: vote.pour / total }}>{vote.pour}</span>
       {vote.abstention > 0 && <span className="abstention" style={{ flexGrow: vote.abstention / total }}>{vote.abstention / total > 0.07 ? vote.abstention : ''}</span>}
       <span className="contre" style={{ flexGrow: vote.contre / total }}>{vote.contre}</span>

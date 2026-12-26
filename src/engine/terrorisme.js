@@ -17,6 +17,7 @@ import { creerAleatoire } from './aleatoire.js';
 import { engagerForces, previsionOpex } from './opex.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre } from './calendrier.js';
+import { grandNombre } from './accord.js';
 
 const actif = (e) => e.pays === 'france' && !!e.geopolitique;
 const aleaMenace = (e, sel = 0) => creerAleatoire(((e.graine ^ Math.imul(e.tour + 71, 2654435761)) + 0x5bd1e995 + sel) >>> 0);
@@ -184,7 +185,7 @@ export const EVENEMENTS_MENACE = [
     description: (e) => {
       const s = etatSecurite(e);
       const c = contexte(e);
-      return `La DGSI signale qu'une filière de l'État islamique basée ${NOMS_ORIGINE[c.origine] ?? 'à l\'étranger'} prépare un attentat en France et cherche des complices sur le territoire. Niveau de menace : ${Math.round(s?.menace ?? 60)}/100 (${niveauMenace(s?.menace ?? 60)}) ; posture Vigipirate « ${VIGIPIRATE[s?.vigipirate ?? 'urgence_attentat'].nom} » ; ${s?.sentinelle ?? 3000} militaires de l'opération Sentinelle dans les rues.`;
+      return `La DGSI signale qu'une filière de l'État islamique basée ${NOMS_ORIGINE[c.origine] ?? 'à l\'étranger'} prépare un attentat en France et cherche des complices sur le territoire. Niveau de menace : ${Math.round(s?.menace ?? 60)}/100 (${niveauMenace(s?.menace ?? 60)}) ; posture Vigipirate « ${VIGIPIRATE[s?.vigipirate ?? 'urgence_attentat'].nom} » ; ${grandNombre(s?.sentinelle ?? 3000)} militaires de l'opération Sentinelle dans les rues.`;
     },
     choix: [
       { id: 'renseignement', texte: 'Mobiliser la DGSI et les services pour entraver la filière, sans annonce publique', effets: () => ({ menace: -8, renseignement: 1, texte: 'Les services surveillent les contacts de la filière en France ; plusieurs suspects sont placés sous surveillance.' }) },

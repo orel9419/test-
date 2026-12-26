@@ -28,6 +28,7 @@ import { campDe, groupesCamp, blocsOpposes, cohabitationDuBloc, groupeElysee, en
 import { trouverReforme, adopterReforme } from './reformes.js';
 import { controleConstitutionnel } from './constitution.js';
 import { appliquerChocs } from './social.js';
+import { voixEnClair } from './accord.js';
 import { intentions as intentionsCourantes } from './opinion.js';
 
 const actif = (e) => e.pays === 'france' && !!e.institutions;
@@ -240,7 +241,7 @@ export function questionConfiance(e) {
     pol.chocInstabilite = (pol.chocInstabilite ?? 0) - 0.05;
     e.finances.credibilite = borner(e.finances.credibilite + 0.02, -1, 1);
     x.entente = borner(x.entente + 5, 0, 100);
-    journal(e, `Institutions — Article 49, alinéa 1 : l'Assemblée accorde sa confiance au Gouvernement (${v.pour} pour, ${v.contre} contre, ${v.abstention} abstentions). La menace de censure s'éloigne pour un temps.`);
+    journal(e, `Institutions — Article 49, alinéa 1 : l'Assemblée accorde sa confiance au Gouvernement (${voixEnClair(v)}). La menace de censure s'éloigne pour un temps.`);
   } else {
     journal(e, `Institutions — Article 49, alinéa 1 : la confiance est refusée (${v.pour} pour, ${v.contre} contre). Le Premier ministre doit remettre la démission du Gouvernement (article 50).`, 'alerte');
   }

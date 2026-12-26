@@ -2,6 +2,16 @@ import React from 'react';
 import { soliditePouvoir, partiAdverse } from '../../engine/index.js';
 import { nombre, pct } from '../format.js';
 import { dureeTrimestres, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
+import { enumeration } from '../../engine/accord.js';
+import { nomAllies } from '../../engine/coalition.js';
+
+const ALLIES = { SPD: 'le SPD', GRUENE: 'les Verts' };
+
+/** Bundestag : ce que vaut la part de sièges affichée. */
+function noteCoalition({ partis, part, devant }) {
+  if (devant) return `des sièges, mais ${ALLIES[devant]} vous ${devant === 'SPD' ? 'devance' : 'devancent'}`;
+  return `des sièges${part > 50 ? '' : ' au mieux'}, avec ${enumeration(partis.slice(1).map((p) => ALLIES[p]))}`;
+}
 
 /**
  * Les quatre cadrans du pouvoir : solidité, popularité, prochaine élection
@@ -47,11 +57,13 @@ function Cadran({ titre, onClick, children, classe = '' }) {
 export default function SoliditePouvoir({ partie, allerA }) {
   const s = soliditePouvoir(partie);
   const e = s.election;
+  // Bundestag : la part des sièges de l'alliance qui garderait la chancellerie ; ailleurs, la part des voix du camp
+  const part = e?.coalition?.part ?? e?.projection;
   const pol = partie.politique;
   const quand = e && (e.dans < trimestresCouverts(partie).length ? `ce ${nomPeriode(partie)}` : `dans ${dureeTrimestres(e.dans)}`);
   const nomElection = e?.nom.replace(/\s*[(,].*$/, '').replace(/^Élections? (de |d')?/, '').replace(/^./, (c) => c.toUpperCase());
   const parlement = partie.pays === 'france' ? { valeur: `${pol.siegesCenseurs ?? 0} voix`, texte: 'prêtes à vous censurer', part: (pol.siegesCenseurs ?? 0) / (pol.majorite * 1.35), repere: 1 / 1.35, legende: `${pol.majorite} : chute`, bon: (pol.siegesCenseurs ?? 0) < pol.majorite - 40 }
-    : pol.coalition ? { valeur: `${nombre(pol.coalition.satisfaction, 0)}/100`, texte: 'satisfaction du SPD', part: pol.coalition.satisfaction / 100, repere: 0.2, legende: '20 : rupture', bon: pol.coalition.satisfaction >= 35 }
+    : pol.coalition ? { valeur: `${nombre(pol.coalition.satisfaction, 0)}/100`, texte: `satisfaction ${nomAllies(partie, 'du')}`, part: pol.coalition.satisfaction / 100, repere: 0.2, legende: '20 : rupture', bon: pol.coalition.satisfaction >= 35 }
       : { valeur: pol.gouvernementDivise ? 'Divisé' : 'Majorité', texte: pol.gouvernementDivise ? `il faut l'accord des ${partiAdverse(partie).pluriel}` : 'votre camp contrôle le Congrès', part: null };
   return (
     <div className="cadrans">
@@ -69,9 +81,11 @@ export default function SoliditePouvoir({ partie, allerA }) {
       </Cadran>
       {e && (
         <Cadran titre={`${nomElection} ${quand}`} onClick={() => allerA?.('opinion')}>
-          <span className="cadran-valeur chiffres">{pct(e.projection, 1)}</span>
-          <Barre part={(e.projection - 30) / 40} repere={0.5} bon={e.marge >= 0} legende="50 %" />
-          <span className={`cadran-note ${e.marge >= 0 ? 'positif' : 'negatif'}`}>{e.marge >= 0 ? `${nombre(e.marge, 1)} pt d'avance` : `${nombre(-e.marge, 1)} pt de retard`}</span>
+          <span className="cadran-valeur chiffres">{pct(part, 1)}</span>
+          <Barre part={(part - 30) / 40} repere={0.5} bon={part > 50 && !e.coalition?.devant} legende="50 %" />
+          {e.coalition
+            ? <span className={`cadran-note ${part > 50 && !e.coalition.devant ? 'positif' : 'negatif'}`}>{noteCoalition(e.coalition)}</span>
+            : <span className={`cadran-note ${e.marge >= 0 ? 'positif' : 'negatif'}`}>{e.marge >= 0 ? `${nombre(e.marge, 1)} pt d'avance` : `${nombre(-e.marge, 1)} pt de retard`}</span>}
         </Cadran>
       )}
       <Cadran titre={partie.pays === 'etatsUnis' ? 'Congrès' : partie.pays === 'allemagne' ? 'Coalition' : 'Assemblée nationale'} onClick={() => allerA?.('parlement')}>

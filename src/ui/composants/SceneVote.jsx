@@ -5,6 +5,7 @@ import { conseiller } from '../../data/cabinet.js';
 import { jouerSon, roulement } from '../sons.js';
 import { mouvementReduit } from '../options.js';
 import { positionDuGroupe } from '../scenes.js';
+import { voixEnClair } from '../../engine/accord.js';
 
 const VOTES = {
   pour: { couleur: '#2fc6a4', nom: 'pour', signe: '✓' },
@@ -137,7 +138,7 @@ export default function SceneVote({ scene: s, onFin, derniere }) {
 
       <div className="scene-salle">
         <Chambre pays={s.pays} groupes={s.groupes} couleurs={couleurs} actif={etape.id ?? null} sourdine={etape.type === 'engagement'}
-          etiquette={phaseMotion ? `Motion de censure : ${s.motion.voix} voix, ${s.motion.majorite} nécessaires` : `${s.titre} : ${s.pour} pour, ${s.contre} contre, ${s.abstention} abstentions`} />
+          etiquette={phaseMotion ? `Motion de censure : ${s.motion.voix} voix, ${s.motion.majorite} nécessaires` : `${s.titre} : ${voixEnClair(s)}`} />
         {etape.type === 'engagement' && (
           <div className="scene-article"><strong>{s.motion.article}</strong><span>{s.motion.article === '49.3' ? 'Vous engagez la responsabilité du gouvernement' : 'Les oppositions veulent vous renverser'}</span></div>
         )}

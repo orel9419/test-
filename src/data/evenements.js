@@ -19,6 +19,7 @@
 
 import { fleuron } from '../engine/entreprises.js';
 import { attenuerCatastrophe } from './reformesDefis.js';
+import { allieMecontent, phraseAllies } from '../engine/coalition.js';
 
 const FR = ['france'];
 const DE = ['allemagne'];
@@ -27,6 +28,9 @@ const md = (x) => (Math.round(x * 10) / 10).toLocaleString('fr-FR');
 /** Dépenses de défense en % du PIB, et cible « cœur de défense » de l'OTAN (sommet de La Haye, 2025). */
 const partDefense = (e) => e.budget.defense.montant / e.macro.pibNominal * 100;
 const OBJECTIF_OTAN = 3.5;
+
+/** Allemagne : l'allié qui menace de partir, avec son verbe (« Le SPD obtient », « Les Verts obtiennent »). */
+const partenaireInquiet = (e, singulier, pluriel) => phraseAllies([allieMecontent(e)], singulier, pluriel);
 
 export const EVENEMENTS = [
   // --- Énergie et géopolitique ------------------------------------------------
@@ -411,11 +415,13 @@ export const EVENEMENTS = [
     pays: DE,
     condition: (e) => e.politique.coalition && !e.politique.coalition.rompue && e.politique.coalition.satisfaction < 35,
     probabilite: () => 0.5,
-    description: () => 'Le SPD menace de quitter la coalition : il exige des contreparties sociales sur les retraites, la dépendance et le salaire minimum.',
+    description: (e) => (allieMecontent(e) === 'GRUENE'
+      ? 'Les Verts menacent de quitter la coalition : ils exigent des gages sur le climat, l\'énergie et la dépendance.'
+      : 'Le SPD menace de quitter la coalition : il exige des contreparties sociales sur les retraites, la dépendance et le salaire minimum.'),
     choix: [
-      { id: 'social', texte: 'Accorder un geste social (réforme de la dépendance, 3 Md€ par an)', effets: () => ({ depensesTemporaires: [{ poste: 'protectionSociale', valeur: 3, duree: 16 }], coalition: 15, opinion: { retraites: 2 }, texte: 'Le SPD obtient satisfaction.' }) },
+      { id: 'social', texte: 'Accorder un geste social (réforme de la dépendance, 3 Md€ par an)', effets: (e) => ({ depensesTemporaires: [{ poste: 'protectionSociale', valeur: 3, duree: 16 }], coalition: 15, opinion: { retraites: 2 }, texte: `${partenaireInquiet(e, 'obtient', 'obtiennent')} satisfaction.` }) },
       { id: 'investissement', texte: 'Accélérer les investissements du fonds spécial', effets: (e) => { e.budget.transports.variationVolume = (e.budget.transports.variationVolume ?? 0) + 5; return { coalition: 10, texte: 'Compromis sur les infrastructures.' }; } },
-      { id: 'refuser', texte: 'Refuser : la ligne est fixée par le chancelier', effets: () => ({ coalition: -10, chocs: { entrepreneurs: 2 }, texte: 'Le SPD fait monter les enchères.' }) },
+      { id: 'refuser', texte: 'Refuser : la ligne est fixée par le chancelier', effets: (e) => ({ coalition: -10, chocs: { entrepreneurs: 2 }, texte: `${partenaireInquiet(e, 'fait', 'font')} monter les enchères.` }) },
     ],
   },
   {
