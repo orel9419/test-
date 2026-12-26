@@ -24,7 +24,7 @@ import { CAMPS, COALITIONS, PARTIS_AMERICAINS, campDe, familleCamp, posturesCoal
 import { ACCUEIL_COALITION } from '../data/camps.js';
 import { siegesLegislativesFrance, legislativesFrance } from './elections.js';
 import { apresLegislatives, reformesSoutenues } from './institutions.js';
-import { intentions as intentionsCourantes } from './opinion.js';
+import { etatDeGrace, intentions as intentionsCourantes } from './opinion.js';
 import { calculerPositions, majSatisfactions, voterTexte } from './politique.js';
 import { objectifProgramme, cloturerObjectifs } from './objectifs.js';
 import { reformesDisponibles, trouverReforme } from './reformes.js';
@@ -191,7 +191,7 @@ function installer(e, campId, part) {
   // 3. Opinion : état de grâce, et un jugement qui repart de la situation trouvée en arrivant
   const accueil = ACCUEIL_COALITION[camp.coalition];
   opinionNeuve(e, (id) => accueil.social[id] ?? 0, { installation: POPULARITE_INSTALLATION, ancrage: POPULARITE_ANCRAGE });
-  e.opinion.intentions[camp.famille] = (e.opinion.intentions[camp.famille] ?? 0) + 3;
+  etatDeGrace(e, camp.famille);
 
   // 4. Marchés : l'accueil du nouveau gouvernement remplace celui de l'ancien
   const avant = ACCUEIL_COALITION[ancien.coalition].marches;

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { creerPartie, jouerTour, conseils, continuerPartie } from '../src/engine/index.js';
+import { creerPartie, jouerTour, conseils, continuerPartie, intentionsDeVote } from '../src/engine/index.js';
 import { soliditePouvoir } from '../src/engine/pouvoir.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
@@ -62,7 +62,8 @@ describe('Décimales à la française dans les textes du jeu', () => {
     expect((e.elections?.historique ?? []).length).toBeGreaterThan(2);
   });
 
-  it('dans les trois pays : milliers séparés, partis nommés, et pas de crédits « reconduits » par un budget rejeté', () => {
+  it('dans les trois pays : milliers séparés, partis nommés, scores qui font 100 %, et pas de crédits « reconduits » par un budget rejeté', () => {
+    const somme = (l) => l.reduce((s, v) => s + v, 0);
     // « 43600 Md$ », « 3000 militaires » : quatre chiffres collés sans être une année
     const MILLIERS_COLLES = /(?<![\d_,.])(?!(?:19|20)\d\d(?!\d))\d{4,}\s?(%|Md|M\b|€|\$|militaires|emplois|places)/;
     const CONTRADICTION = /[Rr]ejetés?\.[^.]*sont reconduits/;
@@ -74,8 +75,13 @@ describe('Décimales à la française dans les textes du jeu', () => {
         // Un budget sans concession une fois sur deux : il est parfois rejeté
         e = jouerTour(e, { procedureBudget: k % 2 ? 'complet' : 'cr' });
         for (const ev of e.evenements.enAttente) textes.push(ev.description ?? '');
+        // Un sondage et les résultats d'un scrutin se partagent toujours 100 %
+        expect(somme(Object.values(intentionsDeVote(e)))).toBeCloseTo(100, 6);
         if (e.termine) e = continuerPartie(e);
       }
+      const scrutins = e.elections.historique.filter((x) => x.resultats?.length);
+      expect(scrutins.length).toBeGreaterThan(0);
+      for (const x of scrutins) expect(somme(x.resultats.map((r) => r.part)), `${pays} ${x.nom}`).toBeCloseTo(100, 6);
       textes.push(...e.journal.map((j) => j.texte ?? ''));
       expect(textes.length).toBeGreaterThan(50);
       expect(textes.filter((t) => MILLIERS_COLLES.test(t) || CONTRADICTION.test(t) || IDENTIFIANT.test(t) || /\b0 abstentions/.test(t))).toEqual([]);

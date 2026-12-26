@@ -27,11 +27,12 @@ import { dateEnLettres, ecartTrimestres, libelleTrimestre, prochainScrutin } fro
 import { legislativesFrance, electionsDuTrimestre } from './elections.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { projectionPresidentielle } from './objectifs.js';
+import { etatDeGrace } from './opinion.js';
 import { confianceParlementaire, effetParole, promesseEnCours } from './parole.js';
 import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
 import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
-import { enumeration, grandNombre, mot, voixEnClair } from './accord.js';
+import { enumeration, grandNombre, mot, surCent, voixEnClair } from './accord.js';
 import { NOMS_PARTIS_ALLEMANDS } from '../data/laender.js';
 import { decrireChangementImpot, nomImpot } from './fiscalite.js';
 import { bundesratDeDepart, majLaender, parcoursLoi, voixAcquises } from './loiAllemande.js';
@@ -939,6 +940,10 @@ function majIntentions(e) {
   i.CDUCSU = borner(i.CDUCSU + 0.25 * (cibleUnion - i.CDUCSU), 8, 45);
   i.AFD = borner(i.AFD + 0.25 * (cibleAfD - i.AFD), 8, 45);
   i.SPD = borner(i.SPD + 0.25 * (cibleSPD - i.SPD), 5, 30);
+  // Les Verts, Die Linke et les autres se partagent le reste, dans leurs proportions : le total fait toujours 100 %
+  const reste = Object.keys(i).filter((k) => !['CDUCSU', 'AFD', 'SPD'].includes(k));
+  const place = Math.max(10, 100 - i.CDUCSU - i.AFD - i.SPD) / reste.reduce((s, k) => s + i[k], 0);
+  for (const k of reste) i[k] *= place;
   e.politique.chocAfD = (e.politique.chocAfD ?? 0) * 0.8;
 }
 
@@ -957,7 +962,7 @@ function presidentielle(e, alea) {
     // Législatives qui suivent : le « fait majoritaire » donne un élan au camp présidentiel (hypothèse : 8 points + l'avance du second tour)
     legislativesFrance(e, alea, 8 + 0.8 * (part - 50));
     defaiteLegislatives = apresLegislatives(e).defaite ?? null;
-    if (e.opinion) e.opinion.intentions[familleCamp(e)] += 3; // état de grâce
+    etatDeGrace(e, familleCamp(e));
   } else {
     pol.cohabitation = true;
     e.journal.push({ tour: e.tour, trimestre: lib, type: 'election', texte: `Présidentielle : ${adversairePresidentielle(e).vainqueur} l'emporte (${(100 - part).toFixed(1).replace('.', ',')} % au second tour). Votre camp perd l'Élysée.` });
@@ -977,8 +982,7 @@ export const COALITIONS_DU_CHANCELIER = [['CDUCSU', 'SPD'], ['CDUCSU', 'GRUENE']
 function electionFederale(e, alea) {
   const pol = e.politique;
   majIntentions(e);
-  const i = { ...pol.intentions };
-  for (const k of Object.keys(i)) i[k] = Math.max(0, i[k] + alea.normale(0, 1));
+  const i = surCent(Object.fromEntries(Object.entries(pol.intentions).map(([k, v]) => [k, Math.max(0, v + alea.normale(0, 1))])));
   const representes = ['CDUCSU', 'AFD', 'SPD', 'GRUENE', 'LINKE'].filter((k) => (i[k] ?? 0) >= 5);
   const total = representes.reduce((s, k) => s + i[k], 0);
   const sieges = Object.fromEntries(representes.map((k) => [k, Math.round(630 * i[k] / total)]));

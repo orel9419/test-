@@ -72,6 +72,16 @@ export function intentions(e) {
   return e.pays === 'allemagne' ? { ...(e.politique?.intentions ?? {}) } : { ...e.opinion.intentions };
 }
 
+/** État de grâce après une victoire : le parti gagne des points, pris aux autres à proportion de leur poids. */
+export function etatDeGrace(e, famille, points = 3) {
+  const i = e.opinion?.intentions;
+  if (i?.[famille] === undefined) return;
+  const autres = Object.keys(i).filter((k) => k !== famille);
+  const poids = autres.reduce((s, k) => s + i[k], 0);
+  i[famille] += points;
+  for (const k of autres) i[k] *= (poids - points) / poids;
+}
+
 /** Variation en volume (%) d'un poste de dépense depuis le départ. */
 function varPoste(e, id) {
   const l = e.budget[id];

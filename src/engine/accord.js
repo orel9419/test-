@@ -28,6 +28,12 @@ export const nombreTexte = (x, decimales = 1) => {
 /** Le même nombre, milliers séparés : « 5 424 ». */
 export const grandNombre = (x, decimales = 0) => nombreTexte(x, decimales).replace(/^(−?)(\d+)/, (_, signe, entier) => signe + entier.replace(/\B(?=(\d{3})+$)/g, '\u202f'));
 
+/** Scores de plusieurs partis ramenés à un total de 100 %, dans les mêmes proportions. */
+export const surCent = (scores) => {
+  const total = Object.values(scores).reduce((s, v) => s + v, 0) || 1;
+  return Object.fromEntries(Object.entries(scores).map(([k, v]) => [k, v * 100 / total]));
+};
+
 /**
  * Textes du moteur, rédigés en euros : en dollars pour les États-Unis (les montants y sont déjà exprimés dans la
  * monnaie du pays). Accepte un texte, une liste ou un objet ; ne change rien ailleurs.

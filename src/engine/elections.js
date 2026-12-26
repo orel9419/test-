@@ -14,7 +14,7 @@ import { appliquerChocs } from './social.js';
 import { projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { primeRegionales } from './territoires.js';
-import { combien } from './accord.js';
+import { combien, surCent } from './accord.js';
 import { allies } from './coalition.js';
 import { changerGouvernementRegional, gouvernementEnClair, gouvernementRegional, laenderActuels } from './loiAllemande.js';
 
@@ -82,9 +82,10 @@ export function legislativesFrance(e, alea, bonusCamp = 0) {
   const majorite = e.politique.majorite;
   const camp = campDe(e);
   const siegesCamp = (camp?.blocs ?? ['centre']).reduce((s, b) => s + (blocs[b] ?? 0), 0);
+  const scores = surCent(i);
   return enregistrer(e, {
     type: 'legislatives', nom: 'Élections législatives',
-    resultats: Object.entries(blocs).map(([k, s]) => ({ nom: { RN: 'RN et alliés', centre: 'Bloc central', LR: 'Droite (LR)', gauche: 'Gauche (union)', autres: 'Divers' }[k], part: k === 'gauche' ? (i.gauche + i.LFI + i.ecolos) : i[k], sieges: s })),
+    resultats: Object.entries(blocs).map(([k, s]) => ({ nom: { RN: 'RN et alliés', centre: 'Bloc central', LR: 'Droite (LR)', gauche: 'Gauche (union)', autres: 'Divers' }[k], part: k === 'gauche' ? (scores.gauche + scores.LFI + scores.ecolos) : scores[k], sieges: s })),
     victoireCamp: siegesCamp >= majorite,
     resume: `bloc central ${central} sièges, RN et alliés ${blocs.RN}, gauche ${blocs.gauche}, LR ${blocs.LR} (majorité absolue : ${majorite}).${campReel(e) ? '' : ` Votre camp et ses alliés : ${siegesCamp} sièges.`}`,
   });
@@ -104,11 +105,12 @@ function regionalesFrance(e, alea) {
   const centre = loc[fam] ?? 0;
   appliquerChocs(e, centre < ref - 2 ? { salaries: -2, retraites: -2, jeunes: -2 } : { retraites: 1 });
   if (fam !== 'RN') e.politique.chocInstabilite = (e.politique.chocInstabilite ?? 0) + 0.02 * regionsRN;
+  const scores = surCent(loc);
   return enregistrer(e, {
     type: 'regionales', nom: 'Élections régionales et départementales',
-    resultats: Object.entries(loc).map(([k, v]) => ({ nom: FAMILLES.france[k]?.nom ?? k, part: v })),
+    resultats: Object.entries(scores).map(([k, v]) => ({ nom: FAMILLES.france[k]?.nom ?? k, part: v })),
     victoireCamp: centre >= ref + 2,
-    resume: `RN ${loc.RN.toFixed(0)} %, ${campReel(e) ? 'bloc central' : `votre camp (${FAMILLES_COURT[fam] ?? fam})`} ${centre.toFixed(0)} %. Le RN remporte ${combien(regionsRN, 'région')} sur 13 en métropole.${centre < ref - 2 ? ' Revers net pour le camp gouvernemental.' : ''}`,
+    resume: `RN ${scores.RN.toFixed(0)} %, ${campReel(e) ? 'bloc central' : `votre camp (${FAMILLES_COURT[fam] ?? fam})`} ${(scores[fam] ?? 0).toFixed(0)} %. Le RN remporte ${combien(regionsRN, 'région')} sur 13 en métropole.${centre < ref - 2 ? ' Revers net pour le camp gouvernemental.' : ''}`,
   });
 }
 
@@ -124,11 +126,12 @@ function municipalesFrance(e, alea) {
   const ref = reference(familleCamp(e), { LR: 6, gauche: 5, ecolos: 2, RN: -6 });
   const centre = loc[familleCamp(e)] ?? 0;
   appliquerChocs(e, centre < ref - 4 ? { salaries: -1, retraites: -2 } : { retraites: 1 });
+  const scores = surCent(loc);
   return enregistrer(e, {
     type: 'municipales', nom: 'Élections municipales',
-    resultats: Object.entries(loc).map(([k, v]) => ({ nom: FAMILLES.france[k]?.nom ?? k, part: v })),
+    resultats: Object.entries(scores).map(([k, v]) => ({ nom: FAMILLES.france[k]?.nom ?? k, part: v })),
     victoireCamp: centre >= ref - 1,
-    resume: `Les maires sortants résistent : droite ${loc.LR.toFixed(0)} %, gauche ${(loc.gauche + (loc.ecolos ?? 0)).toFixed(0)} %, RN ${loc.RN.toFixed(0)} %, votre camp ${centre.toFixed(0)} %.${centre < ref - 4 ? ' Revers pour le camp gouvernemental, faute d\'implantation locale.' : ''}`,
+    resume: `Les maires sortants résistent : droite ${scores.LR.toFixed(0)} %, gauche ${(scores.gauche + (scores.ecolos ?? 0)).toFixed(0)} %, RN ${scores.RN.toFixed(0)} %, votre camp ${(scores[familleCamp(e)] ?? 0).toFixed(0)} %.${centre < ref - 4 ? ' Revers pour le camp gouvernemental, faute d\'implantation locale.' : ''}`,
   });
 }
 
@@ -188,7 +191,8 @@ function landtag(e, ech, alea) {
 function europeennes(e, alea) {
   const i = intentionsCourantes(e);
   for (const k of Object.keys(i)) i[k] = Math.max(0, i[k] + alea.normale(0, 1.5));
-  const tri = Object.entries(i).sort((a, b) => b[1] - a[1]);
+  const scores = surCent(i);
+  const tri = Object.entries(scores).sort((a, b) => b[1] - a[1]);
   const extremeDroite = e.pays === 'france' ? 'RN' : 'AFD';
   const enTete = tri[0][0];
   const fam = e.pays === 'france' ? familleCamp(e) : 'CDUCSU';
@@ -204,7 +208,7 @@ function europeennes(e, alea) {
     type: 'europeennes', nom: 'Élections européennes',
     resultats: tri.map(([k, v]) => ({ nom: nom(k), part: v })),
     victoireCamp: auPouvoir ? enTete === fam : enTete !== extremeDroite,
-    resume: `${nom(enTete)} en tête avec ${tri[0][1].toFixed(1).replace('.', ',')} %. Votre camp : ${camp.toFixed(1).replace('.', ',')} %.`,
+    resume: `${nom(enTete)} en tête avec ${tri[0][1].toFixed(1).replace('.', ',')} %. Votre camp : ${(scores[fam] ?? 0).toFixed(1).replace('.', ',')} %.`,
   });
 }
 
