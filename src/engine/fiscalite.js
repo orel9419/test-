@@ -70,6 +70,33 @@ export function appliquerTaux(e, nouveauxTaux = {}) {
 }
 
 /**
+ * Taux qui change par l'effet d'une loi antérieure : il devient la nouvelle
+ * référence, donc personne ne l'impute au joueur. L'écart que celui-ci a déjà
+ * décidé est conservé.
+ */
+export function changerTauxLegal(e, id, nouveau) {
+  const conf = e.impots[id];
+  const ecart = conf.taux - conf.tauxRef;
+  conf.tauxDepart ??= conf.tauxRef;
+  conf.R0 = rendement(id, conf, { pib: 1 }, nouveau); // rendement au nouveau taux, à assiette de départ
+  conf.tauxRef = nouveau;
+  conf.taux = Math.min(conf.bornes[1], Math.max(conf.bornes[0], nouveau + ecart));
+}
+
+const taux = (x) => x.toFixed(1).replace('.0', '').replace('.', ',');
+
+/** Nom d'un impôt sans sa précision entre parenthèses : « Impôt sur le revenu ». */
+export const nomImpot = (id) => IMPOTS[id].nom.replace(/ \([^)]*\)$/, '');
+
+/** « Impôt sur les sociétés : taux porté de 21 à 25 % », ou « Impôt sur le revenu : baisse de 5 % » (barème piloté par un indice). */
+export function decrireChangementImpot(id, avant, apres) {
+  const changement = IMPOTS[id].unite === '%'
+    ? `taux porté de ${taux(avant)} à ${taux(apres)} %`
+    : `${apres < avant ? 'baisse' : 'hausse'} de ${taux(Math.abs(1 - apres / avant) * 100)} %`;
+  return `${nomImpot(id)} : ${changement}`;
+}
+
+/**
  * Calcule toutes les recettes du trimestre (Md€/an).
  * @param {object} e état
  * @param {object} ajustements { [impot]: Md€ } ajoutés par les réformes

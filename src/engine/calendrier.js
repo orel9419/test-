@@ -33,10 +33,32 @@ export function trimestresCouverts(e) {
   return liste;
 }
 
-/** Vrai si le vote du budget tombe pendant le tour en cours (décembre ; États-Unis : septembre, et le premier tour). */
+/**
+ * États-Unis : le Congrès vote-t-il les crédits pendant ce trimestre ? L'exercice
+ * commence le 1er octobre, donc oui en septembre ; et chaque fois qu'expire une
+ * loi de financement provisoire (`siProvisoire` : seulement si la précédente
+ * loi votée l'était).
+ */
+export function creditsAuCongres(e, q = e.trimestre) {
+  return q.t === 3 || (e.statique.calendrier.echeances ?? []).some((x) => x.type === 'vote_budget' && memeTrimestre(x, q) && (!x.siProvisoire || !!e.politique.creditsProvisoires));
+}
+
+/** Vrai si le vote du budget tombe pendant le tour en cours (décembre ; États-Unis : voir creditsAuCongres). */
 export function voteBudgetPendantLeTour(e) {
-  const qs = trimestresCouverts(e);
-  return e.pays === 'etatsUnis' ? (qs.some((q) => q.t === 3) || e.tour === 1) : qs.some((q) => q.t === 4);
+  return trimestresCouverts(e).some((q) => (e.pays === 'etatsUnis' ? creditsAuCongres(e, q) : q.t === 4));
+}
+
+/**
+ * Prochain scrutin national encore ouvert, parmi ces types. Celui du 3 novembre
+ * 2026 aux États-Unis, dont le résultat est connu, ne se joue plus.
+ */
+export function prochainScrutin(e, types) {
+  return (e.statique.calendrier.echeances ?? []).find((x) => types.includes(x.type) && !x.resultat && ecartTrimestres(e.trimestre, x) >= 0) ?? null;
+}
+
+/** Congrès déjà élu mais pas encore installé : { nom, resultat: { chambre, senat, entree } }, ou null. */
+export function congresElu(e) {
+  return (e.statique.calendrier.echeances ?? []).find((x) => x.resultat && memeTrimestre(x, e.trimestre)) ?? null;
 }
 
 /** Nombre de tours de jeu pour couvrir `nb` trimestres à partir du trimestre q. */

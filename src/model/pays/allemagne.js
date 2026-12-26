@@ -9,6 +9,35 @@
  */
 import { lire, provenance as prov } from '../outils.js';
 
+/**
+ * Premières années selon la projection de la Bundesbank (18/12/2026) : croissance de 1,1 % en 2027, 1,0 % en 2028 et
+ * 0,9 % en 2029 ; inflation qui remonte à 3,2 % en 2027 (énergie, puis alimentation et services) avant 2,6 % et 2,1 % ;
+ * chômage de 6,3 % en 2027, 6,0 % en 2028 et 5,6 % en 2029. Trimestre par trimestre à partir du T4 2026 ; vos décisions
+ * s'y ajoutent. Valeurs obtenues par calage (moyenne de plusieurs parties sans décision).
+ */
+export const CONJONCTURE = {
+  // Demande (points d'écart de production)
+  demande: [0.09, -0.31, -0.37, -0.61, -0.26, -0.26, -0.2, -0.41, -0.14, -0.14, -0.03, -0.2, -0.15],
+  // Prix hors énergie (points) : l'énergie chère gagne peu à peu l'alimentation, les transports et les services
+  prix: [0.43, 1.11, 1.84, 2.14, 2.05, 1.64, 1.08, 0.72, 0.44, 0.16, 0.04, -0.04, -0.09, -0.07, -0.06, -0.04, -0.03, -0.01],
+  // Chômage au-delà de ce qu'explique l'activité (points) : la population active diminue
+  emploi: [0.46, 0.46, 0.52, 0.51, 0.47, 0.34, 0.29, 0.23, 0.12, 0, -0.06, -0.12, -0.15, -0.13, -0.1, -0.08, -0.05, -0.03],
+};
+
+/** Aide militaire à l'Ukraine après 2027 : maintenue à son niveau de 2027 (hypothèse). */
+const aideUkraine = (bf, annee) => bf.aide_militaire_ukraine[annee] ?? bf.aide_militaire_ukraine['2027'];
+
+/**
+ * Plan de défense déjà voté (budget 2027, plan financier jusqu'en 2030, fonds spécial de la Bundeswehr) : dépense de
+ * chaque année rapportée à 2026, en volume. Les montants du plan sont en euros courants ; on retire la hausse des prix
+ * attendue par la Bundesbank depuis le départ du jeu (2 % après 2029, hypothèse).
+ */
+function planDefense(fp, base) {
+  const plan = fp.programmation_defense.valeurs, bf = fp.budget_federal_2027_projet.valeurs;
+  const prix = { 2027: 1.02, 2028: 1.05, 2029: 1.075, 2030: 1.095 };
+  return Object.fromEntries([['2026', 1], ...Object.keys(prix).map((a) => [a, (plan.budget_defense[a] + plan.fonds_special_bundeswehr[a] + aideUkraine(bf, a)) / base / prix[a]])]);
+}
+
 export function profilAllemagne(d) {
   const fp = d.finances_publiques;
   // Ventilation par fonction : données Eurostat si `npm run update-data` les a récupérées,
@@ -25,15 +54,15 @@ export function profilAllemagne(d) {
 
   // --- Agrégats ------------------------------------------------------------
   const pib2025 = lire(d.macro.pib_nominal);              // 4 470 Md€ (dérivé)
-  const croissanceNominale2026 = 0.03;                    // hypothèse : 0,7 % réel (Bundesbank) + 2,3 % de prix
+  const croissanceNominale2026 = 0.042;                   // 1,0 % réel (Bundesbank) + 3,2 % de prix (PIB en valeur : +4,4 % sur un an au T3)
   const pib2026 = pib2025 * (1 + croissanceNominale2026);
-  const deficit2026Pct = fp.deficit_prevision.valeur['2026'];  // environ 4 % (Bundesbank, juin 2026)
-  const recettes2026 = lire(fp.recettes_md) * 1.035;      // 2 140,2 Md€ en 2025, +3,5 % (hypothèse)
+  const deficit2026Pct = fp.deficit_prevision.valeur['2026'];  // 4,1 % (Bundesbank, décembre 2026)
+  const recettes2026 = lire(fp.recettes_md) * 1.04;       // 2 140,2 Md€ en 2025, +4 % (hypothèse : un peu moins vite que le PIB en valeur)
   const deficit2026 = (deficit2026Pct / 100) * pib2026;
   const depenses2026 = recettes2026 + deficit2026;
   const interets2026 = lire(fp.interets_apu);             // 48 Md€ (estimation)
   const primaires2026 = depenses2026 - interets2026;
-  const dette2026 = lire(fp.dette_md) + deficit2026 + 20; // 2 838 Md€ + déficit + 20 Md€ d'ajustements (estimation)
+  const dette2026 = (fp.dette_prevision.valeur['2026'] / 100) * pib2026; // 64,1 % du PIB fin 2026 (Bundesbank, décembre 2026)
 
   // --- Dépenses par poste ----------------------------------------------------
   const protectionSocialeTotale = ((avecEurostat ? eurostat.GF10 : lire(fp.depenses_par_fonction_cofog.valeurs.GF10_protection_sociale)) / 100) * pib2026; // 20,4 % (Eurostat)
@@ -42,7 +71,8 @@ export function profilAllemagne(d) {
   const retraites2026 = retraitesDRV + pensionsFonctionnaires;
   const travailEmploi = 50.8 + 25; // minimum vital des demandeurs d'emploi 50,8 Md€ (budget fédéral 2027) + assurance chômage 25 Md€ (estimation)
   const allocationLogement = 5;                                  // estimation (Wohngeld)
-  const defense = bf.ep14_defense['2026'] + bf.aide_militaire_ukraine['2026']; // 82,7 + 11,5 Md€ (budget fédéral)
+  const fondsBundeswehr = fp.programmation_defense.valeurs.fonds_special_bundeswehr['2026'];
+  const defense = bf.ep14_defense['2026'] + fondsBundeswehr + bf.aide_militaire_ukraine['2026']; // 82,7 + 25,5 + 11,5 Md€
 
   const reste = primaires2026 - protectionSocialeTotale - defense;
   const partsEstimees = {
@@ -65,7 +95,7 @@ export function profilAllemagne(d) {
     sante: { montant: m(partsEstimees.GF07), provenance: e('GF07 Santé.') },
     education: { montant: m(partsEstimees.GF09) * 0.75, provenance: e('75 % de GF09 Enseignement.') },
     recherche: { montant: m(partsEstimees.GF09) * 0.25 + rechercheGF01, provenance: e('25 % de GF09 + 20 Md€ de recherche (GF01).') },
-    defense: { montant: defense, provenance: prov('officiel', 'Budget fédéral 2026 : défense 82,7 Md€ + aide militaire à l\'Ukraine 11,5 Md€', fp.budget_federal_2027_projet.url) },
+    defense: { montant: defense, provenance: prov('officiel', 'Budget fédéral 2026 : défense 82,7 Md€ + fonds spécial de la Bundeswehr 25,5 Md€ + aide militaire à l\'Ukraine 11,5 Md€', fp.programmation_defense.url_fonds) },
     affairesEtrangeres: { montant: aeGF01, provenance: e('Affaires étrangères et coopération : 16 Md€ (GF01).') },
     interieurJustice: { montant: m(partsEstimees.GF03), provenance: e('GF03 Ordre et sécurité publics.') },
     ecologieEnergie: { montant: m(partsEstimees.GF05) + gf04 * 0.25, provenance: e('GF05 + 25 % de GF04 (fonds climat et transformation).') },
@@ -78,11 +108,11 @@ export function profilAllemagne(d) {
 
   // --- Prélèvements 2026 -----------------------------------------------------
   const rp = fp.recettes_par_prelevement.valeurs;
-  const g = 1.035;
+  const g = 1.04;
   const impots = {
     tva: { R0: rp.tva_umsatzsteuer.valeur * g, taux: 19, tauxRef: 19, bornes: [15, 24], pas: 0.5, partPilotable: 0.85, provenance: prov('derive', 'TVA 2025 : 310,2 Md€ (Destatis), projetée en 2026', rp.tva_umsatzsteuer.url) },
     impotRevenu: { R0: (rp.impot_salaires_lohnsteuer.valeur + rp.impot_revenu_veranlagt.valeur) * g, taux: 100, tauxRef: 100, bornes: [80, 120], pas: 1, provenance: prov('derive', 'Impôt sur les salaires 262,7 + impôt sur le revenu 78,2 Md€ (2025)', rp.impot_salaires_lohnsteuer.url) },
-    impotSocietes: { R0: rp.impot_societes.valeur * g, taux: 15, tauxRef: 15, bornes: [8, 25], pas: 0.5, provenance: prov('secondaire', 'Impôt sur les sociétés 2025 : 39,2 Md€ (taux 15 %)', rp.impot_societes.url) },
+    impotSocietes: { R0: rp.impot_societes.valeur * g, taux: 15, tauxRef: 15, bornes: [8, 25], pas: 0.5, provenance: prov('secondaire', 'Impôt sur les sociétés 2025 : 39,2 Md€ (taux 15 %). La loi de juillet 2025 le baisse d\'un point par an de 2028 à 2032, jusqu\'à 10 %', rp.impot_societes.url) },
     cotisations: { R0: rp.cotisations_sociales.valeur * g, taux: 100, tauxRef: 100, bornes: [85, 115], pas: 1, provenance: prov('derive', 'Cotisations sociales : 756,6 Md€ en 2024 (Destatis), +8,9 % en 2025', rp.cotisations_sociales.url) },
     accisesEnergie: { R0: rp.accises_energie.valeur, taux: 100, tauxRef: 100, bornes: [70, 150], pas: 5, provenance: prov('officiel', 'Taxe sur l\'énergie 2025 : 37,6 Md€ (Destatis)', rp.accises_energie.url) },
     droitsSuccession: { R0: 13, taux: 100, tauxRef: 100, bornes: [70, 200], pas: 5, provenance: prov('estimation', 'Impôt sur les successions : environ 13 Md€ (ordre de grandeur, non sourcé)') },
@@ -109,11 +139,15 @@ export function profilAllemagne(d) {
       debut: { annee: 2026, t: 4 },
       nbTours: 16, // mandat de 4 ans
       echeances: [
-        { id: 'budget2027', annee: 2026, t: 4, type: 'vote_budget', nom: 'Vote du budget fédéral 2027 (novembre)' },
-        { id: 'landtag2027a', annee: 2027, t: 2, type: 'landtag', laender: ['Schleswig-Holstein', 'Sarre', 'Rhénanie-du-Nord-Westphalie', 'Brême'], nom: 'Élections régionales : Schleswig-Holstein et Sarre (18 avril), Rhénanie-du-Nord-Westphalie (25 avril), Brême (mai, à vérifier)' },
+        { id: 'budget2027', annee: 2026, t: 4, type: 'vote_budget', nom: 'Vote du budget fédéral 2027 (27 novembre)' },
+        { id: 'landtag2027a', annee: 2027, t: 2, type: 'landtag', laender: ['Schleswig-Holstein', 'Sarre', 'Rhénanie-du-Nord-Westphalie', 'Brême'], nom: 'Élections régionales : Schleswig-Holstein et Sarre (18 avril), Rhénanie-du-Nord-Westphalie (25 avril), Brême (30 mai)' },
         { id: 'landtag2027b', annee: 2027, t: 3, type: 'landtag', laender: ['Basse-Saxe'], nom: 'Élection régionale en Basse-Saxe (septembre 2027)' },
+        { id: 'landtag2028c', annee: 2028, t: 4, type: 'landtag', laender: ['Bavière', 'Hesse'], nom: 'Élections régionales : Bavière et Hesse (automne 2028, dates à fixer)' },
+        { id: 'landtag2029d', annee: 2029, t: 3, type: 'landtag', laender: ['Brandebourg', 'Saxe', 'Thuringe'], nom: 'Élections régionales : Brandebourg, Saxe et Thuringe (septembre 2029, dates à fixer)' },
+        { id: 'landtag2030e', annee: 2030, t: 1, type: 'landtag', laender: ['Hambourg'], nom: 'Élection régionale à Hambourg (début 2030, date à fixer)' },
         { id: 'cotisationsRetraite2028', annee: 2028, t: 1, type: 'loi', nom: 'Cotisation retraite prévue à 19,8 % (projection)' },
-        { id: 'europeennes2029', annee: 2029, t: 2, type: 'europeennes', nom: 'Élections européennes (juin 2029, date à vérifier)' },
+        { id: 'societes2028', annee: 2028, t: 1, type: 'loi', nom: 'Impôt sur les sociétés à 14 % (loi de 2025 : un point de moins par an, 10 % en 2032)' },
+        { id: 'europeennes2029', annee: 2029, t: 2, type: 'europeennes', nom: 'Élections européennes (juin 2029, date à fixer)' },
         { id: 'bundestag2029', annee: 2029, t: 1, type: 'legislatives', nom: 'Élections fédérales (Bundestag)', note: 'Date dérivée : 46 à 48 mois après la constitution du Bundestag (25/03/2025).' },
       ],
     },
@@ -122,16 +156,18 @@ export function profilAllemagne(d) {
       pibNominal: pib2026,
       croissancePotentielle: 0.6,   // estimation
       ecartProduction: -1.0,        // estimation
-      croissancesRecentes: [0.3, 0.3, 0.2], // T3 2026 : Destatis ; T1 et T2 estimés (+1,3 % sur un an)
-      inflation: lire(d.macro.inflation_ipc),        // 3,3 %
-      inflationSousJacente: 2.4,    // Destatis, septembre 2026
-      poidsEnergieConso: 0.06,      // estimation : 3,3 - 2,4 ≈ 0,06 × 14,9 %
-      hausseEnergieConsoAnnuelle: 14.9,
-      chomage: lire(d.macro.chomage_national_ba),    // 6,4 % (définition nationale)
+      croissancesRecentes: [0.3, 0.4, 0.3, 0.1], // T4 2025, puis T1 à T3 2026 (Destatis, résultats détaillés) : +1,1 % sur un an
+      inflation: lire(d.macro.inflation_ipc),        // 2,6 %
+      inflationSousJacente: 2.2,    // Destatis, novembre 2026
+      poidsEnergieConso: 0.06,      // estimation : 2,6 - 2,2 ≈ 0,06 × 9,6 %
+      hausseEnergieConsoAnnuelle: 9.6,
+      chomage: lire(d.macro.chomage_national_ba),    // 6,4 % (définition nationale, corrigé des saisons)
+      chomageStructurel: 5.5,       // la Bundesbank attend 5,6 % en 2029 : la population active diminue
       populationActive: 46.8,       // estimation (millions)
       tauxDirecteur: lire(d.macro.taux_directeur_bce_depot),
-      taux10ans: lire(d.macro.taux_10_ans),          // 3,55 %
+      taux10ans: lire(d.macro.taux_10_ans),          // 3,26 %
       instabilitePolitique: 0.2,    // estimation
+      conjoncture: CONJONCTURE,
     },
 
     finances: {
@@ -148,6 +184,19 @@ export function profilAllemagne(d) {
 
     // Hausse des besoins de santé et de dépendance liée au vieillissement, en volume (hypothèse de jeu)
     vieillissement: { besoinsSanteParAn: 0.9 },
+    // Hausses déjà engagées : à « 0 % », le poste les suit, année après année (volume rapporté à 2026). Santé et
+    // solidarités : hypothèses calées sur les déficits attendus par la Bundesbank (5,2 % du PIB en 2029) ; en 2026,
+    // les dépenses de l'assurance maladie montent de 6,9 % et le déficit de l'assurance dépendance se creuse
+    programmation: {
+      defense: { nom: 'le plan voté pour la défense', volumes: planDefense(fp, defense) },
+      sante: { nom: 'le vieillissement et la hausse du coût des soins', volumes: { 2026: 1, 2027: 1.035, 2028: 1.07, 2029: 1.085, 2030: 1.095 } },
+      protectionSociale: { nom: 'la hausse des dépenses de dépendance et de solidarité déjà engagées', volumes: { 2026: 1, 2027: 1.03, 2028: 1.06, 2029: 1.075, 2030: 1.085 } },
+    },
+    // Loi de 2025 : impôt sur les sociétés abaissé d'un point par an à partir de 2028
+    baisseSocietes: { 2028: 14, 2029: 13, 2030: 12, 2031: 11, 2032: 10 },
+    // Trajectoire votée, déjà comptée dans la note AAA : déficit de l'année et dette en fin d'année, en % du PIB
+    // (Fitch, 13/11/2026, et Bundesbank, 18/12/2026 ; 2028 : interpolation). Les agences ne réagissent qu'à un dérapage au-delà.
+    trajectoireNotee: { 2026: { deficit: 4.1, dette: 64.1 }, 2027: { deficit: 4.8, dette: 66.1 }, 2028: { deficit: 5, dette: 68.6 }, 2029: { deficit: 5.2, dette: 71.4 } },
 
     retraites: {
       ageLegal: 66.33,              // 66 ans et 4 mois (génération 1960), 67 ans en 2031
@@ -190,12 +239,14 @@ export function profilAllemagne(d) {
     ],
 
     groupes: {
-      jeunes: { poids: 0.13, popularite: 16, mobilisation: 0.7 },
-      salaries: { poids: 0.36, popularite: 18, mobilisation: 0.7 },
-      fonctionnaires: { poids: 0.10, popularite: 20, mobilisation: 0.5 },
-      entrepreneurs: { poids: 0.09, popularite: 22, mobilisation: 0.5 },
-      agriculteurs: { poids: 0.01, popularite: 15, mobilisation: 1.4 },
-      retraites: { poids: 0.31, popularite: 24, mobilisation: 0.3 },
+      // 12 % en moyenne : 11 % de satisfaits du chancelier, 10 % du gouvernement (ARD-DeutschlandTrend, 4/12/2026) ;
+      // répartition entre les groupes estimée
+      jeunes: { poids: 0.13, popularite: 9, mobilisation: 0.7 },
+      salaries: { poids: 0.36, popularite: 10, mobilisation: 0.7 },
+      fonctionnaires: { poids: 0.10, popularite: 12, mobilisation: 0.5 },
+      entrepreneurs: { poids: 0.09, popularite: 14, mobilisation: 0.5 },
+      agriculteurs: { poids: 0.01, popularite: 10, mobilisation: 1.4 },
+      retraites: { poids: 0.31, popularite: 15, mobilisation: 0.3 },
     },
 
     stocksInitiaux: { recherche: lire(d.recherche_climat.dird_pct_pib) },

@@ -53,8 +53,7 @@ export const PARTIS = {
 /**
  * Intentions de vote de départ (pour les élections simulées). Sources : voir
  * countries/*.json (France : Ifop et OpinionWay de fin novembre 2026 ; Allemagne :
- * INSA, YouGov, DeutschlandTrend d'octobre 2026). Les partis non couverts par
- * les sources sont des estimations.
+ * INSA, enquête du 18 au 21 décembre 2026).
  */
 export const SONDAGES_DEPART = {
   france: {
@@ -64,8 +63,8 @@ export const SONDAGES_DEPART = {
     presidentielle: { camp: 50, note: 'Élection de 2028 : point de départ 50/50 (estimation), modulé par la popularité et l\'économie.' },
   },
   allemagne: {
-    intentions: { CDUCSU: 19, AFD: 28, SPD: 14, GRUENE: 11, LINKE: 10, autres: 18 },
-    note: 'CDU/CSU 18-20 % et AfD 27-30 % (sourcés) ; SPD, Verts et Linke estimés.',
+    intentions: { CDUCSU: 19.5, AFD: 29, SPD: 15, GRUENE: 13.5, LINKE: 9.5, autres: 13.5 },
+    note: 'INSA, 18-21 décembre 2026. « Autres » : dont FDP 4 % et BSW 3,5 %.',
   },
 };
 

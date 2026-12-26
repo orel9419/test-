@@ -216,8 +216,8 @@ export default function App() {
     return () => { window.removeEventListener('pointerdown', geste); window.removeEventListener('keydown', geste); };
   }, []);
 
-  // Monnaie de la partie (€ ou $) pour toutes les mises en forme
-  useEffect(() => { definirDevise(partie?.statique.devise); }, [partie]);
+  // Monnaie de la partie (€ ou $) pour toutes les mises en forme : avant le premier affichage des écrans, pas après
+  definirDevise(partie?.statique.devise);
 
   // Revue de presse : la dernière édition est signalée « nouveau » tant qu'elle n'a pas été ouverte
   const [editionLue, setEditionLue] = useState(null);
@@ -802,7 +802,7 @@ export default function App() {
   const impotsModifies = Object.entries(decisions.impots ?? {}).filter(([id, t]) => partie.impots[id] && partie.impots[id].taux !== null && Math.abs(t - partie.impots[id].taux) > 1e-9).length;
   const rubrique = rubriqueDe(onglet);
   const essentielle = options.interface === 'essentielle';
-  const reserveFrance = (id) => ['geopolitique', 'gan', 'relocalisation', 'institutions', 'fonds', 'commerce', 'territoires'].includes(id) && partie.pays !== 'france';
+  const reserveFrance = (id) => ['geopolitique', 'gan', 'securite', 'relocalisation', 'institutions', 'fonds', 'commerce', 'territoires'].includes(id) && partie.pays !== 'france';
   const visible = (id) => !reserveFrance(id) && (!essentielle || !ONGLETS_AVANCES.includes(id) || id === onglet);
   const rubriques = RUBRIQUES.map((r) => ({ ...r, onglets: r.onglets.filter(visible) })).filter((r) => r.onglets.length > 0);
   const ongletsRubrique = rubriques.find((r) => r.id === rubrique.id)?.onglets ?? [onglet];
@@ -1009,7 +1009,7 @@ export default function App() {
       )}
       {scenes && <Jeu.Scenes scenes={scenes} onFin={finDesScenes} />}
       {bilan && !scenes && <Jeu.BilanTour avant={bilan.avant} apres={bilan.apres} fete={bilan.fete} onFermer={fermerBilan} onLirePresse={() => { fermerBilan(); setOnglet('presse'); }} onAnnuler={precedent ? annulerTour : null} />}
-      {visite && !partie.termine && !recit && !alternance && <VisiteGuidee onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul || choixVersion || avecCode !== null)} />}
+      {visite && !partie.termine && !recit && !alternance && <VisiteGuidee pays={partie.pays} onFermer={fermerVisite} allerA={setOnglet} masquee={!!(bilan || fenetre || sauvegarde || quitter || mesParties || enregistrement || garde || calcul || choixVersion || avecCode !== null)} />}
       {sauvegarde && <ModaleSauvegarde mode={sauvegarde} partie={partie} decisions={decisions} nom={lien?.nom ?? null} onCharger={(x) => { reprendre(x); setSauvegarde(null); setMessage('Partie chargée.'); }} onImporterFichier={importer} onFermer={() => setSauvegarde(null)} />}
       {fenetre === 'menu' && (
         <Modale titre="Menu" onFermer={() => setFenetre(null)} largeur={440}>

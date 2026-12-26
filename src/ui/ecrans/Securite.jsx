@@ -20,7 +20,7 @@ export default function Securite({ partie, decisions, majDecisions, allerA }) {
   return (
     <div className="pile">
       <h2>Sécurité, justice et ordre public</h2>
-      <p className="petit muet">Les missions régaliennes : protéger (police, gendarmerie, renseignement), juger (justice, prisons), contrôler les frontières. {budget ? `Budget du poste « Intérieur et justice » : ${md(budget, 1)} (${pct(budget / partie.macro.pibNominal * 100, 2)} du PIB).` : ''}</p>
+      <p className="petit muet">Les missions régaliennes : protéger ({{ france: 'police, gendarmerie, renseignement', etatsUnis: 'agences fédérales, garde-frontières, renseignement' }[partie.pays] ?? 'police fédérale, renseignement'}), juger (justice, prisons), contrôler les frontières. {budget ? `Budget du poste « Intérieur et justice » : ${md(budget, 1)} (${pct(budget / partie.macro.pibNominal * 100, 2)} du PIB).` : ''}</p>
       <div className="ligne">
         <button type="button" className="bouton" onClick={() => allerA?.('budget')}>Ajuster les moyens (budget)</button>
         <button type="button" className="bouton" onClick={() => allerA?.('reformes')}>Toutes les réformes</button>

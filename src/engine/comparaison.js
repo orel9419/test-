@@ -61,7 +61,7 @@ export function resumerPartie(e) {
     .filter((a) => !a.diplomatique)
     .map((a) => ({
       id: a.id,
-      nom: a.nom ?? trouverReforme(a.id)?.nom ?? a.id,
+      nom: a.nom ?? trouverReforme(a.id, e.pays)?.nom ?? a.id,
       option: a.libelleOption ?? null,
       tour: a.tourAdoption ?? null,
       trimestre: Number.isInteger(a.tourAdoption) && e.trimestre ? trimestreDuTour(e, a.tourAdoption) : null,

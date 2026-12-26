@@ -34,7 +34,7 @@ export function soliditePouvoir(e) {
   const variation = h.length >= 2 ? popularite - (h.at(-1 - pas)?.popularite ?? h[0]?.popularite ?? popularite) : 0;
   const tr = e.trimestre;
   const prochaine = (e.statique.calendrier.echeances ?? [])
-    .filter((x) => DECISIVES.includes(x.type) && (x.annee > tr.annee || (x.annee === tr.annee && x.t >= tr.t)))
+    .filter((x) => DECISIVES.includes(x.type) && !x.resultat && (x.annee > tr.annee || (x.annee === tr.annee && x.t >= tr.t)))
     .map((x) => ({ ...x, projection: projection(e, x) }))
     .find((x) => x.projection !== null);
   const election = prochaine ? {

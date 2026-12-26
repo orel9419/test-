@@ -344,7 +344,7 @@ function noterImpots(e, avant, impots) {
 
 /** Réforme adoptée, avec son nom et celui de l'option retenue. */
 function reformeAdoptee(e, { id, option }) {
-  const def = trouverReforme(id);
+  const def = trouverReforme(id, e.pays);
   return enMonnaie(e, { id, nom: def?.nom ?? id, option: def?.options.find((o) => o.id === option)?.nom ?? null });
 }
 

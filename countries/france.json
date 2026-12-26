@@ -947,6 +947,15 @@
     ]
   },
   "entreprises": {
+    "cac40": {
+      "valeur": 8382.2,
+      "unite": "points",
+      "periode": "2026-12-24 (dernière clôture avant Noël)",
+      "source": "Euronext (via Boursorama)",
+      "url": "https://www.boursorama.com/bourse/indices/cours/historique/1rPCAC",
+      "date": "2026-12-24",
+      "statut": "marche"
+    },
     "benefices_cac40_s1_2026": {
       "valeur": 73.32,
       "unite": "Md€",

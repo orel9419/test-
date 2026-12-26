@@ -33,8 +33,8 @@ export const RISQUES_CONSTITUTIONNELS = {
     },
     etatsUnis: {
       risque: 0.5, type: 'totale',
-      motif: 'Un impôt fédéral « direct » doit être réparti entre les États selon leur population (article I de la Constitution) : un impôt sur la fortune serait très exposé.',
-      precedent: 'En 2024 (Moore v. United States), la Cour suprême a évité de trancher la question d\'un impôt sur la fortune.',
+      motif: 'Un impôt fédéral « direct » doit être réparti entre les États selon leur population (article I de la Constitution), sauf s\'il porte sur un revenu (16e amendement). Une plus-value que l\'on n\'a pas encaissée est-elle un revenu ?',
+      precedent: 'En 2024 (Moore v. United States), la Cour suprême a validé un impôt voisin sans répondre à la question ; à lire leurs opinions, quatre juges y sont hostiles.',
     },
   },
   ifi: {

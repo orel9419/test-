@@ -7,7 +7,8 @@
  * chacune avec la raison du choix. Calcul léger (pas de simulation).
  */
 import { reformesDisponibles, effetOpinionReforme, trouverReforme } from './reformes.js';
-import { voterTexte } from './politique.js';
+import { voieProbable, voterTexte } from './politique.js';
+import { parcoursLoi } from './loiAllemande.js';
 import { programmeCamp, campDe, CAMP_DEFAUT } from './camps.js';
 import { PARTIS } from '../data/partis.js';
 
@@ -18,6 +19,25 @@ const CONTRAIRE_A_LA_LIGNE = -0.2;
 function axes(def, option) {
   return { ...(def?.axes ?? {}), ...(def?.axesParOption?.[option] ?? {}) };
 }
+
+/** Cette réforme passerait-elle, présentée seule ? */
+function passe(e, r, option) {
+  if (!r.vote) return true;
+  const texte = [{ id: r.id, option }];
+  try {
+    if (e.pays === 'etatsUnis') return voieProbable(e, texte[0]).voie !== null;
+    if (e.pays === 'allemagne') return parcoursLoi(e, texte).adopte;
+    const v = voterTexte(e, texte);
+    return r.majoriteRenforcee ? v.pour >= 0.6 * (v.pour + v.contre) : v.adopte;
+  } catch { return false; }
+}
+
+/** Que faire d'une mesure populaire qui n'a pas de majorité ? */
+const SANS_MAJORITE = {
+  france: 'à négocier ou à soumettre au référendum',
+  etatsUnis: 'à négocier avec l\'autre parti',
+  allemagne: 'à proposer avec une contrepartie, pour convaincre le SPD ou les Länder',
+};
 
 /**
  * @param {object} e état de la partie
@@ -33,19 +53,12 @@ export function suggestionsReformes(e) {
   for (const r of reformesDisponibles(e)) {
     if (!r.disponible || r.active) continue;
     if (ligne && r.id.startsWith('lfi_') && camp.id !== 'LFI') continue;
-    const def = trouverReforme(r.id);
-    const option = r.options[0].id;
+    const def = trouverReforme(r.id, e.pays);
+    const option = (e.pays === 'france' ? null : r.options.find((o) => passe(e, r, o.id))?.id) ?? r.options[0].id;
     if (ligne && affinite(axes(def, option)) < CONTRAIRE_A_LA_LIGNE) continue;
     let opinion = 0;
     try { opinion = effetOpinionReforme(e, r.id, option); } catch { opinion = 0; }
-    let votable = true;
-    if (e.pays === 'france' && r.vote) {
-      try {
-        const v = voterTexte(e, [{ id: r.id, option }]);
-        votable = r.majoriteRenforcee ? v.pour >= 0.6 * (v.pour + v.contre) : v.adopte;
-      } catch { votable = false; }
-    }
-    candidates.push({ id: r.id, option, nom: r.nom, categorie: r.categorie, opinion, votable, axes: axes(def, option) });
+    candidates.push({ id: r.id, option, nom: r.nom, categorie: r.categorie, opinion, votable: passe(e, r, option), axes: axes(def, option) });
   }
   const pris = new Set();
   const res = [];
@@ -53,9 +66,8 @@ export function suggestionsReformes(e) {
   const meilleur = (liste, cle) => liste.slice().sort((a, b) => cle(b) - cle(a))[0];
   const votables = candidates.filter((c) => c.votable);
 
-  const voteModelise = e.pays === 'france'; // ailleurs, le jeu ne prévoit pas le vote texte par texte
   // 1. Une mesure populaire qui peut passer
-  retenir(meilleur(votables.filter((c) => c.opinion >= 1), (c) => c.opinion), ligne ? `Populaire, conforme à la ligne de votre camp (${camp.court}), et une majorité se dégage : un bon premier texte.` : voteModelise ? 'Populaire, et une majorité se dégage : un bon premier texte.' : 'La mesure la mieux accueillie par l\'opinion : un bon premier texte.');
+  retenir(meilleur(votables.filter((c) => c.opinion >= 1), (c) => c.opinion), ligne ? `Populaire, conforme à la ligne de votre camp (${camp.court}), et une majorité se dégage : un bon premier texte.` : 'Populaire, et une majorité se dégage : un bon premier texte.');
 
   // 2. Une mesure qui améliore les comptes publics, sans être trop impopulaire
   const rigueur = votables.filter((c) => !pris.has(c.id) && (c.axes.rigueur ?? 0) >= 0.3 && c.opinion > -3);
@@ -78,7 +90,7 @@ export function suggestionsReformes(e) {
   // Compléments si une piste manque : les mesures les plus populaires restantes (votables d'abord)
   for (const c of candidates.slice().sort((a, b) => (b.votable - a.votable) || (b.opinion - a.opinion))) {
     if (res.length >= 3) break;
-    retenir(c, c.votable ? 'Bien accueillie par l\'opinion.' : 'Bien accueillie par l\'opinion, mais sans majorité acquise : à négocier ou à soumettre au référendum.');
+    retenir(c, c.votable ? 'Bien accueillie par l\'opinion.' : `Bien accueillie par l'opinion, mais sans majorité acquise : ${SANS_MAJORITE[e.pays]}.`);
   }
   return res.slice(0, 3);
 }
@@ -101,13 +113,7 @@ export function suggestionProgramme(e) {
     if (!r || !r.disponible || r.active === m.option) continue;
     let opinion = 0;
     try { opinion = effetOpinionReforme(e, r.id, m.option); } catch { opinion = 0; }
-    let votable = true;
-    if (r.vote) {
-      try {
-        const v = voterTexte(e, [{ id: r.id, option: m.option }]);
-        votable = r.majoriteRenforcee ? v.pour >= 0.6 * (v.pour + v.contre) : v.adopte;
-      } catch { votable = false; }
-    }
+    const votable = passe(e, r, m.option);
     const texte = prog.mesures.find((x) => x.reforme === m.reforme && x.option === m.option)?.texte ?? r.nom;
     candidates.push({ id: r.id, option: m.option, opinion, votable, texte });
   }

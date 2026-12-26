@@ -2,7 +2,7 @@ import React from 'react';
 import Badge from '../composants/Badge.jsx';
 import Chantiers from '../composants/Chantiers.jsx';
 import { CALENDRIER_GRANDS_EVENEMENTS, dejaPasse } from '../../data/grandsEvenements.js';
-import { SUCCES } from '../../engine/index.js';
+import { succesDuPays } from '../../engine/index.js';
 import { libelleTrimestre } from '../../engine/calendrier.js';
 
 const PREPARATION = {
@@ -25,10 +25,11 @@ export default function GrandsRendezVous({ partie, decisions, majDecisions, alle
   const enAttente = new Set(partie.evenements.enAttente.map((e) => e.id));
   const prepa = partie.grandsEvenements ?? {};
   const succes = partie.succes ?? [];
+  const possibles = succesDuPays(partie.pays);
   return (
     <div className="pile">
       <h2>Grands rendez-vous</h2>
-      <p className="petit muet">Accueillir un sommet ou des Jeux olympiques renforce l'influence et la fierté nationale, à condition de bien s'y préparer. Repère : la Cour des comptes chiffre le coût public de Paris 2024 à 6,6 Md€ et son effet sur l'activité à +0,07 point de PIB. Les sommets auxquels vous participez se jouent par vos choix d'agenda et d'alliances.</p>
+      <p className="petit muet">Accueillir un sommet ou des Jeux olympiques renforce l'influence et la fierté nationale, à condition de bien s'y préparer. Repère : la Cour des comptes française chiffre le coût public de Paris 2024 à 6,6 Md€ et son effet sur l'activité à +0,07 point de PIB. Les sommets auxquels vous participez se jouent par vos choix d'agenda et d'alliances.</p>
 
       <ol className="chronologie">
         {liste.map((x) => {
@@ -63,9 +64,9 @@ export default function GrandsRendezVous({ partie, decisions, majDecisions, alle
       {decisions && <Chantiers partie={partie} decisions={decisions} majDecisions={majDecisions} />}
 
       <div className="carte">
-        <h3>Succès débloqués ({succes.length}/{SUCCES.length})</h3>
+        <h3>Succès débloqués ({succes.length}/{possibles.length})</h3>
         <div className="grille-succes">
-          {SUCCES.map((s) => {
+          {possibles.map((s) => {
             const ok = succes.find((x) => x.id === s.id);
             return (
               <div key={s.id} className={`succes ${ok ? 'obtenu' : ''}`} title={s.description}>

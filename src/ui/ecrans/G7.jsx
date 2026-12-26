@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { previsionG7, prochainSommet, peutNegocier } from '../../engine/index.js';
-import { MEMBRES_G7, DOSSIERS_G7, CONCESSIONS_G7 } from '../../data/g7.js';
+import { MEMBRES_G7, DOSSIERS_G7, concessionsG7, dossierG7 } from '../../data/g7.js';
 import { MODES, normaliserMode } from '../../model/parametres.js';
 import Info from '../composants/Info.jsx';
 import { pct } from '../format.js';
@@ -17,9 +17,9 @@ function Position({ v }) {
 
 /** Probabilités en clair (mode Expert : appréciation qualitative). */
 function Chances({ p, exactes }) {
-  if (exactes) return <span className="tres-petit">{pct(p.ambitieux * 100, 0)} ambitieux · {pct(p.compromis * 100, 0)} compromis · <span className={p.echec > 0.5 ? 'negatif' : ''}>{pct(p.echec * 100, 0)} échec</span></span>;
+  if (exactes) return <span className="tres-petit chances-g7"><span>{pct(p.ambitieux * 100, 0)} ambitieux</span> <span>{pct(p.compromis * 100, 0)} compromis</span> <span className={p.echec > 0.5 ? 'negatif' : ''}>{pct(p.echec * 100, 0)} échec</span></span>;
   const qualif = (x) => (x >= 0.7 ? 'probable' : x >= 0.35 ? 'incertain' : 'peu probable');
-  return <span className="tres-petit">accord {qualif(p.ambitieux + p.compromis)} · ambitieux {qualif(p.ambitieux)}</span>;
+  return <span className="tres-petit chances-g7"><span>accord {qualif(p.ambitieux + p.compromis)}</span> <span>ambitieux {qualif(p.ambitieux)}</span></span>;
 }
 
 /**
@@ -49,7 +49,7 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
     <div className="carte pile">
       <h3>Sommet du G7 {s.annee} <Info texte="Le G7 réunit chaque année les États-Unis, l'Allemagne, le Japon, le Royaume-Uni, l'Italie, le Canada et la France, avec l'Union européenne. La présidence tourne (France en 2026 à Évian, États-Unis en 2027, puis Royaume-Uni, Allemagne, Japon, Italie, Canada) et fixe l'agenda. Les décisions se prennent par consensus : un membre très hostile suffit à bloquer, d'où l'intérêt des bilatérales et des concessions." /></h3>
       <p className="petit" style={{ margin: 0 }}>
-        {s.presidence ? <strong>Vous présidez le G7 cette année : vous fixez l'agenda. </strong> : <>Présidence : <strong>{MEMBRES_G7[s.hote].drapeau} {s.hoteNom}</strong>. </>}
+        {s.presidence ? <strong>Vous présidez le G7 en {s.annee} : vous fixez l'agenda. </strong> : <>Présidence : <strong>{MEMBRES_G7[s.hote].drapeau} {s.hoteNom}</strong>. </>}
         {s.ceTrimestre ? <strong>Le sommet a lieu ce trimestre.</strong> : s.ceTour ? <strong>Le sommet a lieu pendant ce semestre (en juin) : vos priorités s'y appliqueront.</strong> : <>Sommet en juin {s.annee}, dans {dureeTrimestres(s.trimestresAvant)}.</>}
       </p>
       {!negocie && (
@@ -88,7 +88,7 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
           <tbody>
             {prevision.agenda.map((d) => (
               <tr key={d.id}>
-                <td><strong>{d.nom}</strong> <Info texte={`${DOSSIERS_G7[d.id].description} ${DOSSIERS_G7[d.id].pedagogie}`} /></td>
+                <td><strong>{d.nom}</strong> <Info texte={`${dossierG7(d.id, partie.pays).description} ${dossierG7(d.id, partie.pays).pedagogie}`} /></td>
                 {negocie && s.ceTour && (
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <input type="checkbox" checked={(g.priorites ?? []).includes(d.id)} disabled={!(g.priorites ?? []).includes(d.id) && (g.priorites ?? []).length >= 2} onChange={() => basculer('priorites', d.id, 2)} aria-label={`Priorité : ${d.nom}`} />
@@ -113,10 +113,10 @@ export default function G7({ partie, decisions, majDecisions, capitalRestant }) 
         <div className="grille-2">
           <div className="pile">
             <strong className="petit">Concessions à mettre sur la table</strong>
-            {Object.entries(CONCESSIONS_G7).filter(([, c]) => !c.pays || c.pays.includes(partie.pays)).map(([id, c]) => (
+            {concessionsG7(partie.pays).map(([id, c]) => (
               <label key={id} className="petit" style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={(g.concessions ?? []).includes(id)} onChange={() => basculer('concessions', id, 5)} />
-                <span><strong>{c.nom}</strong> <span className="muet">— {c.description} Rapproche : {Object.entries(c.bonus).filter(([, v]) => v > 0).map(([m]) => MEMBRES_G7[m]?.nom).join(', ')}.</span></span>
+                <span><strong>{c.nom}</strong> <span className="muet">— {c.description} Rapproche : {Object.entries(c.bonus).filter(([m, v]) => v > 0 && m !== partie.pays).map(([m]) => MEMBRES_G7[m]?.nom).join(', ')}.</span></span>
               </label>
             ))}
           </div>

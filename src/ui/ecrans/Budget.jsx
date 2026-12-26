@@ -23,7 +23,7 @@ const PREREGLAGES = {
   },
   allemagne: {
     nom: 'Approximation du projet de budget fédéral 2027',
-    note: 'Défense et Ukraine : 94,2 → 121,3 Md€ (budget fédéral 2027, sourcé). Fonds spécial pour les infrastructures en hausse ; coupes sur l\'allocation logement et le revenu citoyen évoquées au Bundestag. Autres postes : approximation.',
+    note: 'Défense et Ukraine : 94,2 → 121,3 Md€ (budget fédéral 2027, sourcé). Fonds spécial pour les infrastructures en hausse ; coupes sur l\'allocation logement et l\'aide minimale (qui a remplacé le revenu citoyen en 2026) évoquées au Bundestag. Autres postes : approximation.',
     budget: { defense: 26, transports: 6, ecologieEnergie: 5, travailEmploi: -3, logement: -4, protectionSociale: 0.5, economieFinances: -1 },
   },
 };
@@ -100,7 +100,7 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
         )}
         <table>
           <thead>
-            <tr><th>Poste</th><th className="nombre">Montant (Md{devise()}/an)</th><th style={{ minWidth: modePilotage === 'md' ? 170 : 240 }}>{modePilotage === 'pib' ? 'Part du PIB visée' : modePilotage === 'md' ? `Crédits (Md${devise()}/an, au milliard près)` : 'Variation en volume'}</th><th className="nombre">Cible (Md{devise()}/an)</th><th>Groupes sensibles</th></tr>
+            <tr><th>Poste</th><th className="nombre">Montant (Md{devise()}/an)</th><th style={{ minWidth: modePilotage === 'md' ? 170 : 200 }}>{modePilotage === 'pib' ? 'Part du PIB visée' : modePilotage === 'md' ? `Crédits (Md${devise()}/an, au milliard près)` : 'Variation en volume'}</th><th className="nombre">Cible (Md{devise()}/an)</th><th>Groupes sensibles</th></tr>
           </thead>
           <tbody>
             {postes.map(([id, l]) => {
@@ -115,7 +115,9 @@ export default function Budget({ partie, decisions, majDecisions, apercu }) {
                 <tr key={id}>
                   <td>
                     <div className="ligne" style={{ gap: '0.35rem' }}><strong className="petit">{def.nom}</strong><Info texte={def.description} /></div>
-                    {id === 'sante' && partie.statique.vieillissement?.besoinsSanteParAn > 0 && (
+                    {partie.statique.programmation?.[id] ? (
+                      <div className="tres-petit muet">À 0 %, la dépense suit {partie.statique.programmation[id].nom}{Math.abs((l.facteurBesoins ?? 1) - 1) > 0.001 ? ` : ${signe(((l.facteurBesoins ?? 1) - 1) * 100, 0, ' %')} en volume depuis le départ` : ''}.</div>
+                    ) : id === 'sante' && partie.statique.vieillissement?.besoinsSanteParAn > 0 && (
                       <div className="tres-petit muet">À 0 %, la dépense suit les besoins liés au vieillissement (+{nombre(partie.statique.vieillissement.besoinsSanteParAn, 1)} % par an en volume{(l.facteurBesoins ?? 1) > 1.001 ? `, soit +${nombre(((l.facteurBesoins ?? 1) - 1) * 100, 1)} % depuis le départ` : ''}).</div>
                     )}
                     <Badge provenance={partie.statique.ministeres[id]?.provenance} />
@@ -239,7 +241,7 @@ function CiblesPIB({ partie, cibleDe, enveloppeDe, changerCible }) {
   return (
     <div className="carte cibles-pib">
       <h3 style={{ marginTop: 0 }}>Priorités en % du PIB</h3>
-      <p className="petit muet" style={{ marginTop: 0 }}>Fixez directement la part de la richesse nationale consacrée à ces priorités, jusqu'à 10 % du PIB. La cible suit le PIB : si l'économie grandit, le budget aussi. Le montant la rejoint progressivement{facile ? ' (rapidement en mode Facile)' : ' : on ne forme pas des chercheurs ni on ne recrute des gendarmes en un trimestre'}. Les hausses se financent par la dette, des impôts ou des économies ailleurs, et passent par le vote du budget.</p>
+      <p className="petit muet" style={{ marginTop: 0 }}>Fixez directement la part de la richesse nationale consacrée à ces priorités, jusqu'à 10 % du PIB. La cible suit le PIB : si l'économie grandit, le budget aussi. Le montant la rejoint progressivement{facile ? ' (rapidement en mode Facile)' : ` : il faut du temps pour former des chercheurs ou recruter des ${partie.pays === 'france' ? 'gendarmes' : 'policiers'}`}. Les hausses se financent par la dette, des impôts ou des économies ailleurs, et passent par le vote du budget.</p>
       <div className="cibles-pib-grille">
         {partie.politiqueIndustrielle && <BlocIndustrie partie={partie} cible={cibleDe(CIBLE_INDUSTRIE)} changerCible={changerCible} />}
         {postes.map(([id, conf]) => {
@@ -260,7 +262,7 @@ function CiblesPIB({ partie, cibleDe, enveloppeDe, changerCible }) {
               <input type="range" min={min} max={max} step={0.1} value={valeur} list={`reperes-${id}`}
                 onChange={(ev) => changerCible(id, Number(ev.target.value))} aria-label={`Cible en % du PIB : ${conf.nom}`} />
               <datalist id={`reperes-${id}`}>{conf.reperes.map((r) => <option key={r.valeur} value={r.valeur} />)}</datalist>
-              <div className="ligne espace tres-petit muet"><span>{nombre(min, 1)} %</span><span>aujourd'hui : {nombre(actuel, 2)} %</span><span>{nombre(max, 0)} %</span></div>
+              <div className="bornes-pib tres-petit muet"><span>{nombre(min, 1)} %</span><span>aujourd'hui {nombre(actuel, 2)} %</span><span>{nombre(max, 0)} %</span></div>
               {cible === null && enveloppe !== null ? (
                 <p className="tres-petit" style={{ margin: '0.3rem 0 0' }}>Le poste « {conf.poste} » est piloté en milliards : <strong>{md(enveloppe, 0)}</strong> par an (tableau ci-dessous). Déplacer ce curseur remplace l'enveloppe par une cible en % du PIB.</p>
               ) : cible === null ? (

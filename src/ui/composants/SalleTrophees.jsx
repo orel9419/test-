@@ -29,7 +29,7 @@ export default function SalleTrophees({ onFermer }) {
                 <span className="trophee-icone" aria-hidden="true">{t ? s.icone : '🔒'}</span>
                 <div>
                   <strong>{s.nom}</strong>
-                  <p className="petit muet">{s.description}</p>
+                  <p className="petit muet">{s.description}{s.pays ? ' En jouant la France.' : ''}</p>
                   {t && <p className="tres-petit trophee-date">Obtenu le {dateLisible(t.date)}{t.mode && MODES[t.mode] ? ` · mode ${MODES[t.mode].nom}` : ''}{t.role && ROLES[t.role] ? ` · ${ROLES[t.role]}` : ''}</p>}
                 </div>
               </div>

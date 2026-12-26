@@ -8,10 +8,11 @@
  * Module en lecture seule : la partie n'est jamais modifiée (les effets sont
  * évalués sur une copie, avec un aléa séparé).
  */
-import { EVENEMENTS } from './evenements.js';
+import { trouverDossier } from './evenements.js';
 import { creerAleatoire } from './aleatoire.js';
 import { DOMAINES_EVENEMENTS, PREFIXES_EVENEMENTS } from '../data/cabinet.js';
 import { normaliserMode } from '../model/parametres.js';
+import { partiAdverse, partiPresident } from './camps.js';
 
 /** Capitales et noms courts des partenaires, pour les étiquettes et les phrases. */
 export const CAPITALES = {
@@ -60,6 +61,9 @@ function mesurer(e, eff, impotsAvant, impotsApres) {
     entente: eff.institutions?.entente ?? 0,
     riposte: eff.mesureGuerre ? 1 : 0,
     amorti: eff.amortissement ? 1 - (eff.amortissement.valeur ?? 1) : 0,
+    // États-Unis : humeur du camp du président et de l'autre parti après sa réponse à une loi du Congrès
+    camp: eff.congres?.groupes[partiPresident(e).id] ?? 0,
+    adverse: eff.congres?.groupes[partiAdverse(e).id] ?? 0,
     plan: eff.plan ? (eff.plan.efficacite ?? 0) + (eff.plan.capacite ? eff.plan.capacite - 1 : 0) + (eff.plan.retard ? -0.1 : 0) : 0,
     groupes,
     relations: {},
@@ -68,6 +72,7 @@ function mesurer(e, eff, impotsAvant, impotsApres) {
   };
   // Seuls comptent les partenaires suivis par le pays joué, comme dans le moteur
   for (const [p, x] of Object.entries(eff.relations ?? {})) if (e.international.relations[p] !== undefined) v.relations[p] = x;
+  for (const [id, taux] of Object.entries(eff.impots ?? {})) if (e.impots[id] && taux !== e.impots[id].taux) v.impots[id] = taux - e.impots[id].taux;
   for (const id of Object.keys(impotsAvant)) if (Math.abs((impotsApres[id] ?? 0) - impotsAvant[id]) > 1e-9) v.impots[id] = impotsApres[id] - impotsAvant[id];
   return v;
 }
@@ -154,7 +159,12 @@ function etiquettes(partie, v, unite) {
   if (v.amorti >= 0.005) pousser('amorti', '🧯', 'Hausse des prix', 'amortie', 1, 2, 2.2);
   if (Math.abs(v.plan) >= 0.02) pousser('plan', '🗓️', 'Plan en cours', v.plan > 0 ? 'accéléré' : 'ralenti', Math.sign(v.plan), 2, 2.2);
   if (v.retrait) pousser('retrait', '📜', 'Réforme contestée', 'retirée', -1, 3, 3.6);
-  for (const [id, x] of Object.entries(v.impots)) pousser(`impot_${id}`, '🧾', x > 0 ? 'Impôts relevés' : 'Impôts allégés', '', x > 0 ? -1 : 1, 2, 2.6);
+  for (const [id, x] of Object.entries(v.impots)) {
+    if (id === 'droitsDouane') pousser('impot_droitsDouane', '🛃', 'Droits de douane', x > 0 ? 'relevés' : 'abaissés', 0, 2, 2.6);
+    else pousser(`impot_${id}`, '🧾', x > 0 ? 'Impôts relevés' : 'Impôts allégés', '', x > 0 ? -1 : 1, 2, 2.6);
+  }
+  if (Math.abs(v.camp) >= 0.1) pousser('camp', '🏛️', 'Votre camp', v.camp > 0 ? 'soudé' : 'mécontent', Math.sign(v.camp), force(v.camp, 0.2, 0.4), 2.7);
+  if (Math.abs(v.adverse) >= 0.1) pousser('adverse', '🤝', 'Autre parti', v.adverse > 0 ? 'plus conciliant' : 'plus hostile', Math.sign(v.adverse), force(v.adverse, 0.35, 0.6), 2.8);
   return liste.sort((a, b) => b.rang - a.rang || b.force - a.force).map(({ rang, ...x }) => x);
 }
 
@@ -188,7 +198,7 @@ const PHRASES = {
   prix: { plus: ['Elle protège les prix.'], moins: ['Elle protège les prix.'] },
   influence: { plus: ['Notre voix portera plus loin.', 'On nous écoutera davantage.'], moins: ['Nous y perdons moins d\'influence.'] },
   tensions: { plus: ['Elle fait retomber la tension.'], moins: ['C\'est celle qui évite l\'escalade.'] },
-  instabilite: { plus: ['Elle calme le jeu politique.'], moins: ['C\'est celle qui agite le moins l\'Assemblée.', 'Les autres mettraient le feu au débat politique.'] },
+  instabilite: { plus: ['Elle calme le jeu politique.'], moins: ['C\'est celle qui agite le moins les élus.', 'Les autres mettraient le feu au débat politique.'] },
   coalition: { plus: ['Nos partenaires de coalition y tiennent.'], moins: ['Elle ménage la coalition.'] },
   menace: { plus: ['La menace recule, c\'est l\'essentiel.'], moins: ['C\'est celle qui contient le mieux la menace.'] },
   protection: { plus: ['Les Français seront mieux protégés.', 'Il faut des moyens tout de suite.'], moins: ['Il faut des moyens tout de suite.'] },
@@ -285,7 +295,6 @@ function phrase(raison, cle) {
   return piocher(variantes[signe] ?? variantes.moins ?? variantes.plus ?? ['C\'est la plus équilibrée.'], cle);
 }
 
-const definition = (id) => EVENEMENTS.find((x) => x.id === id) ?? null;
 
 /** Domaine du conseiller qui présente le dossier (sécurité, économie, diplomatie…). */
 export function domaineEvenement(id) {
@@ -301,7 +310,7 @@ export function domaineEvenement(id) {
  * @returns {{ domaine: string, choix: Array<{ id, enjeux: Array, incertain: boolean }>, avis: Array<{ domaine, choix: string|null, phrase }>, unanime: boolean }}
  */
 export function enjeuxEvenement(partie, ev) {
-  const def = definition(ev.id);
+  const def = trouverDossier(ev.id, partie.pays);
   if (!def) return { domaine: 'direction', choix: ev.choix.map((c) => ({ id: c.id, enjeux: [], incertain: false })), avis: [], unanime: false };
   const unite = `Md${partie.statique.devise ?? '€'}`;
   const mesures = ev.choix.map((c) => {

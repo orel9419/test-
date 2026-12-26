@@ -25,6 +25,8 @@ export const GROUPES_CIBLES = { salaries: 'Salariés', fonctionnaires: 'Fonction
 export const ACTIONS_COMMUNICATION = {
   allocution: {
     nom: 'Allocution télévisée au 20 h',
+    court: 'Allocution au 20 h', // dans une phrase : presse, conseiller
+    preparation: 'Préparer votre allocution du 20 h',
     icone: '📺',
     description: 'Choisissez le sujet et le titre de votre intervention. Effet large mais fugace, et vite lassant. Un bilan solide sur le sujet rend le message crédible ; parler de ce qui préoccupe le pays porte davantage.',
     usure: 0.35, recharge: 0, sujets: true,
@@ -33,7 +35,7 @@ export const ACTIONS_COMMUNICATION = {
   terrain: {
     nom: 'Déplacement de terrain',
     icone: '🚶',
-    description: 'Usine, hôpital, exploitation agricole, lycée : un groupe se sent écouté, l\'effet dure.',
+    description: 'Usine, hôpital, exploitation agricole, école : un groupe se sent écouté, l\'effet dure.',
     options: GROUPES_CIBLES, usure: 0.2, recharge: 0,
     effets: (e, k, cible) => ({ chocs: { ...tous(0.5 * k), [cible]: 6 * k }, opinion: { [cible]: 2.5 * k } }),
   },
@@ -67,6 +69,70 @@ export const ACTIONS_COMMUNICATION = {
   },
 };
 
+/**
+ * Mêmes actions, mêmes effets dans les trois pays, mais pas les mêmes usages : un président américain parle depuis le
+ * Bureau ovale et devant le Congrès, un chancelier devant le Bundestag. Seuls les mots changent.
+ *
+ * Faits vérifiés en décembre 2026 :
+ *  - Oregon, « Citizens' Initiative Review » : 24 électeurs, première fois en 2010, permanent depuis une loi de 2011
+ *    (https://participedia.net/method/592) ;
+ *  - Bundestag, « Ernährung im Wandel » : 157 personnes, du 29 septembre 2023 au 20 février 2024
+ *    (https://www.bundestag.de/dokumente/textarchiv/2024/kw08-buergerrat-buergergutachten-989750) ;
+ *  - Allemagne, « Gut leben in Deutschland » : dialogue organisé dans tout le pays en 2015.
+ */
+const USAGES = {
+  etatsUnis: {
+    allocution: {
+      nom: 'Allocution depuis le Bureau ovale', court: 'Allocution depuis le Bureau ovale', preparation: 'Préparer votre allocution depuis le Bureau ovale',
+      description: 'Choisissez le sujet et le titre de votre intervention, diffusée en direct par les grandes chaînes. Effet large mais fugace, et vite lassant. Un bilan solide sur le sujet rend le message crédible ; parler de ce qui préoccupe le pays porte davantage.',
+    },
+    elus: {
+      nom: 'Rencontre avec les gouverneurs et les maires',
+      description: 'Écoles, routes, police : une grande partie des politiques passe par les États et les villes. Les régions rurales et les retraités y sont sensibles.',
+    },
+    cap: {
+      nom: 'Discours sur l\'état de l\'Union',
+      description: 'Devant les deux chambres du Congrès réunies, vos priorités et des objectifs chiffrés : rassure les marchés et les électeurs centraux. Une fois par an, selon l\'usage.',
+    },
+    grand_debat: {
+      nom: 'Tournée de réunions publiques (« town halls »)',
+      description: 'Des réunions ouvertes à tous, d\'un État à l\'autre, où les habitants vous interpellent. Apaise la colère liée aux réformes (griefs) et améliore la cohésion. Tous les deux ans.',
+    },
+    convention: {
+      nom: 'Jury de citoyens tirés au sort',
+      description: 'L\'Oregon le fait depuis 2010 : 24 électeurs tirés au sort étudient une mesure soumise au vote, puis publient leur avis. À l\'échelle du pays, ce serait une première. Plaît aux jeunes, mais crée une attente : ses propositions devront être reprises. Tous les deux ans.',
+    },
+  },
+  allemagne: {
+    allocution: {
+      nom: 'Allocution télévisée', court: 'Allocution télévisée', preparation: 'Préparer votre allocution télévisée',
+      description: 'Choisissez le sujet et le titre de votre intervention. En dehors des vœux du Nouvel An, l\'exercice est rare pour un chancelier : l\'effet est large mais fugace, et vite lassant. Un bilan solide sur le sujet rend le message crédible ; parler de ce qui préoccupe le pays porte davantage.',
+    },
+    elus: {
+      nom: 'Rencontre avec les Länder et les communes',
+      description: 'Écoles, police, crèches : l\'essentiel de la vie quotidienne dépend des Länder et des communes. Les territoires ruraux et les retraités y sont sensibles.',
+    },
+    cap: {
+      nom: 'Déclaration gouvernementale devant le Bundestag',
+      description: 'Une « Regierungserklärung » avec des objectifs chiffrés : rassure les marchés et les électeurs centraux. Une fois par an.',
+    },
+    grand_debat: {
+      nom: 'Dialogue citoyen dans tout le pays',
+      description: 'Comme en 2015 avec « Gut leben in Deutschland » (« Bien vivre en Allemagne ») : des rencontres d\'un Land à l\'autre. Apaise la colère liée aux réformes (griefs) et améliore la cohésion. Tous les deux ans.',
+    },
+    convention: {
+      nom: 'Assemblée de citoyens (« Bürgerrat »)',
+      description: 'Des citoyens tirés au sort délibèrent. La première du Bundestag, sur l\'alimentation, a réuni 157 personnes de septembre 2023 à février 2024. Plaît aux jeunes, mais crée une attente : ses propositions devront être reprises. Tous les deux ans.',
+    },
+  },
+};
+
+/** Une action de communication, dans les mots du pays. */
+export function actionDe(e, id) {
+  const a = ACTIONS_COMMUNICATION[id];
+  return a && { ...a, ...USAGES[e.pays]?.[id] };
+}
+
 const tous = (v) => Object.fromEntries(Object.keys(GROUPES_CIBLES).map((g) => [g, v]));
 
 /**
@@ -91,6 +157,10 @@ export const SUJETS_ALLOCUTION = {
   international: { consacree: 'à la place du pays dans le monde', groupes: { retraites: 1.3, fonctionnaires: 1, entrepreneurs: 1, salaries: 0.9, agriculteurs: 0.8, jeunes: 0.8 }, categories: ['defense', 'strategiques'], exemple: 'Notre voix dans le monde' },
 };
 for (const [id, s] of Object.entries(SUJETS_ALLOCUTION)) if (!s.nom) s.nom = THEMES[id]?.nom ?? id;
+
+/** Exemples de titres quand celui de la liste ne parle qu'à des Français. */
+const EXEMPLES = { etatsUnis: { sante: 'Des soins que chacun peut payer' }, allemagne: { sante: 'Un hôpital près de chez vous' } };
+export const exempleTitre = (e, sujet) => EXEMPLES[e.pays]?.[sujet] ?? SUJETS_ALLOCUTION[sujet]?.exemple ?? '';
 
 /**
  * Préoccupations de départ (poids relatifs). Estimation de jeu : dans les
@@ -132,8 +202,8 @@ export function nettoyerTitre(t) {
 function reformesDuSujet(e, sujet, proposees = []) {
   const cats = SUJETS_ALLOCUTION[sujet]?.categories ?? [];
   if (!cats.length) return [];
-  const recentes = e.reformes.actives.filter((r) => !r.diplomatique && r.tourAdoption >= e.tour - 3 && cats.includes(trouverReforme(r.id)?.categorie));
-  const nouvelles = proposees.filter((p) => !recentes.some((r) => r.id === p.id) && cats.includes(trouverReforme(p.id)?.categorie)).map((p) => ({ id: p.id, nom: trouverReforme(p.id).nom, proposee: true }));
+  const recentes = e.reformes.actives.filter((r) => !r.diplomatique && r.tourAdoption >= e.tour - 3 && cats.includes(trouverReforme(r.id, e.pays)?.categorie));
+  const nouvelles = proposees.filter((p) => !recentes.some((r) => r.id === p.id) && cats.includes(trouverReforme(p.id, e.pays)?.categorie)).map((p) => ({ id: p.id, nom: trouverReforme(p.id, e.pays).nom, proposee: true }));
   return [...recentes.map((r) => ({ id: r.id, nom: r.nom, entree: r })), ...nouvelles];
 }
 
@@ -177,10 +247,11 @@ export function etatCommunicationInitial() {
 /** Actions possibles ce trimestre, avec leur efficacité attendue et leur disponibilité. */
 export function actionsCommunication(e) {
   const c = e.communication ?? etatCommunicationInitial();
-  return Object.entries(ACTIONS_COMMUNICATION).map(([id, a]) => {
+  return Object.keys(ACTIONS_COMMUNICATION).map((id) => {
+    const a = actionDe(e, id);
     const dernier = c.derniersTours[id];
     const disponibleDans = a.recharge && dernier !== undefined ? Math.max(0, dernier + a.recharge - e.tour) : 0;
-    return { id, nom: a.nom, icone: a.icone, description: a.description, options: a.options ?? null, sujets: !!a.sujets, disponible: disponibleDans === 0, disponibleDans, efficacite: efficacite(e) };
+    return { id, nom: a.nom, court: a.court ?? a.nom, preparation: a.preparation ?? null, icone: a.icone, description: a.description, options: a.options ?? null, sujets: !!a.sujets, disponible: disponibleDans === 0, disponibleDans, efficacite: efficacite(e) };
   });
 }
 
@@ -211,7 +282,7 @@ export function deplacementsPossibles(e, region, groupe = 'salaries') {
 export function communiquer(e, decision, alea) {
   if (!decision?.id || !ACTIONS_COMMUNICATION[decision.id]) return null;
   const c = (e.communication ??= etatCommunicationInitial());
-  const a = ACTIONS_COMMUNICATION[decision.id];
+  const a = actionDe(e, decision.id);
   const dispo = actionsCommunication(e).find((x) => x.id === decision.id);
   if (!dispo?.disponible) return { erreur: `${a.nom} : pas encore possible (encore ${dureeTrimestres(dispo?.disponibleDans ?? 0)}).` };
   const sujet = a.sujets && SUJETS_ALLOCUTION[decision.sujet] && decision.sujet !== 'general' ? decision.sujet : null;
@@ -253,7 +324,7 @@ export function communiquer(e, decision, alea) {
  */
 function allocutionSurSujet(e, decision, sujet, alea) {
   const c = e.communication;
-  const a = ACTIONS_COMMUNICATION.allocution;
+  const a = actionDe(e, 'allocution');
   const ap = apercuAllocution(e, sujet);
   const k = ap.efficacite, M = ap.multiplicateur;
   const titre = nettoyerTitre(decision.titre);
@@ -283,7 +354,7 @@ function allocutionSurSujet(e, decision, sujet, alea) {
   c.historique.push({ tour: e.tour, id: 'allocution', cible: null, efficacite: k, gaffe, sujet, ...(titre ? { titre } : {}) });
   e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'politique', texte: `Communication — ${texte}` });
   return {
-    id: 'allocution', nom: a.nom, texte, gaffe, sujet, nomSujet: def.nom, consacree: def.consacree, ...(titre ? { titre } : {}),
+    id: 'allocution', nom: a.nom, court: a.court, texte, gaffe, sujet, nomSujet: def.nom, consacree: def.consacree, ...(titre ? { titre } : {}),
     rang: ap.rang, bilan: ap.bilan, credibilite: ap.credibilite, multiplicateur: M, reformesExpliquees: expliquees.map((r) => r.nom),
   };
 }

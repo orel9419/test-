@@ -7,8 +7,8 @@
     "zone_monetaire": "Zone euro",
     "regime": "parlementaire-coalition",
     "date_collecte": "2026-11-01",
-    "derniere_mise_a_jour": "2026-11-01",
-    "methode": "Collecte manuelle par recherche web le 01/11/2026. Les API Eurostat, FMI, Banque mondiale et OCDE n'étaient pas joignables depuis l'environnement de collecte : à rafraîchir avec le script update-data.",
+    "derniere_mise_a_jour": "2026-12-25",
+    "methode": "Collecte manuelle par recherche web le 01/11/2026 ; économie, budget, sondages et réformes mis à jour le 25/12/2026. Les API Eurostat, FMI, Banque mondiale et OCDE n'étaient pas joignables depuis l'environnement de collecte : à rafraîchir avec le script update-data.",
     "legende_statut": "Voir countries/france.json (même légende)"
   },
   "macro": {
@@ -33,47 +33,81 @@
     },
     "croissance_trimestrielle": {
       "valeur": {
-        "2026T3": 0.2
+        "2026T1": 0.4,
+        "2026T2": 0.3,
+        "2026T3": 0.1
       },
       "unite": "% t/t",
-      "periode": "2026T3",
-      "source": "Destatis, estimation rapide du PIB T3 2026",
-      "url": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/10/PD26_381_811.html",
-      "date": "2026-10-30",
+      "periode": "2026",
+      "source": "Destatis, résultats détaillés du PIB (26/08 et 25/11/2026)",
+      "url": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/11/PD26_409_811.html",
+      "date": "2026-11-25",
       "statut": "officiel",
-      "note": "+1,3 % sur un an. Quatrième trimestre de croissance d'affilée. Investissements en baisse, exportations en net ralentissement. Résultats détaillés le 25/11/2026."
+      "note": "+1,1 % sur un an au troisième trimestre (corrigé des jours ouvrés) ; l'estimation rapide du 30/10 donnait +0,2 %. PIB en valeur : +4,4 % sur un an."
     },
     "prevision_croissance": {
       "valeur": {
-        "2026": 0.7,
-        "2027": 0.9
+        "2026": 1.0,
+        "2027": 1.1,
+        "2028": 1.0,
+        "2029": 0.9
       },
       "unite": "%",
-      "periode": "2026-2027",
-      "source": "Bundesbank, projection de juin 2026 (via presse)",
-      "url": "https://www.berliner-zeitung.de/article/200-milliarden-neue-schulden-bundesbank-sieht-deutschlands-finanzlage-weiter-kippen-10173492",
-      "date": "2026-06",
-      "statut": "secondaire"
+      "periode": "2026-2029",
+      "source": "Bundesbank, projection de décembre 2026",
+      "url": "https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294",
+      "date": "2026-12-18",
+      "statut": "prevision_officielle"
+    },
+    "previsions_bundesbank": {
+      "valeur": {
+        "inflation": {
+          "2026": 2.7,
+          "2027": 3.2,
+          "2028": 2.6,
+          "2029": 2.1
+        },
+        "chomage": {
+          "2026": 6.4,
+          "2027": 6.3,
+          "2028": 6.0,
+          "2029": 5.6
+        },
+        "deficit": {
+          "2026": 4.1,
+          "2029": 5.2
+        },
+        "dette": {
+          "2026": 64.1,
+          "2029": 71.4
+        }
+      },
+      "unite": "% (inflation harmonisée, chômage au sens national) et % du PIB",
+      "source": "Bundesbank, projection de décembre 2026",
+      "url": "https://publikationen.bundesbank.de/publikationen-de/berichte-studien/monatsberichte/monatsbericht-dezember-2026-1018626?article=deutschland-prognose-widerstandsfaehige-konjunktur-schwaches-potenzialwachstum-und-erhoehte-inflation-1018896",
+      "date": "2026-12-18",
+      "statut": "prevision_officielle",
+      "note": "Moteurs du déficit : défense, pensions et intérêts. Impôt sur les sociétés abaissé d'un point en 2028 et d'un autre en 2029 (loi déjà votée). Déficits de 2027 et 2028 non trouvés."
     },
     "inflation_ipc": {
-      "valeur": 3.3,
+      "valeur": 2.6,
       "unite": "% a/a",
-      "periode": "2026-09",
-      "source": "Destatis, estimation provisoire septembre 2026",
-      "url": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/09/PD26_348_611.html",
-      "date": "2026-09-30",
+      "periode": "2026-11",
+      "source": "Destatis, indice des prix à la consommation de novembre 2026",
+      "url": "https://www.destatis.de/DE/Presse/Pressemitteilungen/2026/12/PD26_429_611.html",
+      "date": "2026-12",
       "statut": "officiel",
-      "note": "Inflation sous-jacente 2,4 %, énergie +14,9 %. 2,9 % en août. Chiffre d'octobre non trouvé."
+      "note": "Inflation sous-jacente 2,2 %, énergie +9,6 %. 3,3 % en septembre."
     },
     "chomage_national_ba": {
       "valeur": 6.4,
-      "unite": "% (définition nationale, inscrits)",
-      "periode": "2026-09",
-      "source": "Bundesagentur für Arbeit, rapport mensuel de septembre 2026",
-      "url": "https://www.arbeitsagentur.de/presse/2026-37-arbeitsmarkt-im-september-2026",
-      "date": "2026-09-30",
+      "unite": "% (définition nationale, inscrits, corrigé des variations saisonnières)",
+      "periode": "2026-11",
+      "source": "Bundesagentur für Arbeit, rapport mensuel de novembre 2026",
+      "url": "https://www.arbeitsagentur.de/presse/2026-47-arbeitsmarkt-im-november-2026",
+      "date": "2026-11-27",
       "statut": "officiel",
-      "note": "2 994 000 chômeurs inscrits (+40 000 sur un an). Ce n'est pas le taux BIT : non comparable directement avec la France."
+      "note": "6,2 % en données brutes : 2 936 032 chômeurs inscrits (+51 000 sur un an). Le jeu ignore les saisons : il part du taux corrigé, à 6,4 % depuis juillet. Ce n'est pas le taux BIT : non comparable directement avec la France."
     },
     "chomage_bit": {
       "valeur": null,
@@ -104,14 +138,14 @@
       "statut": "secondaire"
     },
     "taux_10_ans": {
-      "valeur": 3.55,
+      "valeur": 3.26,
       "unite": "%",
-      "periode": "2026-09",
-      "source": "Bundesbank, rendements des titres fédéraux (moyenne de septembre 2026)",
-      "url": "https://www.bundesbank.de/resource/blob/964932/5fad25e75c052df5af91e534511b6afe/472B63F073F071307366337C94F8C870/2026-10-20-rendite-download.pdf",
-      "date": "2026-10-20",
+      "periode": "2026-12-23",
+      "source": "Presse financière (rendement du Bund à 10 ans)",
+      "url": "https://aktiencheck.de/artikel/bundesanleihen-zehnjaehrige-326-prozent-hoechster-stand-seit-3-dezember-ezb",
+      "date": "2026-12-23",
       "statut": "marche",
-      "note": "Lecture approximative de la colonne. Cohérent avec OAT 4,77 % moins 120 pb, soit environ 3,57 %. Fin juillet : 3,12 % ; fin août : 3,27 %."
+      "note": "3,57 % en septembre 2026, 2,85 % fin 2025."
     }
   },
   "finances_publiques": {
@@ -136,16 +170,16 @@
     },
     "deficit_prevision": {
       "valeur": {
-        "2026": 4,
-        "2027": 4.5
+        "2026": 4.1,
+        "2029": 5.2
       },
       "unite": "% PIB",
-      "periode": "2026-2027",
-      "source": "Bundesbank, projection de juin 2026 (via presse)",
-      "url": "https://www.berliner-zeitung.de/article/200-milliarden-neue-schulden-bundesbank-sieht-deutschlands-finanzlage-weiter-kippen-10173492",
-      "date": "2026-06",
-      "statut": "secondaire",
-      "note": "Environ 5 % en 2028 selon la même source."
+      "periode": "2026-2029",
+      "source": "Bundesbank, projection de décembre 2026",
+      "url": "https://publikationen.bundesbank.de/publikationen-de/berichte-studien/monatsberichte/monatsbericht-dezember-2026-1018626?article=deutschland-prognose-widerstandsfaehige-konjunktur-schwaches-potenzialwachstum-und-erhoehte-inflation-1018896",
+      "date": "2026-12-18",
+      "statut": "prevision_officielle",
+      "note": "Un peu moins de 3 % en 2025."
     },
     "dette_pct_pib": {
       "valeur": 63.5,
@@ -166,12 +200,16 @@
       "statut": "officiel"
     },
     "dette_prevision": {
-      "valeur": "environ 68 à 70 % du PIB en 2028",
+      "valeur": {
+        "2026": 64.1,
+        "2029": 71.4
+      },
       "unite": "% PIB",
-      "source": "Bundesbank (projections de décembre 2025 et juin 2026, via presse)",
-      "url": "https://www.berliner-zeitung.de/article/200-milliarden-neue-schulden-bundesbank-sieht-deutschlands-finanzlage-weiter-kippen-10173492",
-      "date": "2026-06",
-      "statut": "secondaire"
+      "periode": "fin 2026 - fin 2029",
+      "source": "Bundesbank, projection de décembre 2026",
+      "url": "https://publikationen.bundesbank.de/publikationen-de/berichte-studien/monatsberichte/monatsbericht-dezember-2026-1018626?article=deutschland-prognose-widerstandsfaehige-konjunktur-schwaches-potenzialwachstum-und-erhoehte-inflation-1018896",
+      "date": "2026-12-18",
+      "statut": "prevision_officielle"
     },
     "depenses_md": {
       "valeur": 2259.3,
@@ -224,7 +262,7 @@
       "url": "https://www.bundesfinanzministerium.de/Content/DE/Pressemitteilungen/Finanzpolitik/2026/07/2026-07-06-regierungsentwurf-bundeshaushalt-2027.html",
       "date": "2026-07-06",
       "statut": "officiel",
-      "note": "Première lecture au Bundestag le 08/09/2026. Adoption prévue en novembre 2026. Trou initial de 34 Md€ « entièrement comblé » selon le gouvernement.",
+      "note": "Projet du gouvernement. Budget adopté par le Bundestag le 27/11/2026 : voir budget_federal_2027_adopte.",
       "valeurs": {
         "depenses_totales": 555.4,
         "emprunt_net_budget_central": 118.7,
@@ -253,6 +291,72 @@
           "2027": 11.6
         }
       }
+    },
+    "budget_federal_2027_adopte": {
+      "periode": "2027",
+      "unite": "Md€",
+      "source": "Bundestag, troisième lecture du 27/11/2026",
+      "url": "https://www.bundestag.de/dokumente/textarchiv/2026/kw48-de-haushaltsgesetz-2027-dritte-lesung-1232350",
+      "date": "2026-11-27",
+      "statut": "officiel",
+      "valeurs": {
+        "depenses_totales": 555.94,
+        "emprunt_net": 123,
+        "exemption_defense_frein_endettement": 84.55
+      },
+      "note": "316 ou 317 voix pour selon les sources, 260 contre. Dans le jeu, c'est vous qui faites voter ce budget au premier tour."
+    },
+    "programmation_defense": {
+      "unite": "Md€",
+      "source": "Bundestag, budget 2027 et plan financier 2026-2030 (budget de la défense) ; ministère de la Défense (fonds spécial de la Bundeswehr)",
+      "url": "https://www.bundestag.de/dokumente/textarchiv/2026/kw37-de-schlussrunde-1194760",
+      "url_fonds": "https://www.bmvg.de/de/themen/verteidigungshaushalt/verteidigungsetat-2027-beschlossen-6176878",
+      "date": "2026-11-27",
+      "statut": "officiel",
+      "valeurs": {
+        "budget_defense": {
+          "2026": 82.7,
+          "2027": 109.7,
+          "2028": 153.9,
+          "2029": 162.9,
+          "2030": 183.7
+        },
+        "fonds_special_bundeswehr": {
+          "2026": 25.5,
+          "2027": 29.65,
+          "2028": 0,
+          "2029": 0,
+          "2030": 0
+        }
+      },
+      "note": "Le fonds spécial de 100 Md€ de 2022 est épuisé fin 2027 : le budget ordinaire prend le relais en 2028. Le gouvernement vise 3,5 % du PIB au sens de l'OTAN dès 2029. Les plans changent : la version d'avril 2026 prévoyait 179,9 Md€ en 2030."
+    },
+    "plan_financier_trous": {
+      "valeur": {
+        "2028": 22,
+        "2029": 39,
+        "2030": 48
+      },
+      "unite": "Md€ restant à trouver pour respecter le frein à l'endettement (budget fédéral)",
+      "source": "Bundestag, présentation du budget 2027 et du plan financier 2026-2030",
+      "url": "https://www.bundestag.de/dokumente/textarchiv/2026/kw37-de-einbringung-1194744",
+      "date": "2026-09",
+      "statut": "officiel",
+      "note": "La Cour des comptes fédérale chiffre l'effort total à 108 Md€ d'ici 2030. Aucun trou pour 2027."
+    },
+    "baisse_impot_societes": {
+      "valeur": {
+        "2028": 14,
+        "2029": 13,
+        "2030": 12,
+        "2031": 11,
+        "2032": 10
+      },
+      "unite": "% (taux de la Körperschaftsteuer)",
+      "source": "Gouvernement fédéral et Bundestag, loi de juin et juillet 2025 (« Investitionssofortprogramm »)",
+      "url": "https://bundestag.de/dokumente/textarchiv/2025/kw26-de-investitionssofortprogramm-1084772",
+      "date": "2025-07",
+      "statut": "officiel"
     },
     "depenses_par_fonction_cofog": {
       "periode": "2024",
@@ -450,28 +554,31 @@
         "valeur": "AAA",
         "perspective": "stable",
         "unite": "note",
-        "date": "2025",
-        "source": "Fitch",
-        "statut": "a_verifier",
-        "note": "Note connue fin 2025, non revérifiée en novembre 2026."
+        "date": "2026-11-13",
+        "source": "Fitch, avis du 13 novembre 2026 (agence financière fédérale)",
+        "url": "https://www.deutsche-finanzagentur.de/fileadmin/user_upload/Finanzagentur/pdf/ratingberichte/20261113_Fitch_Ratings.pdf",
+        "statut": "officiel",
+        "note": "Note confirmée. Fitch attend un déficit de 4,8 % du PIB en 2027 et une dette de plus de 70 % en 2029 : la hausse annoncée des dépenses est déjà dans la note."
       },
       "moodys": {
         "valeur": "Aaa",
         "perspective": "stable",
         "unite": "note",
-        "date": "2025",
-        "source": "Moody's",
-        "statut": "a_verifier",
-        "note": "Note connue fin 2025, non revérifiée en novembre 2026."
+        "date": "2026-09-22",
+        "source": "Moody's, note de crédit du 22 septembre 2026 (agence financière fédérale)",
+        "url": "https://www.deutsche-finanzagentur.de/fileadmin/user_upload/Finanzagentur/pdf/ratingberichte/20260922_Moodys_Credit_Opinion.pdf",
+        "statut": "officiel",
+        "note": "Note et perspective stables."
       },
       "sp": {
         "valeur": "AAA",
         "perspective": "stable",
         "unite": "note",
-        "date": "2025",
-        "source": "S&P Global Ratings",
-        "statut": "a_verifier",
-        "note": "Note connue fin 2025, non revérifiée en novembre 2026."
+        "date": "2026-04-24",
+        "source": "S&P Global Ratings, 24 avril 2026 (agence financière fédérale)",
+        "url": "https://www.deutsche-finanzagentur.de/fileadmin/user_upload/Finanzagentur/pdf/ratingberichte/20260424_S_P_Ratings_Research_Update.pdf",
+        "statut": "officiel",
+        "note": "Note confirmée, perspective stable."
       }
     }
   },
@@ -573,63 +680,83 @@
       "note": "208 + 120 : 12 sièges au-dessus de la majorité absolue."
     },
     "bundesrat": {
-      "voix": 69,
-      "majorite": 35,
-      "composition": null,
-      "statut": "introuvable",
-      "note": "Répartition après les élections régionales de 2026 non collectée."
+      "valeur": 24,
+      "unite": "voix sur 69 (majorité : 35)",
+      "source": "Calculateur de majorité au Bundesrat, contrôlé avec les seize gouvernements régionaux",
+      "url": "https://koalitions-rechner.de/bundesrat-mehrheit.html",
+      "date": "2026-12-25",
+      "statut": "secondaire",
+      "note": "Voix des Länder gouvernés par la CDU/CSU et le SPD seuls. Les seize gouvernements et leurs sources sont dans src/data/laender.js."
     },
     "sondages": {
       "valeur": {
-        "AfD": "27-30 %",
-        "CDU/CSU": "18-20 %"
+        "AfD": 29,
+        "CDU/CSU": 19.5,
+        "SPD": 15,
+        "Verts": 13.5,
+        "Linke": 9.5,
+        "FDP": 4,
+        "BSW": 3.5
       },
-      "source": "INSA (24/10/2026), YouGov, ARD-DeutschlandTrend (octobre 2026), via Tagesspiegel",
-      "url": "https://www.tagesspiegel.de/politik/afd-in-umfrage-weiter-elf-punkte-vor-union-mehrheit-erwartet-bruch-der-merz-regierung--13-prozent-noch-in-diesem-jahr-16199276.html",
-      "date": "2026-10",
+      "unite": "%",
+      "source": "INSA, enquête du 18 au 21 décembre 2026",
+      "url": "https://statistiken-aktuell.de/insa-sonntagsfrage-datenmonitor/",
+      "date": "2026-12-21",
       "statut": "secondaire",
-      "note": "Satisfaction envers Merz : 10 % (DeutschlandTrend d'octobre). 53 % des sympathisants de l'Union s'attendent à une rupture anticipée de la coalition. SPD, Verts et Linke non collectés."
+      "note": "11 % de satisfaits du chancelier et 10 % du gouvernement (ARD-DeutschlandTrend, 4/12/2026). 86 % d'insatisfaits selon Forsa (22/12/2026). Aucune rupture de la coalition signalée fin décembre."
     },
     "elections_regionales_2026": [
       {
         "land": "Saxe-Anhalt",
         "date": "2026-09-06",
-        "resultat": "AfD 43,8 %, CDU 17,2 %, SPD 9,3 %, Verts 8,9 %, Linke 8,6 %. Majorité absolue manquée par l'AfD, formation du gouvernement ouverte.",
+        "resultat": "AfD 43,8 %, CDU 17,2 %, SPD 9,3 %, Verts 8,9 %, Linke 8,6 %. Sans majorité absolue, l'AfD forme en décembre un gouvernement minoritaire.",
         "url": "https://www.bpb.de/kurz-knapp/hintergrund-aktuell/581006/landtagswahl-in-sachsen-anhalt-2026-afd-staerkste-kraft/"
       },
       {
         "land": "Mecklembourg-Poméranie-Occidentale",
         "date": "2026-09-20",
-        "resultat": "AfD environ 38 % et en tête, SPD juste derrière, CDU hors du Landtag. Merz parle de « désastre ».",
+        "resultat": "AfD environ 38 % et en tête, SPD juste derrière, CDU hors du Landtag. Le SPD gouverne avec Die Linke et les Verts depuis novembre.",
         "url": "https://www.zdfheute.de/politik/deutschland/wahl-mecklenburg-vorpommern-2026-wahl-berlin-reaktionen-parteien-liveticker-100.html"
       },
       {
         "land": "Berlin",
         "date": "2026-09-20",
-        "resultat": "Die Linke en tête avec environ 25 %.",
+        "resultat": "Die Linke en tête avec environ 25 %. Elle négocie avec les Verts et le SPD ; accord attendu le 4 janvier 2027.",
         "url": "https://de.euronews.com/2026/09/20/linke-afd-wahl-berlin-mv"
       },
       {
-        "land": "Bade-Wurtemberg et Rhénanie-Palatinat",
-        "date": "2026-03",
-        "resultat": null,
-        "statut": "introuvable"
+        "land": "Rhénanie-Palatinat",
+        "date": "2026-03-22",
+        "resultat": "CDU 31,0 %, SPD 25,9 %, AfD 19,5 %, Verts 7,9 % (provisoire). Gouvernement CDU-SPD depuis mai.",
+        "url": "https://www.statistik.rlp.de/fileadmin/wahlen.rlp.de/dokumente-wahlen/ltw/PDF/Wahlnachtanalyse_LW2026.pdf"
+      },
+      {
+        "land": "Bade-Wurtemberg",
+        "date": "2026-03-08",
+        "resultat": "Verts 30,2 %, CDU 29,7 %, AfD 18,8 %, SPD 5,5 %. Gouvernement Verts-CDU depuis le 13 mai.",
+        "url": "https://www.baden-wuerttemberg.de/de/service/presse/pressemitteilung/pid/endgueltiges-ergebnis-der-landtagswahl-2026"
       }
     ],
     "dossiers_chauds": [
-      "Adoption du budget fédéral 2027 en novembre 2026 : endettement record grâce à l'exemption défense",
-      "Conflits internes à la coalition : réforme de la dépendance, impôt sur le revenu, taxe sur le sucre",
-      "Spéculations sur une élection anticipée, intervention du président Steinmeier",
-      "Recours électoral du BSW pendant à Karlsruhe (recomptage 2025)",
-      "AfD en tête des sondages nationaux et victorieuse en Saxe-Anhalt et en Mecklembourg-Poméranie-Occidentale",
-      "Choc énergétique (gaz, GNL) et industrie exportatrice fragilisée",
+      "Budget fédéral 2027 adopté le 27 novembre 2026 : 555,9 Md€ de dépenses, environ 123 Md€ d'emprunt net grâce à l'exemption de la défense",
+      "Défense : 109,7 Md€ en 2027 puis 153,9 Md€ en 2028, fin du fonds spécial de la Bundeswehr",
+      "Retraites : âge lié à l'espérance de vie, accord de coalition pas encore voté par le Bundestag",
+      "Impôt sur le revenu : réforme promise pour 2027, pas d'accord entre CDU/CSU et SPD",
+      "AfD en tête des sondages nationaux (29 %) et victorieuse en Saxe-Anhalt et en Mecklembourg-Poméranie-Occidentale",
+      "Inflation : 2,6 % en novembre, mais la Bundesbank attend 3,2 % en 2027",
+      "Frein à l'endettement : la commission d'experts ne s'est pas mise d'accord sur un modèle commun",
       "Charge d'intérêts fédérale qui doublerait entre 2027 et 2030"
     ],
     "echeances": [
       {
-        "date": "2026-11",
+        "date": "2026-11-27",
         "type": "vote_budget",
-        "note": "Adoption du budget 2027 au Bundestag."
+        "note": "Budget 2027 adopté au Bundestag (dans le jeu : au premier tour)."
+      },
+      {
+        "date": "2027",
+        "type": "retraites",
+        "note": "Réforme des retraites attendue au Bundestag au premier trimestre 2027."
       },
       {
         "date": "2029",
@@ -652,7 +779,7 @@
       },
       {
         "id": "bundesrat",
-        "description": "Les lois qui touchent les Länder (lois Zustimmungsgesetze) doivent être approuvées par le Bundesrat."
+        "description": "Les lois qui touchent les Länder (Zustimmungsgesetze), comme les impôts partagés, doivent être approuvées par le Bundesrat : 35 voix sur 69."
       },
       {
         "id": "karlsruhe",
@@ -704,11 +831,11 @@
   },
   "entreprises": {
     "dax": {
-      "valeur": 25622.61,
+      "valeur": 26305.62,
       "unite": "points",
-      "periode": "2026-10 (mi-octobre)",
-      "source": "Deutsche Börse (via ms-aktuell)",
-      "url": "https://ms-aktuell.de/?p=169805",
+      "periode": "2026-12-23 (dernière clôture avant Noël)",
+      "source": "Deutsche Börse (via Ariva)",
+      "url": "https://www.ariva.de/news/roundup-aktien-frankfurt-schluss-weihnachtsrally-treibt-dax-12250792",
       "statut": "marche"
     },
     "participations_federales": {
@@ -724,14 +851,14 @@
         {
           "entreprise": "Uniper",
           "part": 99,
-          "note": "Sauvée en 2022 ; le ministère des Finances a lancé la vente en mai 2026 (JPMorgan, UBS).",
-          "url": "https://www.energyconnects.com/news/utilities/2026/may/berlin-kicks-off-uniper-sale-as-it-eyes-utility-mega-deal/"
+          "note": "Sauvée en 2022 ; vente lancée en mai 2026. Fin 2026, trois candidats en lice (Equinor, Centrica, Brookfield) ; l'État doit redescendre à 25 % plus une action avant la fin de 2028.",
+          "url": "https://www.wiwo.de/unternehmen/energie/uniper-verkauf-darum-hat-die-bundesregierung-rwe-und-ep-group-aussortiert/100273767.html"
         },
         {
           "entreprise": "Commerzbank",
-          "part": 12,
-          "note": "Offre de rachat d'UniCredit ; le gouvernement s'y oppose publiquement. Part de 12 % : ordre de grandeur, à vérifier.",
-          "url": "https://www.lse.co.uk/news/germany-ponders-last-ditch-plan-to-thwart-italian-bid-for-commerzbank-9jnpigtvcntdscw.html"
+          "part": 13.27,
+          "note": "UniCredit détient la moitié du capital depuis décembre 2026 (50,05 % des droits de vote le 11/12/2026) ; l'État fédéral garde sa part et n'exclut pas de la vendre.",
+          "url": "https://aktiencheck.de/artikel/commerzbank-aktienanalyse-unicredit-knackt-die-50-prozent-wie-viel-kontrolle"
         },
         {
           "entreprise": "Hensoldt",
@@ -740,13 +867,15 @@
         },
         {
           "entreprise": "KNDS",
-          "part": 25,
-          "note": "Entrée d'environ 25 % envisagée (février 2026), non confirmée."
+          "part": 40,
+          "note": "Entrée au capital approuvée par la commission du budget du Bundestag en juin 2026 ; réalisation non confirmée pendant la collecte.",
+          "url": "https://www.finanzen.net/nachricht/aktien/ipo-knds-aktie-vor-boersengang-haushaltsausschuss-billigt-einstieg-des-bundes-15766979"
         },
         {
           "entreprise": "Deutsche Telekom",
-          "part": 30,
-          "note": "État et KfW ; ordre de grandeur non vérifié pendant la collecte."
+          "part": 28.6,
+          "note": "État fédéral 14,22 % et KfW 14,37 % au 30 juin 2026.",
+          "url": "https://www.telekom.com/en/investor-relations/share/shareholder-structure"
         },
         {
           "entreprise": "Deutsche Bahn",

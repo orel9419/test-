@@ -154,7 +154,8 @@ export function majTempsTravail(e) {
     }
   }
   // Défiscalisation totale des heures supplémentaires : incitation modeste (+0,3 h pour les non-cadres)
-  if (libres) { dh += 0.55 * 0.3; dPaie += 0.55 * 0.3 * 1.25; }
+  const partLibre = t.partHeuresSup ?? 1; // moins de 1 après un compromis (Allemagne)
+  if (libres) { dh += partLibre * 0.55 * 0.3; dPaie += partLibre * 0.55 * 0.3 * 1.25; }
 
   dh *= t.rampe; dPaie *= t.rampe; heuresExo *= t.rampe; converties *= t.rampe; heuresDette *= t.rampe;
   const masse = MASSE_SALARIALE_TC[t.pays] ?? 600;
@@ -183,7 +184,7 @@ export function majTempsTravail(e) {
     const partHeuresSupConverties = converties / dist.reduce((s, c) => s + c.part * c.heuresSup, 0);
     recettes += (e.statique.travail.coutHeuresSupDefisc ?? 0) * Math.min(1, partHeuresSupConverties) * 0.8;
   }
-  if (libres) recettes -= 1.5 * t.rampe; // suppression du plafond et exonération totale (estimation)
+  if (libres) recettes -= partLibre * 1.5 * t.rampe; // suppression du plafond et exonération totale (estimation)
   t.coutBudgetaire = -recettes;
   return { offreTravail: t.offreTravail, variationMasseSalariale: t.variationMasseSalariale, recettes, chomageStructurel: t.chomageStructurel };
 }
@@ -237,8 +238,8 @@ export function effetMenageTempsTravail(e, menage) {
     }
   }
   if (libres && heuresSup > 0) {
-    montant += heuresSup * brutHoraire * 1.25 * semaines * 0.1;
-    morceaux.push('heures sup totalement exonérées');
+    montant += (t.partHeuresSup ?? 1) * heuresSup * brutHoraire * 1.25 * semaines * 0.1;
+    morceaux.push(t.pays === 'allemagne' ? 'majorations d\'heures sup exonérées' : 'heures sup totalement exonérées');
   }
   // Revenu attendu : seule une partie des salariés fait effectivement les heures proposées (adhésion).
   // Le texte affiche le gain pour le cas où le ménage fait les heures.

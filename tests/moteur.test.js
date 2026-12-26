@@ -50,7 +50,7 @@ describe('Calibrage de départ sur les données sourcées', () => {
   });
   it('Allemagne : taux du Bund et dette de départ', () => {
     const e = nouvelle('allemagne');
-    expect(e.finances.taux10).toBeCloseTo(3.55, 2);
+    expect(e.finances.taux10).toBeCloseTo(3.26, 2); // Bund à 10 ans, 23 décembre 2026
     expect(e.finances.detteRatio).toBeGreaterThan(64);
     expect(e.finances.detteRatio).toBeLessThan(68);
     expect(Math.abs(e.finances.spread)).toBeLessThan(5);

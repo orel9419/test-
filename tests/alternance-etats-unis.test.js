@@ -171,6 +171,20 @@ describe('Le Congrès, pour les deux partis', () => {
       for (const s of e.politique.shutdowns ?? []) expect(s.trimestres).toBeLessThanOrEqual(1);
     }
   });
+  it('l\'État fédéral ne ferme pas plus souvent sous un parti que sous l\'autre', () => {
+    // Administrations simulées, quatre ans chacune : une fermeture reste un accident, pas une habitude annuelle
+    const fermetures = (o) => recitOpposition(o).etapes.reduce((s, x) => s + (x.fermeture ?? 0), 0);
+    const total = { DEM: 0, REP: 0 }, mandats = { DEM: 0, REP: 0 };
+    for (const graine of [3, 4, 5, 7, 8, 10, 13, 14]) {
+      let e = avancer(nouvelle({ graine }));
+      for (const parti of ['DEM', 'REP']) {
+        if (!e || !alternancePossible(e).prochaine) break;
+        total[parti] += fermetures(passerDansLOpposition(e)); mandats[parti] += 1;
+        if (parti === 'DEM') e = avancer(prendreLaReleve(e));
+      }
+    }
+    for (const parti of ['DEM', 'REP']) { expect(mandats[parti]).toBeGreaterThan(3); expect(total[parti] / mandats[parti], parti).toBeLessThanOrEqual(0.75); }
+  }, 30000);
   it('un président démocrate obtient les voix démocrates, un républicain les voix républicaines', () => {
     const pour = (e) => { const p = previsionPolitique(e, {}); return Object.fromEntries(p.satisfactions.map((g) => [g.id, g.satisfaction])); };
     const r = pour(battue), d = pour(releve);

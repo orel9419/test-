@@ -6,7 +6,7 @@ import { mot } from '../../engine/accord.js';
 const STATUT = { atteint: '✓ Atteint', en_voie: '✓ En bonne voie', en_cours: 'En cours', echoue: '✗ Échoué' };
 /** Unité affichée après une valeur (accordée quand il s'agit d'un nombre de gouvernements). */
 const unite = (mesure, v) => (mesure === 'censures' ? ` ${mot(v, 'renversé')}` : UNITE[mesure] ?? '');
-const UNITE = { retraitesPib: ' % PIB', deficit: ' % PIB', dette: ' % PIB', spread: ' pb', defense: ' % PIB', emissions: ' Mt', chomage: ' %', effortRD: ' % PIB', cohesion: '/100', pouvoirAchatModestes: ' %', presidentielle: ' %', coalition: '/100', afd: ' %', siegesRepublicains: ' sièges', trimestresShutdown: ' trim.', presidentielleEtatsUnis: ' %', epuisementSocialSecurity: '' };
+const UNITE = { retraitesPib: ' % PIB', deficit: ' % PIB', dette: ' % PIB', spread: ' pb', defense: ' % PIB', emissions: ' Mt', chomage: ' %', effortRD: ' % PIB', cohesion: '/100', pouvoirAchatModestes: ' %', presidentielle: ' %', coalition: '/100', afd: ' %', siegesRepublicains: ' sièges', loisCongres: '', trimestresShutdown: ' trim.', presidentielleEtatsUnis: ' %', epuisementSocialSecurity: '' };
 const SANS_VALEUR = ['survie', 'budget2027', 'election2029', 'pasDeDefaut'];
 
 /** Trimestre correspondant à un numéro de tour (le tour 1 est le premier trimestre de la partie). */
@@ -41,7 +41,7 @@ export default function Objectifs({ partie }) {
         <div key={type}>
           <div className="tres-petit muet" style={{ marginTop: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{titre}</div>
           {partie.objectifs.filter(filtre).map((o) => {
-            const dec = o.mesure === 'effortRD' ? 2 : ['siegesRepublicains', 'trimestresShutdown', 'epuisementSocialSecurity'].includes(o.mesure) ? 0 : 1;
+            const dec = o.mesure === 'effortRD' ? 2 : ['loisCongres', 'siegesRepublicains', 'trimestresShutdown', 'epuisementSocialSecurity'].includes(o.mesure) ? 0 : 1;
             const fmt = (x) => (o.mesure === 'epuisementSocialSecurity' ? String(Math.round(x)) : nombre(x, dec));
             const valeurLisible = SANS_VALEUR.includes(o.mesure) ? null : `${fmt(o.valeur)}${unite(o.mesure, o.valeur)} → cible ${o.sens === '<=' ? '≤' : '≥'} ${fmt(o.cible)}${unite(o.mesure, o.cible)}`;
             const couleur = o.statut === 'echoue' ? 'var(--critique)' : o.statut === 'atteint' || o.statut === 'en_voie' ? 'var(--bon)' : 'var(--accent)';

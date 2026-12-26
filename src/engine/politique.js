@@ -23,7 +23,7 @@
 import { PARTIS, SONDAGES_DEPART, ACCORD_COALITION } from '../data/partis.js';
 import { exigeVote, reconciliable, trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';
-import { libelleTrimestre } from './calendrier.js';
+import { dateEnLettres, ecartTrimestres, libelleTrimestre, prochainScrutin } from './calendrier.js';
 import { legislativesFrance, electionsDuTrimestre } from './elections.js';
 import { MODES, normaliserMode } from '../model/parametres.js';
 import { projectionPresidentielle } from './objectifs.js';
@@ -32,11 +32,13 @@ import { replanifier } from './horizon.js';
 import { navette, revisionConstitutionnelle, voteSenatTexte, accordPresident, apresLegislatives, ENTENTE_PROFIL } from './institutions.js';
 import { campDe, familleCamp, adversairePresidentielle, posturesCoalition, ententeDepart, COALITIONS, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { mot } from './accord.js';
+import { decrireChangementImpot, nomImpot } from './fiscalite.js';
+import { bundesratDeDepart, majLaender, parcoursLoi } from './loiAllemande.js';
 
 const AXES = ['social', 'fiscal', 'retraites', 'travail', 'ecologie', 'europe', 'marche', 'securite', 'rigueur'];
 const POSTURE = { gouvernement: 1.5, soutien: 0.5, pivot: -0.3, opposition: -1.5 };
 /** Popularité « normale » de l'exécutif, au-delà de laquelle les partis hésitants se rallient (estimation). */
-const POPULARITE_REFERENCE = { france: 26, allemagne: 26, etatsUnis: 38 };
+const POPULARITE_REFERENCE = { france: 26, allemagne: 18, etatsUnis: 38 };
 
 export function initialiserPolitique(e, donnees) {
   const defs = PARTIS[e.pays];
@@ -71,8 +73,9 @@ export function initialiserPolitique(e, donnees) {
   };
   if (e.pays === 'allemagne') {
     pol.coalition = { partenaire: 'SPD', satisfaction: 45, trimestresCrise: 0, rompue: false, engagements: ACCORD_COALITION.map((x) => ({ id: x.id, nom: x.nom, porteur: x.porteur, respecte: true })) };
-    pol.bundesrat = { voix: 69, majorite: 35, soutien: 36, note: 'Soutien estimé : composition après les élections régionales de 2026 non collectée.' };
+    pol.bundesrat = bundesratDeDepart();
     pol.intentions = { ...SONDAGES_DEPART.allemagne.intentions };
+    pol.departIntentions = { ...pol.intentions, popularite: e.social?.popularite ?? 12, chomage: e.macro.chomage };
   } else if (e.pays === 'etatsUnis') {
     const senat = donnees?.politique?.senat?.groupes ?? [];
     pol.senat = { REP: senat.find((g) => g.id === 'REP')?.sieges ?? 53, DEM: senat.find((g) => g.id === 'DEM')?.sieges ?? 47, obstruction: 60 };
@@ -116,17 +119,20 @@ export function calculerPositions(e, reformesEnPlus = []) {
   p.rigueur += (deficit0 - e.finances.deficitRatio) / 1.5;
   const reformes = [...e.reformes.actives.filter((r) => !r.diplomatique), ...reformesEnPlus];
   for (const r of reformes) {
-    const def = trouverReforme(r.id);
+    const def = trouverReforme(r.id, e.pays);
     if (!def) continue;
     const axes = { ...(def.axes ?? {}), ...(def.axesParOption?.[r.option] ?? {}) };
     for (const [a, v] of Object.entries(axes)) p[a] = (p[a] ?? 0) + v * 0.6;
   }
+  const prises = {}; // dernière prise de position sur chaque sujet diplomatique (président américain)
   for (const a of e.international?.actionsRealisees ?? []) {
+    if (a.axes) prises[a.id] = a.axes;
     if (!a.reussite) continue;
     if (['emprunt_commun', 'achats_groupes', 'pret_safe'].includes(a.id) || a.option === 'front_europeen') p.europe += 0.3;
     if (a.id === 'mercosur' && a.option === 'bloquer') p.europe -= 0.3;
     if (a.id === 'aide_ukraine') p.securite += 0.2;
   }
+  for (const axes of Object.values(prises)) for (const [x, v] of Object.entries(axes)) p[x] = (p[x] ?? 0) + v;
   for (const a of AXES) p[a] = borner(p[a], -1.5, 1.5);
   if (!reformesEnPlus.length) e.politique.positions = p;
   return p;
@@ -146,9 +152,8 @@ export function satisfaction(e, g, positions = e.politique.positions, saillance 
 }
 
 function trimestresAvantElection(e) {
-  const prochaine = (e.statique.calendrier.echeances || []).find((x) => ['presidentielle', 'legislatives', 'mi_mandat'].includes(x.type) && (x.annee > e.trimestre.annee || (x.annee === e.trimestre.annee && x.t >= e.trimestre.t)));
-  if (!prochaine) return 99;
-  return (prochaine.annee - e.trimestre.annee) * 4 + (prochaine.t - e.trimestre.t);
+  const prochaine = prochainScrutin(e, ['presidentielle', 'legislatives', 'mi_mandat']);
+  return prochaine ? ecartTrimestres(e.trimestre, prochaine) : 99;
 }
 
 /** Recalcule la satisfaction de chaque groupe et l'instabilité politique. */
@@ -210,10 +215,10 @@ export function voter(e, positions, saillance = {}) {
 }
 
 /** Contenu politique d'un texte : somme des positions (−1 à +1) des réformes qu'il contient. */
-export function contenuTexte(reformes) {
+export function contenuTexte(reformes, pays) {
   const t = {};
   for (const r of reformes) {
-    const def = trouverReforme(r.id);
+    const def = trouverReforme(r.id, pays);
     const axes = { ...(def?.axes ?? {}), ...(def?.axesParOption?.[r.option] ?? {}) };
     for (const [a, v] of Object.entries(axes)) t[a] = (t[a] ?? 0) + v;
     const positions = { ...(def?.positionsGroupes ?? {}), ...(def?.positionsGroupesParOption?.[r.option] ?? {}) };
@@ -223,8 +228,8 @@ export function contenuTexte(reformes) {
 }
 
 /** Vrai si tous les textes sont financiers (PLF, PLFSS) : le 49.3 y est utilisable sans limite. */
-export function texteFinancier(reformes) {
-  return reformes.length > 0 && reformes.every((r) => ['PLF', 'PLFSS', 'PLFR'].includes(trouverReforme(r.id)?.vehicule));
+export function texteFinancier(reformes, pays) {
+  return reformes.length > 0 && reformes.every((r) => ['PLF', 'PLFSS', 'PLFR'].includes(trouverReforme(r.id, pays)?.vehicule));
 }
 
 /**
@@ -255,7 +260,7 @@ export function satisfactionTexte(e, g, contenu) {
 
 /** France : vote d'un texte de réformes (pour au-delà de +0,25, contre en deçà de −0,25). */
 export function voterTexte(e, reformes) {
-  const contenu = contenuTexte(reformes);
+  const contenu = contenuTexte(reformes, e.pays);
   let pour = 0, contre = 0, abstention = 0;
   const detail = [];
   for (const g of e.politique.groupes) {
@@ -288,10 +293,10 @@ function session(e) {
 }
 
 /** Saillance d'un texte : les axes des réformes concernées pèsent davantage. */
-export function saillanceReformes(reformes) {
+export function saillanceReformes(reformes, pays) {
   const s = {};
   for (const r of reformes) {
-    const def = trouverReforme(r.id);
+    const def = trouverReforme(r.id, pays);
     const axes = { ...(def?.axes ?? {}), ...(def?.axesParOption?.[r.option] ?? {}) };
     for (const a of Object.keys(axes)) s[a] = 2;
   }
@@ -300,51 +305,37 @@ export function saillanceReformes(reformes) {
 
 /**
  * Filtre les réformes proposées ce trimestre selon le processus législatif.
- * @param {string} procedure 'vote' | '49.3' (France)
- * @returns {object} { acceptees: [...], rejet: { raison, vote } | null, censure }
+ * @param {string} procedure 'vote' | '49.3' (France) | 'reconciliation' (États-Unis) | 'conciliation' (Allemagne)
+ * @param {object} impots États-Unis : taux d'impôts soumis au même vote (voir impotsAuCongres)
+ * @returns {object} { acceptees: [...], rejet: { raison, vote } | null, censure, impots, compromis } (compromis : Allemagne,
+ *   réformes adoptées en partie après conciliation avec les Länder)
  */
-export function validerReformes(e, reformes, procedure = 'vote') {
-  const legislatives = reformes.filter((r) => exigeVote(e, trouverReforme(r.id)));
-  const directes = reformes.filter((r) => !exigeVote(e, trouverReforme(r.id)));
-  if (!legislatives.length) return { acceptees: directes, rejet: null };
-  const positions = calculerPositions(e, legislatives);
-  const saillance = saillanceReformes(legislatives);
+export function validerReformes(e, reformes, procedure = 'vote', impots = {}) {
+  const legislatives = reformes.filter((r) => exigeVote(e, trouverReforme(r.id, e.pays)));
+  const directes = reformes.filter((r) => !exigeVote(e, trouverReforme(r.id, e.pays)));
+  if (vide(legislatives, impots)) return { acceptees: directes, rejet: null };
+  if (e.pays === 'etatsUnis') return validerReformesEtatsUnis(e, legislatives, directes, procedure, impots);
   const pol = e.politique;
   const lib = libelleTrimestre(e.trimestre);
 
   if (e.pays === 'allemagne') {
-    // 1. Accord du partenaire de coalition
-    // Le partenaire juge le texte sur le fond (sans le bonus de participation au gouvernement)
-    const spd = pol.groupes.find((g) => g.partenaire);
-    const surLeFond = satisfaction(e, { ...spd, posture: 'pivot', concessions: 0 }, positions, saillance);
-    const accordSPD = pol.coalition.rompue ? true : surLeFond > -0.4 || pol.coalition.satisfaction > 70;
-    if (!accordSPD) return { acceptees: directes, rejet: { raison: 'Le SPD bloque le texte au comité de coalition.' } };
-    // 2. Majorité des deux tiers pour une révision constitutionnelle
-    const constitutionnelles = legislatives.filter((r) => trouverReforme(r.id)?.majoriteRenforcee);
-    if (constitutionnelles.length) {
-      const vote = voter(e, positions, saillance);
-      const deuxTiers = Math.ceil(pol.sieges * 2 / 3);
-      if (vote.pour < deuxTiers) {
-        e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Révision constitutionnelle rejetée : ${vote.pour} voix pour, ${deuxTiers} nécessaires (deux tiers).` });
-        return { acceptees: [...directes, ...legislatives.filter((r) => !constitutionnelles.includes(r))], rejet: { raison: `Majorité des deux tiers non atteinte (${vote.pour}/${deuxTiers}).`, vote } };
-      }
-    }
-    const vote = voter(e, positions, saillance);
-    pol.votes.push({ tour: e.tour, texte: 'Réformes', ...resumeVote(vote) });
-    if (!vote.adopte) return { acceptees: directes, rejet: { raison: `Rejet au Bundestag (${vote.pour} pour, ${vote.contre} contre).`, vote } };
-    // 3. Bundesrat pour les textes fiscaux
-    const fiscales = legislatives.filter((r) => trouverReforme(r.id)?.categorie === 'fiscalite');
-    if (fiscales.length && pol.bundesrat.soutien < pol.bundesrat.majorite) {
-      return { acceptees: [...directes, ...legislatives.filter((r) => !fiscales.includes(r))], rejet: { raison: 'Le Bundesrat bloque les mesures fiscales (les Länder exigent une compensation).' } };
-    }
-    return { acceptees: reformes, rejet: null, vote };
+    const loi = parcoursLoi(e, legislatives, procedure);
+    const vote = loi.bundestag;
+    // Un texte bloqué par la coalition n'est jamais mis aux voix
+    if (loi.coalition.accord) pol.votes.push({ tour: e.tour, texte: 'Réformes', ...resumeVote(vote) });
+    return {
+      acceptees: [...directes, ...legislatives.filter((r) => !loi.rejetees.includes(r.id))],
+      rejet: loi.raison ? { raison: loi.raison, vote } : null,
+      ...(loi.coalition.accord ? { vote } : {}),
+      compromis: loi.compromis,
+    };
   }
-
-  if (e.pays === 'etatsUnis') return validerReformesEtatsUnis(e, legislatives, directes, positions, saillance, procedure);
+  const positions = calculerPositions(e, legislatives);
+  const saillance = saillanceReformes(legislatives, e.pays);
 
   // France : révision constitutionnelle (article 89) : vote conforme de l'Assemblée et du Sénat, puis
   // trois cinquièmes des suffrages exprimés au Congrès ; pas de 49.3 possible
-  const constitutionnelles = legislatives.filter((r) => trouverReforme(r.id)?.majoriteRenforcee);
+  const constitutionnelles = legislatives.filter((r) => trouverReforme(r.id, e.pays)?.majoriteRenforcee);
   if (constitutionnelles.length) {
     let vc, raison = null;
     if (e.institutions) {
@@ -372,7 +363,7 @@ export function validerReformes(e, reformes, procedure = 'vote') {
   pol.votes.push({ tour: e.tour, texte: 'Projet de loi de réformes', ...resumeVote(vote) });
   // Navette avec le Sénat (procédure accélérée) : il ne bloque que les lois organiques qui le concernent
   const apresNavette = (resultat) => {
-    const nav = navette(e, legislatives.filter((r) => !trouverReforme(r.id)?.majoriteRenforcee));
+    const nav = navette(e, legislatives.filter((r) => !trouverReforme(r.id, e.pays)?.majoriteRenforcee));
     if (!nav) return resultat;
     if (!nav.bloquees.length) return { ...resultat, navette: nav };
     return { ...resultat, acceptees: resultat.acceptees.filter((r) => !nav.bloquees.includes(r)), rejet: { raison: nav.texte }, navette: nav };
@@ -381,7 +372,7 @@ export function validerReformes(e, reformes, procedure = 'vote') {
   if (procedure === '49.3') {
     const s = session(e);
     // Le 49.3 est illimité pour les lois de finances et de financement de la Sécurité sociale (article 49, alinéa 3)
-    const financier = texteFinancier(legislatives);
+    const financier = texteFinancier(legislatives, e.pays);
     if (!financier && (pol.utilisations493[s] ?? 0) >= 1) {
       return { acceptees: directes, rejet: { raison: 'Le 49.3 a déjà été utilisé pour un texte hors budget lors de cette session (il reste illimité pour les textes financiers : PLF, PLFSS).', vote } };
     }
@@ -414,50 +405,204 @@ export function exerciceBudgetaire(e) {
 export function voteSenat(e, positions, saillance = {}) {
   const pol = e.politique;
   const g = (id) => pol.groupes.find((x) => x.id === id);
-  const satR = 0.85 * satisfaction(e, g('REP'), positions, saillance) + 0.15 * satisfaction(e, g('FREEDOM'), positions, saillance);
-  const satD = satisfaction(e, g('DEM'), positions, saillance);
+  const sat = (id) => satisfaction(e, g(id), positions, saillance);
+  const satR = 0.85 * sat('REP') + 0.15 * sat('FREEDOM');
+  const satD = sat('DEM');
   const part = (x) => borner((x + 0.3) / 0.8, 0, 1);
+  // Un sénateur républicain sur sept environ vote comme l'aile droite de la Chambre ; les autres jugent par eux-mêmes.
   // Le camp présidentiel occupe la vice-présidence, qui départage les égalités
-  const pourR = Math.round(pol.senat.REP * part(satR));
+  const pourR = Math.round(pol.senat.REP * (0.85 * part(sat('REP')) + 0.15 * part(sat('FREEDOM'))));
   const pourD = Math.round(pol.senat.DEM * part(satD));
   return { pour: pourR + pourD, contre: 100 - pourR - pourD, pourR, pourD, satR, satD };
 }
 
-function validerReformesEtatsUnis(e, legislatives, directes, positions, saillance, procedure) {
+/** Impôts fédéraux fixés par la loi : les changer demande un vote du Congrès. Les droits de douane, eux, sont décidés par le président. */
+const IMPOTS_FEDERAUX = ['impotRevenu', 'cotisations', 'impotSocietes', 'accisesEnergie'];
+/** Ces cotisations financent la Social Security : leur taux ne peut pas passer par la réconciliation. */
+const IMPOTS_HORS_RECONCILIATION = ['cotisations'];
+
+/** Impôts dont le taux se vote au Congrès (liste vide hors des États-Unis). Les droits de douane n'y sont que si une loi signée par le président le prévoit. */
+export const impotsVotes = (e) => (e.pays !== 'etatsUnis' ? [] : e.politique.douanesAuCongres ? [...IMPOTS_FEDERAUX, 'droitsDouane'] : IMPOTS_FEDERAUX);
+
+/** Parmi les taux demandés, ceux que le Congrès doit voter : { impotSocietes: 25 } (objet vide hors des États-Unis). */
+export function impotsAuCongres(e, impots = {}) {
+  return Object.fromEntries(impotsVotes(e).filter((id) => impots?.[id] !== undefined && e.impots[id] && Number(impots[id]) !== e.impots[id].taux)
+    .map((id) => [id, borner(Number(impots[id]), ...e.impots[id].bornes)]).filter(([id, taux]) => taux !== e.impots[id].taux));
+}
+
+/** Sort des changements d'impôts soumis au Congrès : journal, et lignes pour le bilan du tour. */
+export function noterImpotsAuCongres(e, avant, demandes) {
+  const lignes = Object.entries(demandes).map(([id, vers]) => ({ id, texte: decrireChangementImpot(id, avant.impots[id].taux, vers), adopte: e.impots[id].taux === vers }));
+  for (const l of lignes) if (l.adopte) e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'politique', texte: `Loi fiscale votée par le Congrès. ${l.texte}.` });
+  return lignes;
+}
+
+/** Contenu politique d'un changement d'impôts, sur les mêmes axes que les réformes. */
+function contenuImpots(e, impots) {
+  const ecart = (id) => (impots[id] === undefined ? 0 : impots[id] - e.impots[id].taux);
+  const c = {
+    fiscal: ecart('impotRevenu') / 10 + ecart('impotSocietes') / 5,
+    marche: -ecart('impotSocietes') / 5 - ecart('cotisations') / 10,
+    ecologie: ecart('accisesEnergie') / 40,
+    europe: -ecart('droitsDouane') / 6,
+  };
+  return Object.fromEntries(Object.entries(c).filter(([, v]) => v));
+}
+
+/**
+ * Accueil d'un texte par un groupe du Congrès. Comme à l'Assemblée nationale, un
+ * élu juge d'abord le CONTENU du texte, puis le camp qui le propose. Hypothèse de
+ * jeu, calée sur des votes réels : loi fiscale de 2025 (un parti seul), aides à
+ * l'assurance santé de janvier 2026 (majorité à la Chambre, blocage au Sénat),
+ * hausses d'impôts de 1990 (un président républicain, un Congrès démocrate).
+ */
+const ACCUEIL_CONGRES = { gouvernement: 0.4, soutien: 0.1, opposition: -0.25, aileOpposee: -0.4, contenu: 1.6, pente: 4 };
+
+function accueilCongres(e, g, contenu) {
+  const A = ACCUEIL_CONGRES;
+  const durete = MODES[normaliserMode(e.mode)]?.exigencePartenaires ?? 1;
+  let s = g.posture === 'opposition' ? (g.id === 'FREEDOM' ? A.aileOpposee : A.opposition) * durete : A[g.posture] ?? 0;
+  for (const a of AXES) s += (g.axes[a] ?? 0) * (A.contenu * (contenu[a] ?? 0) + 0.15 * (e.politique.positions[a] ?? 0));
+  s += 0.01 * ((e.social?.popularite ?? POPULARITE_REFERENCE.etatsUnis) - POPULARITE_REFERENCE.etatsUnis);
+  if (g.posture === 'opposition' && trimestresAvantElection(e) <= 3) s -= 0.1;
+  return s + 0.5 * (g.concessions ?? 0) + 0.5 * confianceParlementaire(e, g);
+}
+
+/** Part de « oui » dans un groupe : peu disciplinés, les élus se partagent sur un texte moyen et font bloc sur un texte tranché. */
+function partDeOui(accueil) {
+  const p = 1 / (1 + Math.exp(-ACCUEIL_CONGRES.pente * accueil));
+  return p > 0.97 ? 1 : p < 0.03 ? 0 : p;
+}
+
+/**
+ * Vote d'un texte par la Chambre des représentants et par le Sénat : réformes et
+ * changements d'impôts réunis dans une même loi. Ne modifie pas la partie.
+ * @returns { adopte, pour, contre, abstention, detail, senat: { pour, contre, pourR, pourD } } `adopte` : la Chambre
+ */
+export function voterAuCongres(e, reformes, impots = {}) {
+  const pol = e.politique;
+  const contenu = contenuTexte(reformes, e.pays);
+  for (const [a, v] of Object.entries(contenuImpots(e, impots))) contenu[a] = (contenu[a] ?? 0) + v;
+  // Une échéance que personne ne veut assumer rapproche les camps (voir `urgence` dans les réformes)
+  const urgence = Math.max(0, ...reformes.map((r) => trouverReforme(r.id, e.pays)?.urgence?.(e) ?? 0));
+  const accueils = {};
+  const detail = pol.groupes.map((g) => {
+    const accueil = accueils[g.id] = accueilCongres(e, g, contenu) + urgence;
+    const oui = Math.round(g.sieges * partDeOui(accueil));
+    const vote = oui * 2 > g.sieges ? 'pour' : 'contre';
+    return { id: g.id, nom: g.nom, sieges: g.sieges, vote, defections: vote === 'pour' ? g.sieges - oui : oui, satisfaction: accueil, oui };
+  });
+  const pour = detail.reduce((s, d) => s + d.oui, 0);
+  const contre = detail.reduce((s, d) => s + d.sieges, 0) - pour;
+  // Le Freedom Caucus n'existe qu'à la Chambre : au Sénat, son poids chez les républicains est plus faible
+  const pourR = Math.round(pol.senat.REP * partDeOui(0.85 * accueils.REP + 0.15 * accueils.FREEDOM));
+  const pourD = Math.round(pol.senat.DEM * partDeOui(accueils.DEM));
+  return { adopte: pour > contre, pour, contre, abstention: 0, detail, senat: { pour: pourR + pourD, contre: 100 - pourR - pourD, pourR, pourD } };
+}
+
+/** L'autre parti tient-il les deux chambres ? Il peut alors voter ses propres lois (voir evenementsCongres.js). */
+export function congresAdverse(e) {
+  if (e.pays !== 'etatsUnis') return false;
+  const autre = partiAdverse(e);
+  const chambre = e.politique.groupes.filter((g) => autre.groupesMajorite.includes(g.id)).reduce((s, g) => s + g.sieges, 0);
+  return chambre >= e.politique.majorite && e.politique.senat[autre.id] > 50;
+}
+
+/**
+ * Le Congrès tente de passer outre un veto : il faut les deux tiers de chaque
+ * chambre. Le parti qui a voté le texte le confirme ; chez les élus du président,
+ * la loyauté l'emporte presque toujours, sauf quand il est très impopulaire. En
+ * deux siècles, à peine plus de 4 % des vetos ont été surmontés
+ * (https://sgp.fas.org/crs/misc/RS22188.pdf).
+ * @returns {{ pour, seuil, senat, seuilSenat, adopte }}
+ */
+export function passerOutreVeto(e, contenu) {
+  const pol = e.politique;
+  const autre = partiAdverse(e);
+  const oui = (g) => {
+    let s = autre.groupesMajorite.includes(g.id) ? 0.6 : -0.55 - 0.02 * (e.social.popularite - POPULARITE_REFERENCE.etatsUnis);
+    for (const a of AXES) s += ACCUEIL_CONGRES.contenu * (g.axes[a] ?? 0) * (contenu[a] ?? 0);
+    return partDeOui(s);
+  };
+  const groupe = (id) => pol.groupes.find((g) => g.id === id);
+  const pour = pol.groupes.reduce((s, g) => s + Math.round(g.sieges * oui(g)), 0);
+  const senat = Math.round(pol.senat.REP * oui(groupe('REP'))) + Math.round(pol.senat.DEM * oui(groupe('DEM')));
+  const seuil = Math.ceil(pol.sieges * 2 / 3), seuilSenat = 67;
+  return { pour, seuil, senat, seuilSenat, adopte: pour >= seuil && senat >= seuilSenat };
+}
+
+/** Suites politiques d'un texte envoyé par le Congrès : humeur des groupes, lois signées, vetos (voir evenementsCongres.js). */
+export function appliquerEffetsCongres(e, { groupes = {}, loi, veto, douanes }) {
+  const pol = e.politique;
+  for (const g of pol.groupes) g.concessions = (g.concessions ?? 0) + (groupes[g.id] ?? 0);
+  if (douanes) pol.douanesAuCongres = true;
+  if (loi) pol.loisCongresAdverse = (pol.loisCongresAdverse ?? 0) + 1;
+  // Pendant les années d'opposition, c'est un autre président qui met son veto
+  if (veto && !e.opposition) pol.vetos = [...(pol.vetos ?? []), { tour: e.tour, trimestre: libelleTrimestre(e.trimestre), ...veto }];
+}
+
+/**
+ * Sort probable d'une réforme américaine proposée seule : 'ordinaire' (60
+ * sénateurs), 'reconciliation' (majorité simple, une fois par exercice) ou null.
+ */
+export function voieProbable(e, reforme) {
+  const vote = voterAuCongres(e, [reforme]);
+  if (!vote.adopte) return { voie: null, vote };
+  if (vote.senat.pour >= e.politique.senat.obstruction) return { voie: 'ordinaire', vote };
+  const possible = vote.senat.pour >= 50 && reconciliable(reforme.id) && !e.politique.reconciliations.includes(exerciceBudgetaire(e));
+  return { voie: possible ? 'reconciliation' : null, vote };
+}
+
+/** Ce qui peut figurer dans une loi de réconciliation, et ce que la « règle Byrd » en écarte. */
+export function trierReconciliation(reformes, impots = {}) {
+  const horsImpots = Object.keys(impots).filter((id) => IMPOTS_HORS_RECONCILIATION.includes(id));
+  return {
+    reformes: reformes.filter((r) => reconciliable(r.id)),
+    impots: Object.fromEntries(Object.entries(impots).filter(([id]) => !horsImpots.includes(id))),
+    exclues: reformes.filter((r) => !reconciliable(r.id)),
+    impotsExclus: horsImpots,
+  };
+}
+
+const vide = (reformes, impots) => !reformes.length && !Object.keys(impots).length;
+
+function validerReformesEtatsUnis(e, legislatives, directes, procedure, impots) {
   const pol = e.politique;
   // Réconciliation : la procédure et son périmètre sont fixés avant les votes (résolution budgétaire, règle Byrd)
-  let textes = legislatives;
-  let exclues = [];
+  let texte = { reformes: legislatives, impots, exclues: [], impotsExclus: [] };
   let seuil = pol.senat.obstruction;
   if (procedure === 'reconciliation') {
     const fy = exerciceBudgetaire(e);
     if (pol.reconciliations.includes(fy)) {
       return { acceptees: directes, rejet: { raison: `Une loi de réconciliation a déjà été adoptée pour l'exercice ${fy} : ce texte doit réunir 60 sénateurs.` } };
     }
-    exclues = legislatives.filter((r) => !reconciliable(r.id));
-    textes = legislatives.filter((r) => reconciliable(r.id));
-    if (!textes.length) return { acceptees: directes, rejet: { raison: 'Règle Byrd : aucune de ces mesures ne peut passer par la réconciliation (sans effet budgétaire direct, ou touchant la Social Security).' } };
+    texte = trierReconciliation(legislatives, impots);
+    if (vide(texte.reformes, texte.impots)) return { acceptees: directes, rejet: { raison: 'Règle Byrd : aucune de ces mesures ne peut passer par la réconciliation (sans effet budgétaire direct, ou touchant la Social Security).' } };
     seuil = 50; // 50 voix + la voix du vice-président
   }
-  const vote = voter(e, textes === legislatives ? positions : calculerPositions(e, textes), saillance);
+  const vote = voterAuCongres(e, texte.reformes, texte.impots);
+  const { senat } = vote;
   pol.votes.push({ tour: e.tour, texte: 'Projet de loi (Chambre)', ...resumeVote(vote) });
   if (!vote.adopte) return { acceptees: directes, rejet: { raison: `Rejet à la Chambre des représentants (${vote.pour} pour, ${vote.contre} contre).`, vote } };
-  const senat = voteSenat(e, calculerPositions(e, textes), saillance);
   const lib = libelleTrimestre(e.trimestre);
-  pol.votes.push({ tour: e.tour, texte: 'Projet de loi (Sénat)', adopte: senat.pour >= seuil, pour: senat.pour, contre: senat.contre, abstention: 0, detail: [{ id: 'REP', vote: `${senat.pourR} pour`, sieges: pol.senat.REP }, { id: 'DEM', vote: `${senat.pourD} pour`, sieges: pol.senat.DEM }] });
+  pol.votes.push({ tour: e.tour, texte: 'Projet de loi (Sénat)', ...resumeSenat(e, senat, senat.pour >= seuil) });
   if (senat.pour < seuil) {
     const raison = seuil === 50
       ? `Le Sénat rejette la loi de réconciliation (${senat.pour} voix, il en faut 50 plus celle du vice-président).`
-      : `Obstruction au Sénat : ${senat.pour} voix seulement, il en faut 60 pour clore les débats. Essayez la réconciliation (mesures budgétaires) ou un compromis avec les ${partiAdverse(e).pluriel}.`;
+      : `Obstruction au Sénat : ${senat.pour} voix seulement, il en faut 60 pour clore les débats. Essayez la réconciliation (mesures budgétaires) ou un texte plus proche des ${partiAdverse(e).pluriel}.`;
     return { acceptees: directes, rejet: { raison, vote }, senat };
   }
   if (procedure === 'reconciliation') {
     pol.reconciliations.push(exerciceBudgetaire(e));
     e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Loi de réconciliation adoptée au Sénat (${senat.pour} voix) pour l'exercice ${exerciceBudgetaire(e)}.` });
   }
+  pol.loisVotees = (pol.loisVotees ?? 0) + 1;
+  if (pol.gouvernementDivise) pol.loisCongresAdverse = (pol.loisCongresAdverse ?? 0) + 1;
+  const ecartees = [...texte.exclues.map((r) => trouverReforme(r.id, e.pays)?.nom), ...texte.impotsExclus.map((id) => nomImpot(id))];
   return {
-    acceptees: [...directes, ...textes],
-    rejet: exclues.length ? { raison: `Règle Byrd : ${exclues.map((r) => trouverReforme(r.id)?.nom).join(', ')} ne peut pas figurer dans une loi de réconciliation.` } : null,
+    acceptees: [...directes, ...texte.reformes],
+    impots: texte.impots,
+    rejet: ecartees.length ? { raison: `Règle Byrd : ${ecartees.join(', ')} ne peut pas figurer dans une loi de réconciliation.` } : null,
     vote, senat,
   };
 }
@@ -470,6 +615,17 @@ export const COMPROMIS_AMERICAIN = {
   DEM: { postes: { protectionSociale: 2, education: 2, sante: 1 }, texte: '+2 % pour les solidarités et l\'éducation, +1 % pour la santé' },
   REP: { postes: { defense: 2, interieurJustice: 2, agriculture: 1 }, texte: '+2 % pour la défense, la justice et les frontières, +1 % pour l\'agriculture' },
 };
+
+/** Compromis sur les crédits : ce que réclame l'autre parti est inscrit au budget, et ses élus s'en souviennent. */
+function concederAuParti(e) {
+  const autre = partiAdverse(e);
+  const { postes, texte } = COMPROMIS_AMERICAIN[autre.id];
+  for (const [p, v] of Object.entries(postes)) e.budget[p].variationVolume = (e.budget[p].variationVolume ?? 0) + v;
+  e.politique.groupes.find((g) => g.id === autre.id).concessions += 1.2;
+  // L'aile droite républicaine fait payer à son président tout accord avec les démocrates
+  if (autre.id === 'DEM') e.politique.groupes.find((g) => g.id === 'FREEDOM').concessions -= 0.6;
+  return `Compromis avec les ${autre.pluriel} : ${texte}.`;
+}
 
 /**
  * Vote des crédits annuels (appropriations) aux États-Unis : Chambre, puis
@@ -485,26 +641,22 @@ function voterBudgetEtatsUnis(e, procedure) {
   const lib = libelleTrimestre(e.trimestre);
   const fy = exerciceBudgetaire(e) + (e.trimestre.t === 3 ? 1 : 0);
   let note = '';
-  if (procedure === 'compromis') {
-    const autre = partiAdverse(e);
-    const { postes, texte } = COMPROMIS_AMERICAIN[autre.id];
-    for (const [p, v] of Object.entries(postes)) e.budget[p].variationVolume = (e.budget[p].variationVolume ?? 0) + v;
-    pol.groupes.find((g) => g.id === autre.id).concessions += 1.2;
-    // L'aile droite républicaine fait payer à son président tout accord avec les démocrates
-    if (autre.id === 'DEM') pol.groupes.find((g) => g.id === 'FREEDOM').concessions -= 0.6;
-    note = `Compromis avec les ${autre.pluriel} : ${texte}.`;
-  }
+  if (procedure === 'compromis') note = concederAuParti(e);
   if (procedure === 'cr' || procedure === 'auto_cr') {
     for (const id of POSTES_DISCRETIONNAIRES) if (e.budget[id] && pol.variationsDebutAnnee[id] !== undefined) e.budget[id].variationVolume = pol.variationsDebutAnnee[id];
     e.ciblesPIB = { ...(pol.ciblesDebutAnnee ?? {}) };
     e.ciblesMd = { ...(pol.ciblesMdDebutAnnee ?? {}) };
-    note = 'Financement provisoire : les crédits discrétionnaires de l\'an passé sont reconduits.';
+    const fin = (e.statique.calendrier.echeances ?? []).find((x) => x.siProvisoire && ecartTrimestres(e.trimestre, x) > 0);
+    note = `Financement provisoire : les crédits discrétionnaires de l'an passé sont reconduits${fin ? `, jusqu'au ${dateEnLettres(fin.siProvisoire)} seulement` : ''}.`;
   }
   const { vote, senat, adopte } = scrutinBudgetEtatsUnis(e, procedure);
-  pol.votes.push({ tour: e.tour, texte: `Crédits de l'exercice ${fy}`, ...resumeVote(vote) });
+  pol.votes.push({ tour: e.tour, texte: `Crédits de l'exercice ${fy}`, ...resumeVote(vote), senat: senat.pour });
+  // Votés par la Chambre, mais arrêtés par l'obstruction : le scrutin qui compte est celui du Sénat
+  if (vote.adopte && !adopte) pol.votes.push({ tour: e.tour, texte: `Crédits de l'exercice ${fy} (Sénat)`, ...resumeSenat(e, senat, false) });
   const resultat = { vote, senat, procedure, adopte, censure: null, note };
   if (adopte) {
     pol.budgetsAdoptes.push(fy);
+    pol.creditsProvisoires = procedure === 'cr' || procedure === 'auto_cr';
     pol.variationsDebutAnnee = Object.fromEntries(Object.entries(e.budget).map(([id, l]) => [id, l.variationVolume]));
     pol.ciblesDebutAnnee = { ...(e.ciblesPIB ?? {}) };
     pol.ciblesMdDebutAnnee = { ...(e.ciblesMd ?? {}) };
@@ -526,8 +678,10 @@ function voterBudgetEtatsUnis(e, procedure) {
   return resultat;
 }
 
-/** Poids de la politique du président dans le vote d'une loi provisoire, qui ne tranche rien (1,5 pour un budget complet). */
-const SAILLANCE_CR = 0.25;
+/** Poids de la politique du président dans le vote d'une loi provisoire, qui ne tranche presque rien (1,5 pour un budget complet). */
+const SAILLANCE_CR = 0.1;
+/** Ce que vaut, pour l'autre parti, une loi provisoire « propre » plutôt qu'une fermeture dont il partagerait le blâme. */
+const PRIX_FERMETURE = 1.75;
 
 /**
  * Scrutin sur les crédits (Chambre puis Sénat), sans effet de bord durable.
@@ -537,7 +691,9 @@ const SAILLANCE_CR = 0.25;
  * sur les faits : une fermeture survient tous les quatre ans environ depuis
  * 1980, plutôt sous un président très partisan, et aucune n'a duré un
  * trimestre entier (43 jours à l'automne 2025 ; 76 jours, au printemps 2026,
- * pour le seul ministère de la Sécurité intérieure).
+ * pour le seul ministère de la Sécurité intérieure). Mêmes réglages pour les
+ * deux partis ; vote de départ comparable à celui de décembre 2026 (344 voix
+ * contre 74 à la Chambre, 82 contre 14 au Sénat).
  */
 function scrutinBudgetEtatsUnis(e, procedure) {
   const pol = e.politique;
@@ -545,13 +701,36 @@ function scrutinBudgetEtatsUnis(e, procedure) {
   majSatisfactions(e);
   const provisoire = procedure === 'cr' || procedure === 'auto_cr';
   const saillance = provisoire ? Object.fromEntries(AXES.map((a) => [a, SAILLANCE_CR])) : { social: 1.5, fiscal: 1.5, rigueur: 1.5 };
-  const bonusCR = provisoire ? 1.8 + 1.2 * (pol.shutdown?.trimestres ?? 0) : 0;
+  // À l'approche d'un scrutin, l'opposition se durcit sur tout, sauf sur ce point : aucun parti ne veut porter une fermeture
+  const bonusCR = provisoire ? PRIX_FERMETURE + 1.2 * (pol.shutdown?.trimestres ?? 0) + (trimestresAvantElection(e) <= 3 ? 0.3 : 0) : 0;
   const sauvegarde = pol.groupes.map((g) => g.concessions);
   for (const g of pol.groupes) if (g.id === partiAdverse(e).id) g.concessions += bonusCR;
   const vote = voter(e, pol.positions, saillance);
   const senat = voteSenat(e, pol.positions, saillance);
   pol.groupes.forEach((g, i) => { g.concessions = sauvegarde[i]; });
+  limiterConsensus(vote, senat);
   return { vote, senat, adopte: vote.adopte && senat.pour >= pol.senat.obstruction };
+}
+
+/** Même les crédits les plus consensuels perdent des voix : 366 contre 34 en décembre 2024, 344 contre 74 en décembre 2026. */
+const PART_CONSENSUS = 0.92;
+function limiterConsensus(vote, senat) {
+  const total = vote.pour + vote.contre;
+  if (vote.pour > PART_CONSENSUS * total) {
+    const part = PART_CONSENSUS * total / vote.pour;
+    vote.pour = 0;
+    for (const d of vote.detail) {
+      const oui = Math.round((d.vote === 'pour' ? d.sieges - d.defections : d.defections) * part);
+      d.defections = d.vote === 'pour' ? d.sieges - oui : oui;
+      vote.pour += oui;
+    }
+    vote.contre = total - vote.pour;
+  }
+  if (senat.pour > PART_CONSENSUS * 100) {
+    const part = PART_CONSENSUS * 100 / senat.pour;
+    senat.pourR = Math.round(senat.pourR * part); senat.pourD = Math.round(senat.pourD * part);
+    senat.pour = senat.pourR + senat.pourD; senat.contre = 100 - senat.pour;
+  }
 }
 
 /** Chocs de popularité par groupe (sans dépendance circulaire avec social.js). */
@@ -613,6 +792,12 @@ function gererPlafondDette(e, choix = 'negocier') {
     return { cause: 'defaut', texte: 'Le plafond de la dette n\'a pas été relevé à temps : les États-Unis ont fait défaut sur une partie de leurs paiements, une première historique.' };
   }
   return null;
+}
+
+/** Scrutin du Sénat américain, tel qu'il est gardé dans l'historique des votes. */
+function resumeSenat(e, senat, adopte) {
+  const { REP, DEM } = e.politique.senat;
+  return { adopte, pour: senat.pour, contre: senat.contre, abstention: 0, detail: [{ id: 'REP', vote: `${senat.pourR} pour`, sieges: REP }, { id: 'DEM', vote: `${senat.pourD} pour`, sieges: DEM }] };
 }
 
 export function resumeVote(v) {
@@ -738,10 +923,12 @@ function majCoalition(e) {
 function majIntentions(e) {
   const i = e.politique.intentions;
   const m = e.macro;
-  const pop = e.social.popularite;
-  const cibleUnion = 19 + 0.35 * (pop - 20) + 0.8 * (m.croissanceAnnuelle - 1) - 0.6 * (m.chomage - 6.4) + 0.7 * effetParole(e);
-  const cibleAfD = 28 - 0.25 * (pop - 20) + 0.6 * (m.chomage - 6.4) + 1.5 * Math.max(0, m.inflation - 2.5) + (e.politique.chocAfD ?? 0);
-  const cibleSPD = 14 + 0.1 * ((e.politique.coalition?.satisfaction ?? 45) - 45) + 0.1 * (pop - 20);
+  // Tout se mesure par rapport au départ : sondages, popularité et chômage du premier jour
+  const d = e.politique.departIntentions ?? { CDUCSU: 19, AFD: 28, SPD: 14, popularite: 20, chomage: 6.4 };
+  const pop = e.social.popularite - d.popularite, chomage = m.chomage - d.chomage;
+  const cibleUnion = d.CDUCSU + 0.35 * pop + 0.8 * (m.croissanceAnnuelle - 1) - 0.6 * chomage + 0.7 * effetParole(e);
+  const cibleAfD = d.AFD - 0.25 * pop + 0.6 * chomage + 1.5 * Math.max(0, m.inflation - 2.5) + (e.politique.chocAfD ?? 0);
+  const cibleSPD = d.SPD + 0.1 * ((e.politique.coalition?.satisfaction ?? 45) - 45) + 0.1 * pop;
   i.CDUCSU = borner(i.CDUCSU + 0.25 * (cibleUnion - i.CDUCSU), 8, 45);
   i.AFD = borner(i.AFD + 0.25 * (cibleAfD - i.AFD), 8, 45);
   i.SPD = borner(i.SPD + 0.25 * (cibleSPD - i.SPD), 5, 30);
@@ -816,6 +1003,7 @@ export function majPolitique(e, alea, decisions = {}) {
     const d = gererPlafondDette(e, decisions.plafondDette);
     if (d) defaite = d;
   } else if (e.pays === 'allemagne') {
+    majLaender(e);
     majIntentions(e);
     const r = majCoalition(e);
     if (r?.rupture) {
@@ -985,27 +1173,54 @@ export function remaniement(e, { budget = false, cause = 'censure' } = {}) {
   return texte;
 }
 
+/** Pronostic d'un texte au Congrès, par la procédure ordinaire et par la réconciliation (null s'il n'y a rien à voter). */
+function prevoirTexteAmericain(e, reformes, impots) {
+  if (vide(reformes, impots)) return null;
+  const vote = voterAuCongres(e, reformes, impots);
+  const tri = trierReconciliation(reformes, impots);
+  const parReconciliation = vide(tri.reformes, tri.impots) ? null : voterAuCongres(e, tri.reformes, tri.impots);
+  return {
+    ...vote,
+    senat: { pour: vote.senat.pour, obstruction: e.politique.senat.obstruction },
+    reconciliation: parReconciliation && { adopte: parReconciliation.adopte, pour: parReconciliation.pour, contre: parReconciliation.contre, senat: parReconciliation.senat.pour },
+    reconciliationDisponible: !e.politique.reconciliations.includes(exerciceBudgetaire(e)),
+    horsReconciliation: [...tri.exclues.map((r) => trouverReforme(r.id, e.pays)?.nom), ...tri.impotsExclus.map((id) => nomImpot(id))],
+  };
+}
+
 /**
  * Prévision des votes pour l'interface, sans modifier l'état : vote du budget
  * avec les décisions en cours, vote des réformes proposées, menace de censure.
  * @param {object} e état déjà modifié par les décisions envisagées (copie)
  * @param {Array} reformes réformes proposées ce trimestre
+ * @param {object} impots États-Unis : taux d'impôts soumis au Congrès avec elles
+ * @param {string} procedure procédure choisie pour les réformes (Allemagne : 'conciliation')
  */
-export function prevoirVotes(e, reformes = []) {
+export function prevoirVotes(e, reformes = [], impots = {}, procedure = 'vote') {
   calculerPositions(e);
   majSatisfactions(e);
   const budget = voter(e, e.politique.positions, { social: 1.5, fiscal: 1.5, rigueur: 1.5 });
   const censure = e.pays === 'france' ? motionCensure(e) : null;
   const senatBudget = e.pays === 'etatsUnis' ? voteSenat(e, e.politique.positions, { social: 1.5, fiscal: 1.5, rigueur: 1.5 }).pour : null;
+  // États-Unis : que donneraient, à défaut, un financement provisoire ou un compromis avec l'autre parti ?
+  const essai = (procedure) => {
+    const x = structuredClone(e);
+    if (procedure === 'compromis') concederAuParti(x);
+    const s = scrutinBudgetEtatsUnis(x, procedure);
+    return { pour: s.vote.pour, contre: s.vote.contre, senat: s.senat.pour, adopte: s.adopte };
+  };
+  const secours = e.pays === 'etatsUnis' ? { provisoire: essai('cr'), compromis: essai('compromis') } : {};
   let texte = null;
-  const legislatives = reformes.filter((r) => exigeVote(e, trouverReforme(r.id)));
-  if (legislatives.length) {
+  const legislatives = reformes.filter((r) => exigeVote(e, trouverReforme(r.id, e.pays)));
+  if (e.pays === 'etatsUnis') texte = prevoirTexteAmericain(e, legislatives, impots);
+  else if (legislatives.length) {
     const positions = calculerPositions(e, legislatives);
-    const saillance = saillanceReformes(legislatives);
-    texte = e.pays === 'france' ? voterTexte(e, legislatives) : voter(e, positions, saillance);
+    const saillance = saillanceReformes(legislatives, e.pays);
+    const loi = e.pays === 'allemagne' ? parcoursLoi(e, legislatives, procedure) : null;
+    texte = loi ? { ...loi.bundestag, adopte: loi.adopte, loi } : voterTexte(e, legislatives);
     if (e.pays === 'france' && e.institutions) {
-      const ordinaires = legislatives.filter((r) => !trouverReforme(r.id)?.majoriteRenforcee);
-      const constitutionnelles = legislatives.filter((r) => trouverReforme(r.id)?.majoriteRenforcee);
+      const ordinaires = legislatives.filter((r) => !trouverReforme(r.id, e.pays)?.majoriteRenforcee);
+      const constitutionnelles = legislatives.filter((r) => trouverReforme(r.id, e.pays)?.majoriteRenforcee);
       const s = ordinaires.length ? voteSenatTexte(e, ordinaires) : null;
       texte.senatFrance = s ? { pour: s.pour, contre: s.contre, abstention: s.abstention, adopte: s.adopte } : null;
       if (constitutionnelles.length) {
@@ -1018,22 +1233,12 @@ export function prevoirVotes(e, reformes = []) {
       for (const g of e.politique.groupes) g.satisfaction = satisfaction(e, g, positions, saillance);
       texte.censureApres493 = motionCensure(e, -0.2);
       e.politique.groupes.forEach((g, i) => { g.satisfaction = sauvegarde[i]; });
-    } else if (e.pays === 'etatsUnis') {
-      const senat = voteSenat(e, positions, saillance);
-      texte.senat = { pour: senat.pour, obstruction: e.politique.senat.obstruction };
-      const recon = legislatives.filter((r) => reconciliable(r.id));
-      texte.senatReconciliation = recon.length ? voteSenat(e, calculerPositions(e, recon), saillance).pour : null;
-      texte.reconciliationDisponible = !e.politique.reconciliations.includes(exerciceBudgetaire(e));
-    } else {
-      const spd = e.politique.groupes.find((g) => g.partenaire);
-      texte.accordPartenaire = e.politique.coalition.rompue || satisfaction(e, { ...spd, posture: 'pivot', concessions: 0 }, positions, saillance) > -0.4 || e.politique.coalition.satisfaction > 70;
-      texte.deuxTiers = Math.ceil(e.politique.sieges * 2 / 3);
     }
   }
   return {
-    budget: { ...resumeVote(budget), senat: senatBudget },
+    budget: { ...resumeVote(budget), senat: senatBudget, ...secours },
     censure: censure ? { voix: censure.voix, majorite: censure.majorite, adoptee: censure.adoptee } : null,
-    texte: texte ? { ...resumeVote(texte), censureApres493: texte.censureApres493 ? { voix: texte.censureApres493.voix, majorite: texte.censureApres493.majorite, adoptee: texte.censureApres493.adoptee } : null, senatFrance: texte.senatFrance ?? null, revision: texte.revision ?? null, accordPartenaire: texte.accordPartenaire, deuxTiers: texte.deuxTiers, senat: texte.senat, senatReconciliation: texte.senatReconciliation, reconciliationDisponible: texte.reconciliationDisponible } : null,
+    texte: texte ? { ...resumeVote(texte), censureApres493: texte.censureApres493 ? { voix: texte.censureApres493.voix, majorite: texte.censureApres493.majorite, adoptee: texte.censureApres493.adoptee } : null, senatFrance: texte.senatFrance ?? null, revision: texte.revision ?? null, loi: texte.loi ?? null, senat: texte.senat, reconciliation: texte.reconciliation, reconciliationDisponible: texte.reconciliationDisponible, horsReconciliation: texte.horsReconciliation } : null,
     satisfactions: e.politique.groupes.map((g) => ({ id: g.id, nom: g.nom, sieges: g.sieges, satisfaction: g.satisfaction, posture: g.posture, couleur: g.couleur })),
   };
 }

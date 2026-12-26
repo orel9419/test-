@@ -7,6 +7,7 @@
  */
 import { enjeuxEvenement, domaineEvenement } from '../engine/index.js';
 import { REFORMES } from '../data/reformes.js';
+import { trouverReforme } from '../engine/reformes.js';
 import { dureeTrimestres } from '../engine/calendrier.js';
 import { combien, mot, enumeration } from '../engine/accord.js';
 import { ecartsIndicateurs } from './bilan.js';
@@ -77,13 +78,21 @@ export function recitNotation(notation = []) {
 }
 
 /** Réformes du tour, avec leur sort et leur date d'entrée en vigueur. */
-function lignesReformes(r) {
+function lignesReformes(r, pays) {
   return (r.reformes ?? []).map((x) => {
-    const def = REFORMES.find((d) => d.id === x.id);
+    const def = trouverReforme(x.id, pays);
     return {
       id: x.id, nom: def?.nom ?? x.id, option: def?.options?.find((o) => o.id === x.option)?.nom ?? null, adoptee: !x.erreur, referendum: !!x.referendum,
-      note: x.erreur ? phrase(x.erreur) : x.censurePartielle ? 'Le juge constitutionnel en a censuré une partie.' : def?.delai ? `En vigueur dans ${dureeTrimestres(def.delai)}.` : 'En vigueur tout de suite.',
+      note: x.erreur ? phrase(x.erreur) : x.censurePartielle ? 'Le juge constitutionnel en a censuré une partie.' : x.compromis ? 'Les Länder ont accepté un compromis : la moitié de la mesure est conservée.' : def?.delai ? `En vigueur dans ${dureeTrimestres(def.delai)}.` : 'En vigueur tout de suite.',
     };
+  });
+}
+
+/** États-Unis : impôts soumis au Congrès pendant le tour, avec leur sort. */
+function lignesImpots(r) {
+  return (r.impots ?? []).map((x) => {
+    const [nom, option] = x.texte.split(' : ');
+    return { id: x.id, nom, option, adoptee: x.adopte, impot: true, note: x.adopte ? 'La loi est votée, le nouveau taux s\'applique.' : 'Le Congrès n\'en veut pas : le taux ne change pas.' };
   });
 }
 
@@ -94,6 +103,7 @@ const majuscule = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function titreReformes(lignes) {
   const oui = lignes.filter((x) => x.adoptee).length;
   const non = lignes.length - oui;
+  if (lignes.every((x) => x.impot)) return !non ? 'Votre loi fiscale est votée' : !oui ? 'Votre loi fiscale est rejetée' : 'Votre loi fiscale est votée en partie';
   if (!non) return oui === 1 ? 'Votre réforme est adoptée' : `Vos ${enLettres(oui)} réformes sont adoptées`;
   if (!oui) return non === 1 ? 'Votre réforme est rejetée' : `Vos ${enLettres(non)} réformes sont rejetées`;
   return `${majuscule(enLettres(oui))} ${mot(oui, 'réforme')} ${mot(oui, 'adoptée')}, ${enLettres(non)} ${mot(non, 'rejetée')}`;
@@ -136,11 +146,11 @@ export function tempsForts(avant, apres) {
       sens: r.budget.adopte ? 1 : -1, vote: { pour: r.budget.pour, contre: r.budget.contre, abstention: r.budget.abstention ?? 0 }, scene,
     });
   }
-  const lignes = lignesReformes(r);
+  const lignes = [...lignesReformes(r, apres.pays), ...lignesImpots(r)];
   if (lignes.length) {
     const scene = scenes.find((s) => s.type === 'vote' && s.titre === 'Votre projet de loi') ?? null;
     cartes.push({
-      cle: 'reformes', genre: 'reformes', domaine: lignes.length === 1 ? domaineReforme(lignes[0].id) : 'direction', etiquette: mot(lignes.length, 'Réforme'), titre: titreReformes(lignes), reformes: lignes,
+      cle: 'reformes', genre: 'reformes', domaine: lignes.every((x) => x.impot) ? 'economie' : lignes.length === 1 ? domaineReforme(lignes[0].id) : 'direction', etiquette: lignes.every((x) => x.impot) ? 'Impôts' : mot(lignes.length, 'Réforme'), titre: titreReformes(lignes), reformes: lignes,
       suite: lignes.every((x) => x.adoptee) && r.navette && r.navette.issue !== 'accord' ? r.navette.texte : null,
       sens: lignes.some((x) => !x.adoptee) ? -1 : 1, vote: r.vote ? { pour: r.vote.pour, contre: r.vote.contre, abstention: r.vote.abstention ?? 0 } : null, scene,
     });

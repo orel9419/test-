@@ -6,6 +6,10 @@
  * Capitalisations et emplois : ORDRES DE GRANDEUR (estimation de jeu, fin
  * 2025-2026), à remplacer par des données de marché ; ils servent à chiffrer
  * le coût d'une prise de participation et le poids dans l'indice.
+ * Grandes valeurs américaines : relevé du 24/12/2026
+ * (https://stockanalysis.com/stocks/nvda/market-cap/,
+ * https://companiesmarketcap.com/intel/marketcap/,
+ * https://historyofmarket.com/sp500/largest-companies/).
  *
  * Champs : id, nom, secteur, partEtat (%), statutPart ('secondaire' |
  * 'a_verifier'), capitalisation (Md€ ou Md$), emplois (milliers dans le pays),
@@ -14,9 +18,13 @@
  */
 
 export const INDICES = {
-  france: { nom: 'CAC 40', valeur: 100, base100: true, note: 'Indice du jeu, base 100 au départ (niveau réel du CAC 40 non collecté).' },
-  allemagne: { nom: 'DAX', valeur: 25622.61, base100: false, note: 'Niveau de mi-octobre 2026 (Deutsche Börse, via ms-aktuell).' },
-  etatsUnis: { nom: 'S&P 500', valeur: 100, base100: true, note: 'Indice du jeu, base 100 au départ (niveau réel non collecté).' },
+  // Dernières clôtures avant Noël 2026
+  // https://www.boursorama.com/bourse/indices/cours/historique/1rPCAC
+  france: { nom: 'CAC 40', valeur: 8382.2, base100: false, note: 'Au départ, la clôture réelle du 24 décembre 2026 : 8 382,20 points (Euronext). Ensuite, le jeu la fait évoluer avec la croissance, les taux et le climat des affaires.' },
+  // https://www.ariva.de/news/roundup-aktien-frankfurt-schluss-weihnachtsrally-treibt-dax-12250792
+  allemagne: { nom: 'DAX', valeur: 26305.62, base100: false, note: 'Au départ, la clôture réelle du 23 décembre 2026 : 26 305,62 points (Deutsche Börse). Ensuite, le jeu la fait évoluer avec la croissance, les taux et le climat des affaires.' },
+  // https://portfolio-terminal.com/markets/stock-market-close/december-24-2026
+  etatsUnis: { nom: 'S&P 500', valeur: 7430.93, base100: false, note: 'Au départ, la clôture réelle du 24 décembre 2026 : 7 430,93 points. Ensuite, le jeu la fait évoluer avec la croissance, les taux et le climat des affaires.' },
 };
 
 /** Niveau de départ de la souveraineté économique (0 à 100, estimation de jeu). */
@@ -26,7 +34,7 @@ export const SOUVERAINETE_DEPART = { france: 52, allemagne: 45, etatsUnis: 68 };
 export const AGENCES = {
   france: { nom: 'Agence des participations de l\'État (APE) et Bpifrance', note: 'Portefeuille de 209,1 Md€ au 30/06/2025 (dont 67,9 Md€ coté), 86 entités ; 4,3 Md€ de dividendes en 2025.', dividendes: 4.3 },
   allemagne: { nom: 'Ministère fédéral des Finances et KfW', note: 'L\'État fédéral détient ses participations directement ou via la KfW (TenneT Germany, Deutsche Telekom, Uniper...).', dividendes: null },
-  etatsUnis: { nom: 'Départements du Commerce, de la Défense et de l\'Énergie', note: 'Pas d\'agence des participations : depuis 2025, l\'administration prend des participations au cas par cas (Intel, MP Materials, Lithium Americas, Trilogy Metals) et une « action de contrôle » dans U.S. Steel.', dividendes: null },
+  etatsUnis: { nom: 'Départements du Commerce, de la Défense et de l\'Énergie', note: 'Pas d\'agence des participations : depuis 2025, l\'administration entre au capital au cas par cas (Intel, MP Materials, Lithium Americas, Trilogy Metals) et garde une « action de contrôle » dans U.S. Steel. En novembre 2026, elle détenait des parts dans 41 entreprises, pour environ 31 Md$.', dividendes: null },
 };
 
 const F = (id, nom, secteur, partEtat, capitalisation, emplois, strategique, exposition = {}, autres = {}) => ({ id, nom, secteur, partEtat, capitalisation, emplois, strategique, exposition: { energie: 0.2, chine: 0.2, taux: 0.3, ...exposition }, cotee: true, ...autres });
@@ -84,27 +92,27 @@ export const FLEURONS = {
   allemagne: [
     F('sap', 'SAP', 'Logiciels', 0, 250, 30, 0.7, { chine: 0.1 }),
     F('siemens', 'Siemens', 'Industrie, automatisation', 0, 190, 85, 0.7, { chine: 0.5, energie: 0.3 }),
-    F('telekom', 'Deutsche Telekom', 'Télécommunications', 30, 150, 80, 0.8, { chine: 0.05 }, { statutPart: 'a_verifier', note: 'État fédéral et KfW ; ordre de grandeur non vérifié.' }),
+    F('telekom', 'Deutsche Telekom', 'Télécommunications', 28.6, 150, 80, 0.8, { chine: 0.05 }, { note: 'État fédéral (14,2 %) et banque publique KfW (14,4 %), au 30 juin 2026.' }),
     F('rheinmetall', 'Rheinmetall', 'Défense', 0, 80, 20, 1, { chine: 0 }),
     F('volkswagen', 'Volkswagen', 'Automobile', 0, 50, 300, 0.6, { energie: 0.5, chine: 0.9 }, { note: 'La Basse-Saxe (Land, pas l\'État fédéral) détient 20 % des droits de vote.' }),
     F('mercedes', 'Mercedes-Benz', 'Automobile', 0, 55, 170, 0.5, { energie: 0.4, chine: 0.8 }),
     F('basf', 'BASF', 'Chimie', 0, 40, 50, 0.6, { energie: 1, chine: 0.6 }),
-    F('commerzbank', 'Commerzbank', 'Banque', 12, 40, 25, 0.5, { taux: 0.9 }, { statutPart: 'a_verifier', note: 'Offre d\'UniCredit, à laquelle le gouvernement s\'oppose.' }),
+    F('commerzbank', 'Commerzbank', 'Banque', 13.3, 35, 25, 0.5, { taux: 0.9 }, { note: 'UniCredit détient la moitié du capital depuis décembre 2026 ; l\'État fédéral garde 13,27 %. Valeur : environ 33 € par action le 23/12/2026.' }),
     F('thyssenkrupp', 'Thyssenkrupp', 'Sidérurgie, sous-marins', 0, 6, 60, 0.8, { energie: 1, chine: 0.5 }),
-    F('uniper', 'Uniper', 'Gaz, électricité', 99, 15, 7, 0.9, { energie: 0.6 }, { note: 'Sauvée en 2022 ; vente lancée en mai 2026 (JPMorgan, UBS).' }),
+    F('uniper', 'Uniper', 'Gaz, électricité', 99, 14, 7, 0.9, { energie: 0.6 }, { note: 'Sauvée en 2022 ; vente lancée en mai 2026, trois candidats en lice fin 2026. L\'État doit redescendre à 25 % avant la fin de 2028. Valeur évoquée : jusqu\'à 14 Md€ (Reuters).' }),
     F('tennet', 'TenneT Germany', 'Réseau électrique', 25.1, 30, 4, 1, { energie: 0.1, taux: 0.6 }, { cotee: false, note: 'Contrat signé le 03/02/2026 par la KfW ; droit de veto sur les décisions stratégiques. Valeur : estimation de jeu.' }),
     F('hensoldt', 'Hensoldt', 'Électronique de défense', 25.1, 10, 5, 1, { chine: 0 }, { statutPart: 'a_verifier' }),
   ],
   etatsUnis: [
-    F('nvidia', 'Nvidia', 'Semi-conducteurs (IA)', 0, 4500, 30, 0.9, { chine: 0.4, energie: 0.05 }),
-    F('apple', 'Apple', 'Électronique grand public', 0, 4000, 90, 0.6, { chine: 0.9, energie: 0.05 }),
-    F('microsoft', 'Microsoft', 'Logiciels, cloud', 0, 3800, 125, 0.8, { chine: 0.2, energie: 0.05 }),
-    F('jpmorgan', 'JPMorgan Chase', 'Banque', 0, 850, 230, 0.6, { taux: 0.9 }),
+    F('nvidia', 'Nvidia', 'Semi-conducteurs (IA)', 0, 3400, 30, 0.9, { chine: 0.4, energie: 0.05 }),
+    F('apple', 'Apple', 'Électronique grand public', 0, 4950, 90, 0.6, { chine: 0.9, energie: 0.05 }),
+    F('microsoft', 'Microsoft', 'Logiciels, cloud', 0, 3400, 125, 0.8, { chine: 0.2, energie: 0.05 }),
+    F('jpmorgan', 'JPMorgan Chase', 'Banque', 0, 880, 230, 0.6, { taux: 0.9 }),
     F('exxon', 'ExxonMobil', 'Pétrole, gaz', 0, 480, 40, 0.7, { energie: -0.8 }),
-    F('tesla', 'Tesla', 'Automobile électrique', 0, 1400, 80, 0.5, { chine: 0.6, energie: 0.2 }),
+    F('tesla', 'Tesla', 'Automobile électrique', 0, 1500, 80, 0.5, { chine: 0.6, energie: 0.2 }),
     F('boeing', 'Boeing', 'Aéronautique, défense', 0, 160, 150, 1, { chine: 0.4 }),
     F('lockheed', 'Lockheed Martin', 'Défense', 0, 110, 120, 1, { chine: 0 }),
-    F('intel', 'Intel', 'Semi-conducteurs', 10, 180, 100, 1, { chine: 0.3 }, { note: 'Subventions du CHIPS Act converties en capital en 2025 (environ 10 %).' }),
+    F('intel', 'Intel', 'Semi-conducteurs', 9.9, 308, 100, 1, { chine: 0.3 }, { note: 'Subventions du CHIPS Act converties en capital en août 2025 (9,9 %, à 20,47 $ l\'action). La valeur de cette part a environ triplé depuis.' }),
     F('ussteel', 'U.S. Steel', 'Sidérurgie', 0, 15, 20, 0.8, { energie: 0.8, chine: 0.6 }, { cotee: false, actionSpecifique: true, note: 'Rachetée par Nippon Steel en 2025 ; l\'État détient une « action de contrôle » (golden share).' }),
     F('mpmaterials', 'MP Materials', 'Terres rares', 15, 10, 1, 1, { chine: 0.9 }, { note: 'Le département de la Défense détient environ 15 % (400 M$ d\'actions préférentielles convertibles).' }),
   ],

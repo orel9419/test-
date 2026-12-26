@@ -5,7 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { creerPartie, jouerTour, previsionG7, prochainSommet, peutNegocier } from '../src/engine/index.js';
-import { hoteG7 } from '../src/engine/g7.js';
+import { autresMembres, hoteG7 } from '../src/engine/g7.js';
+import { CONCESSIONS_G7, DOSSIERS_G7, concessionsG7, dossierG7 } from '../src/data/g7.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const contexte = lire('_contexte-mondial');
@@ -82,5 +83,65 @@ describe('G7', () => {
       e = jouerTour(e, { evenements: Object.fromEntries(e.evenements.enAttente.map((ev) => [ev.id, ev.choix[0].id])) });
     }
     expect(e.g7.historique.map((h) => h.annee)).toEqual([2027, 2028, 2029]);
+  });
+});
+
+describe('Le G7 vu de chaque capitale', () => {
+  const PAYS = ['france', 'allemagne', 'etatsUnis'];
+
+  it('chaque pays a ses propres concessions, et chacune rapproche quelqu\'un d\'autre que lui', () => {
+    for (const pays of PAYS) {
+      const liste = concessionsG7(pays);
+      expect(liste.length, pays).toBeGreaterThanOrEqual(4);
+      for (const [id, c] of liste) expect(Object.entries(c.bonus).some(([m, v]) => m !== pays && v > 0), `${pays} : ${id}`).toBe(true);
+    }
+    const noms = concessionsG7('etatsUnis').map(([id]) => id);
+    // Un président américain n'achète pas de gaz américain et ne s'aligne pas sur Washington
+    for (const id of ['gnl', 'numerique', 'ukraine', 'chine', 'agriculture']) expect(noms).not.toContain(id);
+    for (const id of ['surtaxes', 'armes_ukraine', 'troupes_europe', 'gaz_allies']) {
+      expect(noms).toContain(id);
+      expect(CONCESSIONS_G7[id].bonus).not.toHaveProperty('etatsUnis');
+      for (const europeen of ['france', 'allemagne']) expect(concessionsG7(europeen).map(([x]) => x)).not.toContain(id);
+    }
+  });
+
+  it('chaque dossier garde ses trois issues ; aucun effet ne touche les relations d\'un pays avec lui-même', () => {
+    for (const pays of PAYS) {
+      const e = nouvelle(pays);
+      for (const id of Object.keys(DOSSIERS_G7)) {
+        const d = dossierG7(id, pays);
+        for (const m of autresMembres(e)) expect(typeof d.positions[m], `${pays}, ${id} : ${m}`).toBe('number');
+        for (const niveau of ['ambitieux', 'compromis', 'echec']) {
+          const eff = d.effets(niveau, 'ambitieux');
+          expect(eff.texte, `${pays}, ${id}, ${niveau}`).toBeTruthy();
+          for (const x of Object.keys(eff.relations ?? {})) expect(x, `${pays}, ${id}, ${niveau}`).not.toBe(pays);
+        }
+      }
+    }
+  });
+
+  it('les dossiers français restent ceux d\'origine', () => {
+    for (const id of Object.keys(DOSSIERS_G7)) expect(dossierG7(id, 'france')).toBe(DOSSIERS_G7[id]);
+  });
+
+  it('une concession réservée à un autre pays est ignorée', () => {
+    const e = nouvelle('etatsUnis');
+    const base = { priorites: ['commerce'], ambition: ambition(['commerce']) };
+    const chances = (concessions) => previsionG7(e, { ...base, concessions }).agenda.find((d) => d.id === 'commerce').probabilites;
+    expect(chances(['gnl', 'agriculture'])).toEqual(chances([]));
+    expect(chances(['surtaxes']).echec).toBeLessThan(chances([]).echec);
+  });
+
+  it('Washington préside le sommet de 2027 : suspendre les surtaxes coûte des recettes et rapproche les alliés', () => {
+    let e = nouvelle('etatsUnis');
+    while (!prochainSommet(e).ceTrimestre) e = jouerTour(e, {}, { evenementsActifs: false });
+    const avant = { ...e.international.relations };
+    const joue = (concessions) => jouerTour(e, { g7: { priorites: ['commerce'], ambition: { commerce: 'compromis' }, concessions } }, { evenementsActifs: false });
+    const avec = joue(['surtaxes']), sans = joue([]);
+    expect(avec.resultatsTour.g7).toMatchObject({ annee: 2027, presidence: true, concessions: ['surtaxes'] });
+    const surtaxes = avec.international.modificateurs.filter((m) => /surtaxes/.test(m.source ?? ''));
+    expect(surtaxes.some((m) => m.type === 'recettes' && m.valeur === -20)).toBe(true);
+    expect(avec.international.relations.canada).toBeGreaterThan(sans.international.relations.canada);
+    expect(avec.international.relations.canada).toBeGreaterThan(avant.canada);
   });
 });

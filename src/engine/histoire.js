@@ -53,7 +53,7 @@ export function mesuresHistoire(e) {
   const reel = suite.reduce((p, x) => p * (1 + (x.croissanceT ?? 0) / 100), 1);
   const defense0 = e.statique?.budget?.defense ?? null;
   const vraies = (e.reformes?.actives ?? []).filter((a) => !a.diplomatique);
-  const parSujet = PRIORITES.map((x) => ({ ...x, n: vraies.filter((a) => x.categories.includes(trouverReforme(a.id)?.categorie)).length })).sort((a, b) => b.n - a.n);
+  const parSujet = PRIORITES.map((x) => ({ ...x, n: vraies.filter((a) => x.categories.includes(trouverReforme(a.id, e.pays)?.categorie)).length })).sort((a, b) => b.n - a.n);
   return {
     pays: e.pays, d, f, annees, large: Math.max(1, Math.sqrt(annees / 5)),
     dette: f.dette - d.dette, deficit: d.deficit - f.deficit, chomage: f.chomage - d.chomage, inflation: moyenne('inflation'), popularite: moyenne('popularite'),
@@ -322,6 +322,8 @@ function chronologie(e, reformes) {
   const chutes = new Map();
   for (const m of e.politique?.motions ?? []) if (m.adoptee && !absent(m.tour)) chutes.set(anneeDuTour(m.tour), [...(chutes.get(anneeDuTour(m.tour)) ?? []), m.tour]);
   [...chutes].forEach(([an, tours], i) => noter(an, tours[0], 6 - i * 0.8, tours.length > 1 ? 'Deux motions de censure renversent le gouvernement.' : 'Une motion de censure renverse le gouvernement.', 'crise'));
+  // États-Unis : vetos du joueur à une loi du Congrès
+  for (const v of e.politique?.vetos ?? []) noter(anneeDuTour(v.tour), v.tour, v.tient ? 4 : 6, `Veto contre ${v.nom}${v.tient ? '' : ' : le Congrès passe outre'}.`, 'crise');
   for (const x of e.defaites ?? []) noter(annee(x.trimestre) ?? anneeDuTour(x.tour), x.tour ?? 0, 6.5, x.texte, 'crise');
   reformes.slice(0, 6).forEach((r, i) => noter(anneeDuTour(r.tour), r.tour, 6 - i * 0.6, `Réforme votée : « ${r.nom} ».`, 'reforme'));
   const fin = annee(h.at(-1)?.trimestre);

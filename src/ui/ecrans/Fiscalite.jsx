@@ -4,10 +4,19 @@ import Badge from '../composants/Badge.jsx';
 import Info from '../composants/Info.jsx';
 import Apercu from './Apercu.jsx';
 import NoteSouveraine from '../composants/NoteSouveraine.jsx';
+import VoteCongres from '../composants/VoteCongres.jsx';
 import { md, nombre, pct, signe } from '../format.js';
 import { structurelSchuldenbremse } from '../../engine/finances.js';
+import { impotsVotes } from '../../engine/politique.js';
 
-export default function Fiscalite({ partie, decisions, majDecisions, apercu }) {
+/** Sous le curseur : le repère auquel comparer le taux choisi. */
+function repere(def, c) {
+  if (def.unite !== '%') return 'Indice 100 = barème ou tarifs de départ';
+  if (c.tauxDepart !== undefined) return `Prévu par la loi : ${nombre(c.tauxRef, 1)} % (${nombre(c.tauxDepart, 1)} % au départ)`;
+  return `Taux de départ : ${nombre(c.tauxRef, 1)} %`;
+}
+
+export default function Fiscalite({ partie, decisions, majDecisions, apercu, prevision }) {
   const f = partie.finances;
   const impots = Object.entries(partie.impots).filter(([, c]) => c.taux !== null && c.tauxRef !== null);
   const fixe = partie.impots.fixe;
@@ -16,6 +25,9 @@ export default function Fiscalite({ partie, decisions, majDecisions, apercu }) {
   const regles = partie.statique.regles;
   const dernier = f.historiqueAnnuel.at(-1);
   const trajectoire = decisions.trajectoire ?? {};
+  // États-Unis : la plupart des taux se votent, dans la même loi que les réformes du tour
+  const us = partie.pays === 'etatsUnis';
+  const votes = impotsVotes(partie);
 
   return (
     <div className="pile">
@@ -23,25 +35,27 @@ export default function Fiscalite({ partie, decisions, majDecisions, apercu }) {
       <div className="grille-2">
         <div className="carte pile">
           <h3>Prélèvements <Info texte="Les rendements dépendent du taux, de l'assiette (consommation, salaires, profits...) et du comportement des contribuables : une forte hausse rapporte moins que prévu, car l'assiette s'érode." /></h3>
+          {us && <p className="petit muet">Aux États-Unis, l'impôt se vote au Congrès : vos changements forment une seule loi avec les réformes du tour. {votes.includes('droitsDouane') ? 'Depuis la loi que vous avez signée, les droits de douane aussi.' : 'Seuls les droits de douane se décident par décret, dans les limites que la loi et les juges vous laissent.'}</p>}
           {impots.map(([id, c]) => {
             const def = IMPOTS[id];
             const t = decisions.impots[id] ?? c.taux;
             return (
               <div key={id}>
                 <div className="ligne espace">
-                  <span className="ligne" style={{ gap: '0.35rem' }}><strong className="petit">{def.nom}</strong><Info texte={def.description} /></span>
+                  <span className="ligne" style={{ gap: '0.35rem' }}><strong className="petit">{def.nom}</strong><Info texte={def.description} />{us && !votes.includes(id) && <span className="etiquette">par décret</span>}</span>
                   <span className="petit chiffres">{nombre(t, def.unite === '%' ? 1 : 0)}{def.unite === '%' ? ' %' : ''} · {md(c.rendement ?? c.R0, 1)}</span>
                 </div>
                 <input type="range" min={c.bornes[0]} max={c.bornes[1]} step={c.pas} value={t} aria-label={def.nom}
                   onChange={(ev) => majDecisions((d) => ({ impots: { ...d.impots, [id]: Number(ev.target.value) } }))} />
                 <div className="ligne espace tres-petit muet">
-                  <span>{def.unite === '%' ? `Taux de départ : ${nombre(c.tauxRef, 1)} %` : 'Indice 100 = barème ou tarifs de départ'}</span>
+                  <span>{repere(def, c)}</span>
                   <Badge provenance={partie.statique.impots[id]?.provenance} />
                 </div>
               </div>
             );
           })}
           <div className="ligne espace petit muet"><span>Autres prélèvements et recettes (non pilotés)</span><span className="chiffres">{md(fixe.rendement ?? fixe.R0, 0)}</span></div>
+          {us && <VoteCongres partie={partie} decisions={decisions} majDecisions={majDecisions} prevision={prevision} />}
           <div className="ligne espace"><strong>Total des recettes</strong><strong className="chiffres">{md(total, 0)}</strong></div>
         </div>
         <div className="pile">

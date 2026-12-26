@@ -4,6 +4,8 @@
  *
  * Champs : id, titre, pays ('tous' ou liste), condition(e), probabilite(e) par
  * trimestre, unique, description(e), choix [{ id, texte, effets(e) }].
+ * Les dossiers « tous » sont écrits pour la France : leurs versions américaine
+ * et allemande sont dans dossiersPays.js.
  *
  * Effets possibles : depensesExceptionnelles (Md€, une fois),
  * depensesTemporaires [{ poste, valeur Md€/an, duree trimestres }], chocs,
@@ -47,13 +49,13 @@ export const EVENEMENTS = [
     pays: 'tous',
     condition: (e) => e.monde.conflit === 'desescalade' && e.monde.trimestresDepuisChangement === 0,
     probabilite: () => 1,
-    description: (e) => 'Un cessez-le-feu permet la reprise progressive du trafic dans le détroit d\'Ormuz. Les prix de l\'énergie refluent. ' + (e?.pays === 'allemagne'
-      ? 'Faut-il en profiter pour alourdir les taxes sur l\'énergie, en plus du prix du CO2 national (55 € la tonne en 2025, entre 55 et 65 € en 2026) ?'
-      : e?.pays === 'etatsUnis'
-        ? 'Faut-il en profiter pour relever les taxes sur l\'énergie ? La taxe fédérale sur l\'essence n\'a pas bougé depuis 1993 (18,4 cents par gallon).'
-        : 'Faut-il en profiter pour relever la fiscalité carbone, gelée depuis 2018 ?'),
+    description: () => 'Un cessez-le-feu permet la reprise progressive du trafic dans le détroit d\'Ormuz. Les prix de l\'énergie refluent. Faut-il en profiter pour relever la fiscalité carbone, gelée depuis 2018 ?',
     choix: [
-      { id: 'carbone', texte: 'Relever les taxes sur l\'énergie de 10 % pendant que les prix baissent', effets: (e) => { if (e.impots.accisesEnergie) e.impots.accisesEnergie.taux = Math.min(e.impots.accisesEnergie.bornes[1], e.impots.accisesEnergie.taux + 10); return { opinion: { agriculteurs: -4, salaries: -2, jeunes: 2 }, texte: 'La baisse des prix à la pompe est en partie captée par l\'État.' }; } },
+      { id: 'carbone', texte: 'Relever les taxes sur l\'énergie de 10 % pendant que les prix baissent', effets: (e) => {
+        const taxe = e.impots.accisesEnergie;
+        if (taxe) taxe.taux = Math.min(taxe.bornes[1], taxe.taux + 10);
+        return { opinion: { agriculteurs: -4, salaries: -2, jeunes: 2 }, texte: 'La baisse des prix à la pompe est en partie captée par l\'État.' };
+      } },
       { id: 'laisser', texte: 'Laisser la baisse des prix profiter aux ménages', effets: () => ({ opinion: { salaries: 2, retraites: 1 }, texte: 'Le pouvoir d\'achat se redresse.' }) },
     ],
   },
@@ -109,80 +111,94 @@ export const EVENEMENTS = [
     pays: 'tous',
     condition: (e) => e.tour >= 1,
     probabilite: () => 0.08,
-    description: (e) => `Un groupe ${e.pays === 'etatsUnis' ? 'adossé à des capitaux chinois' : 'américain'} propose de racheter une entreprise de pointe (${e.pays === 'etatsUnis' ? 'IA et puces' : 'composants pour la défense et le spatial'}). Le contrôle des investissements étrangers permet de s'y opposer.`,
+    description: () => 'Un groupe américain propose de racheter une entreprise de pointe (composants pour la défense et le spatial). Le contrôle des investissements étrangers permet de s\'y opposer.',
     choix: [
-      { id: 'bloquer', texte: 'Bloquer le rachat (contrôle des investissements étrangers)', effets: (e) => ({ souverainete: 3, climatAffaires: -1, relations: e.pays === 'etatsUnis' ? { chine: -4 } : { etatsUnis: -3 }, texte: 'Le rachat est interdit. Il faudra trouver des investisseurs nationaux.' }) },
+      { id: 'bloquer', texte: 'Bloquer le rachat (contrôle des investissements étrangers)', effets: () => ({ souverainete: 3, climatAffaires: -1, relations: { etatsUnis: -3 }, texte: 'Le rachat est interdit. Il faudra trouver des investisseurs nationaux.' }) },
       { id: 'conditions', texte: 'Autoriser sous conditions (emplois, brevets, sites maintenus)', effets: () => ({ souverainete: -1, climatAffaires: 1, texte: 'L\'acquéreur s\'engage pour cinq ans. Le contrôle du respect des engagements sera délicat.' }) },
-      { id: 'public', texte: 'Faire racheter par un fonds public (Bpifrance, KfW ou fonds fédéral)', effets: (e) => ({ acquisition: e.pays === 'etatsUnis' ? 8 : 1.5, souverainete: 4, climatAffaires: -1, texte: 'La pépite reste nationale, l\'État est actionnaire.' }) },
+      { id: 'public', texte: 'Faire racheter par Bpifrance, la banque publique d\'investissement (1,5 Md€)', effets: () => ({ acquisition: 1.5, souverainete: 4, climatAffaires: -1, texte: 'La pépite reste nationale, l\'État est actionnaire.' }) },
     ],
   },
   {
+    // UniCredit : 50,05 % des droits de vote le 11/12/2026 ; l'État fédéral garde 13,27 % (accord de novembre 2026, vente possible)
+    // https://www.commerzbank.de/konzern/was-uns-bewegt/commerzbank-als-unternehmen/2026-unicredit-position-faq.html
+    // https://aktiencheck.de/artikel/commerzbank-aktienanalyse-unicredit-knackt-die-50-prozent-wie-viel-kontrolle
     id: 'unicredit_commerzbank',
-    titre: 'UniCredit lance une offre sur Commerzbank',
+    titre: 'Commerzbank passe sous contrôle italien',
     pays: DE,
     unique: true,
     condition: (e) => (fleuron(e, 'commerzbank')?.partEtat ?? 0) > 0,
     probabilite: () => 0.3,
-    description: () => 'La banque italienne, déjà premier actionnaire, veut prendre le contrôle. Le gouvernement fédéral s\'y oppose publiquement ; la Commission européenne et la BCE plaident pour une union bancaire avec des banques transfrontalières.',
+    description: (e) => `L'italien UniCredit a franchi la barre des 50 % en décembre 2026. L'État fédéral, entré au capital pour sauver la banque pendant la crise financière, garde environ 13 % des actions, soit ${md(fleuron(e, 'commerzbank').valeurMarche * fleuron(e, 'commerzbank').partEtat / 100)} Md€. Que faire de cette part ?`,
     choix: [
-      { id: 'refuser', texte: 'Refuser de vendre les parts de l\'État et faire pression sur les actionnaires', effets: () => ({ souverainete: 2, relations: { italie: -6, ue: -3 }, entreprise: { id: 'commerzbank', valeur: -4 }, opinion: { salaries: 1 }, texte: 'L\'offre échoue pour l\'instant ; l\'Allemagne est accusée de freiner l\'union bancaire.' }) },
-      { id: 'vendre', texte: 'Vendre les 12 % de l\'État à UniCredit', effets: (e) => { const f = fleuron(e, 'commerzbank'); return { cession: f.valeurMarche * f.partEtat / 100 * 1.15, entreprise: { id: 'commerzbank', partEtat: 0 }, souverainete: -3, relations: { italie: 6, ue: 4 }, opinion: { salaries: -2 }, texte: `L'État encaisse ${md(f.valeurMarche * f.partEtat / 100 * 1.15)} Md€ avec la prime de contrôle. Les syndicats redoutent des suppressions de postes.` }; } },
-      { id: 'garanties', texte: 'Négocier des garanties (siège à Francfort, emplois, crédit aux PME)', effets: () => ({ relations: { italie: 2 }, souverainete: -1, texte: 'Un accord est trouvé : l\'intégration se fera progressivement.' }) },
+      { id: 'refuser', texte: 'La garder pour peser sur les emplois et le crédit aux PME', effets: () => ({ souverainete: 1, relations: { italie: -2 }, opinion: { salaries: 1 }, texte: 'L\'État reste au capital, sans pouvoir de blocage : UniCredit décide, Berlin surveille.' }) },
+      { id: 'vendre', texte: 'La vendre à UniCredit, au prix du marché', effets: (e) => { const f = fleuron(e, 'commerzbank'); const prix = f.valeurMarche * f.partEtat / 100; return { cession: prix, entreprise: { id: 'commerzbank', partEtat: 0 }, souverainete: -2, relations: { italie: 5, ue: 3 }, opinion: { salaries: -2 }, texte: `L'État encaisse ${md(prix)} Md€ et la dette recule d'autant. Les syndicats redoutent des suppressions de postes.` }; } },
+      { id: 'garanties', texte: 'Négocier des garanties écrites avant toute vente', effets: () => ({ relations: { italie: 2, ue: 1 }, texte: 'UniCredit s\'engage sur le siège de Francfort et sur le crédit aux PME. L\'État pourra vendre plus tard, en meilleure position.' }) },
     ],
   },
   {
+    // Discussions avec Jindal suspendues (mai 2026), 11 000 postes en moins d'ici 2030 ; prix réduit de l'électricité : 5 centimes, moitié de la consommation, 2026 à 2028
+    // https://www.thyssenkrupp.com/en/press-detail/thyssenkrupp-ag-and-jindal-international-steel-have-mutually-agreed-to-pause-talks-regarding-a-stake-in-thyssenkrupp-steel-89792
+    // https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Schlaglichter-der-Wirtschaftspolitik/2027/01/06-ausweitung-des-industriestrompreises.html
     id: 'thyssenkrupp_acier',
-    titre: 'Thyssenkrupp Steel menace de fermer des sites',
+    titre: 'Thyssenkrupp : 11 000 emplois de l\'acier en moins',
     pays: DE,
     unique: true,
     condition: (e) => e.monde.energie > 140 || (fleuron(e, 'thyssenkrupp')?.sante ?? 60) < 45,
     probabilite: () => 0.25,
-    description: () => 'Le premier sidérurgiste allemand veut réduire fortement ses capacités et ses effectifs. L\'usine de réduction directe à l\'hydrogène de Duisbourg, subventionnée par l\'État fédéral et la Rhénanie-du-Nord-Westphalie, est remise en cause.',
+    description: () => 'Le premier sidérurgiste allemand supprime 11 000 postes d\'ici 2030, et les discussions avec le repreneur indien Jindal sont suspendues depuis mai 2026. À Duisbourg, l\'usine qui doit remplacer le charbon par l\'hydrogène, aidée d\'environ 2 Md€ d\'argent public, avance au ralenti.',
     choix: [
-      { id: 'hydrogene', texte: 'Garantir un prix de l\'électricité industrielle (Industriestrompreis) pour la sidérurgie', effets: () => ({ depensesTemporaires: [{ poste: 'economieFinances', valeur: 3, duree: 8 }], entreprise: { id: 'thyssenkrupp', sante: 15, relation: 15 }, souverainete: 2, coalition: 4, texte: 'Les sites sont maintenus ; Bruxelles surveille ces aides.' }) },
+      { id: 'hydrogene', texte: 'Étendre le prix réduit de l\'électricité à toute leur consommation (3 Md€ par an pendant deux ans)', effets: () => ({ depensesTemporaires: [{ poste: 'economieFinances', valeur: 3, duree: 8 }], entreprise: { id: 'thyssenkrupp', sante: 15, relation: 15 }, souverainete: 2, coalition: 4, texte: 'Le tarif de 5 centimes ne couvrait que la moitié de la consommation des usines. Bruxelles surveille ces aides.' }) },
       { id: 'capital', texte: 'Entrer au capital de la branche acier (environ 2 Md€)', effets: () => ({ acquisition: 2, entreprise: { id: 'thyssenkrupp', partEtat: 25, sante: 10 }, souverainete: 4, climatAffaires: -2, coalition: 6, texte: 'L\'État fédéral devient actionnaire de référence de l\'acier allemand.' }) },
       { id: 'laisser', texte: 'Laisser la restructuration se faire', effets: () => ({ entreprise: { id: 'thyssenkrupp', emplois: -15 }, chocPIB: -0.05, coalition: -8, chocAfD: 0.5, opinion: { salaries: -3 }, texte: 'IG Metall manifeste dans la Ruhr ; le SPD est furieux.' }) },
     ],
   },
   {
+    // Trois candidats fin 2026 (Equinor, Centrica, Brookfield avec le fonds de pension canadien CPPIB) ; au plus 25 % plus une action fin 2028 ; valeur évoquée : jusqu'à 14 Md€
+    // https://www.wiwo.de/unternehmen/energie/uniper-verkauf-darum-hat-die-bundesregierung-rwe-und-ep-group-aussortiert/100273767.html
+    // https://www.aktien.news/uniper-verkauf-brookfield-equinor-und-centrica-in-nachster-bieterrunde
     id: 'uniper_vente',
-    titre: 'Vente d\'Uniper : le moment est-il venu ?',
+    titre: 'Uniper : à qui vendre, et quand ?',
     pays: DE,
     unique: true,
     condition: (e) => (fleuron(e, 'uniper')?.partEtat ?? 0) > 50,
     probabilite: () => 0.3,
-    description: (e) => `Sauvé en 2022 pour éviter une rupture d'approvisionnement en gaz, Uniper est détenu à 99 % par l'État. Le ministère des Finances a lancé la vente en mai 2026. Valeur estimée de la participation : ${md(fleuron(e, 'uniper').valeurMarche * 0.99)} Md€.`,
+    description: (e) => `Sauvé en 2022, quand le gaz russe s'est arrêté, Uniper appartient à 99 % à l'État. En échange, Berlin a promis à Bruxelles de redescendre à 25 % avant la fin de 2028. Trois candidats restaient en lice fin 2026 : le norvégien Equinor, le britannique Centrica et le canadien Brookfield. La participation vaut environ ${md(fleuron(e, 'uniper').valeurMarche * fleuron(e, 'uniper').partEtat / 100)} Md€.`,
     choix: [
-      { id: 'vendre', texte: 'Vendre maintenant à un énergéticien', effets: (e) => { const f = fleuron(e, 'uniper'); return { cession: f.valeurMarche * f.partEtat / 100, entreprise: { id: 'uniper', partEtat: 25 }, souverainete: -2, texte: 'L\'État garde une minorité de blocage de 25 % pour la sécurité d\'approvisionnement.' }; } },
-      { id: 'attendre', texte: 'Attendre de meilleures conditions de marché', effets: () => ({ texte: 'La vente est reportée ; Bruxelles rappelle l\'engagement de céder d\'ici 2028.', relations: { ue: -1 } }) },
-      { id: 'garder', texte: 'Garder Uniper comme opérateur public de sécurité énergétique', effets: () => ({ souverainete: 3, relations: { ue: -4 }, climatAffaires: -1, texte: 'L\'Allemagne devra négocier avec la Commission, qui avait conditionné l\'aide de 2022 à une cession.' }) },
+      { id: 'vendre', texte: 'Vendre les trois quarts à un énergéticien', effets: (e) => { const f = fleuron(e, 'uniper'); const prix = f.valeurMarche * Math.max(0, f.partEtat - 25) / 100; return { cession: prix, entreprise: { id: 'uniper', partEtat: 25 }, souverainete: -2, relations: { ue: 2 }, texte: `L'État encaisse ${md(prix)} Md€ et garde une minorité de blocage de 25 %, pour la sécurité d'approvisionnement.` }; } },
+      { id: 'attendre', texte: 'Préparer un retour en Bourse par étapes', effets: () => ({ relations: { ue: -1 }, texte: 'L\'État espère vendre mieux et plus tard. Bruxelles rappelle l\'échéance de 2028.' }) },
+      { id: 'garder', texte: 'Garder Uniper comme opérateur public du gaz', effets: () => ({ souverainete: 3, relations: { ue: -4 }, climatAffaires: -1, texte: 'L\'Allemagne devra négocier avec la Commission, qui avait autorisé le sauvetage de 2022 à condition de vendre.' }) },
     ],
   },
   {
+    // État fédéral : 9,9 % depuis août 2025 ; Ohio : production repoussée de 2025 à 2030-2031 au plus tôt
+    // https://www.tomshardware.com/tech-industry/semiconductors/intels-fab-roadmap-examined
     id: 'intel_soutien',
     titre: 'Intel demande un nouveau soutien fédéral',
     pays: US,
     unique: true,
     condition: (e) => e.tour >= 1,
     probabilite: () => 0.2,
-    description: () => 'Les usines de l\'Ohio prennent du retard. Intel, dont l\'État fédéral détient environ 10 % depuis la conversion des subventions du CHIPS Act en 2025, demande des commandes publiques et des capitaux.',
+    description: () => 'La grande usine de puces de l\'Ohio devait produire dès 2025 ; elle est repoussée à 2030 au plus tôt. Intel, dont l\'État fédéral détient 9,9 % depuis août 2025, demande des commandes publiques et des capitaux.',
     choix: [
-      { id: 'capital', texte: 'Monter à 20 % du capital (environ 18 Md$)', effets: () => ({ acquisition: 18, entreprise: { id: 'intel', partEtat: 20, sante: 12, relation: 10 }, souverainete: 4, climatAffaires: -1, texte: 'Le Trésor devient le premier actionnaire d\'Intel.' }) },
+      { id: 'capital', texte: 'Monter à 20 % du capital, au prix du marché', effets: (e) => { const f = fleuron(e, 'intel'); const prix = f.valeurMarche * Math.max(0, 20 - f.partEtat) / 100; return { acquisition: prix, entreprise: { id: 'intel', partEtat: Math.max(20, f.partEtat), sante: 12, relation: 10 }, souverainete: 4, climatAffaires: -1, texte: `Le Trésor paie ${md(prix)} Md$ et devient de loin le premier actionnaire d'Intel.` }; } },
       { id: 'commandes', texte: 'Imposer des puces produites aux États-Unis dans les marchés de défense', effets: () => ({ depensesTemporaires: [{ poste: 'defense', valeur: 4, duree: 8 }], entreprise: { id: 'intel', sante: 8 }, souverainete: 2, texte: 'Les commandes de défense garantissent des débouchés.' }) },
-      { id: 'laisser', texte: 'Laisser le marché trancher', effets: () => ({ entreprise: { id: 'intel', sante: -10, valeur: -8 }, souverainete: -3, texte: 'Le chantier de l\'Ohio est encore retardé.' }) },
+      { id: 'laisser', texte: 'Laisser le marché trancher', effets: () => ({ entreprise: { id: 'intel', sante: -10, valeur: -8 }, souverainete: -3, texte: 'Le chantier de l\'Ohio prend encore du retard.' }) },
     ],
   },
   {
+    // Loi S. 6088 (« Export Controls Modernization Act ») : unanimité au Sénat, 331 voix à 0 à la Chambre le 21/12/2026 ; signature annoncée, non confirmée le 26/12/2026
+    // https://www.voanews.com/a/us-senate-passes-bill-to-tighten-ai-chip-exports-to-china-20261221/8238446.html
+    // Ventes de H200 sous licence, 25 % des recettes pour le Trésor : https://xenospectrum.com/en/us-chip-export-bill-nvidia-h200/
     id: 'nvidia_chine',
-    titre: 'Puces d\'IA : faut-il autoriser les ventes de Nvidia à la Chine ?',
+    titre: 'Puces d\'IA : quelles licences pour la Chine ?',
     pays: US,
     unique: true,
     condition: (e) => e.tour >= 1,
     probabilite: () => 0.2,
-    description: () => 'En 2025, l\'administration a autorisé certaines ventes en Chine en échange de 15 % du chiffre d\'affaires réalisé. Les faucons du Congrès y voient une menace pour la sécurité nationale.',
+    description: () => 'En décembre 2026, le Congrès a voté à l\'unanimité une loi qui ferme la Chine aux puces d\'intelligence artificielle les plus puissantes. Les modèles un cran en dessous, comme le H200 de Nvidia, restent possibles sous licence, au cas par cas. Pékin promet des représailles. Comment appliquer la loi ?',
     choix: [
-      { id: 'autoriser', texte: 'Autoriser contre 15 % du chiffre d\'affaires', effets: () => ({ entreprise: { id: 'nvidia', valeur: 4 }, relations: { chine: 4 }, souverainete: -2, depensesTemporaires: [{ poste: 'economieFinances', valeur: -2, duree: 4 }], texte: 'Le Trésor encaisse environ 2 Md$ (estimation) ; la Chine continue de développer ses propres puces.' }) },
-      { id: 'interdire', texte: 'Interdire les ventes de puces avancées', effets: () => ({ entreprise: { id: 'nvidia', valeur: -6 }, relations: { chine: -6 }, souverainete: 3, texte: 'Pékin riposte en restreignant ses exportations de terres rares.' }) },
+      { id: 'autoriser', texte: 'Accorder des licences au cas par cas, contre 25 % des ventes', effets: () => ({ entreprise: { id: 'nvidia', valeur: 3 }, relations: { chine: 3 }, souverainete: -2, depensesTemporaires: [{ poste: 'economieFinances', valeur: -2, duree: 4 }], texte: 'Le Trésor encaisse environ 2 Md$ (estimation) ; la Chine continue de développer ses propres puces.' }) },
+      { id: 'interdire', texte: 'Refuser toutes les licences', effets: () => ({ entreprise: { id: 'nvidia', valeur: -5 }, relations: { chine: -6 }, souverainete: 3, texte: 'Pékin riposte en freinant ses exportations de terres rares.' }) },
     ],
   },
 
@@ -345,9 +361,7 @@ export const EVENEMENTS = [
     pays: 'tous',
     condition: (e) => e.monde.energie > 150 || e.macro.ecartProduction < -1,
     probabilite: () => 0.15,
-    description: (e) => (e.pays === 'allemagne'
-      ? 'Un équipementier automobile annonce la fermeture de trois usines en Allemagne : 8 000 emplois menacés.'
-      : 'Un sidérurgiste annonce la fermeture d\'un haut-fourneau dans le Nord : 3 000 emplois menacés.'),
+    description: () => 'Un sidérurgiste annonce la fermeture d\'un haut-fourneau dans le Nord : 3 000 emplois menacés.',
     choix: [
       { id: 'nationaliser', texte: 'Nationalisation temporaire (3 Md€)', effets: () => ({ depensesExceptionnelles: 3, chocs: { salaries: 4, entrepreneurs: -3 }, texte: 'Le site est sauvé, pour l\'instant.' }) },
       { id: 'aides', texte: 'Aides conditionnées au maintien de l\'emploi (1 Md€)', effets: () => ({ depensesExceptionnelles: 1, chocs: { salaries: 2 }, texte: 'Un repreneur partiel est trouvé.' }) },
@@ -363,11 +377,11 @@ export const EVENEMENTS = [
     calendrier: true,
     // Position reconduite d'un sommet à l'autre ; la question est reposée tous les cinq ans
     reconduction: { annees: 5, nom: 'sommet' },
-    condition: (e) => e.trimestre.t === 3 && e.trimestre.annee >= 2027,
-    // 2027 : sommet de Tirana (Albanie), date à confirmer ; ensuite, sommet annuel supposé
-    // (une demande à trancher six années sur dix)
-    probabilite: (e) => (e.trimestre.annee === 2027 ? 1 : 0.6),
-    description: (e) => `${e.trimestre.annee === 2027 ? 'Sommet de Tirana, le premier organisé en Albanie (date à confirmer). ' : ''}${partDefense(e) >= OBJECTIF_OTAN ? 'Votre pays tient déjà l\'objectif de 3,5 % du PIB de dépenses de défense : un nouvel engagement ne lui demanderait pas de hausse supplémentaire.' : e.pays === 'etatsUnis' ? 'Vous exigez des alliés européens une accélération vers 3,5 % du PIB de dépenses de défense ; ils attendent en retour un engagement américain clair.' : 'Washington exige une accélération vers 3,5 % du PIB de dépenses de défense.'} Votre pays est à ${partDefense(e).toFixed(1).replace('.', ',')} %.`,
+    condition: (e) => e.trimestre.t === 3 && e.trimestre.annee >= 2028,
+    // Pas de sommet en 2027 (annonce du 12 novembre 2026) : l'Alliance ne se réunit plus chaque année.
+    // Le prochain aura lieu à Tirana, en 2028 si les alliés s'accordent ; ensuite, six années sur dix (hypothèse)
+    probabilite: (e) => (e.trimestre.annee === 2028 ? 1 : 0.6),
+    description: (e) => `${e.trimestre.annee === 2028 ? 'Sommet de Tirana, le premier organisé en Albanie : faute d\'accord entre alliés, celui de 2027 n\'a pas eu lieu. ' : ''}${partDefense(e) >= OBJECTIF_OTAN ? 'Votre pays tient déjà l\'objectif de 3,5 % du PIB de dépenses de défense : un nouvel engagement ne lui demanderait pas de hausse supplémentaire.' : 'Washington exige une accélération vers 3,5 % du PIB de dépenses de défense.'} Votre pays est à ${partDefense(e).toFixed(1).replace('.', ',')} %.`,
     choix: [
       { id: 'engager', texte: 'S\'engager sur une hausse supplémentaire de 5 % du budget de défense', effets: (e) => {
         // Objectif déjà atteint : l'engagement est salué sans nouvelle hausse (un engagement reconduit ne s'empile pas sans fin)
@@ -417,16 +431,22 @@ export const EVENEMENTS = [
     ],
   },
   {
+    // Gouvernement AfD en Saxe-Anhalt depuis le 08/12/2026 ; décembre 2026 : douze Länder sur seize demandent au Bundesrat un groupe de travail avec
+    // l'État fédéral (conclusions attendues le 01/11/2027) ; le ministère de l'Intérieur propose plutôt six juges fédéraux
+    // https://www.zdfheute.de/politik/deutschland/bund-laender-arbeitsgruppe-afd-verbotsverfahren-merz-100.html
+    // https://www.zdfheute.de/politik/deutschland/afd-verbotsverfahren-arbeitsgruppe-dobrindt-dagegen-100.html
+    // Précédents : https://www.bundesverfassungsgericht.de/SharedDocs/Pressemitteilungen/DE/2017/bvg17-004.html (NPD, 17/01/2017)
     id: 'afd_regionale',
-    titre: 'L\'AfD aux portes d\'un gouvernement régional',
+    titre: 'Faut-il étudier une interdiction de l\'AfD ?',
     pays: DE,
     condition: (e) => e.trimestre.annee === 2027 && e.trimestre.t === 1,
     probabilite: () => 0.8,
     unique: true,
-    description: () => 'En Saxe-Anhalt, où l\'AfD a obtenu 43,8 % en septembre 2026, la formation du gouvernement régional est bloquée. Une partie de la CDU locale envisage de s\'appuyer sur l\'AfD.',
+    description: () => 'L\'AfD gouverne la Saxe-Anhalt depuis le 8 décembre 2026, une première pour un Land. Douze Länder sur seize demandent un groupe de travail avec l\'État fédéral pour examiner une interdiction du parti. Seule la Cour de Karlsruhe peut la prononcer : elle l\'a fait deux fois, en 1952 et en 1956, et l\'a refusée pour la NPD en 2017.',
     choix: [
-      { id: 'cordon', texte: 'Maintenir le « cordon sanitaire » (Brandmauer)', effets: () => ({ coalition: 5, chocAfD: 1, opinion: { jeunes: 2 }, texte: 'La CDU locale forme une coalition hétéroclite avec le SPD, les Verts et Die Linke.' }) },
-      { id: 'laisser', texte: 'Laisser la CDU régionale décider', effets: () => ({ coalition: -20, chocAfD: -1, instabilite: 0.1, opinion: { jeunes: -4, fonctionnaires: -2 }, texte: 'Tollé national : le SPD parle de trahison.' }) },
+      { id: 'juges', texte: 'Confier l\'examen des preuves à six juges fédéraux', effets: () => ({ coalition: 1, texte: 'Les juristes travaillent à l\'écart des partis. Les Länder y voient une façon de gagner du temps.' }) },
+      { id: 'groupe', texte: 'Réunir le groupe de travail demandé par les Länder', effets: () => ({ coalition: 6, chocAfD: 0.7, opinion: { jeunes: 1, agriculteurs: -1 }, texte: 'Conclusions attendues en novembre 2027. Le SPD salue un premier pas ; l\'AfD dénonce une manœuvre contre ses électeurs et mobilise.' }) },
+      { id: 'refuser', texte: 'Refuser : l\'AfD se combat dans les urnes', effets: () => ({ coalition: -7, instabilite: 0.03, opinion: { jeunes: -1, agriculteurs: 1 }, texte: 'Le Bundesrat peut saisir seul la Cour constitutionnelle. Le SPD est déçu, une partie de la CDU soulagée.' }) },
     ],
   },
 ];

@@ -209,7 +209,7 @@ Une politique de sécurité du contenu stricte limite ce qui s'exécute dans les
 
    L'Allemagne (F-35A, bouclier antimissile Arrow 3, brigade en Lituanie) et les États-Unis (F-35 dans ses trois versions, avec sa modélisation 3D ; B-21, sous-marins Columbia, Golden Dome) ont leurs propres programmes.
 9. **Suivre l'opinion et les élections** (onglet « Opinion et élections ») : baromètre de satisfaction sur dix thèmes, intentions de vote, projection « si l'élection avait lieu aujourd'hui », résultats. Les élections intermédiaires (régionales, Länder, européennes, mi-mandat américain) et nationales découlent de vos décisions. Vous pouvez déclencher un **référendum** (France, article 11), une **dissolution** (France) ou une **question de confiance** (Allemagne).
-10. **Préparer les grands rendez-vous** (onglet « Grands rendez-vous ») : COP31, G20 de Miami, G7 2027 et 2029, OTAN à Tirana, JO de Los Angeles 2028, JO d'hiver des Alpes françaises 2030, candidature olympique de Munich (avec référendum local), sommets Choose France. Budget, sécurité et héritage décident du succès.
+10. **Préparer les grands rendez-vous** (onglet « Grands rendez-vous ») : COP31, G20 de Miami, G7 2027 et 2029, OTAN à Tirana en 2028 (à confirmer : l'Alliance ne se réunit pas en 2027), JO de Los Angeles 2028, JO d'hiver des Alpes françaises 2030, candidature olympique de Munich (avec référendum local), sommets Choose France. Budget, sécurité et héritage décident du succès.
 
     **Chantiers et partenaires** : pour les Jeux d'hiver 2030, le sommet du G7 2033 sous présidence française et la **Coupe du monde de football 2038** (candidature : scénario de jeu), chaque lot (sites, sécurité, énergie, hébergement et restauration, numérique, stades) reçoit des offres de grandes entreprises, dont des membres du CAC 40 (Vinci, Bouygues, Eiffage, Capgemini, Orange, Engie, Accor, Veolia…), de Thales, EDF, Sodexo, ou de concurrents étrangers moins chers. Prix, qualité, risque de retard et emplois locaux diffèrent ; la qualité d'ensemble pèse sur la réussite de l'événement, une offre étrangère réduit la souveraineté. Dans la réalité, les marchés sont attribués par les acheteurs publics après mise en concurrence ; l'État fixe le cahier des charges.
 11. **Trancher les événements**, avec 2 à 4 choix chacun : escalade dans le golfe Persique, dégradation de la note, mouvement social, blocages agricoles, sécheresse, crise de coalition, recours à Karlsruhe…
@@ -745,13 +745,38 @@ Sur 12 parties simulées jusqu'en 2050 sans décision du joueur (le cas le plus 
 
 Effet sur l'équilibre (10 parties sans décision du joueur) : en 2050, popularité de 26,7 % à 28,5 %, dette de 238 % à 205 % du PIB, défense de 3,35 % à 2,6 % du PIB. La cause principale : l'engagement OTAN par défaut ne relève plus le budget de défense chaque année, mais six années sur dix environ.
 
+### Jouer les États-Unis ou l'Allemagne
+
+Depuis le 26 décembre 2026, ces deux pays ne sont plus des variantes de la France : situation de départ, Parlement, dossiers, réformes et diplomatie leur sont propres. Mêmes règles pour tous les partis.
+
+**Départ au 25 décembre 2026** : budget voté, chiffres, sondages, indices boursiers et calendrier réels. Après le premier tour, « Et dans la réalité ? » compare vos choix à ce qui s'est passé, avec les sources (`src/data/realite.js`).
+
+**États-Unis**
+
+- **Le Congrès juge chaque texte sur son contenu**, puis selon le camp qui le propose (`voterAuCongres`, dans `src/engine/politique.js`). Un même impôt sur les plus riches est refusé par le Congrès sortant et accepté par le suivant : celui qu'ont élu les Américains le 3 novembre 2026 siège à partir du 3 janvier 2027, avec [260 démocrates à la Chambre et 56 au Sénat](https://www.cookpolitical.com/analysis/national/national-politics/how-far-will-democratic-waters-recede-next-cycle).
+- **Les impôts se votent** (revenu, sociétés, cotisations, énergie), sauf les droits de douane, que le président décide seul tant qu'une loi ne l'en prive pas.
+- **Un Congrès de l'autre parti envoie ses propres lois** (`src/data/evenementsCongres.js`), une par an au plus : signer, négocier ou refuser. Un veto ne tombe que devant les deux tiers de chaque chambre (290 représentants et 67 sénateurs), mais il se paie : les crédits votés le même semestre peuvent être bloqués, et la prévision l'annonce avant de valider.
+- **Trois façons de voter les crédits** : budget complet, compromis avec l'autre parti ou financement provisoire. L'écran « Congrès » donne les voix de chacune à la Chambre et au Sénat. Sans aucune des trois, l'administration ferme.
+- **Dix initiatives diplomatiques** propres à la Maison-Blanche (`src/data/diplomatieUS.js`) : Iran, trêve avec la Chine, accord nord-américain, Union européenne, Ukraine, gaz, minerais, traité nucléaire, sommet, aide étrangère.
+- **Le G7 vu de Washington** : les dossiers et les concessions changent (`VARIANTES_G7`, dans `src/data/g7.js`). Le désaccord commercial porte sur les surtaxes américaines ; l'accord suppose d'en suspendre une partie.
+
+**Allemagne** (`src/engine/loiAllemande.js`, `src/data/laender.js`)
+
+- **Trois étapes pour une loi** : le comité de coalition (sans le SPD, le texte ne part pas), le Bundestag, puis le Bundesrat pour les impôts partagés avec les Länder et pour la Loi fondamentale.
+- **Les réformes d'un même semestre forment un seul paquet** : une mesure qui plaît au SPD peut en faire accepter une autre, comme dans un accord de coalition.
+- **Le Bundesrat se compte Land par Land** : 69 voix, majorité à 35, deux tiers à 46. Un Land dont les partis se divisent s'abstient, et cela vaut un refus. La CDU/CSU et le SPD ne tiennent seuls que [24 voix](https://koalitions-rechner.de/bundesrat-mehrheit.html) : il faut convaincre les autres.
+- **Un compromis avec les Länder** sauve une réforme fiscale, réduite de moitié. Précédent : en 2024, une loi d'allègements était passée [de 7 à 3,2 Md€ par an](https://www.beck-aktuell.de/heute-im-recht/rechtspolitik-gesetzgebung/vermittlungsausschuss-wachstumschancengesetz-krankenhaustransparenzgesetz-online-klinik-atlas-kfz-versicherungspflicht-2024-02-22).
+- Calage sur trois votes réels : retraites (318 voix contre 224), aide minimale (321 contre 268), budget 2027 (316 contre 260).
+
+**Dans les deux pays**, les réformes communes ont leurs propres textes et montants (`src/data/reformesPays.js`), de même que les dossiers (`src/data/dossiersPays.js`) ; les onglets qui n'ont de sens qu'en France sont retirés, et les montants américains s'affichent en dollars. `tests/pays.test.js` relit tous les écrans à la recherche d'un mot français égaré.
+
 ### Régimes politiques modélisés
 
 | | France (semi-présidentiel) | Allemagne (coalition) | États-Unis (présidentiel) |
 |---|---|---|---|
-| Vote du budget | Chaque T4 ; vote, puis 49.3, compromis avec le PS, ordonnances (art. 47) ou loi spéciale | Chaque T4 ; vote de la coalition (défections possibles) | Crédits votés avant le 1er octobre (T3) et au premier tour (fin du financement provisoire le 11/12/2026) : Chambre puis 60 voix au Sénat ; budget complet, financement provisoire (CR) ou compromis ; sinon **shutdown** |
+| Vote du budget | Chaque T4 ; vote, puis 49.3, compromis avec le PS, ordonnances (art. 47) ou loi spéciale | Chaque T4 ; vote de la coalition (défections possibles) | Crédits votés avant le 1er octobre (T3), et une seconde fois si le financement n'est que provisoire (le premier expire le 19 mars 2027) : Chambre puis 60 voix au Sénat ; budget complet, compromis ou financement provisoire (CR) ; sinon **shutdown** |
 | Survie | Motion de censure (majorité absolue de 289) après un 49.3 ou spontanée | Satisfaction du SPD ; rupture de la coalition, puis élections | Le président ne peut pas être renversé ; défaite en cas de **défaut** (plafond de la dette non relevé) |
-| Autres règles | 49.3 limité à un texte hors budget par session ; dissolution ; référendum ; présidentielle suivie de législatives | Bundesrat pour les lois fiscales ; deux tiers pour réviser la Constitution ; question de confiance ; accord de coalition suivi point par point | Obstruction au Sénat (60 voix) ; réconciliation budgétaire à 51 voix une fois par exercice, hors Social Security (règle Byrd) ; mi-mandat en novembre 2026 ; présidentielle 2028 sans le président sortant |
+| Autres règles | 49.3 limité à un texte hors budget par session ; dissolution ; référendum ; présidentielle suivie de législatives | Comité de coalition, puis Bundestag ; Bundesrat, Land par Land, pour les impôts partagés (35 voix sur 69) et la Constitution (46 voix) ; conciliation ; question de confiance ; accord de coalition suivi point par point | Obstruction au Sénat (60 voix) ; réconciliation budgétaire à 51 voix une fois par exercice, hors Social Security (règle Byrd) ; impôts votés par le Congrès ; veto, surmonté par deux tiers des deux chambres ; Congrès élu le 3 novembre 2026, installé le 3 janvier 2027 ; présidentielle 2028 sans le président sortant |
 | Règles budgétaires | Procédure européenne pour déficit excessif, clause dérogatoire défense | Frein à l'endettement (défense au-delà de 1 % du PIB et fonds spécial exclus) | Plafond légal de la dette brute (41 100 Md$) ; fonds de la Social Security (épuisement projeté en 2034, 2032 pour le seul fonds retraite) |
 
 Les **objectifs** sont générés automatiquement à partir de la situation de départ : 3 à 5 principaux et des secondaires, avec une jauge de progression. Le **score final** pondère soutenabilité, bien-être social, transition écologique, innovation, stabilité politique, influence et objectifs, avec des poids qui dépendent du régime.
@@ -830,7 +855,7 @@ Perdre la présidentielle arrêtait la partie (ou ouvrait un bac à sable sans e
 - **Programme** (`PARTIS_AMERICAINS` dans `src/data/camps.js`). Républicains : baisse des impôts, moins d'agents fédéraux, lutte contre la fraude, ventes d'actifs. Démocrates : aides à l'assurance santé, salaire minimum à 15 $, impôts sur les hauts patrimoines, les rachats d'actions et les sociétés (25 %, le compromis de [2021](https://www.axios.com/2021/04/18/senate-democrats-tax-rate-biden)).
 - **Le Congrès compte** : créer un impôt, une aide ou vendre un actif demande une loi, donc 60 voix au Sénat, ou une loi de réconciliation par exercice. Une promesse sans majorité est arrêtée, et le récit le dit. Avant le 25 décembre 2026, un président pouvait s'en passer.
 - **Fermetures d'administrations** : chaque trimestre de blocage rend un financement provisoire plus facile à voter. Elles durent un ou deux trimestres au lieu de plusieurs années ; la plus longue, en 2026, a duré [76 jours](https://www.cbsnews.com/news/dhs-shutdown-house-vote/).
-- **Mêmes règles pour les deux partis** : même état de grâce, même usure, même tirage. Les programmes diffèrent, donc leurs effets aussi : sur 48 parties sans décision (mode Facile), le camp battu revient au bout de quatre ans 23 fois sur 45 face à un président démocrate, 31 fois sur 45 face à un président républicain. Dans la réalité, un parti arrivé à la Maison-Blanche quatre ans plus tôt l'a gardée [7 fois sur 10 depuis 1952](https://www.presidency.ucsb.edu/statistics/elections) : le jeu en fait un duel plus ouvert, et l'écrit à l'écran.
+- **Mêmes règles pour les deux partis** : même état de grâce, même usure, même tirage. Les programmes diffèrent, donc leurs effets aussi : sur 48 parties sans décision (mode Facile), le camp battu revient au bout de quatre ans 13 fois sur 32 face à un président démocrate, 18 fois sur 32 face à un président républicain (sur si peu de parties, cet écart peut venir du hasard). Dans la réalité, un parti arrivé à la Maison-Blanche quatre ans plus tôt l'a gardée [7 fois sur 10 depuis 1952](https://www.presidency.ucsb.edu/statistics/elections) : le jeu en fait un duel plus ouvert, et l'écrit à l'écran.
 
 ### Dernière mise à jour des données (France, 2 décembre 2026)
 
@@ -1023,11 +1048,11 @@ Le chiffrage par simulation et la prévision de vote fonctionnent automatiquemen
   - Allemagne : ventilation par fonction (en attendant `update-data`) et charge d'intérêts totale ;
   - France : sous-ventilation des affaires économiques, intérêts de 2024, maturité de la dette ;
   - revenus des ménages types autres que le salaire minimum et la pension moyenne.
-- En France, la répartition des 50 sièges non ventilés (LIOT, UDR, non-inscrits) est estimée. La composition du Bundesrat n'a pas été collectée.
+- En France, la répartition des 50 sièges non ventilés (LIOT, UDR, non-inscrits) est estimée. Allemagne : les gouvernements des seize Länder sont ceux du 25 décembre 2026 ; ce qu'ils voteraient ensuite est une hypothèse de jeu.
 - États-Unis : seul le budget fédéral est modélisé (pas les États fédérés) ; la ventilation des dépenses hors Social Security, santé et défense est estimée ; l'effectif du Freedom Caucus est estimé.
-- Entreprises : capitalisations et emplois des fleurons sont des ordres de grandeur ; plusieurs parts de l'État sont « à vérifier ». Les niveaux du CAC 40 et du S&P 500 n'ayant pas été collectés, ces indices partent de la base 100.
+- Entreprises : capitalisations et emplois des fleurons sont des ordres de grandeur ; plusieurs parts de l'État sont « à vérifier ». Les indices partent de leur dernière clôture réelle avant Noël 2026 (le 24 décembre à Paris et New York, le 23 à Francfort : CAC 40 [8 382,20](https://www.boursorama.com/bourse/indices/cours/historique/1rPCAC), DAX [26 305,62](https://www.ariva.de/news/roundup-aktien-frankfurt-schluss-weihnachtsrally-treibt-dax-12250792), S&P 500 [7 430,93](https://portfolio-terminal.com/markets/stock-market-close/december-24-2026)) ; la suite est une hypothèse de jeu.
 - Baromètre : les niveaux de départ des dix thèmes sont des estimations de jeu ; la clé sièges-voix des législatives françaises et les décalages régionaux des Länder sont des hypothèses.
-- Grands rendez-vous : les dates du G7 2027 et de l'OTAN 2027 sont à préciser, le G7 2029 en Allemagne est déduit de la rotation, et le « dialogue ciblé » du CIO avec Munich est un scénario de jeu.
+- Grands rendez-vous : la date et le lieu du G7 2027 ne sont pas confirmés ; l'OTAN [ne tient pas de sommet en 2027](https://www.scmp.com/news/world/europe/article/3374517/nato-skip-leaders-summit-albania-next-year-high-level-meetings-are-scaled-back), et celui de Tirana, en 2028, reste à confirmer ; le G7 2029 en Allemagne est déduit de la rotation, et le « dialogue ciblé » du CIO avec Munich est un scénario de jeu.
 - Partie jusqu'en 2050 :
   - les dates des scrutins au-delà du mandat en cours sont théoriques ;
   - la croissance potentielle est constante ;

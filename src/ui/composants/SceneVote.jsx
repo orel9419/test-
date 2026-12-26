@@ -58,6 +58,7 @@ function commentaire(s, phase) {
       ? { humeur: 'inquiet', texte: `À ${manque} voix près, nous tombions. Il faut parler aux oppositions avant la prochaine fois.` }
       : { humeur: 'sourire', texte: 'Les oppositions restent trop divisées pour nous renverser.' };
   }
+  if (s.resteSenat) return { humeur: 'neutre', texte: 'Le plus dur reste à faire : convaincre soixante sénateurs.' };
   const marge = Math.abs(s.pour - s.contre);
   if (s.adopte) return marge <= 20 ? { humeur: 'neutre', texte: 'On a eu chaud. Chaque voix compte ici.' } : { humeur: 'sourire', texte: 'Une vraie majorité. Profitons-en pour avancer.' };
   if (m) return { humeur: 'inquiet', texte: 'Nous n\'avons pas la majorité. Il reste le 49.3, mais il use votre autorité.' };

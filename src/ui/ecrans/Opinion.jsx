@@ -34,7 +34,7 @@ function Projection({ partie, ech }) {
   if (ech.type === 'presidentielle') {
     const p = partie.pays === 'etatsUnis' ? projectionPresidentielleEtatsUnis(partie) : projectionPresidentielle(partie);
     const c = partie.pays === 'france' ? campDe(partie) : null;
-    return <span className={p >= 50 ? 'positif' : 'negatif'}>Votre camp{c ? ` (${c.court})` : ''} : {pct(p, 1)} au second tour{partie.pays === 'etatsUnis' ? ' (ou en vote bipartite)' : ''}.</span>;
+    return <span className={p >= 50 ? 'positif' : 'negatif'}>Votre camp{c ? ` (${c.court})` : ''} : {pct(p, 1)} {partie.pays === 'etatsUnis' ? 'des voix des deux grands partis' : 'au second tour'}.</span>;
   }
   if (ech.type === 'legislatives' && partie.pays === 'allemagne') {
     return <span>CDU/CSU {pct(i.CDUCSU, 0)}, AfD {pct(i.AFD, 0)}, SPD {pct(i.SPD, 0)}, Verts {pct(i.GRUENE, 0)}.</span>;
@@ -54,7 +54,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
   const themes = Object.entries(THEMES).map(([id, t]) => ({ id, ...t, valeur: o.themes[id], depart: o.themes0[id] })).sort((a, b) => a.valeur - b.valeur);
   const etiquettes = o.historique.map((_, k) => (k === 0 ? 'Départ' : partie.historique[k]?.trimestre ?? ''));
   const partis = Object.keys(o.historique.at(-1)?.intentions ?? intentions).filter((k) => k !== 'autres').slice(0, 7);
-  const toutesProchaines = (partie.statique.calendrier.echeances ?? []).filter((x) => TYPES_ELECTION.includes(x.type) && (x.annee > partie.trimestre.annee || (x.annee === partie.trimestre.annee && x.t >= partie.trimestre.t)));
+  const toutesProchaines = (partie.statique.calendrier.echeances ?? []).filter((x) => TYPES_ELECTION.includes(x.type) && !x.resultat && (x.annee > partie.trimestre.annee || (x.annee === partie.trimestre.annee && x.t >= partie.trimestre.t)));
   const prochaines = toutesProchaines.slice(0, 6);
   const passees = partie.elections?.historique ?? [];
   const derniereRef = pol.dernierReferendum;
@@ -70,7 +70,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
   return (
     <div className="pile">
       <h2>Opinion et élections</h2>
-      <p className="petit muet">Le baromètre mesure, sur dix thèmes, la satisfaction de la population vis-à-vis de votre action. Il nourrit les intentions de vote, qui décident des élections prévues au calendrier et de celles que vous déclenchez (dissolution, référendum, question de confiance). Niveaux de départ : estimations de jeu cohérentes avec l'impopularité sourcée de l'exécutif.</p>
+      <p className="petit muet">Le baromètre mesure, sur dix thèmes, la satisfaction de la population vis-à-vis de votre action. Il nourrit les intentions de vote, qui décident des élections prévues au calendrier{partie.pays === 'etatsUnis' ? '' : ` et de celles que vous déclenchez (${partie.pays === 'allemagne' ? 'question de confiance, dissolution' : 'dissolution, référendum, question de confiance'})`}. Niveaux de départ : estimations de jeu cohérentes avec l'impopularité sourcée de l'exécutif.</p>
 
       <div className="grille-2">
         <div className="carte">
@@ -84,7 +84,7 @@ export default function Opinion({ partie, decisions, majDecisions }) {
           <GraphiqueLignes titre="Intentions de vote" unite="%" decimales={0}
             series={partis.map((k) => ({ id: k, nom: nomParti(pays, k), couleur: COULEURS_PARTIS[pays]?.[k], valeurs: o.historique.map((x) => x.intentions[k] ?? null) }))}
             etiquettes={etiquettes} />
-          <p className="tres-petit muet">{pays === 'france' ? 'Premier tour de la présidentielle (Ifop-Fiducial, 30/09/2026) pour le RN, le bloc central et la gauche sociale-démocrate ; autres familles estimées.' : pays === 'etatsUnis' ? 'Vote générique bipartite pour le Congrès (PollCheck, 30/10/2026).' : 'Sondages d\'octobre 2026 (INSA, YouGov, DeutschlandTrend) pour la CDU/CSU et l\'AfD ; autres partis estimés.'}</p>
+          <p className="tres-petit muet">{pays === 'france' ? 'Premier tour de la présidentielle (Ifop-Fiducial, 30/09/2026) pour le RN, le bloc central et la gauche sociale-démocrate ; autres familles estimées.' : pays === 'etatsUnis' ? 'Part de chaque grand parti si l\'on votait pour le Congrès. Départ : résultat des élections du 3 novembre 2026.' : 'Départ : sondage INSA du 18 au 21 décembre 2026.'}</p>
         </div>
       </div>
 

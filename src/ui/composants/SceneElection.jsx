@@ -87,6 +87,7 @@ function ChambreElue({ pays, barres, majorite, total }) {
 
 /** Phrase de la conseillère opinion après les résultats. */
 function commentaire(s) {
+  if (s.reel) return 'Un président et un Congrès de deux partis : il faudra leur donner un peu pour obtenir beaucoup.';
   if (s.genre === 'referendum') return s.victoire ? 'Les Français vous ont suivi. Un référendum gagné, c\'est rare.' : 'Beaucoup ont répondu à la question « pour ou contre vous ? ».';
   if (s.genre === 'presidentielle') return s.victoire ? 'Savourez : l\'état de grâce ne dure que quelques mois.' : 'Nous n\'avons pas su convaincre. Il faut l\'entendre.';
   if (s.genre === 'legislatives') return s.victoire ? 'Avec cette majorité, vos textes passeront.' : 'Il faudra négocier chaque texte, groupe par groupe.';
@@ -97,7 +98,7 @@ function commentaire(s) {
 /** Soirée électorale : le compte à rebours, puis les résultats à 20 heures. */
 export default function SceneElection({ scene: s, onFin, derniere }) {
   const calme = useMemo(() => mouvementReduit(), []);
-  const [t, setT] = useState(calme ? COMPTE.length : 0);
+  const [t, setT] = useState(calme || s.reel ? COMPTE.length : 0); // pas de compte à rebours pour un résultat déjà connu
   const [annonce, setAnnonce] = useState(calme);
   const bouton = useRef(null);
   const resultats = t >= COMPTE.length;
@@ -129,7 +130,7 @@ export default function SceneElection({ scene: s, onFin, derniere }) {
       <div className="soiree-faisceaux" aria-hidden="true" />
       <header className="soiree-entete">
         <span className="chaine"><span className="chaine-nom">{s.chaine}</span><span className="chaine-direct">● Direct</span></span>
-        <span className="soiree-heure" aria-hidden="true">{resultats ? '20:00' : COMPTE[t]}</span>
+        <span className="soiree-heure" aria-hidden="true">{resultats ? s.heure ?? '20:00' : COMPTE[t]}</span>
       </header>
       {!resultats ? (
         <div className="compte-rebours">

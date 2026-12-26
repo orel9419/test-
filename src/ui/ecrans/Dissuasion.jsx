@@ -17,7 +17,7 @@ export default function Dissuasion({ partie, decisions, majDecisions, allerA }) 
     return (
       <div className="pile">
         <h2>Dissuasion nucléaire</h2>
-        <Snle coupe={coupe} nom={partie.pays === 'etatsUnis' ? 'Sous-marin de la classe Columbia' : 'Sous-marin lanceur d\'engins'} />
+        <Snle coupe={coupe} nom={partie.pays === 'etatsUnis' ? 'Sous-marin de la classe Columbia' : 'Sous-marin français lanceur d\'engins'} missile={partie.pays === 'etatsUnis' ? 'Trident II D5' : 'M51'} />
         <p className="petit">{partie.pays === 'allemagne'
           ? 'L\'Allemagne ne possède pas l\'arme nucléaire. Elle participe au partage nucléaire de l\'OTAN : des bombes américaines sont stockées sur son sol et ses avions (bientôt des F-35A, à Büchel) peuvent les emporter, sur décision américaine. Le débat sur une protection européenne, avec la France et le Royaume-Uni, s\'est ouvert en 2025.'
           : 'La triade nucléaire américaine : missiles intercontinentaux (programme Sentinel), sous-marins lanceurs d\'engins (classe Columbia en construction) et bombardiers (B-21). Le président seul peut ordonner l\'emploi de l\'arme nucléaire.'}</p>

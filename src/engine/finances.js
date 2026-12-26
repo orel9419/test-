@@ -24,9 +24,25 @@ export function primeRisqueModele(detteRatio, deficitRatio, instabilite, credibi
     - p.credibilite * credibilite;
 }
 
+/**
+ * Taux court attendu en moyenne sur dix ans : à mi-chemin entre le taux du
+ * moment et le taux de long terme annoncé par la banque centrale, quand elle en
+ * publie un (Réserve fédérale) ; sinon le taux du moment.
+ */
+export const tauxCourtAttendu = (tauxCourt, tauxNeutre) => (tauxNeutre === undefined ? tauxCourt : (tauxCourt + tauxNeutre) / 2);
+
 /** Taux à 10 ans de référence allemand (Bund), utilisé pour calculer l'écart de taux. */
 export function tauxReferenceBund(tauxBCE) {
   return tauxBCE + PARAMETRES.primeTerme + 0.15;
+}
+/**
+ * Écart de taux, en points de base. Zone euro : écart avec le Bund allemand ; États-Unis : prime
+ * de risque par rapport au taux sans risque. L'Allemagne étant elle-même la référence, son écart
+ * mesure ce que les marchés lui demandent de plus qu'au début de la partie (`primeBund`).
+ */
+export function ecartDeTaux(f, attendu) {
+  const residu = f.primeBund === undefined ? 0 : f.calibrageTaux + f.primeBund - 0.15;
+  return (f.taux10 - residu - tauxReferenceBund(attendu)) * 100;
 }
 
 /**
@@ -76,10 +92,10 @@ export function majFinances(e, recettes, depensesPrimaires, options = {}) {
   // Taux à 10 ans : BCE + prime de terme + prime de risque (× nervosité des marchés) + calibrage résiduel
   const prime = primeRisqueModele(f.detteRatio, deficitMoyen, m.instabilitePolitique, f.credibilite) * mode.nervositeMarches * (e.statique.sensibiliteMarches ?? 1);
   f.calibrageTaux *= 0.9; // le résidu de calibrage s'efface progressivement
-  f.taux10 = borner(tauxCourt + PARAMETRES.primeTerme + prime + f.calibrageTaux + (f.chocTaux ?? 0), 0, 15);
+  const attendu = tauxCourtAttendu(tauxCourt, e.statique.tauxNeutre);
+  f.taux10 = borner(attendu + PARAMETRES.primeTerme + prime + f.calibrageTaux + (f.chocTaux ?? 0), 0, 15);
   f.chocTaux = (f.chocTaux ?? 0) * 0.8;
-  // Zone euro : écart avec le Bund ; ailleurs : prime de risque par rapport au taux sans risque du pays
-  f.spread = (f.taux10 - tauxReferenceBund(tauxCourt)) * 100; // points de base
+  f.spread = ecartDeTaux(f, attendu);
 
   // Plafond légal de la dette (États-Unis) : dette brute = dette détenue par le public + dette intragouvernementale
   const nat = e.statique.regles.nationale;

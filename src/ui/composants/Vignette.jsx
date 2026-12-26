@@ -142,11 +142,40 @@ const SCENES = {
     <g transform="translate(170 88)"><path d="M0 30V20c0-4 4-6 10-7l10-11c2-2 4-2 6-2h30c3 0 5 1 7 3l9 10c12 1 16 4 16 10v7Z" fill="#eef2f7" /><path d="M24 4h15v9H16ZM43 4h12l9 9H43Z" fill="#33476b" /><path d="M0 20h88v4H0Z" fill="#2457b8" /><circle cx="18" cy="31" r="7.500" fill="#11182b" /><circle cx="70" cy="31" r="7.500" fill="#11182b" /><circle cx="18" cy="31" r="3" fill="#7c8aa5" /><circle cx="70" cy="31" r="3" fill="#7c8aa5" /><rect className="v-gyro" x="32" y="-6" width="16" height="6" rx="2" fill="#4aa3ff" /></g>
   </>,
   stade: (id) => <>
+    <Ciel id={id} haut="#16264f" bas="#5b7fc0" />
+    <path d="M0 86V44C90 24 390 24 480 44v42Z" fill="#2b3557" />
+    {suite(4, (r) => suite(34, (i) => <circle key={`${r}-${i}`} cx={6 + i * 14.200 + (r % 2) * 7} cy={50 + r * 9 - Math.sin((i + 0.5) / 34 * Math.PI) * 13} r="2.600" fill={['#e8a92c', '#e9edf6', '#d8413a', '#7fa8ea', '#46548a'][(i * 3 + r * 2) % 5]} />))}
+    <path d="M0 40C90 18 390 18 480 40v-9C390 8 90 8 0 31Z" fill="#cfd6e6" /><path d="M0 40C90 18 390 18 480 40" fill="none" stroke="#8f9bb8" strokeWidth="2" />
+    {[70, 180, 300, 410].map((x, i) => <g key={x}><path d={`M${x - 12} ${27 - (i % 3 ? 7 : 0)}h24v6h-24Z`} fill="#fff8d8" /><path d={`M${x - 10} ${33 - (i % 3 ? 7 : 0)}l-26 66h72l-26-66Z`} fill="#fff8d8" opacity=".1" /></g>)}
+    <path d="M0 82h480v58H0Z" fill="#3c9149" />{[0, 2, 4, 6].map((i) => <path key={i} d={`M${240 + (i - 4) * 70} 82h70l${(i - 3) * 14 + 8} 58h${-92}Z`} fill="#46a254" />)}
+    <g fill="none" stroke="#fff" strokeWidth="2" opacity=".85"><path d="M0 86h480M206 86l-16 54" /><ellipse cx="198" cy="112" rx="50" ry="14" /></g>
+    <g transform="translate(0 -9)"><path d="M374 122V70h84v52" fill="#fff" opacity=".12" /><path d="M374 122V70h84v52" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" /><path d="M388 70v48M402 70v48M416 70v48M430 70v48M444 70v48M376 82h80M376 94h80M376 106h80" stroke="#fff" strokeWidth=".8" opacity=".6" /></g>
+    <g transform="translate(262 111)" fill="none" strokeLinecap="round" strokeLinejoin="round"><circle cx="2" cy="-37" r="5" fill="#8a5a3a" /><path d="M0-30l-3 14" stroke="#e9edf6" strokeWidth="9" /><path d="M-3-26l-11 6M2-27l10 5" stroke="#e9edf6" strokeWidth="4" /><path d="M-4-14l-7 13-8 4" stroke="#23345f" strokeWidth="5" /><path d="M-1-14l12 8 9-2" stroke="#23345f" strokeWidth="5" /></g>
+    <g transform="translate(304 102)"><circle r="7" fill="#fff" /><path d="M0-3.500l3.300 2.400-1.300 3.900h-4l-1.300-3.900Z" fill="#23303c" /><path d="M0-3.500v-3M3.300-1.100l3-1M2 2.800l2 2.800M-2 2.800l-2 2.800M-3.300-1.100l-3-1" stroke="#23303c" strokeWidth="1" /></g>
+    {suite(18, (i) => <rect key={i} className="v-confetti" style={{ animationDelay: `${(i % 8) * 0.4}s` }} x={(i * 97) % 470} y={8 + (i * 23) % 50} width="5" height="3" fill={['#e8a92c', '#d8413a', '#fff', '#2f9e63'][i % 4]} transform={`rotate(${i * 40} ${(i * 97) % 470} ${8 + (i * 23) % 50})`} />)}
+  </>,
+  athletisme: (id, pays) => <>
+    <Ciel id={id} haut="#2f7fc4" bas="#ffe6b8" />
+    <circle className="v-soleil" cx="404" cy="34" r="17" fill="#ffd76a" /><circle cx="404" cy="34" r="30" fill="#ffd76a" opacity=".25" /><Nuage x={96} y={28} o={0.85} />
+    <path d="M0 96c70-34 120-30 170-18 80-26 150-22 200-6 40-14 80-12 110-2v30H0Z" fill={pays === 'etatsUnis' ? '#cbb27f' : '#8db67a'} />
+    <path d="M66 104V68c0-9 80-17 174-17s174 8 174 17v36Z" fill="#efe3cb" /><path d="M66 68c0-9 80-17 174-17s174 8 174 17c0 6-80-6-174-6S66 74 66 68Z" fill="#d9c7a2" />
+    {suite(17, (i) => <path key={i} d={`M${82 + i * 19} 104V${82 - Math.sin((i + 0.5) / 17 * Math.PI) * 5}a5.500 5.500 0 0 1 11 0V104Z`} fill="#b58f62" />)}
+    <path d="M229 72l5-22h12l5 22Z" fill="#efe3cb" stroke="#d9c7a2" strokeWidth="1.500" /><path d="M224 44h32l-6 8h-20Z" fill="#b5863a" /><g className="v-flamme" style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}><path d="M240 24c9 8 10 13 7 20h-14c-4-7 2-11 7-20Z" fill="#ff8b2b" /><path d="M240 32c5 4 5 8 3 12h-7c-2-4 2-7 4-12Z" fill="#ffd84a" /></g>
+    <path d="M0 102h480v38H0Z" fill="#c4553c" /><path d="M0 98c120-4 360-4 480 0v7H0Z" fill="#6fa04e" /><g fill="none" stroke="#fff" strokeWidth="1.600" opacity=".85"><path d="M0 107h480M0 114h480M0 123h480M0 134h480" /></g>
+    {[[250, 109, 0.8, '#e8a92c', '#5e3b26'], [310, 112, 0.85, '#2f6fe0', '#e0ac7d'], [372, 115, 0.9, '#2f9e63', '#8a5a3a']].map(([x, y, e, c, peau]) => (
+      <g key={x} transform={`translate(${x} ${y}) scale(${e})`} fill="none" strokeLinecap="round" strokeLinejoin="round"><circle cx="5" cy="-33" r="4.500" fill={peau} /><path d="M3-26L0-14" stroke={c} strokeWidth="8" /><path d="M2-25l-9 4-4-6M4-24l8 5 6-5" stroke={peau} strokeWidth="3.200" /><path d="M-1-12l-8 6-9-3M2-12l9 5-2 9" stroke={peau} strokeWidth="4" /></g>
+    ))}
+    {[26, 452].map((x, i) => (pays === 'etatsUnis'
+      ? <g key={x} transform={`translate(${x} 112)`}><path d={`M0 0c${i ? 3 : -3}-24 ${i ? 3 : -3}-46 0-70`} fill="none" stroke="#7a5836" strokeWidth="5" strokeLinecap="round" /><g fill="none" stroke="#2f7d4a" strokeWidth="5" strokeLinecap="round"><path d="M0-70c-8-9-18-9-26-1M0-70c8-9 18-9 26-1M0-70c-6-2-15 2-19 13M0-70c6-2 15 2 19 13M0-70c-3-9-9-14-16-15M0-70c3-9 9-14 16-15" /></g></g>
+      : <g key={x} transform={`translate(${x} 112)`}><path d="M0 0v-26" stroke="#6b4d31" strokeWidth="5" /><circle cy="-38" r="17" fill="#4d8f4f" /><circle cx="-9" cy="-30" r="11" fill="#5b9e5c" /><circle cx="10" cy="-31" r="10" fill="#437f47" /></g>))}
+    {suite(16, (i) => <rect key={i} className="v-confetti" style={{ animationDelay: `${(i % 8) * 0.4}s` }} x={(i * 89) % 470} y={6 + (i * 29) % 52} width="5" height="3" fill={['#e8a92c', '#d8413a', '#2f6fe0', '#2f9e63'][i % 4]} transform={`rotate(${i * 40} ${(i * 89) % 470} ${6 + (i * 29) % 52})`} />)}
+  </>,
+  neige: (id) => <>
     <Ciel id={id} haut="#274a8c" bas="#b8d6f0" />
     <path d="M0 100l70-58 44 36 62-62 66 68 48-36 64 50 50-40 76 56v26H0Z" fill="#dfeaf5" /><path d="M176 16l24 25-14-3-12 10-10-12-16 8ZM70 42l18 15-12-2-9 8-9-9ZM404 58l20 15-12-1-8 7-8-8Z" fill="#fff" /><path d="M176 16l66 68 20-15-6 41h-90l30-40Z" fill="#b9cde2" opacity=".6" />
     <path d="M0 114c120-18 320-12 480-2v28H0Z" fill="#f7fbff" />
     <g stroke="#d8413a" strokeWidth="2.500" fill="none"><path d="M132 118v-20M196 112V92M266 112V92M338 116V96" /></g>{[[132, 98, '#d8413a'], [196, 92, '#2f6fe0'], [266, 92, '#d8413a'], [338, 96, '#2f6fe0']].map(([x, y, c]) => <path key={x} d={`M${x} ${y}h16v9h-16Z`} fill={c} />)}
-    <g transform="translate(222 96) rotate(12)"><circle cx="8" cy="-12" r="5" fill="#f1c27b" /><path d="M-4 6l10-14 8 6-6 8 6 8" fill="none" stroke="#c0342c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /><path d="M-10 16h40" stroke="#23303c" strokeWidth="3" strokeLinecap="round" /></g>
+    <g transform="translate(222 91) rotate(12)"><circle cx="8" cy="-12" r="5" fill="#f1c27b" /><path d="M-4 6l10-14 8 6-6 8 6 8" fill="none" stroke="#c0342c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /><path d="M-10 16h40" stroke="#23303c" strokeWidth="3" strokeLinecap="round" /></g>
     {suite(26, (i) => <rect key={i} className="v-confetti" style={{ animationDelay: `${(i % 8) * 0.4}s` }} x={(i * 73) % 470} y={6 + (i * 31) % 60} width="5" height="3" fill={['#e8a92c', '#d8413a', '#2f6fe0', '#2f9e63'][i % 4]} transform={`rotate(${i * 40} ${(i * 73) % 470} ${6 + (i * 31) % 60})`} />)}
   </>,
   port: (id) => <>
@@ -189,9 +218,9 @@ const MOTIFS = [
   [/agricol|bassine|engrais|terres_investisseurs|malbouffe|methaniseur|distributeurs/, 'champs'],
   [/^opex|avions_combat|obus|armement|moteur_inde|lanceur/, 'aviation'],
   [/attentat|menace_alerte|article16/, 'securite'],
-  [/jo2030|cdm|la28|^euro_/, 'stade'],
+  [/jo2030/, 'neige'], [/la28|^munich/, 'athletisme'], [/cdm/, 'stade'],
   [/mouvement|greve|emeutes|contestation|riverains|universites_blocages/, 'rue'],
-  [/epidemie|medicament|hopitaux|psychologues|medecins|facultes|tabac/, 'hopital'],
+  [/epidemie|medicament|medicaid|hopitaux|psychologues|medecins|facultes|tabac/, 'hopital'],
   [/education|maths|ingenieurs|chercheurs|ecrans/, 'ecole'],
   [/cyber|^ia_|quantique|puces|cloud|donnees|agence_echec/, 'numerique'],
   [/degradation|bancaire|krach|^fonds|total_new|unicredit|^banque|mixte68|^investissement|remboursement|^impots|charges_|retraite/, 'marches'],
@@ -199,7 +228,7 @@ const MOTIFS = [
   [/choose_france|usine|arcelor|thyssen|rachat|industrie|zones_|batteries|lithium|cobalt|nickel|cuivre|aimants|terres_rares|solaire|stockage|reseaux|partenariat|heures_sup/, 'usine'],
   [/export|tarifs|colis|douane|vehicules|vins|treve|accord_inde|relance|ralentissement|recession|commande_avions|penurie_moteurs|riposte/, 'port'],
   [/conseil|cour|commission|^tva|touristes|delais|grace|ue_retenue/, 'justice'],
-  [/scandale/, 'presse'], [/g7|g20|otan|munich|sommet|^ue_/, 'sommet'],
+  [/scandale/, 'presse'], [/g7|g20|otan|sommet|^ue_/, 'sommet'],
 ];
 const PAR_DOMAINE = { economie: 'marches', social: 'rue', diplomatie: 'sommet', securite: 'securite', industrie: 'usine', opinion: 'presse', direction: 'justice' };
 

@@ -12,6 +12,7 @@
  * - États-Unis : présidentielle tous les 4 ans, Congrès tous les 2 ans
  *   (mi-mandat, et en même temps que la présidentielle).
  */
+import { VAGUES_REGIONALES } from '../data/laender.js';
 import { libelleTrimestre } from './calendrier.js';
 
 export const ANNEE_FIN = 2050;
@@ -28,8 +29,6 @@ const annees = (a0, pas, aMax) => {
   return l;
 };
 
-const VAGUE_LAENDER_A = ['Schleswig-Holstein', 'Sarre', 'Rhénanie-du-Nord-Westphalie', 'Brême'];
-
 /**
  * Échéances récurrentes ajoutées au calendrier sourcé pour une partie
  * jusqu'en `aMax`. Chaque échéance porte `theorique: true`.
@@ -44,9 +43,8 @@ export function echeancesRecurrentes(pays, aMax = ANNEE_FIN) {
     for (const a of annees(2034, 5, aMax)) ajouter({ id: `europeennes${a}`, annee: a, t: 2, type: 'europeennes', nom: `Élections européennes (juin ${a})` });
   } else if (pays === 'allemagne') {
     for (const a of annees(2033, 4, aMax)) ajouter({ id: `bundestag${a}`, annee: a, t: 1, type: 'legislatives', nom: `Élections fédérales (Bundestag, ${a})` });
-    for (const a of annees(2032, 5, aMax)) {
-      ajouter({ id: `landtag${a}a`, annee: a, t: 2, type: 'landtag', laender: VAGUE_LAENDER_A, nom: `Élections régionales : Schleswig-Holstein, Sarre, Rhénanie-du-Nord-Westphalie, Brême (${a})` });
-      ajouter({ id: `landtag${a}b`, annee: a, t: 3, type: 'landtag', laender: ['Basse-Saxe'], nom: `Élection régionale en Basse-Saxe (${a})` });
+    for (const v of VAGUES_REGIONALES) for (const a of annees(v.annee, 5, aMax)) {
+      ajouter({ id: `landtag${a}${v.id}`, annee: a, t: v.t, type: 'landtag', laender: v.laender, nom: `Élection${v.laender.length > 1 ? 's' : ''} régionale${v.laender.length > 1 ? 's' : ''} : ${v.laender.join(', ')} (${a})` });
     }
     for (const a of annees(2034, 5, aMax)) ajouter({ id: `europeennes${a}`, annee: a, t: 2, type: 'europeennes', nom: `Élections européennes (juin ${a})` });
   } else if (pays === 'etatsUnis') {

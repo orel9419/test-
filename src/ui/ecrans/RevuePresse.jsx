@@ -126,6 +126,26 @@ const CHIFFRES = [
   ['taux10', 'Taux à 10 ans', (x) => `${nombre(x, 2)} %`],
 ];
 
+/**
+ * Règles du pays joué. France : loi du 25 avril 2016, Conseil d'État (13 février 2024).
+ * Allemagne : loi électorale fédérale (§ 32), Cour constitutionnelle (ZDF, 25 mars 2014).
+ * États-Unis : Premier amendement ; Communications Act (section 315) ; fin de la « Fairness Doctrine » (1987).
+ */
+const REGLES_MEDIAS = {
+  france: {
+    sondages: 'En France, la loi du 25 avril 2016 impose d\'en publier la marge d\'erreur, et la publication de sondages électoraux est interdite la veille et le jour du scrutin (depuis 2002). Les instituts français utilisent surtout la méthode des quotas : la marge n\'y est qu\'un ordre de grandeur.',
+    pluralisme: 'En France, l\'Arcom veille au pluralisme à la radio et à la télévision. Le Conseil d\'État lui a demandé, le 13 février 2024, de prendre en compte l\'ensemble des intervenants (chroniqueurs, animateurs, invités), et pas seulement le temps de parole des personnalités politiques.',
+  },
+  allemagne: {
+    sondages: 'En Allemagne, publier un sondage reste permis jusqu\'au jour du vote ; seuls les résultats d\'enquêtes menées à la sortie des urnes sont interdits avant la fermeture des bureaux, à 18 heures.',
+    pluralisme: 'En Allemagne, des conseils où siègent syndicats, Églises, associations et partis surveillent l\'audiovisuel public. En 2014, la Cour constitutionnelle a limité à un tiers la part des représentants de l\'État et des partis dans ces conseils.',
+  },
+  etatsUnis: {
+    sondages: 'Aux États-Unis, aucune loi n\'empêche de publier un sondage, même le jour du vote : le Premier amendement protège la presse. Les grandes chaînes attendent d\'elles-mêmes la fermeture des bureaux d\'un État avant d\'y annoncer un résultat.',
+    pluralisme: 'Aux États-Unis, la règle qui obligeait radios et télévisions à présenter les points de vue opposés (la « Fairness Doctrine ») a disparu en 1987. Il en reste une : une chaîne hertzienne qui offre du temps d\'antenne à un candidat doit en proposer autant à ses rivaux.',
+  },
+};
+
 /** Échelle d'attitude envers l'exécutif, de −1 (très hostile) à +1 (très favorable). */
 function Attitude({ valeur }) {
   const gauche = Math.min(50, 50 + 50 * valeur), largeur = Math.abs(50 * valeur);
@@ -255,8 +275,8 @@ export default function RevuePresse({ partie, allerA }) {
           <li><strong>Faits et commentaires.</strong> « Le commentaire est libre, mais les faits sont sacrés » : la formule est de C. P. Scott, directeur du <em>Manchester Guardian</em> (1921). Ici, tous les titres partent des mêmes faits ; ils diffèrent par ce qu'ils en pensent.</li>
           <li><strong>Le cadrage.</strong> Choisir l'angle d'un fait (le déficit qui baisse : « le cap est tenu » ou « l'austérité ») oriente sa lecture sans le modifier (Goffman, 1974 ; Entman, 1993).</li>
           <li><strong>La mise à l'agenda.</strong> « La presse ne réussit peut-être pas souvent à dire aux gens quoi penser, mais elle réussit étonnamment bien à leur dire à quoi penser » (Bernard Cohen, 1963). McCombs et Shaw l'ont mesuré lors de la présidentielle américaine de 1968 (article publié en 1972).</li>
-          <li><strong>Les sondages.</strong> Marge d'erreur à 95 % ≈ 1,96 × √(p(1−p)/n) : ± 3,1 points pour 1 000 personnes à 50 %, ± 2,5 points à 20 %. En France, la loi du 25 avril 2016 impose d'en publier la marge d'erreur, et la publication de sondages électoraux est interdite la veille et le jour du scrutin (depuis 2002). Les instituts français utilisent surtout la méthode des quotas : la marge n'y est qu'un ordre de grandeur.</li>
-          <li><strong>Le pluralisme.</strong> En France, l'Arcom veille au pluralisme à la radio et à la télévision. Le Conseil d'État lui a demandé, le 13 février 2024, de prendre en compte l'ensemble des intervenants (chroniqueurs, animateurs, invités), et pas seulement le temps de parole des personnalités politiques.</li>
+          <li><strong>Les sondages.</strong> Marge d'erreur à 95 % ≈ 1,96 × √(p(1−p)/n) : ± 3,1 points pour 1 000 personnes à 50 %, ± 2,5 points à 20 %. {REGLES_MEDIAS[partie.pays]?.sondages ?? REGLES_MEDIAS.france.sondages}</li>
+          <li><strong>Le pluralisme.</strong> {REGLES_MEDIAS[partie.pays]?.pluralisme ?? REGLES_MEDIAS.france.pluralisme}</li>
         </ul>
       </details>
     </div>

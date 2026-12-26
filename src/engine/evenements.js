@@ -17,15 +17,34 @@ import { EVENEMENTS_TRAVAIL_SANTE_EUROPE } from '../data/reformesTravailSanteEur
 import { EVENEMENTS_MATIERES, appliquerEffetsMatieres, appliquerLiensMatieres, CLES_EFFETS_MATIERES } from './matieres.js';
 import { EVENEMENTS_COMMERCE_CATALOGUE, appliquerEffetsCommerce, appliquerLiensCommerce, CLES_EFFETS_COMMERCE } from './commerceDetail.js';
 import { EVENEMENTS_DEFIS } from '../data/reformesDefis.js';
+import { EVENEMENTS_CONGRES } from '../data/evenementsCongres.js';
+import { DOSSIERS_PAR_PAYS } from '../data/dossiersPays.js';
+import { appliquerEffetsCongres } from './politique.js';
 
 /** Catalogue complet : événements aléatoires, dossiers d'entreprises et grands rendez-vous à date fixe. */
-export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES, ...EVENEMENTS_COMMERCE_CATALOGUE, ...EVENEMENTS_DEFIS];
+export const EVENEMENTS = [...BASE, ...GRANDS_EVENEMENTS, ...CRISES, ...PENURIES, ...EVENEMENTS_INSTITUTIONS, ...CRISES_OPEX, ...EVENEMENTS_MENACE, ...EVENEMENTS_GUERRE_ECO, ...EVENEMENTS_SOUVERAINETE, ...EVENEMENTS_TOURISME_INVESTISSEMENT, ...EVENEMENTS_COMPETITIVITE, ...EVENEMENTS_TRAVAIL_SANTE_EUROPE, ...EVENEMENTS_MATIERES, ...EVENEMENTS_COMMERCE_CATALOGUE, ...EVENEMENTS_DEFIS, ...EVENEMENTS_CONGRES];
 import { appliquerChocs } from './social.js';
 import { trouverReforme } from './reformes.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre, trimestreDuTour, trimestreSuivant } from './calendrier.js';
 import { appliquerEffetsEntreprise } from './entreprises.js';
 import { engagerForces, appliquerTensions } from './opex.js';
+
+/** Versions américaines et allemandes des dossiers communs, déjà assemblées. */
+const versions = new Map();
+/** Dossier tel qu'un pays le reçoit : les dossiers communs ont leur version américaine et allemande (src/data/dossiersPays.js). */
+function versionDuPays(ev, pays) {
+  const propre = DOSSIERS_PAR_PAYS[pays]?.[ev.id];
+  if (!propre) return ev;
+  const cle = `${pays}:${ev.id}`;
+  if (!versions.has(cle)) versions.set(cle, { ...ev, ...propre });
+  return versions.get(cle);
+}
+/** Définition d'un dossier dans le pays du joueur (undefined si l'identifiant est inconnu). */
+export function trouverDossier(id, pays) {
+  const ev = EVENEMENTS.find((x) => x.id === id);
+  return ev && versionDuPays(ev, pays);
+}
 
 /** Rendez-vous annuels reconduits : années au bout desquelles la question est de nouveau posée (par défaut). */
 export const ANNEES_RECONDUCTION = 5;
@@ -54,7 +73,7 @@ const titreDe = (ev, e) => (typeof ev.titre === 'function' ? ev.titre(e) : ev.ti
  * @returns {null|{ id, choix, texte, tour, annee, revision }} revision : année où la question est reposée
  */
 export function reconductionDe(e, id) {
-  const def = EVENEMENTS.find((x) => x.id === id);
+  const def = trouverDossier(id, e.pays);
   if (!def?.reconduction) return null;
   const h = e.evenements?.historique ?? [];
   let dernier = null;
@@ -103,7 +122,7 @@ export function genererEvenements(e, alea, frequence = 1, options = {}) {
   const deja = new Set(e.evenements.historique.map((h) => h.id));
   const candidats = EVENEMENTS.filter((ev) => (ev.pays === 'tous' || ev.pays.includes(e.pays)) && !(ev.unique && deja.has(ev.id))
     && !(e.g7 && ev.id.startsWith('g7_')) // les sommets du G7 relèvent du module de négociation
-    && (!options.calendrierSeulement || ev.calendrier));
+    && (!options.calendrierSeulement || ev.calendrier)).map((ev) => versionDuPays(ev, e.pays));
   const n = Math.max(1, options.trimestres ?? 1);
   const tires = [];
   for (const ev of candidats) {
@@ -202,6 +221,9 @@ function appliquerEffets(e, eff, alea) {
   }
   // Commerce extérieur (France) : chocs sur les échanges d'un secteur ou d'un partenaire, prix, recettes douanières
   if (CLES_EFFETS_COMMERCE.some((k) => eff[k] !== undefined)) appliquerEffetsCommerce(e, eff);
+  // Texte envoyé par le Congrès (États-Unis) : les nouveaux taux d'impôt s'appliquent avec les décisions du tour (index.js)
+  if (eff.congres) appliquerEffetsCongres(e, eff.congres);
+  if (eff.impots) r.impots = eff.impots;
   if (eff.reduireGrief) {
     for (const ref of e.reformes.actives) if (ref.grief?.[eff.reduireGrief.groupe]) ref.grief[eff.reduireGrief.groupe] *= 1 - eff.reduireGrief.part;
   }
@@ -211,7 +233,7 @@ function appliquerEffets(e, eff, alea) {
     const cible = e.reformes.actives.filter((x) => !x.diplomatique)
       .sort((a, b) => (b.grief?.[groupe] ?? 0) - (a.grief?.[groupe] ?? 0))[0];
     if (cible) {
-      const def = trouverReforme(cible.id);
+      const def = trouverReforme(cible.id, e.pays);
       if (cible.appliquee && def?.annuler) def.annuler(e, cible.option);
       e.reformes.actives = e.reformes.actives.filter((x) => x !== cible);
       e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'reforme', texte: `Réforme retirée : ${cible.nom}.` });
@@ -225,6 +247,20 @@ function appliquerEffets(e, eff, alea) {
  * Résout les événements en attente avec les choix du joueur (premier choix par défaut).
  * @returns {object} effets immédiats agrégés { depensesExceptionnelles, chocPIB }
  */
+/**
+ * États-Unis : signer, négocier ou refuser une loi du Congrès change les voix du
+ * même tour. Pour la prévision des votes, seule la réaction des élus est appliquée
+ * (à une copie). Sans réponse, c'est le premier choix qui vaut, comme à la validation.
+ */
+export function prevoirReactionsDuCongres(e, choix = {}) {
+  for (const ev of e.evenements?.enAttente ?? []) {
+    if (!ev.id.startsWith('congres_') || (ev.tour ?? e.tour) > e.tour) continue;
+    const def = trouverDossier(ev.id, e.pays);
+    const { congres } = (def?.choix.find((x) => x.id === choix[ev.id]) ?? def?.choix[0])?.effets(e) ?? {};
+    if (congres) appliquerEffetsCongres(e, congres);
+  }
+}
+
 export function resoudreEvenements(e, choix = {}, alea) {
   const total = { depensesExceptionnelles: 0, chocPIB: 0, cessions: 0 };
   // Un tour semestriel couvre deux trimestres : les dossiers du second trimestre attendent leur date
@@ -241,19 +277,20 @@ export function resoudreEvenements(e, choix = {}, alea) {
     total.depensesExceptionnelles += r.depensesExceptionnelles + lien.depensesExceptionnelles;
     total.chocPIB += r.chocPIB + lien.chocPIB;
     total.cessions += r.cessions;
+    if (r.impots) total.impots = { ...total.impots, ...r.impots };
     e.evenements.historique.push({ id: ev.id, titre: ev.titre, choix: c.id, texteChoix: c.texte, tour: e.tour, ...(reconduit ? { reconduit: true } : {}) });
     e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'evenement', texte: `${ev.titre}${reconduit ? ' (choix reconduit)' : ''} — ${c.texte}. ${eff.texte ?? ''}`.trim() });
   };
   for (const ev of e.evenements.enAttente) {
     if (!aSaDate(ev)) continue;
-    const def = EVENEMENTS.find((x) => x.id === ev.id);
+    const def = trouverDossier(ev.id, e.pays);
     if (!def) continue;
     appliquer(ev, def, def.choix.find((x) => x.id === choix[ev.id]) ?? def.choix[0], false);
   }
   // Rendez-vous annuels reconduits : le dernier choix s'applique, sauf si le joueur en change
   for (const ev of reconduits) {
     if (!aSaDate(ev)) continue;
-    const def = EVENEMENTS.find((x) => x.id === ev.id);
+    const def = trouverDossier(ev.id, e.pays);
     if (!def) continue;
     const demande = def.choix.find((x) => x.id === choix[ev.id]);
     const c = demande ?? def.choix.find((x) => x.id === ev.choixReconduit) ?? def.choix[0];

@@ -78,7 +78,7 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
         <div className="ligne espace">
           <h3>Fleurons nationaux et grandes entreprises</h3>
           <div className="puces" role="group" aria-label="Filtrer les entreprises">
-            {[['tous', `Toutes (${tousDefs.length})`], ['cac40', `CAC 40 (${tousDefs.filter((d) => d.cac40).length})`], ['etat', 'Participations de l\'État'], ['strategiques', 'Stratégiques']].map(([id, nom]) => (
+            {[['tous', `Toutes (${tousDefs.length})`], ['cac40', `CAC 40 (${tousDefs.filter((d) => d.cac40).length})`], ['etat', 'Participations de l\'État'], ['strategiques', 'Stratégiques']].filter(([id]) => id !== 'cac40' || tousDefs.some((d) => d.cac40)).map(([id, nom]) => (
               <button key={id} type="button" className={`puce ${filtre === id ? 'active' : ''}`} aria-pressed={filtre === id} onClick={() => setFiltre(id)}>{nom}</button>
             ))}
           </div>
@@ -104,7 +104,7 @@ export default function Entreprises({ partie, decisions, majDecisions, allerA })
                     {prevues.length > 0 ? prevues.map((a) => (
                       <div key={a.action} className="ligne"><span className="etiquette">{ACTIONS_ENTREPRISES[a.action].nom}</span><button type="button" className="bouton petit danger" onClick={() => retirerAction(d.id, a.action)}>Annuler</button></div>
                     )) : (
-                      <select defaultValue="" aria-label={`Action sur ${d.nom}`} onChange={(ev) => { if (ev.target.value) ajouterAction(d.id, ev.target.value); ev.target.value = ''; }}>
+                      <select className="action-entreprise" defaultValue="" aria-label={`Action sur ${d.nom}`} onChange={(ev) => { if (ev.target.value) ajouterAction(d.id, ev.target.value); ev.target.value = ''; }}>
                         <option value="">Choisir…</option>
                         {Object.entries(ACTIONS_ENTREPRISES).map(([id, a]) => {
                           const interdit = (id !== 'rencontre' && lourdes >= ACTIONS_LOURDES_MAX * trimestresDuTourPartie(partie))

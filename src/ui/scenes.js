@@ -122,21 +122,24 @@ function sceneVote(avant, apres, v) {
   const pluriel = /^Les /.test(nomTexte);
   const accord = (m) => `${pluriel ? 'sont' : 'est'} ${m}${feminin ? 'e' : ''}${pluriel ? 's' : ''}`;
   let conclusion;
-  if (v.adopte) conclusion = `${nomTexte} ${accord('adopté')} ${seuil ? `avec ${voix(v.pour)} sur les ${seuil} nécessaires` : marge <= 40 ? `à ${voix(marge)} près` : `avec ${voix(marge)} d'avance`}.`;
+  // Crédits fédéraux : la Chambre ne suffit pas, il faut encore 60 sénateurs
+  const auSenat = budget && !senat && v.adopte && Number.isFinite(v.senat) ? v.senat : null;
+  if (auSenat !== null) conclusion = `La Chambre adopte les crédits, avec ${voix(marge)} d'avance. ${auSenat >= 60 ? `Le Sénat suit : ${voix(auSenat)} sur les 60 nécessaires.` : 'Reste le Sénat, où il en faut 60.'}`;
+  else if (v.adopte) conclusion = `${nomTexte} ${accord('adopté')} ${seuil ? `avec ${voix(v.pour)} sur les ${seuil} nécessaires` : marge <= 40 ? `à ${voix(marge)} près` : `avec ${voix(marge)} d'avance`}.`;
   else if (motion) conclusion = `Il manque ${voix(marge + 1)}. Un vote ferait tomber le texte.`;
   else if (seuil) conclusion = `Il fallait ${voix(seuil)} pour clore les débats : il en manque ${seuil - v.pour}.`;
   else conclusion = `${nomTexte} ${accord('rejeté')} : ${marge === 0 ? 'égalité des voix' : `il manque ${voix(marge + 1)}`}.`;
   let suite = null;
   if (!v.adopte && budget && b?.procedure === 'ordonnances' && b.adopte) suite = 'Vous passez outre : le budget est mis en œuvre par ordonnances (article 47). C\'est légal, jamais tenté sous la Ve République, et très contesté.';
-  else if (!v.adopte && budget && !motion) suite = pays === 'etatsUnis' ? 'Sans loi de crédits, une partie de l\'administration fédérale risque de fermer.' : pays === 'france' ? 'Une loi spéciale reconduit les crédits et les impôts de l\'année précédente.' : 'Le pays passe en gestion budgétaire provisoire, sur la base de l\'année précédente.';
+  else if (!v.adopte && budget && !motion) suite = pays === 'etatsUnis' ? 'Sans loi de crédits, les services fédéraux non essentiels ferment.' : pays === 'france' ? 'Une loi spéciale reconduit les crédits et les impôts de l\'année précédente.' : 'Le pays passe en gestion budgétaire provisoire, sur la base de l\'année précédente.';
   return {
     type: 'vote', cle: `vote-${v.tour}-${v.texte}`, tour: v.tour, pays,
     lieu: senat ? 'Sénat des États-Unis' : congres ? 'Congrès du Parlement, à Versailles' : LIEUX[pays] ?? 'Parlement',
     date: dateScene(avant, v.tour),
-    titre: budget ? v.texte : congres ? 'Révision constitutionnelle' : /confiance/i.test(v.texte) ? 'Question de confiance' : 'Votre projet de loi',
+    titre: budget ? v.texte.replace(' (Sénat)', '') : congres ? 'Révision constitutionnelle' : /confiance/i.test(v.texte) ? 'Question de confiance' : 'Votre projet de loi',
     pointage: !!motion,
     groupes, ordre: ordreSuspense(groupes, decisif?.id ?? null), decisif: decisif?.id ?? null,
-    pour: v.pour, contre: v.contre, abstention: v.abstention ?? 0, seuil, adopte: v.adopte, conclusion, suite,
+    pour: v.pour, contre: v.contre, abstention: v.abstention ?? 0, seuil, adopte: v.adopte, conclusion, suite, resteSenat: auSenat !== null && auSenat < 60,
     motion: motion ? sceneMotion(motion, groupes, nomTexte) : null,
   };
 }
@@ -258,6 +261,11 @@ function sceneScrutin(avant, apres, r) {
   }
   if (r.type === 'mi_mandat') {
     const autre = partiAdverse(avant);
+    // Congrès élu avant l'arrivée du joueur : il s'installe, sans soirée électorale ni défaite à lui reprocher
+    if (r.reel) {
+      return { ...s, reel: true, heure: 'Midi', victoire: null, titre: 'Le nouveau Congrès s\'installe', sousTitre: 'Élu le 3 novembre 2026 (résultat réel)', barres, majorite: 218, total: 435, annonce: `Les ${autre.pluriel} tiennent les deux chambres`,
+        resume: `Sénat : ${apres.politique.senat[autre.id]} ${autre.pluriel} sur 100. Vos textes devront obtenir leur accord, et ils vous enverront les leurs : à vous de signer, de négocier ou de mettre votre veto.` };
+    }
     const adverse = avant.politique.groupes.filter((g) => autre.groupesMajorite.includes(g.id)).reduce((n, g) => n + g.sieges, 0) >= 218; // qui tenait la Chambre
     return { ...s, sousTitre: /en même temps/.test(r.nom) ? 'Chambre et Sénat, le même jour que la présidentielle' : 'Chambre des représentants et Sénat', titre: /en même temps/.test(r.nom) ? 'Élections au Congrès' : s.titre, barres, majorite: 218, total: 435, annonce: r.victoireCamp ? `Votre camp ${adverse ? 'reprend' : 'garde'} la Chambre` : `Les ${autre.pluriel} ${adverse ? 'gardent' : 'prennent'} la Chambre` };
   }

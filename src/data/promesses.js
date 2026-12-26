@@ -151,7 +151,7 @@ export const PROMESSES = [
     },
   },
   {
-    // Pas aux États-Unis : dans le jeu, presque aucun texte n'y trouve de majorité après les élections de mi-mandat
+    // Pas aux États-Unis : l'objectif « Faire voter N lois par un Congrès démocrate » y joue déjà ce rôle
     id: 'textes', type: 'cap', domaine: 'direction', icone: '🗳️', theme: 'Parlement', pays: ['france', 'allemagne'], relatif: true, entier: true, unParTour: true,
     sens: '>=', decimales: 0, unite: '', nomMesure: 'Lois votées, sans passage en force',
     cibles: { france: [3, 4], allemagne: [2, 3] },

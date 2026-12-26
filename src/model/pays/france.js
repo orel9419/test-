@@ -144,8 +144,8 @@ export function profilFrance(d) {
       echeances: [
         { id: 'budget2027', annee: 2026, t: 4, type: 'vote_budget', nom: 'Vote du budget 2027 (PLF et PLFSS)' },
         { id: 'presidentielle2027', annee: 2027, t: 2, type: 'presidentielle', nom: 'Élection présidentielle (11 et 25 avril 2027)' },
-        { id: 'regionales2028', annee: 2028, t: 1, type: 'regionales', nom: 'Élections régionales et départementales (mars 2028, date à vérifier)' },
-        { id: 'europeennes2029', annee: 2029, t: 2, type: 'europeennes', nom: 'Élections européennes (juin 2029, date à vérifier)' },
+        { id: 'regionales2028', annee: 2028, t: 1, type: 'regionales', nom: 'Élections régionales et départementales (mars 2028, date à fixer)' },
+        { id: 'europeennes2029', annee: 2029, t: 2, type: 'europeennes', nom: 'Élections européennes (juin 2029, date à fixer)' },
         { id: 'pde2029', annee: 2029, t: 4, type: 'regle_ue', nom: 'Retour visé sous 3 % de déficit (procédure européenne)' },
       ],
     },
@@ -154,7 +154,7 @@ export function profilFrance(d) {
       pibNominal: pib2026,
       croissancePotentielle: 0.9,   // estimation (% par an)
       ecartProduction: -1.3,        // estimation : trois trimestres sans croissance en 2026 ; l'écart se creuse selon la Commission européenne
-      croissancesRecentes: [-0.2, 0.0, -0.2], // Insee : T1, T2, T3 2026 (% t/t, T3 révisé le 27/11/2026)
+      croissancesRecentes: [0.2, -0.2, 0.0, -0.2], // Insee : T4 2025, puis T1, T2, T3 2026 (% t/t, T3 révisé le 27/11/2026)
       inflation: lire(d.macro.inflation_ipc),          // 2,8 % (novembre 2026, définitif)
       inflationSousJacente: lire(d.macro.inflation_sous_jacente), // 1,5 % (novembre 2026, définitif)
       // Part de la hausse annuelle des prix passée à chaque trimestre : le choc de l'énergie date de mars 2026,

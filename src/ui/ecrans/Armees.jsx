@@ -91,6 +91,13 @@ export function majDefense(majDecisions, modif) {
 
 const trimestre = (x) => libelleTrimestre({ annee: x.annee, t: x.t });
 
+/** Repère budgétaire du pays joué (France : projet de loi de finances 2027 ; Allemagne : budget et plan financier 2027-2030 ; États-Unis : règle de l'OTAN). */
+const REPERES_DEFENSE = {
+  france: 'le projet de loi de finances 2027 prévoit 63,4 Md€ pour la mission Défense (hors pensions) et une trajectoire vers 2,5 % du PIB en 2030.',
+  allemagne: 'le plan financier fédéral fait passer le budget de la défense de 82,7 Md€ en 2026 à 183,7 Md€ en 2030, hors du frein à l\'endettement au-delà de 1 % du PIB.',
+  etatsUnis: 'l\'OTAN s\'est fixé en 2025 un objectif de 3,5 % du PIB pour la défense proprement dite d\'ici 2035 ; les États-Unis en dépensent déjà plus de 3 %.',
+};
+
 /** Rubrique régalienne : les armées (programmes, capacités, opérations, exportations). */
 export default function Armees({ partie, decisions, majDecisions, allerA }) {
   const [domaine, setDomaine] = useState('Tous');
@@ -116,7 +123,7 @@ export default function Armees({ partie, decisions, majDecisions, allerA }) {
 
       <div className="grille-tuiles">
         <div className="tuile">
-          <span className="libelle">Budget de la défense <Info texte="Crédits du poste « défense » du budget, plus les décisions prises ici (commandes, accélérations, opérations). Repère : le projet de loi de finances 2027 prévoit 63,4 Md€ pour la mission Défense (hors pensions) et une trajectoire vers 2,5 % du PIB en 2030." /></span>
+          <span className="libelle">Budget de la défense <Info texte={`Crédits du poste « défense » du budget, plus les décisions prises ici (commandes, accélérations, opérations). Repère : ${REPERES_DEFENSE[partie.pays] ?? REPERES_DEFENSE.france}`} /></span>
           <span className="valeur chiffres">{r.budget !== null ? md(r.budget + r.supplementaire, 1) : '—'}</span>
           <span className="variation muet">{r.pctPIB !== null ? `${pct(r.pctPIB, 2)} du PIB` : ''}{r.supplementaire ? ` · dont ${md(r.supplementaire, 1)} décidés ici` : ''}</span>
         </div>
@@ -206,7 +213,7 @@ export default function Armees({ partie, decisions, majDecisions, allerA }) {
           return (
             <article key={p.id} className="carte pile programme">
               {modeles ? <Modeles3D modeles={modeles} />
-                : Illustration && <Illustration legende={false} coupe={false} />}
+                : Illustration && <Illustration legende={false} coupe={false} {...(p.id === 'columbia' ? { nom: 'Sous-marin de la classe Columbia' } : {})} />}
               <div className="ligne espace">
                 <div><h4 style={{ margin: 0 }}>{p.nom}</h4><span className="tres-petit muet">{p.sousTitre}</span></div>
                 <span className="etiquette">{p.domaine}</span>
@@ -292,7 +299,9 @@ export default function Armees({ partie, decisions, majDecisions, allerA }) {
           <p className="tres-petit muet" style={{ margin: 0 }}>Capital diplomatique disponible : {combien(partie.international.capitalDiplomatique, 'point')}.</p>
         </div>
       )}
-      <p className="tres-petit muet">Sources générales : <a href={SOURCES_DEFENSE.plf2027.url} target="_blank" rel="noreferrer">{SOURCES_DEFENSE.plf2027.titre}</a> · <a href={SOURCES_DEFENSE.actualisation.url} target="_blank" rel="noreferrer">{SOURCES_DEFENSE.actualisation.titre}</a>. Coûts des options et effets : hypothèses de jeu.</p>
+      <p className="tres-petit muet">{partie.pays === 'france'
+        ? <>Sources générales : <a href={SOURCES_DEFENSE.plf2027.url} target="_blank" rel="noreferrer">{SOURCES_DEFENSE.plf2027.titre}</a> · <a href={SOURCES_DEFENSE.actualisation.url} target="_blank" rel="noreferrer">{SOURCES_DEFENSE.actualisation.titre}</a></>
+        : <>Source du budget : <a href={partie.statique.ministeres.defense.provenance.url} target="_blank" rel="noreferrer">{partie.statique.ministeres.defense.provenance.texte}</a></>}. Coûts des options et effets : hypothèses de jeu.</p>
     </div>
   );
 }

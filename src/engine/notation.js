@@ -114,9 +114,29 @@ export function revuesDuTrimestre(e, trimestre = e.trimestre) {
   return (e.notation?.agences ?? []).filter((a) => (CALENDRIER[a.id] ?? [2, 4]).includes(trimestre.t) && e.tour >= (a.prochaineRevueMin ?? 1));
 }
 
+/**
+ * Part du score déjà connue des agences au départ, pour un pays dont la hausse
+ * des dépenses est votée et publiée (Allemagne : défense, infrastructures).
+ * Elles l'ont comptée dans leur note : seul un écart à cette trajectoire compte.
+ * Après la dernière année publiée, la trajectoire ne bouge plus.
+ */
+function scoreAnnonce(e) {
+  const plan = e.statique.trajectoireNotee;
+  if (!plan) return 0;
+  const annees = Object.keys(plan).map(Number);
+  const [debut, fin] = [Math.min(...annees), Math.max(...annees)];
+  const lire = (cle, rang) => plan[borner(rang, debut, fin)][cle];
+  const a = (cle, annee, t) => lire(cle, annee - 1) + (lire(cle, annee) - lire(cle, annee - 1)) * t / 4;
+  const { annee, t } = e.trimestre;
+  const dette = a('dette', annee, t);
+  return 0.07 * (dette - plan[debut].dette)
+    + 0.35 * (Math.max(0, a('deficit', annee, t) - 3) - Math.max(0, plan[debut].deficit - 3))
+    + 0.25 * Math.max(0, dette - a('dette', annee - 1, t));
+}
+
 /** Pression sur une agence : écart entre la note « méritée » selon le modèle et la note actuelle (en crans). */
 export function pression(e, a) {
-  return scoreFondamental(e) + a.ancrage - a.cran;
+  return scoreFondamental(e) - scoreAnnonce(e) + a.ancrage - a.cran;
 }
 
 /**

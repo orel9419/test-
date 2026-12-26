@@ -12,7 +12,8 @@
 import { borner } from '../model/outils.js';
 import { PARTIS_AMERICAINS, partiPresident } from './camps.js';
 import { libelleTrimestre, voteBudgetPendantLeTour } from './calendrier.js';
-import { calculerPositions, exerciceBudgetaire, majSatisfactions, saillanceReformes, voter, voterBudget, voteSenat } from './politique.js';
+import { calculerPositions, exerciceBudgetaire, majSatisfactions, voterAuCongres, voterBudget } from './politique.js';
+import { decrireChangementImpot } from './fiscalite.js';
 import { reconciliable, reformesDisponibles } from './reformes.js';
 import { editionPassation } from './presse.js';
 import { opinionNeuve, solderEngagements } from './passation.js';
@@ -117,7 +118,9 @@ function voletFiscal(e, parti) {
  * ordinaire, s'il trouve 60 voix au Sénat, ou une décision du seul président.
  */
 export function decisionsAmericaines(e, suivi, chiffrer) {
-  return { ...(voteBudgetPendantLeTour(e) ? { procedureBudget: procedureCredits(e) } : {}), ...textesDuPresident(e, suivi, chiffrer) };
+  // Aux lois que l'autre parti lui envoie, un président répond presque toujours par un veto
+  const vetos = Object.fromEntries((e.evenements?.enAttente ?? []).filter((x) => x.id.startsWith('congres_')).map((x) => [x.id, 'veto']));
+  return { ...(voteBudgetPendantLeTour(e) ? { procedureBudget: procedureCredits(e) } : {}), ...(Object.keys(vetos).length ? { evenements: vetos } : {}), ...textesDuPresident(e, suivi, chiffrer) };
 }
 
 function textesDuPresident(e, suivi, chiffrer) {
@@ -136,12 +139,10 @@ function textesDuPresident(e, suivi, chiffrer) {
     if (!ok) suivi.reportees.set(m.id, dispo.get(m.id).nom);
     return ok;
   };
-  /** Ces textes (et ces taux d'impôt) passeraient-ils la Chambre, avec `seuil` voix au Sénat ? Ne modifie pas la partie. */
-  const passe = (textes, seuil, impots = {}) => {
-    const vue = { ...e, politique: { ...pol }, impots: { ...e.impots, ...Object.fromEntries(Object.entries(impots).map(([id, taux]) => [id, { ...e.impots[id], taux }])) } };
-    const positions = calculerPositions(vue, textes);
-    const saillance = { ...saillanceReformes(textes), ...(Object.keys(impots).length ? { fiscal: 2, marche: 2 } : {}) };
-    return voter(vue, positions, saillance).adopte && voteSenat(vue, positions, saillance).pour >= seuil;
+  /** Ces textes (et ces taux d'impôt) passeraient-ils la Chambre, avec `seuil` voix au Sénat ? */
+  const passe = (textes, seuil, impots) => {
+    const vote = voterAuCongres(e, textes, impots);
+    return vote.adopte && vote.senat.pour >= seuil;
   };
   const adopter = (textes) => { for (const m of textes) { suivi.reportees.delete(m.id); suivi.bloquees.delete(m.id); } return textes; };
 
@@ -166,17 +167,13 @@ function textesDuPresident(e, suivi, chiffrer) {
   return {};
 }
 
-const NOMS_IMPOTS = { impotRevenu: 'Impôt sur le revenu', impotSocietes: 'Impôt sur les sociétés' };
-const taux = (x) => x.toFixed(1).replace('.0', '').replace('.', ',');
+const IMPOTS_SUIVIS = ['impotRevenu', 'impotSocietes'];
 
 /** Ce qu'un tour d'opposition a de proprement américain : lois fiscales, trimestres d'administrations fermées, Congrès renouvelé à mi-mandat. */
 export function faitsAmericains(avant, apres) {
   const fermes = (x) => (x.politique.shutdowns ?? []).reduce((s, y) => s + y.trimestres, 0) + (x.politique.shutdown?.trimestres ?? 0);
   const miMandat = apres.elections.historique.slice(avant.elections.historique.length).find((x) => x.type === 'mi_mandat' && !/en même temps/.test(x.nom));
-  const impots = Object.keys(NOMS_IMPOTS).filter((id) => apres.impots[id].taux !== avant.impots[id].taux).map((id) => {
-    const [a, b] = [avant.impots[id].taux, apres.impots[id].taux];
-    // L'impôt sur le revenu, progressif, se pilote par un indice : 100 au départ de la partie
-    return { id, nom: `${NOMS_IMPOTS[id]} : ${id === 'impotRevenu' ? `${b < a ? 'baisse' : 'hausse'} de ${taux(Math.abs(1 - b / a) * 100)} %` : `taux porté de ${taux(a)} à ${taux(b)} %`}`, option: null };
-  });
+  const impots = IMPOTS_SUIVIS.filter((id) => apres.impots[id].taux !== avant.impots[id].taux)
+    .map((id) => ({ id, nom: decrireChangementImpot(id, avant.impots[id].taux, apres.impots[id].taux), option: null }));
   return { impots, fermeture: Math.max(0, fermes(apres) - fermes(avant)), miMandat: miMandat?.resume.match(/Les (?:démocrates|républicains) [^.]*\./)?.[0] ?? null };
 }

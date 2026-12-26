@@ -173,6 +173,19 @@ th, td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var
 th { font-size: 0.78rem; color: var(--encre-2); font-weight: 600; }
 td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .barre-fond { height: 6px; background: var(--surface-3); border-radius: 3px; position: relative; }
+.ligne.satisfaction { flex-wrap: nowrap; }
+.jauge-groupe { flex: none; width: 140px; }
+.table-credits { margin: 0.35rem 0 0.45rem; }
+.table-credits :is(th, td) { padding: 0.22rem 0.6rem 0.22rem 0; }
+.table-credits th { line-height: 1.25; }
+.table-credits :is(th, td):last-child { padding-right: 0; white-space: nowrap; }
+.chances-g7 > span + span::before { content: '· '; }
+@media (max-width: 760px) {
+  .table-groupes :is(th, td) { padding-inline: 0.25rem; }
+  .jauge-groupe { width: 56px; }
+  .chances-g7 > span { display: block; white-space: nowrap; }
+  .chances-g7 > span + span::before { content: none; }
+}
 .barre-fond > div { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 
 /* --- Graphiques ---------------------------------------------------------------- */
@@ -352,6 +365,18 @@ html.visite-ouverte .mise-en-page { padding-bottom: calc(var(--hauteur-visite, 2
 .pronostic.bon { background: color-mix(in srgb, var(--bon) 16%, transparent); color: var(--texte-bon); }
 .pronostic.moyen { background: color-mix(in srgb, var(--attention) 22%, transparent); color: var(--encre); }
 .pronostic.mauvais { background: color-mix(in srgb, var(--critique) 14%, transparent); color: var(--texte-critique); }
+/* États-Unis : choix de la procédure au Congrès, avec son pronostic */
+.vote-congres { border: 1px solid var(--bordure); border-radius: 10px; margin: 0; padding: 0.5rem 0.6rem 0.6rem; display: grid; gap: 0.4rem; min-width: 0; }
+.vote-congres legend { font-weight: 600; padding: 0 0.3rem; }
+.voie-congres { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.6rem; border: 1px solid transparent; border-radius: 8px; background: var(--surface-2); cursor: pointer; }
+.voie-congres.choisie { border-color: var(--accent); }
+.voie-congres input { margin-top: 0.2rem; flex: none; }
+.voie-congres-texte { display: grid; gap: 0.15rem; min-width: 0; }
+.pronostic.neutre { background: var(--surface-3); color: var(--encre-2); }
+.parcours-loi { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.liste-laender { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.25rem 1.2rem; }
+.liste-laender li { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: baseline; }
+.liste-laender .chiffres { font-weight: 600; text-align: right; }
 .reforme-proposee { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 .capitalisation { border-top: 3px solid var(--serie-3); }
 details ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
@@ -938,6 +963,10 @@ button.lien { background: none; border: none; padding: 0; color: var(--accent); 
 .cible-pib.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .cible-pib-valeur { font-size: 1.35rem; font-weight: 700; }
 .cible-pib.active .cible-pib-valeur { color: var(--accent); }
+.bornes-pib { display: flex; justify-content: space-between; gap: 0.3rem; white-space: nowrap; }
+
+/* Action sur une entreprise : la liste ne doit pas élargir le tableau */
+.action-entreprise { width: 9rem; max-width: 100%; }
 
 /* Crédits en milliards, au milliard près (budget) */
 .saisie-md { display: flex; align-items: center; gap: 0.25rem; }

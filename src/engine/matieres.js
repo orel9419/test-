@@ -676,6 +676,7 @@ function coutNiveau(id, valeur, P) {
 export function resumeMatieres(e) {
   const st = e.matieres;
   if (!st) return null;
+  const pourPays = (s) => !s.pays || s.pays.includes(e.pays);
   const P = prixCourants(e);
   const h = st.historique;
   const n = Math.max(1, e.resultatsTour?.trimestres ?? 1);
@@ -685,17 +686,17 @@ export function resumeMatieres(e) {
   const prix = ORDRE_RESSOURCES.map((id) => {
     const def = RESSOURCES[id];
     return {
-      id, nom: def.nom, court: def.court, icone: def.icone, unite: def.unite, famille: def.famille, texte: def.texte,
+      id, nom: def.nom, court: def.court, icone: def.icone, unite: def.unite, famille: def.famille, texte: def.texteParPays?.[e.pays] ?? def.texte,
       valeur: P[id], depart: def.depart, avantGuerre: def.avantGuerre ?? null,
       variationTour: debutTour?.prix?.[id] ? P[id] / debutTour.prix[id] - 1 : null,
       variationAn: ilYaUnAn?.prix?.[id] ? P[id] / ilYaUnAn.prix[id] - 1 : null,
       indice: P[id] / def.depart * 100,
-      sources: (def.sources ?? []).map((s) => SOURCES_MATIERES[s]).filter(Boolean),
+      sources: (def.sources ?? []).map((s) => SOURCES_MATIERES[s]).filter((s) => s && pourPays(s)),
     };
   });
   const resume = {
     prix, historique: h, france: !!st.parts, conflit: e.monde?.conflit,
-    sources: Object.values(SOURCES_MATIERES),
+    sources: Object.values(SOURCES_MATIERES).filter(pourPays),
   };
   if (!st.parts) return resume;
   const ef = st.effets;

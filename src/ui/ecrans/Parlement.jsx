@@ -1,10 +1,11 @@
 import React from 'react';
 import Hemicycle from '../composants/Hemicycle.jsx';
 import Info from '../composants/Info.jsx';
+import { ListeLaender } from '../composants/VoteBundestag.jsx';
 import { nombre, pct } from '../format.js';
 import { exerciceBudgetaire, profilsPremierMinistre } from '../../engine/politique.js';
-import { resumeInstitutions, promessesEnCours, partiPresident, partiAdverse } from '../../engine/index.js';
-import { voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
+import { resumeInstitutions, promessesEnCours, partiPresident, partiAdverse, laenderActuels, gouvernementEnClair, voixAcquises } from '../../engine/index.js';
+import { congresElu, dateDuTour, dateEnLettres, voteBudgetPendantLeTour, nomPeriode, trimestresCouverts } from '../../engine/calendrier.js';
 import { combien } from '../../engine/accord.js';
 
 const POSTURES = { gouvernement: 'Gouvernement', soutien: 'Soutien', pivot: 'Pivot', opposition: 'Opposition' };
@@ -14,9 +15,50 @@ function Satisfaction({ valeur }) {
   const v = Math.max(-3, Math.min(3, valeur));
   const largeur = (Math.abs(v) / 3) * 50;
   return (
-    <div className="barre-fond" style={{ width: 140 }} aria-label={`Satisfaction ${nombre(valeur, 1)}`}>
+    <div className="barre-fond jauge-groupe" aria-label={`Satisfaction ${nombre(valeur, 1)}`}>
       <div style={{ left: v >= 0 ? '50%' : `${50 - largeur}%`, width: `${largeur}%`, background: v >= 0 ? 'var(--divergent-pos)' : 'var(--divergent-neg)' }} />
       <div style={{ left: '50%', width: 1, background: 'var(--encre-attenuee)' }} />
+    </div>
+  );
+}
+
+/** Issue d'un scrutin du Congrès : un texte voté par la Chambre peut encore être arrêté au Sénat. */
+function issueAuCongres(v) {
+  const senat = v.texte.endsWith('(Sénat)');
+  const texte = v.texte.replace(/ \((Chambre|Sénat)\)$/, '');
+  const s = texte.startsWith('Crédits') ? 's' : '';
+  const issue = !v.adopte ? `${senat ? 'bloqué' : 'rejeté'}${s}` : v.senat < 60 ? `voté${s} par la Chambre seulement` : `adopté${s}`;
+  return `${texte} : ${v.pour} pour et ${v.contre} contre ${senat ? 'au Sénat' : 'à la Chambre'}${v.senat >= 60 ? `, ${v.senat} voix au Sénat` : ''} — ${issue}`;
+}
+
+/** Crédits fédéraux : ce que donnerait chacune des trois voies, et ce qui en découle. */
+function PrevisionCredits({ b, titre, incertain, autre }) {
+  const env = incertain ? '≈ ' : '';
+  const voies = [
+    ['Budget complet', { ...b, adopte: b.adopte && (b.senat ?? 0) >= 60 }],
+    ...(b.compromis ? [[`Compromis avec les ${autre.pluriel}`, b.compromis]] : []),
+    ...(b.provisoire ? [['Financement provisoire (CR)', b.provisoire]] : []),
+  ];
+  const [complet, compromis, provisoire] = [voies[0][1].adopte, b.compromis?.adopte, b.provisoire?.adopte];
+  const conclusion = complet ? 'Votre budget complet passerait.'
+    : provisoire ? (compromis ? 'Sans compromis, vos arbitrages attendront.' : 'Vos arbitrages attendront un Congrès mieux disposé.')
+      : compromis ? 'Sans compromis, les administrations fédérales fermeraient (shutdown).'
+        : `Les administrations fédérales fermeraient (shutdown).${b.prixDuVeto ? ' C\'est le prix de votre veto : en négociant la loi du Congrès, un financement provisoire passerait.' : ''}`;
+  return (
+    <div className={`alerte ${complet ? 'bonne' : provisoire ? '' : 'critique'}`}>
+      <strong>{titre}</strong>{incertain ? ' (pointage incertain, ± 25 voix)' : ''}
+      <table className="petit table-credits">
+        <thead><tr><th>Voie</th><th className="nombre">Chambre<br />pour – contre</th><th className="nombre">Sénat<br />(60 voix)</th><th>Issue</th></tr></thead>
+        <tbody>{voies.map(([nom, v]) => (
+          <tr key={nom}>
+            <td>{nom}</td>
+            <td className="nombre">{env}{v.pour} – {v.contre}</td>
+            <td className="nombre">{env}{v.senat}</td>
+            <td className={v.adopte ? 'positif' : 'negatif'}><span role="img" aria-label={v.adopte ? 'passe' : 'échoue'} title={v.adopte ? 'Passe' : 'Échoue'}>{v.adopte ? '✓' : '✕'}</span></td>
+          </tr>
+        ))}</tbody>
+      </table>
+      {conclusion}
     </div>
   );
 }
@@ -49,9 +91,16 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
   const fy = exerciceBudgetaire(partie);
   const groupes = prevision?.satisfactions ?? pol.groupes;
   const parti = partiPresident(partie), autre = partiAdverse(partie);
+  const elu = congresElu(partie)?.resultat;
+  const vetos = pol.vetos ?? [];
   return (
     <div className="pile">
       <h2>Congrès des États-Unis</h2>
+      {elu && (
+        <div className="alerte">
+          <strong>Ce Congrès vit ses dernières semaines.</strong> Celui qu'ont élu les Américains le 3 novembre 2026 siège à partir du {dateEnLettres(elu.entree)} : {elu.chambre.DEM} démocrates et {elu.chambre.REP} républicains à la Chambre, {elu.senat.DEM} démocrates et {elu.senat.REP} républicains au Sénat. D'ici là, votre parti garde la majorité dans les deux chambres.
+        </div>
+      )}
       <div className="grille-2">
         <div className="carte">
           <h3>Chambre des représentants</h3>
@@ -77,9 +126,8 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
             )}
           </div>
           {trimestreBudget && vb && (
-            <div className={`alerte ${vb.adopte && (vb.senat ?? 0) >= 60 ? 'bonne' : 'critique'}`}>
-              <strong>Crédits de l'exercice {septembre ? fy + 1 : fy} {nomPeriode(partie) === 'semestre' ? (septembre ? 'en septembre' : 'ce semestre') : 'ce trimestre'}</strong>{incertitude ? ' (pointage incertain, ± 25 voix)' : ''} : Chambre {incertitude ? '≈ ' : ''}{vb.pour} pour, {vb.contre} contre ; Sénat {incertitude ? '≈ ' : ''}{vb.senat} voix. {vb.adopte && (vb.senat ?? 0) >= 60 ? 'Le budget complet passerait.' : 'Le budget complet ne passerait pas : une loi de financement provisoire (CR) est plus facile à faire voter.'}
-            </div>
+            <PrevisionCredits b={vb} incertain={incertitude > 0} autre={autre}
+              titre={`Crédits de l'exercice ${septembre ? fy + 1 : fy} ${nomPeriode(partie) === 'semestre' ? (septembre ? 'en septembre' : 'ce semestre') : 'ce trimestre'}`} />
           )}
           {trimestreBudget && (
             <label className="petit">Procédure budgétaire :
@@ -95,23 +143,31 @@ function ParlementEtatsUnis({ partie, decisions, majDecisions, prevision }) {
       </div>
       <div className="carte" style={{ overflowX: 'auto' }}>
         <h3>Groupes à la Chambre</h3>
-        <table className="petit">
+        <table className="petit table-groupes">
           <thead><tr><th>Groupe</th><th className="nombre">Sièges</th><th>Position</th><th>Satisfaction</th></tr></thead>
           <tbody>{groupes.map((g) => (
             <tr key={g.id}>
               <td><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: g.couleur, marginRight: 6 }} />{g.nom}</td>
               <td className="nombre">{g.sieges}</td><td>{POSTURES[g.posture]}</td>
-              <td><div className="ligne"><Satisfaction valeur={g.satisfaction} /><span className="chiffres">{nombre(g.satisfaction, 1)}</span></div></td>
+              <td><div className="ligne satisfaction"><Satisfaction valeur={g.satisfaction} /><span className="chiffres">{nombre(g.satisfaction, 1)}</span></div></td>
             </tr>
           ))}</tbody>
         </table>
-        <p className="tres-petit muet">Le Freedom Caucus ne publie pas la liste de ses membres : environ 30 élus (estimation). Sièges de départ : House Press Gallery (mars 2026).</p>
+        <p className="tres-petit muet">Chaque élu juge d'abord le contenu d'un texte, puis le camp qui le propose : un Congrès de l'autre parti peut voter vos lois, à condition d'y trouver son compte. Le Freedom Caucus, l'aile droite des républicains, ne publie pas la liste de ses membres (estimation).</p>
       </div>
+      {vetos.length > 0 && (
+        <div className="carte">
+          <h3>Vos vetos</h3>
+          <ul className="petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
+            {vetos.slice().reverse().map((v) => <li key={v.tour}>{v.trimestre} : {v.nom} — {v.tient ? 'le veto tient' : 'le Congrès passe outre'}</li>)}
+          </ul>
+        </div>
+      )}
       {pol.votes.length > 0 && (
         <div className="carte">
           <h3>Derniers votes</h3>
           <ul className="petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-            {pol.votes.slice(-6).reverse().map((v, i) => <li key={i}>Tour {v.tour} · {v.texte} : {v.pour} pour, {v.contre} contre — {v.adopte ? 'adopté' : 'rejeté'}</li>)}
+            {pol.votes.slice(-6).reverse().map((v, i) => <li key={i}>{dateDuTour(partie, v.tour)} · {issueAuCongres(v)}</li>)}
           </ul>
         </div>
       )}
@@ -151,7 +207,8 @@ export default function Parlement(props) {
             <>
               <p className="petit">Satisfaction du SPD : <strong>{nombre(pol.coalition.satisfaction, 0)}/100</strong>{pol.coalition.rompue && <strong className="negatif"> — coalition rompue</strong>}</p>
               <p className="petit">Majorité : {pol.groupes.filter((g) => g.posture === 'gouvernement').reduce((s, g) => s + g.sieges, 0)} sièges pour {pol.majorite} nécessaires · deux tiers : {Math.ceil(pol.sieges * 2 / 3)}.</p>
-              <p className="petit">Bundesrat : soutien estimé {pol.bundesrat.soutien} voix sur {pol.bundesrat.voix} (majorité {pol.bundesrat.majorite}). <span className="muet">{pol.bundesrat.note}</span></p>
+              <p className="petit">Bundesrat : <strong>{voixAcquises(partie)} voix</strong> acquises (Länder gouvernés par la CDU/CSU et le SPD seuls), {pol.bundesrat.majorite} nécessaires sur {pol.bundesrat.voix}. Pour un impôt partagé avec les Länder, il faut donc convaincre d'autres partis.</p>
+              <details className="petit"><summary>Qui gouverne les seize Länder</summary><ListeLaender laender={laenderActuels(partie).map((L) => ({ ...L, gouvernement: gouvernementEnClair(L) }))} /></details>
             </>
           )}
           {voteBudget && (
@@ -214,7 +271,7 @@ export default function Parlement(props) {
 
       <div className="carte" style={{ overflowX: 'auto' }}>
         <h3>Groupes</h3>
-        <table className="petit">
+        <table className="petit table-groupes">
           <thead><tr><th>Groupe</th><th className="nombre">Sièges</th><th>Position</th><th>Satisfaction</th></tr></thead>
           <tbody>
             {groupes.map((g) => (
@@ -222,7 +279,7 @@ export default function Parlement(props) {
                 <td><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: g.couleur, marginRight: 6 }} />{g.nom}</td>
                 <td className="nombre">{g.sieges}</td>
                 <td>{POSTURES[g.posture]}</td>
-                <td><div className="ligne"><Satisfaction valeur={g.satisfaction} /><span className="chiffres">{nombre(g.satisfaction, 1)}</span></div></td>
+                <td><div className="ligne satisfaction"><Satisfaction valeur={g.satisfaction} /><span className="chiffres">{nombre(g.satisfaction, 1)}</span></div></td>
               </tr>
             ))}
           </tbody>
@@ -245,7 +302,7 @@ export default function Parlement(props) {
         <div className="carte">
           <h3>Derniers votes</h3>
           <ul className="petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
-            {pol.votes.slice(-6).reverse().map((v, i) => <li key={i}>Tour {v.tour} · {v.texte} : {v.pour} pour, {v.contre} contre, {v.abstention} abstentions — {v.adopte ? 'adopté' : 'rejeté'}</li>)}
+            {pol.votes.slice(-6).reverse().map((v, i) => <li key={i}>{dateDuTour(partie, v.tour)} · {v.texte} : {v.pour} pour, {v.contre} contre, {v.abstention} {v.abstention > 1 ? 'abstentions' : 'abstention'} — {v.adopte ? 'adopté' : 'rejeté'}</li>)}
           </ul>
         </div>
       )}

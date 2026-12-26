@@ -72,7 +72,7 @@ export function programmesCamp(campOuPartie) {
 /** Mesures d'un programme qui existent dans le catalogue (France). */
 function mesuresValides(programme) {
   return (programme?.mesures ?? []).filter((m) => {
-    const def = trouverReforme(m.reforme);
+    const def = trouverReforme(m.reforme, 'france');
     return def && (def.pays === 'tous' || def.pays.includes('france')) && def.options.some((o) => o.id === m.option);
   }).map((m) => ({ reforme: m.reforme, option: m.option }));
 }

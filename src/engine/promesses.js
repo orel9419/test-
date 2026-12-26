@@ -335,7 +335,7 @@ const LIGNES = {
     // En fin de trimestre, seul le compromis budgétaire a pu relever un impôt (droits de succession)
     if (moment === 'fin') return hausseTaux(e, avant, p, ['droitsSuccession']);
     const r = e.resultatsTour.reformes.find((x) => !x.erreur && reformeHausseImpot(e.pays, x.id, x.option));
-    return r ? `Réforme adoptée : « ${trouverReforme(r.id)?.nom} ».` : hausseTaux(e, avant, p);
+    return r ? `Réforme adoptée : « ${trouverReforme(r.id, e.pays)?.nom} ».` : hausseTaux(e, avant, p);
   },
   ecole(e, p, avant, moment) {
     if (moment !== 'fin') return null;
@@ -450,7 +450,7 @@ export function rupturesPrevues(e, decisions, apres, { voteBudget = false } = {}
     const s = apres.promesses.liste.find((x) => x.id === p.id && x.signeTour === p.signeTour);
     if (s?.statut === 'trahie') ruptures.push({ id: p.id, slogan: p.slogan, motif: s.motif, certaine: true });
     else if (p.id === 'sans493') {
-      const loi = (decisions.reformes ?? []).some((r) => exigeVote(e, trouverReforme(r.id)));
+      const loi = (decisions.reformes ?? []).some((r) => exigeVote(e, trouverReforme(r.id, e.pays)));
       if (loi && decisions.procedureReformes === '49.3') ruptures.push({ id: p.id, slogan: p.slogan, motif: 'Vous avez prévu d\'engager le 49.3 si le projet de loi est rejeté.', certaine: false });
       else if (voteBudget && ['49.3', 'ordonnances'].includes(decisions.procedureBudget)) ruptures.push({ id: p.id, slogan: p.slogan, motif: `Vous avez prévu ${decisions.procedureBudget === '49.3' ? 'd\'engager le 49.3' : 'de passer par ordonnances'} si le budget est rejeté.`, certaine: false });
     } else if (p.id === 'impots' && voteBudget && decisions.procedureBudget === 'compromis' && e.impots.droitsSuccession && e.impots.droitsSuccession.taux < e.impots.droitsSuccession.bornes[1]) {

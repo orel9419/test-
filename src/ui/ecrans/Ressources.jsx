@@ -46,9 +46,9 @@ export default function Ressources({ partie, decisions, majDecisions, allerA }) 
     <div className="pile ressources">
       <h2>Ressources et matières premières</h2>
       <p className="petit muet">
-        La France importe la quasi-totalité de son pétrole, de son gaz et de son uranium, et l'essentiel des métaux de la transition (cuivre, lithium, nickel, cobalt, terres rares).
-        Leurs prix se fixent sur les marchés mondiaux : une guerre, une décision de l'OPEP+ ou un quota chinois se répercutent sur la facture du pays, les prix à la pompe, l'industrie et la croissance.
-        {r.france ? ' Vous ne pouvez pas fixer ces prix, mais vous pouvez choisir à qui la France achète et quels stocks elle garde pour encaisser les chocs.' : ' Ce pays n\'a pas de module d\'approvisionnement détaillé : seuls les prix mondiaux sont suivis.'}
+        {DEPENDANCES[partie.pays] ?? DEPENDANCES.france}{' '}
+        Les prix se fixent sur les marchés mondiaux : une guerre, une décision de l'OPEP+ ou un quota chinois se répercutent sur la facture du pays, les prix à la pompe, l'industrie et la croissance.
+        {r.france ? ' Vous ne pouvez pas fixer ces prix, mais vous pouvez choisir à qui la France achète et quels stocks elle garde pour encaisser les chocs.' : ' Vous ne pouvez pas les fixer, mais la diplomatie, l\'énergie et la politique industrielle réduisent peu à peu ces dépendances.'}
       </p>
 
       <Tuiles r={r} P={P} />
@@ -102,7 +102,7 @@ export default function Ressources({ partie, decisions, majDecisions, allerA }) 
       <div className="carte pile">
         <h3 style={{ margin: 0 }}>Sources et hypothèses</h3>
         <p className="tres-petit muet" style={{ margin: 0 }}>
-          Prix de départ : cours relevés en décembre 2026. Les évolutions sont simulées : le pétrole et le gaz suivent l'indice mondial de l'énergie du jeu (60 % pétrole, 40 % gaz),
+          Prix de départ : cours de fin novembre 2026 pour le pétrole et le gaz, qui ont reculé juste avant Noël (91 $ le baril, environ 69 €/MWh) ; cours de décembre 2026 pour l'uranium et les métaux. Les évolutions sont simulées : le pétrole et le gaz suivent l'indice mondial de l'énergie du jeu (60 % pétrole, 40 % gaz),
           l'uranium et les métaux reviennent vers un prix d'équilibre qui suit une tendance de long terme (hypothèses de jeu), avec des chocs liés aux événements.
           Les parts des fournisseurs sont arrondies ; celles des pays pour le pétrole et l'uranium sont des estimations du jeu à partir des statistiques publiques.
           Les surcoûts des stratégies, les primes d'achat au prix fort et les coûts des stocks sont des ordres de grandeur.
@@ -196,7 +196,7 @@ function TableauPrix({ r }) {
           </tbody>
         </table>
       </div>
-      <p className="tres-petit muet" style={{ margin: 0 }}>Une hausse est affichée en rouge : elle renchérit les achats de la France. Le conflit au Moyen-Orient est aujourd'hui {LIBELLES_CONFLIT[r.conflit] ?? r.conflit}.</p>
+      <p className="tres-petit muet" style={{ margin: 0 }}>Une hausse est affichée en rouge : elle renchérit {r.france ? 'les achats de la France' : 'l\'énergie et les matières premières du pays'}. Le conflit au Moyen-Orient est aujourd'hui {LIBELLES_CONFLIT[r.conflit] ?? r.conflit}.</p>
     </div>
   );
 }
@@ -369,6 +369,13 @@ function Metaux({ r, allerA }) {
     </div>
   );
 }
+
+/** Ce que le pays joué doit acheter à l'étranger (sources : SOURCES_MATIERES, selon le pays). */
+const DEPENDANCES = {
+  france: 'La France importe la quasi-totalité de son pétrole, de son gaz et de son uranium, et l\'essentiel des métaux de la transition (cuivre, lithium, nickel, cobalt, terres rares).',
+  allemagne: 'L\'Allemagne importe 98 % de son pétrole, environ 95 % de son gaz et l\'essentiel des métaux de la transition (cuivre, lithium, nickel, cobalt, terres rares). Elle ne produit plus d\'électricité nucléaire depuis 2023.',
+  etatsUnis: 'Les États-Unis vendent plus de pétrole et de gaz qu\'ils n\'en achètent : ils sont le premier exportateur mondial de gaz naturel liquéfié. Mais le prix à la pompe suit le marché mondial, et le pays dépend de l\'étranger pour son uranium (93 % en 2025), environ deux tiers de ses terres rares et plus de la moitié de son lithium.',
+};
 
 function Comprendre({ france }) {
   return (

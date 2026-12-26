@@ -50,7 +50,7 @@ describe('Chiffres parlants', () => {
     expect(p.interets).toMatch(/plus que le budget de la Défense/); // 79 Md€ d'intérêts, 60 Md€ pour les armées au départ
     expect(p.popularite).toMatch(/de Français adultes vous approuvent/);
     expect(p.emissions).toMatch(/t de CO₂e par habitant/);
-    expect(p.croissance).toBeNull(); // pas encore de croissance mesurée au départ
+    expect(p.croissance).toMatch(/−.*de richesse/); // −0,2 % sur un an au troisième trimestre 2026 (Insee)
   });
 
   it('élision et comparaisons selon le pays', () => {

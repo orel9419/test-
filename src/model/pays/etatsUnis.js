@@ -7,9 +7,23 @@
  */
 import { lire, provenance as prov } from '../outils.js';
 
+/**
+ * Conjoncture de départ, trimestre par trimestre à partir du T4 2026 (voir
+ * CONJONCTURE dans france.js : mêmes unités, même principe). Séries calées pour
+ * qu'une partie sans décision suive en moyenne les projections de la Réserve
+ * fédérale du 9 décembre 2026 : croissance de 2,5 % en 2027, 2,2 % en 2028 et
+ * 2,3 % en 2029 (du T4 au T4), chômage à 4,2 %, inflation sous-jacente de
+ * 2,7 % fin 2027 puis de 2,3 % fin 2028.
+ */
+export const CONJONCTURE = {
+  demande: [0.29, 0.04, 0.18, 0.04, 0.16, -0.03, 0.01, -0.08, -0.01, -0.03, 0.02, 0.01, 0.02],
+  prix: [0.16, 0.22, 0.32, 0.34, 0.36, 0.35, 0.27, 0.24, 0.17, 0.16, 0.12, 0.07],
+  emploi: [0.17, 0.24, 0.29, 0.32, 0.36, 0.31, 0.3, 0.29, 0.27, 0.27, 0.27, 0.27, 0.27, 0.23, 0.18, 0.14, 0.09, 0.05],
+};
+
 export function profilEtatsUnis(d) {
   const fp = d.finances_publiques;
-  const pib = lire(d.macro.pib_nominal);                       // 31 800 Md$ (dérivé)
+  const pib = lire(d.macro.pib_nominal);                       // 32 250 Md$ (dérivé)
   const depenses = lire(fp.depenses_md);                       // 7 400 Md$ (CBO)
   const recettes = lire(fp.recettes_md);                       // 5 403 Md$ (CBO)
   const interets = lire(fp.interets_nets);                     // 1 052 Md$
@@ -60,6 +74,7 @@ export function profilEtatsUnis(d) {
   const ss = fp.social_security;
   const nbRetraites = lire(ss.beneficiaires_retraite);          // 62 M
   const pension = lire(ss.pension_moyenne);                    // 2 086 $/mois
+  const miMandat = d.politique.elections_mi_mandat;
 
   return {
     id: 'etatsUnis',
@@ -76,25 +91,30 @@ export function profilEtatsUnis(d) {
       debut: { annee: 2026, t: 4 },
       nbTours: 9, // jusqu'à l'élection de novembre 2028 (le mandat s'achève le 20 janvier 2029)
       echeances: [
-        { id: 'miMandat2026', annee: 2026, t: 4, type: 'mi_mandat', nom: 'Élections de mi-mandat (3 novembre 2026)' },
+        // Le scrutin a eu lieu avant la prise de fonctions du joueur : son résultat est donné, il n'est pas simulé
+        { id: 'miMandat2026', annee: 2026, t: 4, type: 'mi_mandat', nom: 'Élections de mi-mandat (3 novembre 2026)', resultat: { chambre: miMandat.valeur.chambre, senat: miMandat.valeur.senat, voix: miMandat.valeur.voix_chambre, entree: miMandat.entree_en_fonction } },
         { id: 'financement2026', annee: 2026, t: 4, type: 'vote_budget', nom: 'Fin du financement provisoire (11 décembre 2026)' },
+        // Dans la réalité, une nouvelle loi provisoire court jusqu'au 19 mars 2027 ; dans le jeu, l'échéance n'existe que si le joueur en vote une aussi
+        { id: 'financement2027', annee: 2027, t: 1, type: 'vote_budget', nom: 'Fin du nouveau financement provisoire (19 mars 2027)', siProvisoire: '2027-03-19' },
         { id: 'presidentielle2028', annee: 2028, t: 4, type: 'presidentielle', nom: 'Élection présidentielle (7 novembre 2028)' },
       ],
     },
 
     macro: {
       pibNominal: pib,
-      croissancePotentielle: 2.0,     // estimation
-      ecartProduction: 0.3,           // estimation : chômage proche de son niveau d'équilibre
-      croissancesRecentes: [0.4, 0.55, 0.62], // T1 estimé ; T2 2,2 % et T3 2,5 % en rythme annualisé (BEA, à vérifier)
+      croissancePotentielle: 2.3,     // estimation : 2,2 % par an à long terme selon la Réserve fédérale, un peu plus d'ici 2029
+      ecartProduction: 0,             // estimation : le chômage (4,0 %) est tout près de son niveau d'équilibre (4,2 % selon la Réserve fédérale)
+      croissancesRecentes: [0.12, 0.52, 0.55, 1.06], // 0,5 %, 2,1 %, 2,2 % et 4,3 % en rythme annualisé (BEA, T4 2025 à T3 2026)
       inflation: lire(d.macro.inflation_ipc),            // 3,7 %
-      inflationSousJacente: lire(d.macro.inflation_sous_jacente), // 2,6 %
+      inflationSousJacente: lire(d.macro.inflation_sous_jacente), // 2,9 %
       poidsEnergieConso: 0.07,        // estimation
-      hausseEnergieConsoAnnuelle: (lire(d.macro.inflation_ipc) - lire(d.macro.inflation_sous_jacente)) / 0.07, // dérivé : environ 15,7 %
-      chomage: lire(d.macro.chomage),                    // 4,2 %
+      hausseEnergieConsoAnnuelle: (lire(d.macro.inflation_ipc) - lire(d.macro.inflation_sous_jacente)) / 0.07, // dérivé : environ 11,4 %
+      chomage: lire(d.macro.chomage),                    // 4,0 %
       populationActive: lire(d.macro.population_active),  // 170 M (estimation)
-      tauxDirecteur: lire(d.macro.taux_directeur),       // 3,875 %
-      taux10ans: lire(d.macro.taux_10_ans),              // 5,25 %
+      tauxDirecteur: lire(d.macro.taux_directeur),       // 4,125 %
+      tauxNeutre: d.macro.previsions_fed.valeur.taux_directeur.long_terme, // 3,4 % : taux directeur de long terme selon la Réserve fédérale
+      taux10ans: lire(d.macro.taux_10_ans),              // 5,02 %
+      conjoncture: CONJONCTURE,
       instabilitePolitique: 0.35,     // estimation : polarisation, shutdowns récents
     },
 
@@ -104,7 +124,7 @@ export function profilEtatsUnis(d) {
       maturiteMoyenne: 6,             // estimation
       recettes,
       depenses,
-      detteIntragouvernementale: 7400, // estimation (fonds fiduciaires fédéraux)
+      detteIntragouvernementale: 7790, // dette détenue par les fonds fédéraux, début novembre 2026 (Trésor) : le plafond légal serait atteint début 2027
     },
 
     ministeres,

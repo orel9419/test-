@@ -115,7 +115,7 @@ export default function Energie({ partie, decisions, majDecisions, allerA }) {
         <h3 style={{ margin: 0 }}>Sources et hypothèses</h3>
         <p className="tres-petit muet" style={{ margin: 0 }}>
           Le jeu calcule trimestre par trimestre (deux fois par semestre) un bilan annuel moyen, sans simuler heure par heure : les pointes, les prix négatifs et les échanges sont approchés par des règles simples
-          (facteurs de charge moyens, plafond d'exportation, marge lors d'un froid décennal). Les probabilités de décision de l'ASNR, les coûts du soutien public et les réactions des Français sont des hypothèses de jeu.
+          (facteurs de charge moyens, plafond d'exportation, marge lors d'un froid décennal). {france ? 'Les probabilités de décision de l\'ASNR, les' : partie.pays === 'etatsUnis' ? 'Les délais de l\'autorité de sûreté nucléaire (NRC), les' : 'Les'} coûts du soutien public et les réactions {france ? 'des Français' : 'de l\'opinion'} sont des hypothèses de jeu.
           Seul l'écart entre votre trajectoire et la référence (la politique en vigueur et les réformes adoptées, déjà chiffrées par ailleurs) touche l'économie du jeu.
         </p>
         <ul className="tres-petit" style={{ margin: 0, paddingLeft: '1.1rem' }}>
@@ -374,7 +374,7 @@ function Prix({ partie, st }) {
           </>
         ) : (
           <>
-            <li>Le gaz de schiste américain coûte trois à quatre fois moins cher que le gaz importé en Europe : l'électricité y est bien meilleur marché.</li>
+            <li>Fin 2026, le gaz de schiste américain coûte six à sept fois moins cher que le gaz importé en Europe (environ trois fois avant la guerre en Iran) : l'électricité y est bien meilleur marché.</li>
             <li>Les prix varient beaucoup d'un État à l'autre ; les centres de données tendent les réseaux de Virginie, du Texas et de l'Ohio.</li>
           </>
         )}
@@ -387,11 +387,11 @@ function Prix({ partie, st }) {
 // LEVIERS
 // ======================================================================
 const AIDES_RYTHMES = {
-  solaire: (t) => `1 GW de panneaux produit environ ${nombre(t, 1)} TWh par an (≈ ${foyers(t)}). Tarif garanti : l'État paie l'écart quand le prix de marché est plus bas, et récupère l'excédent quand il est plus haut.`,
-  eolienTerrestre: (t) => `1 GW d'éoliennes produit environ ${nombre(t, 1)} TWh par an (≈ ${foyers(t)}). Cinq à sept ans de procédure et de recours avant la mise en service.`,
-  eolienMer: (t) => `1 GW en mer produit environ ${nombre(t, 1)} TWh par an (≈ ${foyers(t)}). Huit à dix ans entre l'appel d'offres et le premier kWh.`,
+  solaire: (t, us) => `1 GW de panneaux produit environ ${nombre(t, 1)} TWh par an (≈ ${foyers(t)}). ${us ? 'Un crédit d\'impôt fédéral porte ces chantiers ; il s\'éteint pour ceux qui seront mis en service après 2027 (voir plus bas).' : 'Tarif garanti : l\'État paie l\'écart quand le prix de marché est plus bas, et récupère l\'excédent quand il est plus haut.'}`,
+  eolienTerrestre: (t, us) => `1 GW d'éoliennes produit environ ${nombre(t, 1)} TWh par an (≈ ${foyers(t)}). ${us ? 'Le principal frein est l\'attente : des années pour obtenir un raccordement au réseau, puis les recours.' : 'Cinq à sept ans de procédure et de recours avant la mise en service.'}`,
+  eolienMer: (t, us) => `1 GW en mer produit environ ${nombre(t, 1)} TWh par an (≈ ${foyers(t)}). Huit à dix ans entre ${us ? 'la concession fédérale' : 'l\'appel d\'offres'} et le premier kWh.`,
   batteries: () => 'Les batteries ne produisent rien : elles déplacent l\'électricité de midi vers le soir et ajoutent environ 0,6 GW de marge d\'hiver par GW installé.',
-  electrification: () => '1 TWh de plus chaque année, c\'est environ 400 000 voitures électriques ou 200 000 pompes à chaleur de plus. Environ 0,8 Md d\'aides par TWh au-dessus de la référence ; 0,55 Mt de CO2 évitées par TWh consommé à la place du pétrole et du gaz.',
+  electrification: () => '1 TWh de plus chaque année, c\'est environ 400 000 voitures électriques ou 200 000 pompes à chaleur de plus. Environ ' + `0,8 Md${devise()}` + ' d\'aides par TWh au-dessus de la référence ; 0,55 Mt de CO2 évitées par TWh consommé à la place du pétrole et du gaz.',
 };
 
 function Rythmes({ partie, dec, changer }) {
@@ -431,7 +431,7 @@ function Rythmes({ partie, dec, changer }) {
             </div>
             {bloque
               ? <p className="tres-petit" style={{ margin: 0 }}>Moratoire sur l'éolien en vigueur (onglet Réformes) : aucun nouveau parc.</p>
-              : <p className="tres-petit muet" style={{ margin: 0 }}>{AIDES_RYTHMES[x.id]?.(tParGW)}</p>}
+              : <p className="tres-petit muet" style={{ margin: 0 }}>{AIDES_RYTHMES[x.id]?.(tParGW, partie.pays === 'etatsUnis')}</p>}
             {modifie && <button type="button" className="lien" style={{ fontSize: '0.78rem', alignSelf: 'flex-start' }} onClick={() => { const rythmes = { ...(dec.rythmes ?? {}) }; delete rythmes[x.id]; changer({ rythmes }); }}>Revenir au rythme actuel</button>}
           </div>
         );

@@ -8,13 +8,14 @@
  * des hypothèses de jeu.
  */
 import { borner } from '../model/outils.js';
-import { libelleTrimestre } from './calendrier.js';
+import { dateEnLettres, libelleTrimestre } from './calendrier.js';
 import { intentions as intentionsCourantes, FAMILLES } from './opinion.js';
 import { appliquerChocs } from './social.js';
 import { projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { campDe, familleCamp, FAMILLES_COURT, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { primeRegionales } from './territoires.js';
 import { combien } from './accord.js';
+import { changerGouvernementRegional, gouvernementEnClair, gouvernementRegional, laenderActuels } from './loiAllemande.js';
 
 /** Le joueur joue-t-il le bloc central (situation réelle) ? Les textes d'origine sont alors conservés. */
 const campReel = (e) => (campDe(e)?.id ?? CAMP_DEFAUT) === CAMP_DEFAUT || familleCamp(e) === 'centre';
@@ -134,35 +135,33 @@ function municipalesFrance(e, alea) {
 // Allemagne
 // ---------------------------------------------------------------------------
 
-/** Décalages régionaux par rapport aux intentions nationales (hypothèses) et parti dirigeant (estimation). */
-const LAENDER = {
-  'Schleswig-Holstein': { voix: 4, dirigeant: 'CDUCSU', decalage: { CDUCSU: 12, SPD: 2, GRUENE: 4, AFD: -10, LINKE: -4 } },
-  Sarre: { voix: 3, dirigeant: 'SPD', decalage: { CDUCSU: 6, SPD: 16, GRUENE: -5, AFD: -6, LINKE: -5 } },
-  'Rhénanie-du-Nord-Westphalie': { voix: 6, dirigeant: 'CDUCSU', decalage: { CDUCSU: 8, SPD: 6, GRUENE: 2, AFD: -9, LINKE: -4 } },
-  Brême: { voix: 3, dirigeant: 'SPD', decalage: { CDUCSU: 4, SPD: 14, GRUENE: 4, AFD: -10, LINKE: 2 } },
-  'Basse-Saxe': { voix: 6, dirigeant: 'SPD', decalage: { CDUCSU: 6, SPD: 12, GRUENE: 2, AFD: -8, LINKE: -5 } },
-};
-
+/**
+ * Élections régionales : les intentions nationales, décalées selon l'histoire de chaque Land (src/data/laender.js).
+ * Le gouvernement qui se forme vote ensuite au Bundesrat.
+ */
 function landtag(e, ech, alea) {
   const nat = intentionsCourantes(e);
   const resume = [];
   const laender = [];
-  for (const land of ech.laender ?? []) {
-    const L = LAENDER[land];
+  const actuels = laenderActuels(e);
+  for (const nom of ech.laender ?? []) {
+    const L = actuels.find((x) => x.nom === nom);
     if (!L) continue;
     const r = {};
     for (const p of ['CDUCSU', 'SPD', 'GRUENE', 'AFD', 'LINKE']) r[p] = Math.max(1, (nat[p] ?? 0) + (L.decalage[p] ?? 0) + alea.normale(0, 1.5));
+    for (const p of ['FW', 'BSW']) if (L.decalage[p]) r[p] = Math.max(1, L.decalage[p] + alea.normale(0, 1.5)); // partis surtout régionaux
     const premier = Object.entries(r).sort((a, b) => b[1] - a[1])[0][0];
-    const conserve = premier === L.dirigeant;
-    if (!conserve) {
-      e.politique.bundesrat.soutien = Math.max(0, e.politique.bundesrat.soutien - Math.round(L.voix / 2));
-      if (L.dirigeant === 'SPD' && e.politique.coalition) e.politique.coalition.choc = (e.politique.coalition.choc ?? 0) - 8;
-    }
-    laender.push({ nom: land, parts: r, premier, conserve });
+    const conserve = premier === L.premier;
+    if (!conserve && L.premier === 'SPD' && e.politique.coalition) e.politique.coalition.choc = (e.politique.coalition.choc ?? 0) - 8;
+    const partis = gouvernementRegional(r, L.partis);
+    const change = changerGouvernementRegional(e, nom, { partis, premier });
+    const gouvernement = gouvernementEnClair({ nom, partis });
+    laender.push({ nom, parts: r, premier, conserve, gouvernement, change });
     if (r.AFD > 20) e.politique.chocAfD = (e.politique.chocAfD ?? 0) + 0.5;
-    resume.push(`${land} : ${premier === 'CDUCSU' ? 'CDU' : premier === 'AFD' ? 'AfD' : premier} en tête (CDU ${r.CDUCSU.toFixed(0)} %, SPD ${r.SPD.toFixed(0)} %, AfD ${r.AFD.toFixed(0)} %)${conserve ? '' : ' — le parti sortant perd la tête'}`);
+    resume.push(`${nom} : ${gouvernementEnClair({ nom, partis: [premier] })} en tête (CDU ${r.CDUCSU.toFixed(0)} %, SPD ${r.SPD.toFixed(0)} %, AfD ${r.AFD.toFixed(0)} %), ${change ? 'nouveau gouvernement' : 'gouvernement'} ${gouvernement}`);
   }
-  return enregistrer(e, { type: 'landtag', nom: `Élections régionales (${(ech.laender ?? []).join(', ')})`, resultats: [], laender, victoireCamp: null, resume: `${resume.join(' ; ')}. Soutien estimé au Bundesrat : ${e.politique.bundesrat.soutien} voix.` });
+  const { soutien, majorite } = e.politique.bundesrat;
+  return enregistrer(e, { type: 'landtag', nom: `Élections régionales (${(ech.laender ?? []).join(', ')})`, resultats: [], laender, bundesrat: soutien, victoireCamp: null, resume: `${resume.join(' ; ')}. Votre coalition dispose de ${soutien} voix sûres au Bundesrat, sur ${majorite} nécessaires.` });
 }
 
 // ---------------------------------------------------------------------------
@@ -210,18 +209,20 @@ function controleDuCongres(avant, apres) {
 /**
  * Élections de mi-mandat : toute la Chambre et un tiers du Sénat. Sièges
  * démocrates à la Chambre ≈ 214 + 7 × (part démocrate − 50,5) ; au Sénat
- * ≈ 47 + 1,4 × (part − 51). Calibrage : avec 54,6 % au vote générique, on
- * retrouve les projections publiées (environ 243 sièges et 52 sénateurs).
+ * ≈ 47 + 1,4 × (part − 51). Calage : le 3 novembre 2026, avec 57,1 % du vote
+ * des deux grands partis, les démocrates ont obtenu 260 sièges et 56 sénateurs.
  * @param {string} president parti qui occupera la Maison-Blanche en janvier
+ * @param {object} resultat résultat réel, quand le scrutin a eu lieu avant la prise de fonctions du joueur
  */
-function miMandat(e, alea, nom = 'Élections de mi-mandat', president = partiPresident(e).id) {
+function miMandat(e, alea, { nom = 'Élections de mi-mandat', president = partiPresident(e).id, resultat = null } = {}) {
   const pol = e.politique;
   const sortant = partiPresident(e).id;
   const avant = { chambre: (pol.groupes.find((g) => g.id === 'DEM')?.sieges ?? 0) >= 218, senat: senatDemocrate(pol.senat.DEM, sortant) };
-  const partD = e.opinion.intentions.DEM + alea.normale(0, 1.5);
-  const dem = borner(Math.round(214 + 7 * (partD - 50.5)), 150, 290);
+  const ecart = alea.normale(0, 1.5);
+  const partD = resultat ? resultat.voix.DEM / (resultat.voix.DEM + resultat.voix.REP) * 100 : e.opinion.intentions.DEM + ecart;
+  const dem = resultat ? resultat.chambre.DEM : borner(Math.round(214 + 7 * (partD - 50.5)), 150, 290);
   const rep = 435 - dem;
-  const senatD = borner(Math.round(47 + 1.4 * (partD - 51)), 40, 60);
+  const senatD = resultat ? resultat.senat.DEM : borner(Math.round(47 + 1.4 * (partD - 51)), 40, 60);
   const freedom = Math.round(rep * 0.14);
   for (const g of pol.groupes) {
     if (g.id === 'DEM') g.sieges = dem;
@@ -237,12 +238,12 @@ function miMandat(e, alea, nom = 'Élections de mi-mandat', president = partiPre
   const majorite = (parti) => (parti === 'DEM' ? chambreDem && senatDem : !chambreDem && !senatDem);
   pol.gouvernementDivise = !majorite(sortant);
   const suite = president !== sortant ? `Le nouveau président ${majorite(president) ? 'aura la majorité dans les deux chambres' : majorite(sortant) ? 'devra composer avec un Congrès de l\'autre parti' : 'devra composer avec un Congrès partagé'}.`
-    : pol.gouvernementDivise ? `Gouvernement divisé : vos textes devront obtenir l'accord des ${partiAdverse(e).pluriel}.` : '';
+    : pol.gouvernementDivise ? `${resultat ? `Le nouveau Congrès siège à partir du ${dateEnLettres(resultat.entree)}` : 'Gouvernement divisé'} : vos textes devront obtenir l'accord des ${partiAdverse(e).pluriel}.` : '';
   return enregistrer(e, {
-    type: 'mi_mandat', nom,
+    type: 'mi_mandat', nom, ...(resultat ? { reel: true } : {}),
     resultats: [{ nom: 'Démocrates', part: partD, sieges: dem }, { nom: 'Républicains', part: 100 - partD, sieges: rep }],
     victoireCamp: chambreDem === (sortant === 'DEM'),
-    resume: `Chambre : ${dem} démocrates, ${rep} républicains ; Sénat : ${senatD} démocrates, ${100 - senatD} républicains. ${controleDuCongres(avant, { chambre: chambreDem, senat: senatDem })} ${suite}`,
+    resume: `${resultat ? 'Résultat réel du 3 novembre 2026, acquis avant votre arrivée. ' : ''}Chambre : ${dem} démocrates, ${rep} républicains ; Sénat : ${senatD} démocrates, ${100 - senatD} républicains. ${controleDuCongres(avant, { chambre: chambreDem, senat: senatDem })} ${suite}`,
   });
 }
 
@@ -261,7 +262,7 @@ function presidentielleEtatsUnis(e, alea) {
     resume: `Le candidat ${victoire ? 'de votre camp' : autre.singulier} l'emporte avec ${Math.max(part, 100 - part).toFixed(1).replace('.', ',')} % du vote bipartite.${victoire && e.horizon ? ' Vous incarnez la nouvelle administration, qui prend ses fonctions le 20 janvier.' : ''}`,
   });
   // Toute la Chambre et un tiers du Sénat sont renouvelés le même jour
-  miMandat(e, alea, 'Élections au Congrès (en même temps que la présidentielle)', (victoire ? parti : autre).id);
+  miMandat(e, alea, { nom: 'Élections au Congrès (en même temps que la présidentielle)', president: (victoire ? parti : autre).id });
   return { victoire, part };
 }
 
@@ -282,7 +283,7 @@ export function electionsDuTrimestre(e, alea) {
     if (ech.type === 'municipales') municipalesFrance(e, alea);
     if (ech.type === 'landtag') landtag(e, ech, alea);
     if (ech.type === 'europeennes') europeennes(e, alea);
-    if (ech.type === 'mi_mandat') miMandat(e, alea);
+    if (ech.type === 'mi_mandat') miMandat(e, alea, { resultat: ech.resultat });
     // Le président sortant ne se représente pas : le scrutin juge son bilan (objectif), sans « défaite » en cours de mandat.
     // En partie longue, perdre la Maison-Blanche met fin à la partie.
     if (ech.type === 'presidentielle' && e.pays === 'etatsUnis') {

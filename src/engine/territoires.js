@@ -321,12 +321,12 @@ export const etatRegion = (e, id) => etatRegions(e).find((r) => r.id === id) ?? 
 const credits = (e, poste) => { const l = e.budget[poste]; return l ? l.montant / ((l.facteurBesoins ?? 1) * e.macro.niveauPrix / 100) : 0; };
 
 /** Réformes du dossier encore à voter, qui peuvent faire l'objet d'un engagement. */
-const aVoter = (e, d) => d.reformes.filter((id) => trouverReforme(id) && !reformeActive(e, id));
+const aVoter = (e, d) => d.reformes.filter((id) => trouverReforme(id, e.pays) && !reformeActive(e, id));
 
 /** Texte d'un engagement, à lire après « promettre » : « de faire voter …, ou d'augmenter les crédits … ». */
 export function texteEngagement(e, d) {
   const x = d.engagement;
-  const lois = aVoter(e, d).map((id) => `« ${trouverReforme(id).nom} »`);
+  const lois = aVoter(e, d).map((id) => `« ${trouverReforme(id, e.pays).nom} »`);
   const autre = x.credits ? `d'augmenter de ${x.hausse} % (hors inflation) les crédits « ${MINISTERES[x.credits].nom} »`
     : x.chomage ? `de faire baisser le chômage de la région de ${String(x.chomage).replace('.', ',')} point`
       : `de ramener l'inflation à ${x.inflation} % ou moins`;

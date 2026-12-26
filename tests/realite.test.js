@@ -1,6 +1,6 @@
 /**
  * « Et dans la réalité ? » et trajectoire de départ : les premières années sans décision suivent les prévisions
- * officielles de décembre 2026 (Insee, Banque de France), et le bilan compare la partie à l'actualité.
+ * officielles de décembre 2026 (Insee, Banque de France, Bundesbank, Fed), et le bilan compare la partie à l'actualité.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -8,6 +8,8 @@ import { creerPartie, jouerTour } from '../src/engine/index.js';
 import { faitsReels, faceAuxPrevisions, croissanceAnnuelleMoyenne } from '../src/engine/realite.js';
 import { FAITS_REELS, PREVISIONS_REELLES } from '../src/data/realite.js';
 import { CONJONCTURE } from '../src/model/pays/france.js';
+import { CONJONCTURE as CONJONCTURE_DE } from '../src/model/pays/allemagne.js';
+import { CONJONCTURE as CONJONCTURE_US } from '../src/model/pays/etatsUnis.js';
 
 const lire = (f) => JSON.parse(readFileSync(new URL(`../countries/${f}.json`, import.meta.url), 'utf8'));
 const contexte = lire('_contexte-mondial');
@@ -50,10 +52,11 @@ describe('Trajectoire de départ de la France, sans décision du joueur', () => 
     expect(avecEnergie(120)).toBeLessThan(avecEnergie(190));
     expect(avecEnergie(190)).toBeLessThan(avecEnergie(260));
   });
-  it('elle s\'efface avec le temps et ne concerne que la France', () => {
-    for (const serie of Object.values(CONJONCTURE)) expect(serie.length).toBeLessThan(24);
-    expect(nouvelle('allemagne', 1).macro.conjoncture).toBeUndefined();
-    expect(nouvelle('etatsUnis', 1).macro.conjoncture).toBeUndefined();
+  it('chaque pays a la sienne, et elle s\'efface avec le temps', () => {
+    for (const [pays, c] of [['france', CONJONCTURE], ['allemagne', CONJONCTURE_DE], ['etatsUnis', CONJONCTURE_US]]) {
+      for (const serie of Object.values(c)) expect(serie.length, pays).toBeLessThan(24);
+      expect(nouvelle(pays, 1).macro.conjoncture, pays).toMatchObject(c);
+    }
   });
   it('une partie enregistrée avant cette mise à jour garde l\'ancien calcul', () => {
     const ancienne = nouvelle('france', 3); delete ancienne.macro.conjoncture;
@@ -63,19 +66,56 @@ describe('Trajectoire de départ de la France, sans décision du joueur', () => 
   });
 });
 
+describe('Trajectoires de départ de l\'Allemagne et des États-Unis, sans décision du joueur', () => {
+  // Moyenne de huit parties jusqu'à fin 2029, mesurée comme la mesure l'institut de chaque pays
+  const moyennes = (pays) => {
+    const N = 8, an = {};
+    for (let g = 1; g <= N; g++) {
+      let e = nouvelle(pays, g);
+      while (e.trimestre.annee < 2030) {
+        const apres = jouerTour(e, {}); const f = faceAuxPrevisions(e, apres);
+        for (const l of f?.lignes ?? []) { const x = (an[f.annee] ??= {}); x[l.cle] = (x[l.cle] ?? 0) + l.obtenu / N; }
+        e = apres;
+      }
+    }
+    return an;
+  };
+  it.each([['allemagne', 0.35, 0.25], ['etatsUnis', 0.35, 0.2]])('%s : croissance et chômage proches des prévisions de 2027 à 2029', (pays, ecartCroissance, ecartChomage) => {
+    const an = moyennes(pays);
+    for (const [a, prevu] of Object.entries(PREVISIONS_REELLES[pays].annees)) {
+      expect(Math.abs(an[a].croissance - prevu.croissance), `croissance ${a}`).toBeLessThan(ecartCroissance);
+      expect(Math.abs(an[a].chomage - prevu.chomage), `chômage ${a}`).toBeLessThan(ecartChomage);
+      if (prevu.deficit) expect(Math.abs(an[a].deficit - prevu.deficit), `déficit ${a}`).toBeLessThan(0.4);
+    }
+  });
+  it('croissance sur un an au départ : celle des quatre derniers trimestres publiés', () => {
+    expect(nouvelle('france', 1).macro.croissanceAnnuelle).toBeCloseTo(-0.2, 1);
+    expect(nouvelle('allemagne', 1).macro.croissanceAnnuelle).toBeCloseTo(1.1, 1); // Destatis, 25/11/2026
+    expect(nouvelle('etatsUnis', 1).macro.croissanceAnnuelle).toBeCloseTo(2.3, 1); // BEA, 23/12/2026
+  });
+});
+
 describe('Et dans la réalité ?', () => {
   const avant = nouvelle('france', 4, { rythme: 'semestre' });
   const apres = jouerTour(avant, {});
   it('raconte le vrai budget 2027 et la vraie décision de la BCE après le premier tour, avec le résultat du joueur', () => {
     const faits = faitsReels(avant, apres);
-    expect(faits.map((f) => f.cle)).toEqual(['budget', 'bce']);
+    expect(faits.map((f) => f.cle)).toEqual(['budget', 'bce', 'g20']);
     for (const f of faits) { expect(f.source.url).toMatch(/^https:\/\//); expect(f.vous, f.cle).toBeTruthy(); }
     expect(faitsReels(apres, jouerTour(apres, {}))).toEqual([]);
   });
-  it('ne raconte rien pour un pays sans faits renseignés', () => {
-    const de = nouvelle('allemagne', 4);
-    expect(faitsReels(de, jouerTour(de, {}))).toEqual([]);
-    expect(faceAuxPrevisions(de, jouerTour(de, {}))).toBeNull();
+  it('l\'Allemagne et les États-Unis ont leurs propres faits, avec le résultat du joueur', () => {
+    for (const [pays, cles] of [['allemagne', ['budget', 'bce', 'g20']], ['etatsUnis', ['budget', 'fed', 'g20']]]) {
+      const de = nouvelle(pays, 4, { rythme: 'semestre' });
+      const faits = faitsReels(de, jouerTour(de, {}));
+      expect(faits.map((f) => f.cle), pays).toEqual(cles);
+      for (const f of faits) { expect(f.source.url).toMatch(/^https:\/\//); expect(f.vous, `${pays} ${f.cle}`).toMatch(/Dans votre partie/); expect(f.vous).not.toMatch(/undefined|NaN|49\.3/); }
+    }
+  });
+  it('États-Unis : le bilan dit si l\'État fédéral a fermé', () => {
+    const us = nouvelle('etatsUnis', 4);
+    const ferme = structuredClone(jouerTour(us, {})); ferme.resultatsTour.budget.adopte = false;
+    expect(faitsReels(us, ferme)[0].vous).toMatch(/shutdown/);
   });
   it('compare chaque fin d\'année aux prévisions, de 2027 à 2029 seulement', () => {
     let e = apres; const annees = [];
@@ -83,6 +123,6 @@ describe('Et dans la réalité ?', () => {
     expect(annees).toEqual([2027, 2028, 2029]);
   });
   it('sources complètes, sans nom de personne', () => {
-    for (const parTrimestre of Object.values(FAITS_REELS)) for (const l of Object.values(parTrimestre)) for (const f of l) expect(f.texte).not.toMatch(/Lecornu|Lagarde|Macron/);
+    for (const parTrimestre of Object.values(FAITS_REELS)) for (const l of Object.values(parTrimestre)) for (const f of l) expect(f.texte).not.toMatch(/Lecornu|Lagarde|Macron|Merz|Trump|Powell|Warsh/);
   });
 });

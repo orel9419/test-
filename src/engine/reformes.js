@@ -3,13 +3,42 @@
  * réactions de l'opinion.
  */
 import { REFORMES } from '../data/reformes.js';
+import { TEXTES_PAR_PAYS } from '../data/reformesPays.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
 import { borner } from '../model/outils.js';
 import { combien } from './accord.js';
 
-export function trouverReforme(id) {
-  return REFORMES.find((r) => r.id === id);
+/** Définitions déjà trouvées, par pays (recherche faite des centaines de fois par tour). */
+const definitions = new Map();
+
+/** Version propre à un pays : mêmes effets, autres mots. */
+function versionDuPays(def, pays) {
+  const { options = {}, ...textes } = TEXTES_PAR_PAYS[pays][def.id] ?? {};
+  return {
+    ...def, ...textes,
+    options: def.options.map((o) => ({ ...o, ...options[o.id] })),
+    // Étiquettes de la politique française (IFRAP, Shift Project, LFI) ; et « libéral » veut dire « de gauche » aux États-Unis
+    inspirations: [], notesInspiration: {}, orientation: pays === 'etatsUnis' ? null : def.orientation ?? null,
+  };
+}
+
+/**
+ * Définition d'une réforme dans un pays.
+ * @param {string} id
+ * @param {string} [pays] pays du joueur. À donner chaque fois que l'on dispose de la partie, pour deux raisons :
+ *   - deux pays peuvent avoir chacun leur réforme sous le même identifiant (« service_militaire ») ;
+ *   - les réformes communes ont un nom, une explication et des sources propres aux États-Unis et à l'Allemagne
+ *     (src/data/reformesPays.js).
+ */
+export function trouverReforme(id, pays) {
+  const cle = `${pays ?? ''}:${id}`;
+  if (definitions.has(cle)) return definitions.get(cle);
+  const memeId = REFORMES.filter((r) => r.id === id);
+  const def = memeId.find((r) => r.pays === 'tous' || r.pays.includes(pays)) ?? memeId[0];
+  if (!def) return undefined;
+  definitions.set(cle, TEXTES_PAR_PAYS[pays] ? versionDuPays(def, pays) : def);
+  return definitions.get(cle);
 }
 
 /**
@@ -32,13 +61,14 @@ export const exigeVote = (e, def) => !!def && (def.vote !== false || (e.pays ===
  */
 const RECONCILIABLE = ['fiscalite', 'protection_sociale', 'sante', 'energie', 'dette', 'fonction_publique'];
 export function reconciliable(id) {
-  const def = trouverReforme(id);
+  const def = trouverReforme(id, 'etatsUnis');
   return !!def && RECONCILIABLE.includes(def.categorie) && !def.horsReconciliation;
 }
 
 /** Réformes proposables par le joueur dans ce pays. */
 export function reformesDisponibles(e) {
-  return REFORMES.filter((r) => r.pays === 'tous' || r.pays.includes(e.pays)).map((r) => {
+  return REFORMES.filter((r) => r.pays === 'tous' || r.pays.includes(e.pays)).map(({ id }) => {
+    const r = trouverReforme(id, e.pays);
     const active = e.reformes.actives.find((a) => a.id === r.id);
     const dejaUnique = r.unique && e.reformes.historique.some((h) => h.id === r.id);
     return {
@@ -89,7 +119,7 @@ function accentuer(reaction, k) {
  * griefs, plus les compensations, pondérés par le poids électoral des groupes.
  */
 export function effetOpinionReforme(e, id, option) {
-  const def = trouverReforme(id);
+  const def = trouverReforme(id, e.pays);
   if (!def?.reaction) return 0;
   let r;
   try { r = accentuer(def.reaction(e, option) ?? {}, Math.sqrt(e.intensiteReformes ?? 1)); } catch { return 0; }
@@ -109,7 +139,7 @@ export function bilanReformes(e) {
   const k = e.intensiteReformes ?? 1;
   const somme = (o) => Object.values(o ?? {}).reduce((s, x) => s + x, 0);
   return e.reformes.actives.filter((a) => !a.diplomatique).map((a) => {
-    const def = trouverReforme(a.id);
+    const def = trouverReforme(a.id, e.pays);
     let r = {};
     if (a.appliquee) {
       try { r = reduire(def?.effets?.(e, a.option, e.tour - a.tourEffet, a) ?? {}, a.facteur); } catch { r = {}; }
@@ -139,7 +169,7 @@ export function bilanReformes(e) {
  * @returns {object} entrée de la réforme active, ou { erreur }
  */
 export function adopterReforme(e, id, option, alea, facteur = 1) {
-  const def = trouverReforme(id);
+  const def = trouverReforme(id, e.pays);
   if (!def) return { erreur: `Réforme inconnue : ${id}` };
   if (!(def.pays === 'tous' || def.pays.includes(e.pays))) return { erreur: 'Réforme non disponible dans ce pays.' };
   if (!def.options.some((o) => o.id === option)) option = def.options[0].id;
@@ -150,7 +180,7 @@ export function adopterReforme(e, id, option, alea, facteur = 1) {
     const i = e.reformes.actives.findIndex((a) => a.id === autre.id && !a.diplomatique && (!autre.options || autre.options.includes(a.option)));
     if (i < 0) continue;
     const ancienne = e.reformes.actives[i];
-    if (ancienne.appliquee) trouverReforme(autre.id)?.annuler?.(e, ancienne.option);
+    if (ancienne.appliquee) trouverReforme(autre.id, e.pays)?.annuler?.(e, ancienne.option);
     e.reformes.actives.splice(i, 1);
     e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'reforme', texte: `${ancienne.nom} est remplacée par : ${def.nom}.` });
   }
@@ -179,8 +209,8 @@ export function adopterReforme(e, id, option, alea, facteur = 1) {
     grief: { ...(reaction.grief ?? {}) },
     compensation: { ...(reaction.compensation ?? {}) },
   };
-  // Censure partielle du juge constitutionnel : une partie des dispositions tombe
-  if (facteur !== 1) { entree.facteur = facteur; entree.censurePartielle = true; }
+  // Censure partielle du juge constitutionnel ou compromis avec les Länder : une partie des dispositions tombe
+  if (facteur !== 1) entree.facteur = facteur;
   e.reformes.actives.push(entree);
   e.reformes.historique.push({ id, option, tour: e.tour });
   e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'reforme', texte: `Réforme adoptée : ${def.nom} — ${entree.libelleOption}. Entrée en vigueur : ${def.delai ? `dans ${combien(def.delai, 'trimestre')}` : 'immédiate'}.` });
@@ -190,8 +220,9 @@ export function adopterReforme(e, id, option, alea, facteur = 1) {
 
 function appliquerSiEcheance(e, entree, alea) {
   if (entree.appliquee || e.tour < entree.tourApplication || entree.diplomatique) return;
-  const def = trouverReforme(entree.id);
-  def?.appliquer?.(e, entree.option, alea);
+  const def = trouverReforme(entree.id, e.pays);
+  // Dernier argument : la part de la mesure conservée (compromis allemand avec les Länder, censure partielle)
+  def?.appliquer?.(e, entree.option, alea, entree.facteur ?? 1);
   entree.appliquee = true;
   entree.tourEffet = e.tour;
 }
@@ -208,7 +239,7 @@ export function majReformes(e, alea) {
     if (entree.diplomatique) continue;
     appliquerSiEcheance(e, entree, alea);
     if (!entree.appliquee) continue;
-    const def = trouverReforme(entree.id);
+    const def = trouverReforme(entree.id, e.pays);
     const age = e.tour - entree.tourEffet;
     // Réformes pilotées (trajectoire de dépense...) : mise à jour de leur état, une fois par trimestre
     def.piloter?.(e, entree, age);

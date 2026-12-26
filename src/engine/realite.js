@@ -12,12 +12,22 @@ function dansLaPartie(cle, apres) {
   if (cle === 'budget') {
     const b = apres.resultatsTour?.budget;
     if (!b) return null;
+    if (apres.pays === 'etatsUnis') {
+      if (!b.adopte) return 'Dans votre partie, le Congrès a dit non : c\'est le shutdown.';
+      return `Dans votre partie, ${/cr$/.test(b.procedure) ? 'une loi provisoire est passée elle aussi' : 'vos crédits ont été votés pour l\'année entière'} : ${b.pour} voix contre ${b.contre}${b.senat ? ` à la Chambre, ${b.senat} sénateurs` : ''}.`;
+    }
+    if (apres.pays === 'allemagne' && !b.adopte) return 'Dans votre partie, le Bundestag l\'a rejeté : le pays vit sur les crédits de l\'année passée.';
     if (b.censure?.adoptee) return 'Dans votre partie, la censure a emporté le gouvernement et le budget.';
     if (!b.adopte) return 'Dans votre partie, le budget a été rejeté : la loi spéciale prend le relais.';
     if (b.censure || b.procedure === '49.3') return 'Dans votre partie, il est passé par le 49.3, comme dans la réalité.';
     return `Dans votre partie, il a été voté : ${b.pour} voix pour, ${b.contre} contre.`;
   }
-  if (cle === 'bce' && Number.isFinite(apres.monde?.tauxBCE)) return `Dans votre partie, le taux est à ${apres.monde.tauxBCE.toFixed(2).replace('.', ',')} %.`;
+  const taux = { bce: apres.monde?.tauxBCE, fed: apres.monde?.tauxFed }[cle];
+  if (Number.isFinite(taux)) return `Dans votre partie, ${cle === 'fed' ? 'le milieu de la fourchette' : 'le taux'} est à ${taux.toFixed(2).replace('.', ',')} %.`;
+  if (cle === 'g20') {
+    const choix = apres.evenements?.historique?.find((h) => /^g20_/.test(h.id))?.texteChoix;
+    return choix ? `Dans votre partie, vous aviez choisi : « ${choix} ».` : null;
+  }
   return null;
 }
 
@@ -54,8 +64,10 @@ export function faceAuxPrevisions(avant, apres) {
   if (!p || !q || q.t !== 4 || !p.annees[q.annee] || apres.historique.length === avant.historique.length) return null;
   const prevu = p.annees[q.annee];
   const annee = apres.historique.filter((h) => lireTrimestre(h.trimestre)?.annee === q.annee);
-  const obtenu = { croissance: croissanceAnnuelleMoyenne(apres, q.annee), chomage: moyenne(annee.map((h) => h.chomage)), deficit: fin.deficit };
-  const NOMS = { croissance: ['Croissance', true], chomage: ['Chômage', false], deficit: ['Déficit (% du PIB)', false] };
+  const obtenu = p.finAnnee
+    ? { croissance: fin.croissanceA, chomage: fin.chomage }
+    : { croissance: croissanceAnnuelleMoyenne(apres, q.annee), chomage: moyenne(annee.map((h) => h.chomage)), deficit: fin.deficit };
+  const NOMS = { croissance: [p.finAnnee ? 'Croissance sur un an (T4)' : 'Croissance', true], chomage: ['Chômage', false], deficit: ['Déficit (% du PIB)', false] };
   const lignes = Object.entries(prevu).filter(([k]) => Number.isFinite(obtenu[k])).map(([k, v]) => {
     const [nom, plusEstMieux] = NOMS[k];
     const ecart = obtenu[k] - v;

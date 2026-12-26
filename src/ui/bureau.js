@@ -80,6 +80,17 @@ export function decisionsPreparees(partie, decisions) {
   return { reformes: (d.reformes?.length ?? 0) + (d.referendum ? 1 : 0), budget: budget + impots, communication: d.communication ? 1 : 0, diplomatie: (d.diplomatie?.length ?? 0) + (d.g7?.priorites?.length ? 1 : 0) };
 }
 
+/**
+ * Exercice inscrit sur la mallette du budget : celui qui se vote ce tour, sinon
+ * le budget en cours. L'exercice fédéral américain commence le 1er octobre et
+ * porte l'année où il se termine.
+ */
+export function exerciceDeLaMallette(partie) {
+  const { annee, t } = partie.trimestre;
+  const prochain = partie.pays === 'etatsUnis' ? trimestresCouverts(partie).some((q) => q.t >= 3) : t >= 3 || voteBudgetPendantLeTour(partie);
+  return annee + (prochain ? 1 : 0);
+}
+
 /** Tout ce que le décor montre. */
 export function etatBureau(partie, { decisions = null, conseils = [], prevision = null, editionLue = undefined } = {}) {
   const solidite = soliditePouvoir(partie);
@@ -100,7 +111,7 @@ export function etatBureau(partie, { decisions = null, conseils = [], prevision 
     telephone: flash ? { sonne: true, titre: flash.titre, onglet: 'evenements' } : alerte ? { sonne: true, titre: alerte.titre, onglet: alerte.onglet ?? 'parlement' } : { sonne: false, titre: 'Appeler un partenaire', onglet: 'diplomatie' },
     journal: presse ? { titre: presse.une.titre, periode: presse.depart ? 'Prise de fonctions' : presse.trimestre, nouveau: editionLue !== undefined && presse.tour !== editionLue } : null,
     echeance: e ? { nom: nomCourt(e.nom), dans: e.dans, texte: e.dans < trimestresCouverts(partie).length ? `Ce ${nomPeriode(partie)}` : `Dans ${dureeTrimestres(e.dans)}`, proche: e.dans <= 2 } : null,
-    budget: vote ? { vote: true, passe: budgetPasse(partie, prevision), annee: partie.trimestre.annee + 1 } : { vote: false, passe: null, annee: partie.trimestre.annee + (partie.trimestre.t >= 3 ? 1 : 0) },
+    budget: { vote, passe: vote ? budgetPasse(partie, prevision) : null, annee: exerciceDeLaMallette(partie) },
     prepares: decisionsPreparees(partie, decisions),
     vitrine: vitrine(partie),
     description: `Votre bureau, ${NOMS_SAISONS[saison]}, ${NOMS_CIELS[ciel]}${partie.social?.mobilisation ? ', manifestation sous vos fenêtres' : ''}.`,

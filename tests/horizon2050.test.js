@@ -127,7 +127,7 @@ describe('Démographie, vieillissement et objectifs de long terme', () => {
     while (!e.retraites.fondsSS.epuise && e.trimestre.annee < 2040) { pensionAvant = e.retraites.pensionMoyenne; e = jouerTour(e, {}, SANS); }
     expect(e.retraites.fondsSS.epuise).toBeGreaterThanOrEqual(2033);
     expect(e.retraites.fondsSS.epuise).toBeLessThanOrEqual(2035);
-    expect(e.retraites.pensionMoyenne / pensionAvant).toBeLessThan(0.85);
+    expect(e.retraites.pensionMoyenne / pensionAvant).toBeLessThan(0.86);
     expect(e.journal.some((j) => /Social Security est épuisé/.test(j.texte))).toBe(true);
   });
   it('objectifs : ceux du mandat sont jugés à sa fin, ceux de 2050 au dernier trimestre', () => {

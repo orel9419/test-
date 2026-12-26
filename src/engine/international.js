@@ -15,6 +15,14 @@ import { borner } from '../model/outils.js';
 import { appliquerChocs } from './social.js';
 import { libelleTrimestre } from './calendrier.js';
 
+/** Une négociation n'est jamais jouée d'avance (de 2 à 98 % de chances) ; une décision unilatérale, elle, s'applique toujours. */
+const chances = (e, a, option) => {
+  const p = a.probabilite(e, option);
+  return p === 1 ? 1 : borner(p, 0.02, 0.98);
+};
+/** Qui peut engager cette action. */
+const permise = (e, a) => !a.pays || a.pays.includes(e.pays);
+
 /**
  * Part des initiatives (sommets, médiations, grands événements) conservée d'un
  * trimestre à l'autre : la moitié est oubliée en deux ans et demi environ.
@@ -46,13 +54,17 @@ export function initialiserInternational(e, p) {
   };
 }
 
-/** Actions diplomatiques disponibles ce trimestre. */
+/** Actions diplomatiques disponibles ce trimestre (`chances` : probabilité de réussite de chaque option). */
 export function actionsDisponibles(e) {
   return ACTIONS_DIPLOMATIQUES.filter((a) => {
+    if (!permise(e, a)) return false;
     if (a.unique && e.international.actionsRealisees.some((x) => x.id === a.id && x.reussite)) return false;
     if (a.condition && !a.condition(e)) return false;
     return true;
-  }).map((a) => ({ id: a.id, nom: a.nom, cout: a.cout, description: typeof a.description === 'function' ? a.description(e) : a.description, options: a.options ?? null }));
+  }).map((a) => ({
+    id: a.id, nom: a.nom, cout: a.cout, description: typeof a.description === 'function' ? a.description(e) : a.description, options: a.options ?? null,
+    chances: Object.fromEntries((a.options ?? [{ id: 'seule' }]).map((o) => [o.id, chances(e, a, o.id)])), sources: a.sources ?? [],
+  }));
 }
 
 /** Applique un ensemble d'effets diplomatiques à l'état. */
@@ -63,6 +75,7 @@ function appliquerEffets(e, eff, source) {
   }
   if (eff.influence) i.bonusInfluence += eff.influence;
   if (eff.credibilite) e.finances.credibilite = borner(e.finances.credibilite + eff.credibilite, -1, 1);
+  if (eff.souverainete && e.entreprises) e.entreprises.bonusSouverainete += eff.souverainete;
   if (eff.chocs) appliquerChocs(e, eff.chocs);
   if (eff.opinion || eff.grief) {
     // Une opinion durable se comporte comme une « réforme » sans coût budgétaire
@@ -93,20 +106,34 @@ function appliquerEffets(e, eff, source) {
 export function executerAction(e, id, option, alea) {
   const a = ACTIONS_DIPLOMATIQUES.find((x) => x.id === id);
   if (!a) return { erreur: `Action inconnue : ${id}` };
+  if (!permise(e, a)) return { erreur: 'Action indisponible dans ce pays.' };
   if (a.condition && !a.condition(e)) return { erreur: 'Action indisponible.' };
   if (a.unique && e.international.actionsRealisees.some((x) => x.id === id && x.reussite)) return { erreur: 'Action déjà réalisée.' };
   if (e.international.capitalDiplomatique < a.cout) return { erreur: 'Capital diplomatique insuffisant pour l\'instant.' };
   if (a.options && !a.options.some((o) => o.id === option)) option = a.options[0].id;
   e.international.capitalDiplomatique -= a.cout;
-  const p = borner(a.probabilite(e, option), 0.02, 0.98);
+  const p = chances(e, a, option);
   const reussite = alea.tirage(p);
   const eff = reussite ? a.succes(e, option) : a.echec(e, option);
   appliquerEffets(e, eff, a.nom);
   const libelleOption = a.options?.find((o) => o.id === option)?.nom;
   const texte = `${a.nom}${libelleOption ? ` (${libelleOption})` : ''} : ${reussite ? 'réussite' : 'échec'}. ${eff.texte ?? ''}`.trim();
-  e.international.actionsRealisees.push({ id, option, tour: e.tour, reussite });
+  e.international.actionsRealisees.push({ id, option, tour: e.tour, reussite, ...(eff.axes ? { axes: eff.axes } : {}) });
   e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(e.trimestre), type: 'diplomatie', texte });
   return { reussite, texte, probabilite: p };
+}
+
+/**
+ * Poids des initiatives du joueur sur la guerre dans le golfe Persique : coefficients
+ * appliqués aux chances de trêve et d'escalade du trimestre (1 sans initiative). Lu par
+ * l'index avant majMonde, pour qu'une médiation agisse dès le tour où elle est lancée.
+ */
+export function pressionsSurLeConflit(e) {
+  const r = { chancesTreve: 1, risqueEscalade: 1 };
+  for (const m of e.international?.modificateurs ?? []) {
+    if (r[m.type] !== undefined && e.tour >= m.debut && e.tour < m.fin) r[m.type] *= m.valeur;
+  }
+  return r;
 }
 
 /**
@@ -148,10 +175,13 @@ export function majInternational(e) {
 
   // Influence : fondamentaux (défense, diplomatie, crédibilité, croissance) + initiatives
   const defensePct = e.budget.defense.montant / e.macro.pibNominal * 100;
+  // Une hausse votée avant la partie (Allemagne) compte pour moitié : les voisins réarment au même moment
+  const hausseDefense = defensePct - i.defense0;
+  const dejaVotee = 0.5 * borner(i.defense0 * ((e.budget.defense.volumeProgramme ?? 1) - 1), 0, Math.max(0, hausseDefense));
   const variationAE = e.budget.affairesEtrangeres.montant / (e.budget.affairesEtrangeres.montantInitial * e.macro.niveauPrix / 100) - 1;
   const moyenneRelations = Object.values(i.relations).reduce((s, v) => s + v, 0) / Object.keys(i.relations).length;
   const moyenneInitiale = Object.values(i.relationsInitiales).reduce((s, v) => s + v, 0) / Object.keys(i.relationsInitiales).length;
-  const cibleInfluence = i.influenceInitiale + 5 * (defensePct - i.defense0) + 8 * variationAE + 0.15 * (moyenneRelations - moyenneInitiale)
+  const cibleInfluence = i.influenceInitiale + 5 * (hausseDefense - dejaVotee) + 8 * variationAE + 0.15 * (moyenneRelations - moyenneInitiale)
     + 4 * e.finances.credibilite + 0.5 * (e.macro.croissanceAnnuelle - 1) - (e.finances.crise ? 10 : 0) + (e.effetsDurables?.influence ?? 0);
   // Sommets, médiations, grands événements : on les oublie en quelques années, et leur
   // accumulation rapporte de moins en moins (l'influence durable vient des moyens)

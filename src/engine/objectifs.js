@@ -6,7 +6,7 @@
  * pour la sauvegarde) ; les fonctions de mesure sont dans le registre MESURES.
  */
 import { borner } from '../model/outils.js';
-import { campDe, coalitionDe, familleCamp, adversairePresidentielle, mesuresProgrammeEnVigueur, coalitionReelle } from './camps.js';
+import { campDe, coalitionDe, familleCamp, adversairePresidentielle, mesuresProgrammeEnVigueur, coalitionReelle, partiPresident } from './camps.js';
 import { effetParole } from './parole.js';
 
 /** Registre des mesures : fonction qui renvoie la valeur courante d'un indicateur. */
@@ -37,6 +37,7 @@ export const MESURES = {
   afd: (e) => e.politique.intentions?.AFD ?? 0,
   // 1 si le chancelier reste en place après le scrutin (ou si une majorité sans l'AfD est possible d'après les sondages)
   // États-Unis
+  loisCongres: (e) => e.politique.loisCongresAdverse ?? 0,
   siegesRepublicains: (e) => e.politique.groupes.filter((g) => g.id !== 'DEM').reduce((s, g) => s + g.sieges, 0),
   trimestresShutdown: (e) => (e.politique.shutdowns ?? []).reduce((s, x) => s + x.trimestres, 0) + (e.politique.shutdown?.trimestres ?? 0),
   pasDeDefaut: (e) => (e.issue?.cause === 'defaut' || (e.politique.plafondDette?.trimestresMesuresExceptionnelles ?? 0) >= 3 ? 0 : 1),
@@ -69,14 +70,28 @@ export function projectionPresidentielle(e) {
 }
 
 /**
+ * Points perdus à la présidentielle américaine quand le parti du président lui en
+ * veut : ses électeurs se mobilisent moins. Rien tant que ses élus sont plutôt
+ * satisfaits, trois points au plus. Hypothèse de jeu, même règle pour les deux
+ * partis. L'exemple type : en octobre 1990, George H. W. Bush accepte une hausse
+ * d'impôts avec un Congrès démocrate ; 126 des 173 républicains votants de la
+ * Chambre la refusent (https://clerk.house.gov/Votes/1990528), et il est battu en 1992.
+ */
+export function malusCamp(e) {
+  const g = e.politique.groupes.find((x) => x.id === partiPresident(e).id);
+  return borner(2 * (0.8 - (g?.satisfaction ?? 1)), 0, 3);
+}
+
+/**
  * Projection de la présidentielle américaine (part bipartite du candidat de
- * votre camp) : popularité du président, croissance, chômage et inflation.
+ * votre camp) : popularité du président, croissance, chômage, inflation, et
+ * soutien de son propre parti.
  */
 export function projectionPresidentielleEtatsUnis(e) {
   const m = e.macro;
   // Usure du pouvoir : un camp qui brigue un troisième mandat consécutif est pénalisé (modèle « time for change » d'Alan Abramowitz)
   const usure = (e.politique.presidentielle?.mandatsConsecutifs ?? 1) >= 2 ? 3 : 0;
-  return 50 + 0.6 * (e.social.popularite - 42) + 1.2 * (m.croissanceAnnuelle - 2) - 1.5 * (m.chomage - 4.2) - 1.0 * Math.max(0, m.inflation - 2.5) - usure + effetParole(e);
+  return 50 + 0.6 * (e.social.popularite - 42) + 1.2 * (m.croissanceAnnuelle - 2) - 1.5 * (m.chomage - 4.2) - 1.0 * Math.max(0, m.inflation - 2.5) - usure - malusCamp(e) + effetParole(e);
 }
 
 /** Facteur de difficulté des cibles selon le mode. */
@@ -92,11 +107,15 @@ const REGLES = [
     id: 'deficit',
     condition: (e) => e.statique.regles.ue && MESURES.deficit(e) > 3,
     priorite: (e) => MESURES.deficit(e) - 3 + 1,
-    creer: (e, k) => ({
-      nom: e.statique.regles.ue.pde ? 'Ramener le déficit sous 3 % du PIB (règles européennes)' : 'Réduire le déficit public',
-      description: `Déficit de départ : ${MESURES.deficit(e).toFixed(1).replace('.', ',')} % du PIB. La procédure européenne pour déficit excessif exige un retour sous 3 %.`,
-      mesure: 'deficit', sens: '<=', cible: Math.round((e.statique.regles.ue.pde ? 3 + (1 - k) : Math.max(2, MESURES.deficit(e) - 1.5 * k)) * 10) / 10,
-    }),
+    creer: (e, k) => {
+      const depart = MESURES.deficit(e), enPourcent = `Déficit de départ : ${depart.toFixed(1).replace('.', ',')} % du PIB.`;
+      if (e.pays === 'allemagne') return { nom: 'Contenir le déficit public', description: `${enPourcent} Défense, santé, retraites et intérêts le creusent : sans décision nouvelle, la Bundesbank attend 5,2 % en 2029.`, mesure: 'deficit', sens: '<=', cible: Math.round((depart + 0.4 - k) * 10) / 10 };
+      return {
+        nom: e.statique.regles.ue.pde ? 'Ramener le déficit sous 3 % du PIB (règles européennes)' : 'Réduire le déficit public',
+        description: `${enPourcent} La procédure européenne pour déficit excessif exige un retour sous 3 %.`,
+        mesure: 'deficit', sens: '<=', cible: Math.round((e.statique.regles.ue.pde ? 3 + (1 - k) : Math.max(2, depart - 1.5 * k)) * 10) / 10,
+      };
+    },
   },
   {
     id: 'deficitFederal',
@@ -140,12 +159,12 @@ const REGLES = [
   },
   {
     id: 'defense',
-    condition: (e) => MESURES.defense(e) < 3.5,
+    condition: (e) => MESURES.defense(e) < 3.5 && !e.statique.programmation?.defense, // Allemagne : la hausse est déjà votée
     priorite: (e) => (3.5 - MESURES.defense(e)) * 0.8,
     creer: (e, k) => ({
       nom: 'Financer le réarmement (objectif OTAN)',
       description: `Défense : ${MESURES.defense(e).toFixed(1).replace('.', ',')} % du PIB. L'OTAN vise 3,5 % d'ici 2035 (sommet de La Haye, juin 2025).`,
-      mesure: 'defense', sens: '>=', cible: Math.round((MESURES.defense(e) + 0.5 * k + (e.pays === 'allemagne' ? 0.4 : 0)) * 10) / 10,
+      mesure: 'defense', sens: '>=', cible: Math.round((MESURES.defense(e) + 0.5 * k) * 10) / 10,
     }),
   },
   {
@@ -167,7 +186,7 @@ const REGLES = [
     priorite: () => 2.5,
     creer: () => ({
       nom: 'Respecter le frein à l\'endettement chaque année',
-      description: 'Règle constitutionnelle. Un dépassement expose à une censure de la Cour constitutionnelle et fâche la CDU/CSU.',
+      description: 'Règle constitutionnelle. Le plan financier voté laisse des trous : 22 Md€ à trouver en 2028, 39 en 2029, 48 en 2030. Un dépassement expose à une censure de la Cour constitutionnelle et fâche la CDU/CSU.',
       mesure: 'schuldenbremse', sens: '<=', cible: 0,
     }),
   },
@@ -199,7 +218,7 @@ const REGLES = [
     id: 'afd',
     condition: (e) => e.pays === 'allemagne',
     priorite: () => 0.6,
-    creer: (e, k) => ({ nom: 'Faire reculer l\'AfD', description: 'L\'AfD est à 27-30 % dans les sondages et en tête en Saxe-Anhalt et en Mecklembourg-Poméranie-Occidentale.', mesure: 'afd', sens: '<=', cible: Math.round(25 / k) }),
+    creer: (e, k) => ({ nom: 'Faire reculer l\'AfD', description: `L'AfD est à ${Math.round(MESURES.afd(e))} % dans les sondages (INSA, décembre 2026) et en tête en Saxe-Anhalt et en Mecklembourg-Poméranie-Occidentale.`, mesure: 'afd', sens: '<=', cible: Math.round(MESURES.afd(e) - 4 * k) }),
   },
 ];
 
@@ -223,10 +242,11 @@ function objectifsRegime(e) {
     ];
   }
   if (e.pays === 'etatsUnis') {
+    const lois = { facile: 1, expert: 3 }[e.mode] ?? 2;
     return [
-      { id: 'miMandat', nom: 'Limiter la défaite aux élections de mi-mandat', description: 'Les démocrates sont favoris (54,6 % du vote bipartite dans les sondages, 241 à 253 sièges projetés). Gardez au moins 190 sièges républicains à la Chambre pour peser dans un Congrès divisé.', mesure: 'siegesRepublicains', sens: '>=', cible: 190, echeanceTour: 1 },
-      { id: 'shutdown', nom: 'Éviter les shutdowns', description: 'Le financement provisoire expire le 11 décembre 2026, puis chaque exercice commence le 1er octobre. Il faut 60 sénateurs : les démocrates ont la main.', mesure: 'trimestresShutdown', sens: '<=', cible: 0 },
-      { id: 'defaut', nom: 'Éviter un défaut sur la dette', description: 'La dette brute approche le plafond légal de 41 100 Md$. Il faudra le relever avec le Congrès.', mesure: 'pasDeDefaut', sens: '>=', cible: 1 },
+      { id: 'loisCongres', nom: `Faire voter ${lois} loi${lois > 1 ? 's' : ''} par un Congrès démocrate`, description: 'Les démocrates ont gagné la Chambre (260 sièges sur 435) et le Sénat (56 sur 100) le 3 novembre 2026 ; ils siègent à partir du 3 janvier 2027. Proposez des textes qu\'ils peuvent accepter, ou signez les leurs. Mais n\'oubliez pas votre camp : ses électeurs décideront de votre succession.', mesure: 'loisCongres', sens: '>=', cible: lois, echeanceTour: 9 },
+      { id: 'shutdown', nom: 'Éviter les shutdowns', description: 'Le financement provisoire expire le 11 décembre 2026 ; une nouvelle loi provisoire vous mènerait au 19 mars 2027. Ensuite, chaque exercice commence le 1er octobre. Il faut 60 sénateurs : les démocrates ont la main.', mesure: 'trimestresShutdown', sens: '<=', cible: 0 },
+      { id: 'defaut', nom: 'Éviter un défaut sur la dette', description: 'La dette brute approche le plafond légal de 41 100 Md$, qui serait atteint en février ou mars 2027. Le Trésor peut alors tenir quelques mois avec des mesures exceptionnelles : à vous de le relever avec le Congrès d\'ici là.', mesure: 'pasDeDefaut', sens: '>=', cible: 1 },
       reel
         ? { id: 'successeur', nom: 'Faire élire un successeur de votre camp en 2028', description: 'Le président ne peut pas se représenter (22e amendement). Votre bilan portera ou plombera le candidat républicain.', mesure: 'presidentielleEtatsUnis', sens: '>=', cible: 50, echeanceTour: 9 }
         : { id: 'successeur', nom: 'Laisser à votre camp une chance de garder la Maison-Blanche', description: 'Projection de la présidentielle selon votre bilan.', mesure: 'presidentielleEtatsUnis', sens: '>=', cible: 50 },
@@ -234,7 +254,7 @@ function objectifsRegime(e) {
   }
   return [
     { id: 'coalition', nom: 'Garder la coalition unie', description: 'Le SPD est le partenaire indispensable : 328 sièges sur 630, soit 12 de marge. Les engagements de l\'accord de coalition sont suivis.', mesure: 'coalition', sens: '>=', cible: 20 },
-    { id: 'budget2027', nom: 'Faire adopter le budget fédéral 2027', description: 'Vote prévu en novembre 2026 : 555,4 Md€ de dépenses et un endettement record.', mesure: 'budget2027', sens: '>=', cible: 1, echeanceTour: 1 },
+    { id: 'budget2027', nom: 'Faire adopter le budget fédéral 2027', description: 'Environ 556 Md€ de dépenses, dont 123 Md€ empruntés. Dans la réalité, le Bundestag l\'a adopté le 27 novembre 2026, par 316 ou 317 voix selon les sources contre 260.', mesure: 'budget2027', sens: '>=', cible: 1, echeanceTour: 1 },
     { id: 'election2029', nom: reel ? 'Rester chancelier après les élections de 2029' : 'Rester en position de gagner les prochaines élections', description: 'Garder la CDU/CSU devant ses partenaires et une majorité possible sans l\'AfD.', mesure: 'election2029', sens: '>=', cible: 1, ...(reel ? { echeanceTour: 10 } : {}) },
   ];
 }
@@ -242,8 +262,8 @@ function objectifsRegime(e) {
 /** Repères de dette pour 2050, selon le pays (cible du mode intermédiaire). */
 const DETTE_2050 = {
   france: { cible: 100, texte: 'Sans changement de politique, le jeu la projette vers 150 % du PIB en 2050, avec des taux qui montent.' },
-  allemagne: { cible: 60, texte: 'Le critère de Maastricht est de 60 % du PIB ; les fonds spéciaux pour la défense et les infrastructures la font remonter.' },
-  etatsUnis: { cible: 100, texte: 'En mars 2025, le CBO projetait une dette détenue par le public de 156 % du PIB en 2055 à politique inchangée.' },
+  allemagne: { cible: 80, texte: 'Sans changement de politique, le jeu la projette au-delà de 150 % du PIB en 2050 : défense, vieillissement, intérêts. Le critère de Maastricht est de 60 %.' },
+  etatsUnis: { cible: 100, texte: 'À politique inchangée, le CBO projetait en février 2026 une dette de 120 % du PIB en 2036.' },
 };
 
 /** Objectifs de long terme d'une partie jusqu'en 2050 (évalués au dernier trimestre). */
@@ -271,7 +291,21 @@ function objectifsLongTerme(e, k) {
 /** Valeur de départ et statut d'un objectif qui commence. */
 function demarrer(e, o) {
   const depart = MESURES[o.mesure](e);
-  return Object.assign(o, { depart, valeur: depart, progression: 0, statut: 'en_cours' });
+  return Object.assign(o, { depart, debutTour: e.tour, valeur: depart, progression: 0, statut: 'en_cours' });
+}
+
+/** Part du temps déjà écoulée pour cet objectif : 0 le premier jour, puis 1 s'il n'a pas d'échéance. */
+const tempsEcoule = (e, o) => {
+  const debut = o.debutTour ?? 1;
+  if (e.tour <= debut) return 0;
+  return o.echeanceTour ? borner((e.tour - debut) / Math.max(1, o.echeanceTour - debut), 0, 1) : 1;
+};
+
+/** Objectifs principaux dont le chemin parcouru est loin derrière le temps écoulé (un objectif de 2050 a le temps). */
+export function objectifsEnRetard(e) {
+  return (e.objectifs ?? []).filter((o) => o.type === 'principal' && o.statut === 'en_cours')
+    .map((o) => ({ objectif: o, ecoule: tempsEcoule(e, o) }))
+    .filter(({ objectif: o, ecoule }) => ecoule >= 0.25 && o.progression < 0.5 * ecoule);
 }
 
 /** Objectif « tenir vos engagements » du camp au pouvoir (France), à remplir avant la fin du tour `echeanceTour`. */

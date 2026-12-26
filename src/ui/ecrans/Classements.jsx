@@ -250,7 +250,7 @@ function Comparatif({ partie, joue, nom }) {
               </tbody>
             </table>
           </div>
-          <p className="tres-petit muet" style={{ margin: 0 }}>Valeurs officielles de départ. La ligne de {nom} montre la donnée officielle ; le classement au-dessus suit la partie.</p>
+          <p className="tres-petit muet" style={{ margin: 0 }}>Valeurs officielles de départ. La ligne {{ France: 'de la France', Allemagne: 'de l\'Allemagne', 'États-Unis': 'des États-Unis' }[nom] ?? `« ${nom} »`} montre la donnée officielle ; le classement au-dessus suit la partie.</p>
         </div>
       </details>
     </div>
@@ -280,7 +280,7 @@ export default function Classements({ partie }) {
     <div className="pile">
       <h2>Classements internationaux</h2>
       <p className="petit muet">
-        {nom} bouge selon vos décisions (croissance, inflation, déficit, dette). Les autres pays suivent leur trajectoire de croissance et de solde public (hypothèses de jeu calées sur le FMI et la Commission européenne), avec les chocs mondiaux de la partie et leurs propres aléas. Données de départ : FMI (PIB 2025) et Eurostat (dette et déficit 2025), certaines estimées.
+        {{ France: 'La France bouge', Allemagne: 'L\'Allemagne bouge', 'États-Unis': 'Les États-Unis bougent' }[nom] ?? `${nom} bouge`} selon vos décisions (croissance, inflation, déficit, dette). Les autres pays suivent leur trajectoire de croissance et de solde public (hypothèses de jeu calées sur le FMI et la Commission européenne), avec les chocs mondiaux de la partie et leurs propres aléas. Données de départ : FMI (PIB 2025) et Eurostat (dette et déficit 2025), certaines estimées.
         <Info texte="Les PIB sont en dollars courants à taux de change constants (moyenne 2025) : en réalité, les variations de change (roupie, yen, livre, euro) déplacent fortement ces classements. Les pays de la zone euro partent des chiffres 2025, avancés d'un an pour représenter 2026." />
       </p>
 

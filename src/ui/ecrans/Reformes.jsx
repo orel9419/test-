@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { reformesDisponibles, chiffrerReforme, voterTexte, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, suggestionProgramme, parHabitant, montant, effectif, promessesEnCours } from '../../engine/index.js';
+import { reformesDisponibles, chiffrerReforme, voterTexte, voieProbable, parcoursLoi, effetOpinionReforme, risqueConstitutionnel, suggestionsReformes, suggestionProgramme, parHabitant, montant, effectif, promessesEnCours } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import Apercu from './Apercu.jsx';
 import Capitalisation from './Capitalisation.jsx';
 import Programmes from './Programmes.jsx';
 import PlansSouverainete from '../composants/PlansSouverainete.jsx';
+import VoteCongres from '../composants/VoteCongres.jsx';
+import VoteBundestag from '../composants/VoteBundestag.jsx';
 import Info from '../composants/Info.jsx';
 import { THINK_TANKS } from '../../data/reformesThinkTanks.js';
 import { SOURCE_LFI } from '../../data/reformesLFI.js';
@@ -32,8 +34,9 @@ const VEHICULES = {
     'loi constitutionnelle': { nom: 'Révision constitutionnelle', aide: 'Révision de la Constitution : trois cinquièmes des suffrages exprimés au Congrès, pas de 49.3 possible.' },
   },
   allemagne: {
-    PLF: { nom: 'Loi fiscale ou budgétaire', aide: 'Loi votée par le Bundestag : la coalition doit être d\'accord. Un impôt partagé avec les Länder demande aussi l\'accord du Bundesrat.' },
-    loi: { nom: 'Loi fédérale', aide: 'Loi votée par le Bundestag : la coalition doit être d\'accord.' },
+    PLF: { nom: 'Loi fiscale ou budgétaire', aide: 'Loi votée par le Bundestag, avec l\'accord du SPD. Un impôt partagé avec les Länder demande aussi 35 voix sur 69 au Bundesrat.' },
+    loi: { nom: 'Loi fédérale', aide: 'Loi votée par le Bundestag, avec l\'accord du SPD.' },
+    aucun: { nom: 'Sans nouvelle loi', aide: 'Il suffit de ne pas modifier la loi en vigueur : rien n\'est soumis au vote.' },
     'décret': { nom: 'Règlement', aide: 'Décision du gouvernement fédéral, sans vote du Bundestag.' },
   },
   etatsUnis: {
@@ -73,10 +76,26 @@ function Chiffrage({ resultat, partie }) {
   );
 }
 
-/** Pronostic de vote d'une réforme seule (France : le texte est jugé sur son contenu). */
+/** Pronostic de vote d'une réforme seule, jugée sur son contenu. */
 function pronostic(partie, r, option) {
   if (!r.vote) return { classe: 'bon', texte: 'Pas de vote' };
-  if (partie.pays !== 'france') return null;
+  if (partie.pays === 'etatsUnis') {
+    const { voie, vote } = voieProbable(partie, { id: r.id, option });
+    const voix = `(${vote.pour} voix sur 435, ${vote.senat.pour} sénateurs)`;
+    return voie === 'ordinaire' ? { classe: 'bon', texte: `Accord des deux partis ${voix}` } : voie ? { classe: 'moyen', texte: `Par réconciliation ${voix}` } : { classe: 'mauvais', texte: `Rejet probable ${voix}` };
+  }
+  if (partie.pays === 'allemagne') {
+    const { coalition, bundestag: vote, revision, bundesrat } = parcoursLoi(partie, [{ id: r.id, option }]);
+    const voix = `(${vote.pour} pour, ${vote.contre} contre)`;
+    if (!coalition.accord) return { classe: 'mauvais', texte: 'Refus du SPD', vote };
+    if (!vote.adopte) return { classe: 'mauvais', texte: `Rejet probable ${voix}`, vote };
+    if (revision) {
+      const ok = vote.pour >= revision.requis && revision.bundesrat.adopte;
+      return { classe: ok ? 'bon' : 'mauvais', texte: `Deux tiers ${ok ? 'atteints' : 'non atteints'} ${voix}`, vote };
+    }
+    if (bundesrat && !bundesrat.adopte) return { classe: bundesrat.conciliable ? 'moyen' : 'mauvais', texte: `${bundesrat.conciliable ? 'Compromis nécessaire avec les Länder' : 'Refus des Länder'} (${bundesrat.pour} voix sur ${bundesrat.requis} au Bundesrat)`, vote };
+    return { classe: 'bon', texte: `Adoption probable ${voix}`, vote };
+  }
   const v = voterTexte(partie, [{ id: r.id, option }]);
   if (r.majoriteRenforcee) {
     const ok = v.pour >= 0.6 * (v.pour + v.contre);
@@ -142,7 +161,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
     if (orientation !== 'toutes' && r.orientation !== orientation) return false;
     if (source !== 'toutes' && !r.inspirations.includes(source)) return false;
     if (filtre && !`${r.nom} ${r.resume}`.toLowerCase().includes(filtre)) return false;
-    if (majoritaires) { const p = pronostic(partie, r, options[r.id] ?? r.options[0].id); if (p && p.classe === 'mauvais') return false; }
+    if (majoritaires) { const p = pronostic(partie, r, options[r.id] ?? r.options[0].id); if (p.classe === 'mauvais') return false; }
     if (populaires && effetOpinionReforme(partie, r.id, options[r.id] ?? r.options[0].id) < 1) return false;
     return true;
   });
@@ -157,7 +176,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
   return (
     <div className="pile">
       <h2>Réformes <span className="muet petit">({liste.length} disponibles)</span></h2>
-      <p className="petit muet">Chaque réforme agit sur le budget, l'économie et l'opinion. Les plus conflictuelles créent un <strong>grief</strong> que des <strong>compensations</strong> peuvent réduire. {fr && 'Le badge de vote indique si une majorité se dégage à l\'Assemblée : les députés jugent d\'abord le contenu du texte, ce qui permet des majorités différentes d\'une réforme à l\'autre.'}{us && 'Une loi demande 60 voix au Sénat, donc des élus des deux partis. Une fois par exercice, une loi budgétaire peut passer à 50 voix : c\'est la réconciliation.'}{partie.pays === 'allemagne' && 'Une loi demande l\'accord de vos partenaires de coalition.'}</p>
+      <p className="petit muet">Chaque réforme agit sur le budget, l'économie et l'opinion. Les plus conflictuelles créent un <strong>grief</strong> que des <strong>compensations</strong> peuvent réduire. {fr && 'Le badge de vote indique si une majorité se dégage à l\'Assemblée : les députés jugent d\'abord le contenu du texte, ce qui permet des majorités différentes d\'une réforme à l\'autre.'}{us && 'Une loi demande 60 voix au Sénat, donc des élus des deux partis. Une fois par exercice, une loi budgétaire peut passer à 50 voix : c\'est la réconciliation.'}{partie.pays === 'allemagne' && 'Une loi demande l\'accord du SPD, puis une majorité au Bundestag. Les impôts partagés avec les Länder passent aussi devant le Bundesrat. Toutes les réformes d\'un même tour forment un seul texte : une mesure qui plaît au SPD peut en faire accepter une autre.'}</p>
 
       {proposees.length > 0 && (
         <div className="carte pile">
@@ -171,14 +190,12 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
               </div>
             );
           })}
-          {pt && (
+          {pt && fr && (
             <div className={`alerte ${pt.adopte ? 'bonne' : ''}`}>
               <strong>Prévision du vote{prevision?.incertitude ? ' (± 25 voix)' : ''} :</strong> {pt.pour} pour, {pt.contre} contre, {pt.abstention} abstentions → {pt.adopte ? 'adoption probable' : 'rejet probable'}.
-              {fr && !pt.adopte && pt.censureApres493 && <> Avec le 49.3, la motion de censure réunirait <strong>{pt.censureApres493.voix}</strong> voix sur {pt.censureApres493.majorite} : {pt.censureApres493.adoptee ? <strong className="negatif">le gouvernement tomberait.</strong> : 'elle échouerait.'}</>}
-              {fr && pt.senatFrance && <> Sénat : {pt.senatFrance.pour} pour, {pt.senatFrance.contre} contre → {pt.senatFrance.adopte ? 'accord en commission mixte paritaire' : 'désaccord : l\'Assemblée aura le dernier mot (article 45)'}{proposees.some((x) => x.id === 'reduction_parlementaires') && !pt.senatFrance.adopte ? <strong className="negatif"> ; la loi organique relative au Sénat serait bloquée (article 46)</strong> : ''}.</>}
-              {fr && pt.revision && <> Révision constitutionnelle (article 89) : {pt.revision.adopte ? `adoptée par les deux assemblées puis par le Congrès (${pt.revision.congres.pour} voix, ${pt.revision.congres.requis} requises)` : <strong className="negatif">{pt.revision.raison}</strong>}</>}
-              {partie.pays === 'allemagne' && pt.accordPartenaire === false && <> <strong className="negatif">Le SPD bloquerait le texte au comité de coalition.</strong></>}
-              {us && pt.senat && <> Sénat : <strong>{pt.senat.pour}</strong> voix pour {pt.senat.obstruction} nécessaires{pt.senat.pour < 60 ? ' (obstruction)' : ''}.{pt.senatReconciliation !== null && pt.senatReconciliation !== undefined && <> Par réconciliation (mesures budgétaires seulement) : {pt.senatReconciliation} voix pour 50 + le vice-président{pt.reconciliationDisponible ? '' : ', mais elle a déjà servi cet exercice'}.</>}</>}
+              {!pt.adopte && pt.censureApres493 && <> Avec le 49.3, la motion de censure réunirait <strong>{pt.censureApres493.voix}</strong> voix sur {pt.censureApres493.majorite} : {pt.censureApres493.adoptee ? <strong className="negatif">le gouvernement tomberait.</strong> : 'elle échouerait.'}</>}
+              {pt.senatFrance && <> Sénat : {pt.senatFrance.pour} pour, {pt.senatFrance.contre} contre → {pt.senatFrance.adopte ? 'accord en commission mixte paritaire' : 'désaccord : l\'Assemblée aura le dernier mot (article 45)'}{proposees.some((x) => x.id === 'reduction_parlementaires') && !pt.senatFrance.adopte ? <strong className="negatif"> ; la loi organique relative au Sénat serait bloquée (article 46)</strong> : ''}.</>}
+              {pt.revision && <> Révision constitutionnelle (article 89) : {pt.revision.adopte ? `adoptée par les deux assemblées puis par le Congrès (${pt.revision.congres.pour} voix, ${pt.revision.congres.requis} requises)` : <strong className="negatif">{pt.revision.raison}</strong>}</>}
             </div>
           )}
           {fr && (
@@ -189,14 +206,8 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
               </select>
             </label>
           )}
-          {us && (
-            <label className="petit">Procédure :
-              <select value={decisions.procedureReformes} onChange={(ev) => majDecisions({ procedureReformes: ev.target.value })} style={{ marginLeft: 6 }}>
-                <option value="vote">Procédure ordinaire (60 voix au Sénat)</option>
-                <option value="reconciliation">Réconciliation budgétaire (51 voix, une fois par exercice)</option>
-              </select>
-            </label>
-          )}
+          {us && <VoteCongres partie={partie} decisions={decisions} majDecisions={majDecisions} prevision={prevision} />}
+          {partie.pays === 'allemagne' && <VoteBundestag partie={partie} decisions={decisions} majDecisions={majDecisions} prevision={prevision} liste={liste} />}
           <Apercu apercu={apercu} partie={partie} titre="Impact estimé du programme et de vos curseurs" />
         </div>
       )}
@@ -250,7 +261,7 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
       <div className="carte pile filtres-reformes">
         <div className="ligne">
           <input type="search" placeholder="Rechercher une réforme…" value={recherche} onChange={(ev) => setRecherche(ev.target.value)} aria-label="Rechercher une réforme" className="champ-recherche" />
-          {fr && <label className="petit"><input type="checkbox" checked={majoritaires} onChange={(ev) => setMajoritaires(ev.target.checked)} /> Seulement celles qui peuvent passer</label>}
+          <label className="petit"><input type="checkbox" checked={majoritaires} onChange={(ev) => setMajoritaires(ev.target.checked)} /> Seulement celles qui peuvent passer</label>
           <label className="petit"><input type="checkbox" checked={populaires} onChange={(ev) => setPopulaires(ev.target.checked)} /> Seulement les mesures populaires</label>
         </div>
         {fr && (
@@ -345,11 +356,11 @@ export default function Reformes({ partie, decisions, majDecisions, apercu, prev
                     {r.orientation && <span className={`etiquette orientation-${r.orientation}`}>{r.orientation === 'liberale' ? 'Libérale' : 'Sociale'}</span>}
                     {r.inspirations.map((id) => SOURCES[id] && <span key={id} className={`etiquette think-${id}`} title={r.notesInspiration[id] ?? `Proposition ${SOURCES[id].deNom}`}>{SOURCES[id].icone} {SOURCES[id].court}</span>)}
                     {v && <span className="etiquette" title={v.aide}>{v.nom}</span>}
-                    {pr && <span className={`pronostic ${pr.classe}`} title="Pronostic du vote à l'Assemblée pour cette réforme seule, avec l'option choisie">{pr.texte}</span>}
+                    {pr && <span className={`pronostic ${pr.classe}`} title={`Pronostic du vote ${us ? 'au Congrès' : fr ? 'à l\'Assemblée' : 'au Bundestag'} pour cette réforme seule, avec l'option choisie`}>{pr.texte}</span>}
                     {(() => { const op = effetOpinionReforme(partie, r.id, option); return Math.abs(op) >= 0.5 ? <span className={`etiquette ${op > 0 ? 'populaire' : 'impopulaire'}`} title="Effet estimé sur votre popularité à l'adoption (chocs d'opinion et opinion durable, moins une partie des griefs)">{op > 0 ? '👍' : '👎'} {op > 0 ? '+' : '−'}{Math.abs(op).toFixed(1).replace('.', ',')} pt</span> : null; })()}
                     {(() => { const rc = risqueConstitutionnel(partie.pays, r.id, option); return rc ? <span className={`etiquette constitution ${rc.risque >= 0.35 ? 'eleve' : ''}`} title={`${rc.juridiction} : risque de censure ${rc.type === 'totale' ? 'totale' : 'partielle'} estimé à ${Math.round(rc.risque * 100)} %. ${rc.motif} ${rc.precedent}${partie.pays === 'france' ? ' Une loi adoptée par référendum échappe à ce contrôle.' : ''}`}>⚖️ Risque constitutionnel {Math.round(rc.risque * 100)} %</span> : null; })()}
                     {r.compensation && <span className="etiquette">compensation</span>}
-                    {r.majoriteRenforcee && <span className="etiquette">majorité des deux tiers</span>}
+                    {r.majoriteRenforcee && <span className="etiquette">majorité des {fr ? 'trois cinquièmes' : 'deux tiers'}</span>}
                     {r.active && <span className="etiquette">en vigueur : {r.options.find((o) => o.id === r.active)?.nom}</span>}
                   </span>
                 </div>

@@ -154,8 +154,8 @@ function avis(e, def, option, groupe) {
 export function prioritesElysee(e) {
   if (!actif(e) || e.role === 'president' || e.institutions.cohabitation) return [];
   const actives = new Set(e.reformes.actives.map((a) => a.id));
-  const nom = (id) => trouverReforme(id)?.nom ?? id;
-  if (!(e.politique.presidentielles ?? []).length) return PRIORITES_ELYSEE_2027.filter((id) => !actives.has(id) && trouverReforme(id)).map((id) => ({ id, nom: nom(id) }));
+  const nom = (id) => trouverReforme(id, e.pays)?.nom ?? id;
+  if (!(e.politique.presidentielles ?? []).length) return PRIORITES_ELYSEE_2027.filter((id) => !actives.has(id) && trouverReforme(id, e.pays)).map((id) => ({ id, nom: nom(id) }));
   return reformesSoutenues(e, groupeElysee(e)).slice(0, 3).map(({ id, nom: n }) => ({ id, nom: n }));
 }
 
@@ -178,7 +178,7 @@ export function reactionAuxReformes(e, adoptees) {
   const x = e.institutions;
   const priorites = new Set(prioritesElysee(e).map((p) => p.id));
   for (const r of adoptees) {
-    const def = trouverReforme(r.id);
+    const def = trouverReforme(r.id, e.pays);
     if (!def) continue;
     let d = 0;
     if (e.role === 'president') {
@@ -275,7 +275,7 @@ function demissionPremierMinistre(e) {
 export function voteSenatTexte(e, reformes) {
   if (!actif(e) || !reformes.length) return null;
   const x = e.institutions;
-  const contenu = contenuTexte(reformes);
+  const contenu = contenuTexte(reformes, e.pays);
   const biais = reformes.reduce((s, r) => s + (BIAIS_SENAT[r.id] ?? 0), 0);
   const relation = 0.006 * ((x.senat.relation ?? 50) - 50);
   let pour = 0, contre = 0, abstention = 0;
@@ -314,13 +314,13 @@ export function navette(e, reformes) {
     texte = `Sénat : ${s.pour} pour, ${s.contre} contre. La commission mixte paritaire aboutit : le texte est adopté dans les mêmes termes par les deux assemblées.`;
   } else if (requis.length) {
     issue = 'bloque';
-    texte = `Sénat : ${s.pour} pour, ${s.contre} contre. Une loi organique relative au Sénat doit être votée dans les mêmes termes par les deux assemblées (article 46) : ${requis.map((r) => trouverReforme(r.id)?.nom ?? r.id).join(', ')} est bloquée.`;
+    texte = `Sénat : ${s.pour} pour, ${s.contre} contre. Une loi organique relative au Sénat doit être votée dans les mêmes termes par les deux assemblées (article 46) : ${requis.map((r) => trouverReforme(r.id, e.pays)?.nom ?? r.id).join(', ')} est bloquée.`;
   } else {
     issue = 'dernier_mot';
     x.senat.relation = borner(x.senat.relation - 3, 0, 100);
     texte = `Sénat : ${s.pour} pour, ${s.contre} contre. La commission mixte paritaire échoue ; après une nouvelle lecture, l'Assemblée nationale statue définitivement (article 45).`;
   }
-  x.navettes = [...x.navettes, { tour: e.tour, textes: reformes.map((r) => trouverReforme(r.id)?.nom ?? r.id), pour: s.pour, contre: s.contre, abstention: s.abstention, issue }].slice(-8);
+  x.navettes = [...x.navettes, { tour: e.tour, textes: reformes.map((r) => trouverReforme(r.id, e.pays)?.nom ?? r.id), pour: s.pour, contre: s.contre, abstention: s.abstention, issue }].slice(-8);
   journal(e, `Navette — ${texte}`);
   return { senat: s, issue, texte, bloquees: issue === 'bloque' ? requis : [] };
 }
@@ -410,7 +410,7 @@ function preparerTexte(e) {
   const gouv = cohabitationDe(c.bloc);
   while (c.index < gouv.mesures.length) {
     const m = gouv.mesures[c.index];
-    const def = trouverReforme(m.reforme);
+    const def = trouverReforme(m.reforme, e.pays);
     const active = e.reformes.actives.find((a) => a.id === m.reforme);
     if (def && (def.pays === 'tous' || def.pays.includes('france')) && active?.option !== m.option && !def.majoriteRenforcee && def.options.some((o) => o.id === m.option)) {
       c.texte = { reforme: m.reforme, option: m.option, nom: def.nom, option_nom: def.options.find((o) => o.id === m.option).nom, ordonnances: !!m.ordonnances, depuis: e.tour };
@@ -457,7 +457,7 @@ export function gouvernementCohabitation(e, reponse = 'promulguer') {
   const c = x.cohabitation;
   const t = c.texte;
   if (!t) { preparerTexte(e); return null; }
-  const def = trouverReforme(t.reforme);
+  const def = trouverReforme(t.reforme, e.pays);
   if (reponse === 'refuser_signature' && t.ordonnances && !t.reporte) {
     t.ordonnances = false; t.reporte = true;
     x.entente = borner(x.entente - 12, 0, 100);

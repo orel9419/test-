@@ -16,7 +16,7 @@ export const THEMES = {
   emploi: { nom: 'Emploi', description: 'Chômage et dynamisme de l\'activité.' },
   sante: { nom: 'Santé', description: 'Moyens de l\'hôpital et de l\'assurance maladie.' },
   education: { nom: 'Éducation', description: 'Moyens de l\'école et de l\'enseignement supérieur.' },
-  securite: { nom: 'Sécurité et justice', description: 'Moyens de la police, de la gendarmerie et de la justice.' },
+  securite: { nom: 'Sécurité et justice', description: 'Moyens des forces de l\'ordre et de la justice.' },
   environnement: { nom: 'Environnement', description: 'Baisse des émissions, transition énergétique.' },
   financesPubliques: { nom: 'Finances publiques', description: 'Déficit, dette, confiance des marchés.' },
   retraites: { nom: 'Retraites', description: 'Âge de départ, revalorisation des pensions.' },
@@ -34,8 +34,9 @@ const DEPART = {
 /**
  * Intentions de vote de départ par famille politique.
  * France : premier tour de la présidentielle (Ifop-Fiducial, 30/09/2026) pour RN, centre et
- * gauche sociale-démocrate ; autres familles estimées. États-Unis : vote générique bipartite
- * (PollCheck, 30/10/2026). Allemagne : intentions gérées par le module politique.
+ * gauche sociale-démocrate ; autres familles estimées. États-Unis : voix des deux grands partis
+ * à la Chambre le 3 novembre 2026 (56,2 % contre 42,3 %, soit 57,1 % et 42,9 % à deux).
+ * Allemagne : intentions gérées par le module politique.
  */
 export const FAMILLES = {
   france: {
@@ -48,8 +49,8 @@ export const FAMILLES = {
     autres: { nom: 'Autres', depart: 10, gouvernement: false, groupes: ['LIOT'], estimation: true },
   },
   etatsUnis: {
-    REP: { nom: 'Républicains', depart: 45.4, gouvernement: true },
-    DEM: { nom: 'Démocrates', depart: 54.6, gouvernement: false },
+    REP: { nom: 'Républicains', depart: 42.9, gouvernement: true },
+    DEM: { nom: 'Démocrates', depart: 57.1, gouvernement: false },
   },
 };
 

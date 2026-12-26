@@ -9,7 +9,7 @@ import { PARAMETRES, normaliserMode } from '../model/parametres.js';
 import { etatMondeInitial, initialiserHistoriqueEnergieZE } from './monde.js';
 import { etatRetraitesInitial } from './retraites.js';
 import { etatTravailInitial } from './travail.js';
-import { primeRisqueModele } from './finances.js';
+import { ecartDeTaux, primeRisqueModele, tauxCourtAttendu } from './finances.js';
 import { structurelSchuldenbremse } from './finances.js';
 import { initialiserMenages } from './menages.js';
 import { initialiserSocial } from './social.js';
@@ -27,6 +27,8 @@ function historiquePib(croissances = [0, 0, 0]) {
   for (let i = croissances.length - 1; i >= 0; i--) niveaux.unshift(niveaux[0] / (1 + croissances[i] / 100));
   return niveaux;
 }
+/** Croissance sur un an au départ : les quatre derniers trimestres publiés. */
+const croissanceSurUnAn = (niveaux) => (niveaux.length >= 5 ? (niveaux.at(-1) / niveaux.at(-5) - 1) * 100 : 0);
 
 /** Paramètres énergétiques par pays (hypothèses, sauf la hausse de départ qui est sourcée). */
 const ENERGIE = {
@@ -51,6 +53,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
   initialiserHistoriqueEnergieZE(monde);
   if (p.banqueCentrale === 'fed') monde.tauxFed = p.macro.tauxDirecteur;
   const directeur0 = p.banqueCentrale === 'fed' ? p.macro.tauxDirecteur : monde.tauxBCE;
+  const attendu0 = tauxCourtAttendu(directeur0, p.macro.tauxNeutre);
 
   // --- Énergie : on cale la répercussion sur la hausse sourcée des prix de l'énergie ---
   const energie = { ...ENERGIE[pays], poidsConso: p.macro.poidsEnergieConso };
@@ -70,7 +73,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     croissancePotentielleBase: p.macro.croissancePotentielle,
     croissancePotentielle: p.macro.croissancePotentielle,
     croissanceTrimestrielle: 0,
-    croissanceAnnuelle: 0,
+    croissanceAnnuelle: croissanceSurUnAn(historiquePib(p.macro.croissancesRecentes)),
     inflation: p.macro.inflation,
     inflationSousJacente: p.macro.inflationSousJacente,
     niveauPrix: 100,
@@ -79,8 +82,8 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     croissanceSalaires: 2.5,
     indiceSalaires: 1,
     chomage: p.macro.chomage,
-    chomageStructurelBase: p.macro.chomage + PARAMETRES.okun * p.macro.ecartProduction,
-    chomageStructurel: p.macro.chomage + PARAMETRES.okun * p.macro.ecartProduction,
+    chomageStructurelBase: p.macro.chomageStructurel ?? p.macro.chomage + PARAMETRES.okun * p.macro.ecartProduction,
+    chomageStructurel: p.macro.chomageStructurel ?? p.macro.chomage + PARAMETRES.okun * p.macro.ecartProduction,
     populationActiveBase: p.macro.populationActive,
     populationActive: p.macro.populationActive,
     emploi: p.macro.populationActive * (1 - p.macro.chomage / 100),
@@ -115,7 +118,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     historiqueDeficit: [deficitRatio, deficitRatio, deficitRatio, deficitRatio],
     taux10: p.macro.taux10ans,
     // Résidu de calibrage : écart entre le taux observé et le taux du modèle au départ (s'efface progressivement)
-    calibrageTaux: p.macro.taux10ans - (directeur0 + PARAMETRES.primeTerme + primeModele),
+    calibrageTaux: p.macro.taux10ans - (attendu0 + PARAMETRES.primeTerme + primeModele),
     spread: 0,
     credibilite: 0,
     trajectoireAnnoncee: {},
@@ -124,7 +127,8 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     fondsSpecialInfrastructures: p.finances.fondsSpecialInfrastructures ?? null,
     cessionsRealisees: 0,
   };
-  finances.spread = (finances.taux10 - (directeur0 + PARAMETRES.primeTerme + 0.15)) * 100;
+  if (p.id === 'allemagne') finances.primeBund = primeModele;
+  finances.spread = ecartDeTaux(finances, attendu0);
 
   // --- Budget --------------------------------------------------------------------
   const budget = {};
@@ -161,6 +165,9 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     groupes: p.groupes,
     climat: p.climat,
     vieillissement: p.vieillissement ?? null,
+    ...(p.programmation ? { programmation: structuredClone(p.programmation) } : {}),
+    ...(p.baisseSocietes ? { baisseSocietes: p.baisseSocietes } : {}),
+    ...(p.trajectoireNotee ? { trajectoireNotee: p.trajectoireNotee } : {}),
     regles: structuredClone(p.regles),
     partenaires: p.partenaires,
     energie,
@@ -170,6 +177,7 @@ export function creerEtatInitial({ pays, donnees, contexte, mode: modeDemande = 
     stocksInitiaux: p.stocksInitiaux,
     devise: p.devise ?? '€',
     banqueCentrale: p.banqueCentrale ?? 'bce',
+    ...(p.macro.tauxNeutre === undefined ? {} : { tauxNeutre: p.macro.tauxNeutre }),
     zoneEuro: p.zoneEuro,
     sensibiliteMarches: p.sensibiliteMarches ?? 1,
     detteIntragouvernementale: p.finances.detteIntragouvernementale ?? 0,

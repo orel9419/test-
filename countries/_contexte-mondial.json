@@ -17,14 +17,14 @@
       "source": "Presse économique (recherche web)",
       "url": "https://www.optima-energie.fr/blog/actualites/tendance-marche-du-petrole/",
       "statut": "marche",
-      "note": "117 $ fin octobre. Passé sous 90 $ à la mi-novembre (craintes de surproduction), puis rebond vers 95-96 $ après de nouveaux incidents à Ormuz ; 94,79 $ à la clôture du 01/12. Prévisions de fin d'année entre 90 et 105 $. +43 % en mars par rapport à février (Trésor)."
+      "note": "117 $ fin octobre. Passé sous 90 $ à la mi-novembre (craintes de surproduction), puis rebond vers 95-96 $ après de nouveaux incidents à Ormuz ; 94,79 $ à la clôture du 01/12. 90,80 $ le 24/12 (FXStreet). Prévisions de fin d'année entre 90 et 105 $. +43 % en mars par rapport à février (Trésor)."
     },
     "gaz_ttf": {
       "valeur": 96, "unite": "€/MWh", "periode": "2026-11-23",
       "source": "Presse économique (FinScans, IndexBox)",
       "url": "https://finscans.com/news/2026/11/23/european-natural-gas-prices-jump-86-to-96075-euros-amid",
       "statut": "marche",
-      "note": "96,08 €/MWh le 23/11/2026 (vague de froid), 91,46 €/MWh le 24/11 (contrat de décembre) ; 97 €/MWh fin octobre ; environ 32 €/MWh avant le conflit. Stocks de l'UE remplis à 68,9 % le 22/11/2026 (GIE AGSI+), 17,5 points sous la moyenne sur cinq ans."
+      "note": "96,08 €/MWh le 23/11/2026 (vague de froid), 91,46 €/MWh le 24/11 (contrat de décembre) ; 97 €/MWh fin octobre ; environ 32 €/MWh avant le conflit. Stocks de l'UE remplis à 68,9 % le 22/11/2026 (GIE AGSI+), 17,5 points sous la moyenne sur cinq ans. Reflux en décembre : 68 à 70 €/MWh le 23/12/2026 (temps doux, vacances) ; le jeu part du niveau de fin novembre, celui que répercutent encore les factures."
     }
   },
   "zone_euro": {
@@ -48,7 +48,7 @@
   "etats_unis_apercu": {
     "deficit_federal_fy2026": { "valeur": 2.0, "unite": "milliers de Md$", "source": "CBO, Monthly Budget Review (08/10/2026)", "url": "https://www.cbo.gov/publication/61985", "statut": "officiel" },
     "dette_detenue_par_le_public": { "valeur": 32.4, "unite": "milliers de Md$", "source": "CBO", "url": "https://www.cbo.gov/publication/61985", "statut": "officiel" },
-    "elections_mi_mandat": { "valeur": "03/11/2026", "statut": "secondaire", "url": "https://dossiers.lalibre.be/midterms-2026/", "note": "Victoire démocrate dans les deux chambres : environ 257 sièges sur 435 à la Chambre et 54 à 55 sièges sur 100 au Sénat (décomptes de presse de novembre 2026, à confirmer). Le profil de jeu des États-Unis n'est pas encore mis à jour." }
+    "elections_mi_mandat": { "valeur": "03/11/2026", "statut": "secondaire", "url": "https://www.cookpolitical.com/analysis/national/national-politics/how-far-will-democratic-waters-recede-next-cycle", "note": "Victoire démocrate dans les deux chambres : 260 sièges sur 435 à la Chambre et 56 sur 100 au Sénat. Le nouveau Congrès siège à partir du 3 janvier 2027." }
   },
   "classements": {
     "description": "Classements internationaux : PIB nominal des grandes économies (Md$ courants, 2025) et finances publiques des 21 pays de la zone euro (2025, la Bulgarie ayant adopté l'euro le 1er janvier 2026). Les pays non joués évoluent ensuite selon des trajectoires de croissance et de solde public (hypothèses de jeu), avec les chocs mondiaux de la partie.",

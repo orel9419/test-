@@ -73,13 +73,13 @@ export function Rafale({ legende = true }) {
 }
 
 /** SNLE vu de profil, avec une vue en coupe optionnelle (tubes des missiles, chaufferie). */
-export function Snle({ coupe = true, nom = 'SNLE', legende = true, variante = 'triomphant' }) {
+export function Snle({ coupe = true, nom = 'SNLE', legende = true, variante = 'triomphant', missile = 'M51' }) {
   const g3 = variante === '3g';
   const tubes = Array.from({ length: 8 }, (_, i) => (g3 ? 262 : 268) + i * 21);
   const id = useId().replace(/:/g, '');
   const mer = `snle-mer-${id}`, coque = `snle-coque-${id}`;
   return (
-    <Cadre titre={`${nom} vu de profil${coupe ? ', en coupe' : ''}`} viewBox="0 0 600 240" legende={legende ? 'Profil stylisé d\'un sous-marin nucléaire lanceur d\'engins. En coupe : 16 tubes de missiles M51 (deux rangées de 8), la chaufferie nucléaire et la propulsion.' : null}>
+    <Cadre titre={`${nom} vu de profil${coupe ? ', en coupe' : ''}`} viewBox="0 0 600 240" legende={legende ? `Profil stylisé : ${/^.[a-z]/.test(nom) ? nom[0].toLowerCase() + nom.slice(1) : nom}. En coupe : 16 tubes de missiles ${missile} (deux rangées de 8), la chaufferie nucléaire et la propulsion.` : null}>
       <defs>
         <linearGradient id={mer} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" className="illu-stop-mer-haut" />
@@ -151,7 +151,7 @@ export function Snle({ coupe = true, nom = 'SNLE', legende = true, variante = 't
           <rect x={g3 ? 466 : 452} y="122" width="56" height="36" rx="5" className="illu-poste" />
           {/* Légendes */}
           <g className="illu-legende">
-            <path d="M330,160 L330,196" /><text x="330" y="208" textAnchor="middle">16 missiles M51</text>
+            <path d="M330,160 L330,196" /><text x="330" y="208" textAnchor="middle">{missile.length > 6 ? `16 ${missile}` : `16 missiles ${missile}`}</text>
             <path d="M217,158 L217,196" /><text x="217" y="208" textAnchor="middle">Chaufferie nucléaire</text>
             <path d="M143,152 L120,196" /><text x="96" y="208" textAnchor="middle">Propulsion</text>
             <path d={g3 ? 'M494,158 L494,196' : 'M480,158 L480,196'} /><text x={g3 ? 494 : 480} y="208" textAnchor="middle">Poste central</text>

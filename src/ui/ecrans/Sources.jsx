@@ -25,13 +25,26 @@ function aplatir(obj, chemin = []) {
   return res;
 }
 
+/** Champs qui décrivent une donnée sans en être la valeur. */
+const CHAMPS_ANNEXES = new Set(['valeur', 'valeurs', 'unite', 'periode', 'source', 'url', 'date', 'statut', 'note']);
+
+/** Une valeur, même imbriquée, en clair : « 2027 2,5 ; 2028 2,2 », « Intel 10, MP Materials 15 ». */
+function enClair(v) {
+  if (typeof v === 'number') return String(v).replace('.', ',');
+  if (typeof v === 'boolean') return v ? 'oui' : 'non';
+  if (!v || typeof v !== 'object') return typeof v === 'string' && !/\s/.test(v) ? v.replaceAll('_', ' ') : v ?? '—';
+  const champs = (o) => Object.entries(o).filter(([k, x]) => x !== null && (k === 'valeur' || !CHAMPS_ANNEXES.has(k)));
+  if (Array.isArray(v)) return v.map((x) => (x && typeof x === 'object' ? champs(x).filter(([k]) => k !== 'id').map(([, y]) => enClair(y)).join(' ') : enClair(x))).join(', ');
+  return champs(v).map(([k, x]) => (k === 'valeur' ? enClair(x) : `${k.replaceAll('_', ' ')} ${enClair(x)}`)).join(' ; ');
+}
+
 function valeurLisible(x) {
-  const v = x.valeur ?? x.valeurs;
-  if (v === null || v === undefined) return '—';
-  // Valeurs imbriquées (ex. prévisions par année) : « déficit : 2026 5,5 ; 2027 5,4 »
-  const plat = (y) => (y && typeof y === 'object' ? Object.entries(y).map(([a, b]) => `${a} ${b}`).join(' ; ') : y);
-  if (typeof v === 'object') return Object.entries(v).slice(0, 6).map(([k, y]) => `${k} : ${plat(y)}`).join(' · ');
-  return `${v}${x.unite ? ` ${x.unite}` : ''}`;
+  const autres = Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'chemin' && !CHAMPS_ANNEXES.has(k)));
+  const v = x.valeur ?? x.valeurs ?? autres;
+  const unite = x.unite ? ` ${x.unite}` : '';
+  if (typeof v !== 'object') return `${enClair(v)}${unite}`;
+  if (Array.isArray(v)) return `${enClair(v)}${unite}` || '—';
+  return Object.entries(v).filter(([, y]) => y !== null).slice(0, 8).map(([k, y]) => `${k.replaceAll('_', ' ')} : ${enClair(y)}`).join(' · ') || '—';
 }
 
 export default function Sources({ partie }) {

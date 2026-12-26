@@ -71,6 +71,7 @@ export const DOMAINES_EVENEMENTS = {
   bassines_contestation: 'securite', engrais_flambee: 'industrie', travaux_bouchons: 'opinion', canal_surcout: 'economie', ligne_rouverte: 'opinion',
   ecrans_bruxelles: 'diplomatie', tabac_contrebande: 'securite', obus_allies: 'securite', cloud_washington: 'diplomatie', lanceur_echec: 'industrie',
   stockage_incendie: 'industrie', mine_lithium_contestation: 'industrie', crue_ouvrages_tiennent: 'securite', solaire_terres_agricoles: 'industrie',
+  congres_medicaid: 'social', congres_droits_douane: 'diplomatie', congres_baisse_impots: 'economie', congres_frontiere: 'securite',
   nucleaire_defaut_generique: 'industrie', asnr_avis_60_ans: 'industrie', nucleaire_appel_offres: 'industrie', maths_postes_vacants: 'social', maths_premiers_resultats: 'social',
 };
 

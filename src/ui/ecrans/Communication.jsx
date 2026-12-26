@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import Info from '../composants/Info.jsx';
-import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, personnesPourPoints, effectif, REGIONS } from '../../engine/index.js';
+import { actionsCommunication, GROUPES_CIBLES, reformesDisponibles, effetOpinionReforme, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, exempleTitre, personnesPourPoints, effectif, REGIONS } from '../../engine/index.js';
 import { GROUPES } from '../../model/ministeres.js';
 import { nombre, pct, signe } from '../format.js';
 import { nomPeriode, dureeTrimestres } from '../../engine/calendrier.js';
@@ -34,10 +34,10 @@ function enPersonnes(partie, pts) {
 }
 
 /**
- * Préparer l'allocution du 20 h : choisir le sujet (classé selon les
+ * Préparer l'allocution télévisée : choisir le sujet (classé selon les
  * préoccupations du moment) et le titre, voir l'effet estimé.
  */
-function PreparationAllocution({ partie, decisions, choix, majDecisions }) {
+function PreparationAllocution({ partie, decisions, choix, majDecisions, titreCarte }) {
   const sujet = choix.sujet ?? 'general';
   const rangs = useMemo(() => Object.fromEntries(preoccupations(partie).map((p) => [p.id, p.rang])), [partie]);
   const apercus = useMemo(() => {
@@ -47,13 +47,12 @@ function PreparationAllocution({ partie, decisions, choix, majDecisions }) {
   const ordonnes = [apercus.find((a) => a.sujet === 'general'), ...apercus.filter((a) => a.sujet !== 'general').sort((a, b) => rangs[a.sujet] - rangs[b.sujet])];
   const meilleur = apercus.reduce((m, a) => (a.effetImmediat > m.effetImmediat ? a : m), apercus[0]);
   const ap = apercus.find((a) => a.sujet === sujet) ?? apercus[0];
-  const def = SUJETS_ALLOCUTION[sujet];
   const majAllocution = (modif) => majDecisions({ communication: { ...choix, id: 'allocution', ...modif } });
   const titre = choix.titre ?? '';
   const personnes = enPersonnes(partie, ap.effetImmediat);
   return (
     <div className="carte pile preparation-allocution" aria-labelledby="titre-allocution">
-      <h3 id="titre-allocution"><span aria-hidden="true">📺</span> Préparer votre allocution du 20 h <Info texte="Les sujets sont classés selon les préoccupations du moment (baromètre du jeu : niveau de départ, recul de la satisfaction sur le thème, inflation, chômage, taux d'intérêt, prix de l'électricité). Parler de ce qui inquiète le pays porte davantage ; un bilan solide sur le thème rend le message crédible ; un mauvais bilan l'affaiblit et expose à la polémique." /></h3>
+      <h3 id="titre-allocution"><span aria-hidden="true">📺</span> {titreCarte} <Info texte="Les sujets sont classés selon les préoccupations du moment (baromètre du jeu : niveau de départ, recul de la satisfaction sur le thème, inflation, chômage, taux d'intérêt, prix de l'électricité). Parler de ce qui inquiète le pays porte davantage ; un bilan solide sur le thème rend le message crédible ; un mauvais bilan l'affaiblit et expose à la polémique." /></h3>
       <fieldset className="sujets-allocution">
         <legend className="petit">De quoi voulez-vous parler aux {partie.pays === 'allemagne' ? 'Allemands' : partie.pays === 'etatsUnis' ? 'Américains' : 'Français'} ?</legend>
         {ordonnes.map((a) => {
@@ -77,7 +76,7 @@ function PreparationAllocution({ partie, decisions, choix, majDecisions }) {
       </fieldset>
       <label className="petit champ-titre-allocution">
         <span>Titre de votre intervention <span className="muet">(facultatif, repris par la presse)</span></span>
-        <input type="text" value={titre} maxLength={90} placeholder={`Par exemple : « ${def.exemple} »`} onChange={(ev) => majAllocution({ titre: ev.target.value })} onBlur={() => titre !== nettoyerTitre(titre) && majAllocution({ titre: nettoyerTitre(titre) })} />
+        <input type="text" value={titre} maxLength={90} placeholder={`Par exemple : « ${exempleTitre(partie, sujet)} »`} onChange={(ev) => majAllocution({ titre: ev.target.value })} onBlur={() => titre !== nettoyerTitre(titre) && majAllocution({ titre: nettoyerTitre(titre) })} />
         <span className="tres-petit muet" aria-live="polite">{titre.length}/90</span>
       </label>
       <div className="apercu-allocution petit" aria-live="polite">
@@ -195,7 +194,7 @@ export default function Communication({ partie, decisions, majDecisions, allerA 
           })}
         </div>
       </div>
-      {choix?.id === 'allocution' && <PreparationAllocution partie={partie} decisions={decisions} choix={choix} majDecisions={majDecisions} />}
+      {choix?.id === 'allocution' && <PreparationAllocution partie={partie} decisions={decisions} choix={choix} majDecisions={majDecisions} titreCarte={actions.find((a) => a.id === 'allocution').preparation} />}
     </div>
   );
 }

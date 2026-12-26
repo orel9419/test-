@@ -26,27 +26,28 @@
 import { creerEtatInitial } from './etatInitial.js';
 import { creerAleatoire } from './aleatoire.js';
 import { enMonnaie, nombreTexte } from './accord.js';
-import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres, voteBudgetPendantLeTour } from './calendrier.js';
+import { libelleTrimestre, trimestreSuivant, rythmePartie, trimestresDuTourPartie, dureeTrimestres, voteBudgetPendantLeTour, creditsAuCongres } from './calendrier.js';
 import { majMonde, tauxDirecteur } from './monde.js';
 import { majReformes, adopterReforme, exigeVote, reformesDisponibles } from './reformes.js';
 import { majTempsTravail } from './travail.js';
 import { majRetraites } from './retraites.js';
-import { majInternational, executerAction, actionsDisponibles } from './international.js';
+import { majInternational, executerAction, actionsDisponibles, pressionsSurLeConflit } from './international.js';
 import { majDepenses, depensesPondereesMultiplicateur, totalDepensesPrimaires } from './depenses.js';
 import { appliquerCiblesPIB, effortRD } from './ciblesPIB.js';
 import { etatIndustrieInitial, majPolitiqueIndustrielle } from './industrie.js';
-import { appliquerTaux, calculerRecettes } from './fiscalite.js';
+import { appliquerTaux, calculerRecettes, changerTauxLegal } from './fiscalite.js';
 import { majMacro } from './macro.js';
 import { majFinances, bilanAnnuel } from './finances.js';
 import { majMenages } from './menages.js';
 import { majSocial } from './social.js';
-import { initialiserPolitique, validerReformes, voterBudget, majPolitique, prevoirVotes, remaniement, nommerPremierMinistre, calculerPositions, majSatisfactions } from './politique.js';
+import { PART_CONCILIATION } from './loiAllemande.js';
+import { impotsAuCongres, noterImpotsAuCongres, initialiserPolitique, validerReformes, voterBudget, majPolitique, prevoirVotes, remaniement, nommerPremierMinistre, calculerPositions, majSatisfactions } from './politique.js';
 import { appliquerCamp, ententeDepart } from './camps.js';
 import { genererObjectifs, majObjectifs, cloturerObjectifs } from './objectifs.js';
-import { genererEvenements, resoudreEvenements, depensesTemporairesActives } from './evenements.js';
+import { genererEvenements, resoudreEvenements, prevoirReactionsDuCongres, depensesTemporairesActives } from './evenements.js';
 import { calculerScore } from './score.js';
 import { initialiserOpinion, majOpinion } from './opinion.js';
-import { majSucces, SUCCES } from './succes.js';
+import { majSucces, SUCCES, succesDuPays } from './succes.js';
 import { etatCapitalisationInitial, majCapitalisation, ALLOCATIONS } from './capitalisation.js';
 import { ANNEE_FIN, calendrierJusqua2050, nbToursJusqua } from './horizon.js';
 import { initialiserClassements, majClassements } from './classements.js';
@@ -83,11 +84,12 @@ import { IMPOTS } from '../model/impots.js';
 import { PARAMETRES, MODES, normaliserMode } from '../model/parametres.js';
 import { borner } from '../model/outils.js';
 
-export { reformesDisponibles, actionsDisponibles, calculerScore, conseils, SUCCES };
+export { reformesDisponibles, actionsDisponibles, calculerScore, conseils, SUCCES, succesDuPays };
 export { programmesDisponibles, valeurPortefeuille, fleuron } from './entreprises.js';
 export { siegesLegislativesFrance } from './elections.js';
 export { ALLOCATIONS, fluxAnnuels, doubleCharge, projeterCapitalisation, parametresProjection, concentrationGains, CIBLE_MIXTE, SCENARIOS_MIXTE } from './capitalisation.js';
-export { voterTexte, texteFinancier, PROFILS_PREMIER_MINISTRE, profilsPremierMinistre } from './politique.js';
+export { voterTexte, voieProbable, impotsVotes, texteFinancier, PROFILS_PREMIER_MINISTRE, profilsPremierMinistre } from './politique.js';
+export { parcoursLoi, contreparties, laenderActuels, voixAcquises, gouvernementEnClair } from './loiAllemande.js';
 export { campDe, apercuCamp, programmesCamp, programmeCamp, coalitionDe, mesuresProgrammeEnVigueur, CAMPS, CAMP_DEFAUT, COALITIONS, ORIENTATIONS, PARTIS_AMERICAINS, partiPresident, partiAdverse } from './camps.js';
 export { SOURCES_CAMPS } from '../data/camps.js';
 export { classementsTries, rangs as rangsClassements, ID_PAYS, comparatifTries, rangsComparatif, partSocialeJeu, INDICATEURS_COMPARATIF } from './classements.js';
@@ -114,7 +116,7 @@ export { resumeChantiers } from './chantiers.js';
 export {
   ATTITUDES, ACCUEILS, DOSSIERS_LOCAUX, REGIONS, accueilAttendu, attitudesPossibles, bilanTerritoires, deplacementConseille, dossiersActifs, etatRegion, etatRegions, primeRegionales, sitesFrance, suiviEngagement, texteEngagement,
 } from './territoires.js';
-export { actionsCommunication, deplacementsPossibles, ACTIONS_COMMUNICATION, GROUPES_CIBLES, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre } from './communication.js';
+export { actionsCommunication, deplacementsPossibles, ACTIONS_COMMUNICATION, GROUPES_CIBLES, SUJETS_ALLOCUTION, apercuAllocution, preoccupations, nettoyerTitre, exempleTitre } from './communication.js';
 export { POPULATIONS, population, montant, effectif, parHabitant, parSeconde, personnesPourPoints, chomeurs, comparaisonBudget, chiffresParlants, variationsParlantes, coutParHabitant } from './concret.js';
 export { previsionG7, prochainSommet, peutNegocier, membreG7 } from './g7.js';
 export { intentions as intentionsDeVote, THEMES } from './opinion.js';
@@ -140,15 +142,20 @@ export { alternancePossible, heritage, resterEnPoste, quitterLePouvoir, campDuJo
  */
 export function previsionPolitique(etat, decisions = {}) {
   const e = structuredClone(etat);
+  prevoirReactionsDuCongres(e, decisions.evenements);
   if (decisions.nominationPM && e.role === 'president') nommerPremierMinistre(e, decisions.nominationPM);
   for (const [id, v] of Object.entries(decisions.budget ?? {})) if (e.budget[id]) e.budget[id].variationVolume = v;
   appliquerCiblesPIB(e, decisions.ciblesPIB, decisions.ciblesMd);
-  appliquerTaux(e, decisions.impots ?? {});
+  const impotsAVoter = impotsAuCongres(e, decisions.impots);
+  appliquerTaux(e, Object.fromEntries(Object.entries(decisions.impots ?? {}).filter(([id]) => !(id in impotsAVoter))));
   // Les postes évalués par les partis sont les cibles visées, pas les montants déjà atteints
   for (const l of Object.values(e.budget)) if (l.variationVolume !== undefined && l.montantInitial) l.montant = l.montantInitial * (l.facteurBesoins ?? 1) * (e.macro.niveauPrix / 100) * (1 + (l.variationVolume ?? 0) / 100) + (l.ajustementReformes ?? 0);
-  const p = prevoirVotes(e, decisions.reformes ?? []);
+  const p = prevoirVotes(e, decisions.reformes ?? [], impotsAVoter, decisions.procedureReformes);
   // Mode expert : les pointages sont incertains (± 25 voix), comme dans la réalité des négociations
   p.incertitude = MODES[normaliserMode(e.mode)].previsionsExactes ? 0 : 25;
+  // Un veto peut suffire à fermer l'administration : la même prévision, en négociant la loi, le dit
+  const veto = p.budget.provisoire && !p.budget.provisoire.adopte && (etat.evenements?.enAttente ?? []).find((x) => x.id.startsWith('congres_') && decisions.evenements?.[x.id] === 'veto');
+  if (veto) p.budget.prixDuVeto = previsionPolitique(etat, { ...decisions, evenements: { ...decisions.evenements, [veto.id]: 'negocier' } }).budget.provisoire.adopte;
   return p;
 }
 
@@ -243,6 +250,13 @@ function majPolitiques(e, ratioPrix) {
 /** Échéances légales automatiques (sans décision du joueur). */
 function echeancesLegales(e) {
   const tr = e.trimestre;
+  // Baisses d'impôt déjà votées (Allemagne : impôt sur les sociétés, un point par an de 2028 à 2032)
+  const legal = tr.t === 1 ? e.statique.baisseSocietes?.[tr.annee] : undefined;
+  if (legal !== undefined) {
+    const avant = e.impots.impotSocietes.tauxRef;
+    changerTauxLegal(e, 'impotSocietes', legal);
+    e.journal.push({ tour: e.tour, trimestre: libelleTrimestre(tr), type: 'loi', texte: `L'impôt sur les sociétés passe de ${nombreTexte(avant)} à ${nombreTexte(legal)} %, comme le prévoit la loi votée en 2025 (un point de moins par an, jusqu'à 10 % en 2032).` });
+  }
   if (e.pays === 'allemagne' && tr.annee === 2028 && tr.t === 1 && !e.politiqueSociale.bloquerCotisation2028) {
     const p = e.statique.retraites;
     const hausse = (p.hausseCotisationPrevue.nouveauTaux - p.tauxCotisation) * p.rendementPointCotisation;
@@ -384,7 +398,12 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   }
   // Cibles en % du PIB ou enveloppes en milliards : elles remplacent le curseur en volume du poste
   appliquerCiblesPIB(e, decisions.ciblesPIB, decisions.ciblesMd);
-  const varDiscretionnaires = appliquerTaux(e, decisions.impots ?? {});
+  // Aux États-Unis, les impôts sont votés par le Congrès, avec les réformes du tour (plus bas) ; seuls les droits de douane se décident sans lui
+  const impotsAVoter = options.forcerReformes || options.sansPolitique ? {} : impotsAuCongres(e, decisions.impots);
+  const varDiscretionnaires = {};
+  const changerImpots = (taux) => { for (const [id, v] of Object.entries(appliquerTaux(e, taux))) varDiscretionnaires[id] = (varDiscretionnaires[id] ?? 0) + v; };
+  changerImpots(effEv.impots); // loi votée par le Congrès et signée (événements)
+  changerImpots(Object.fromEntries(Object.entries(decisions.impots ?? {}).filter(([id]) => !(id in impotsAVoter))));
   // Une hausse de TVA est répercutée sur les prix sur environ un an
   if (e.impots.tva && e.impots.tva.taux !== etat.impots.tva.taux) {
     const tauxTvaAvant = etat.impots.tva.taux;
@@ -392,8 +411,56 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     const choc = PARAMETRES.repercussionTVA * part * (e.impots.tva.taux - tauxTvaAvant) / (100 + tauxTvaAvant) * 100;
     for (let k = 0; k < 4; k++) e.macro.chocsPrixEnAttente.push(choc / 4);
   }
+  // Président : nomination d'un nouveau Premier ministre (avant les votes du trimestre)
+  if (decisions.nominationPM && e.role === 'president' && !options.sansPolitique) {
+    const n = nommerPremierMinistre(e, decisions.nominationPM);
+    e.resultatsTour.nomination = n.erreur ? { erreur: n.erreur } : { profil: decisions.nominationPM };
+  }
+  // Réformes : passage devant le Parlement (sauf mesures réglementaires), puis adoption
+  let defaite = null;
+  const reformesProposees = decisions.reformes ?? [];
+  if (reformesProposees.length || Object.keys(impotsAVoter).length) {
+    const validation = options.forcerReformes
+      ? { acceptees: reformesProposees, rejet: null }
+      : validerReformes(e, reformesProposees, decisions.procedureReformes ?? 'vote', impotsAVoter);
+    if (Object.keys(impotsAVoter).length) {
+      changerImpots(validation.impots);
+      e.resultatsTour.impots = noterImpotsAuCongres(e, etat, impotsAVoter);
+    }
+    e.resultatsTour.vote = validation.vote ? { pour: validation.vote.pour, contre: validation.vote.contre, abstention: validation.vote.abstention } : null;
+    if (validation.rejet) {
+      e.resultatsTour.alertes.push({ type: 'rejet', texte: validation.rejet.raison });
+      e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Texte rejeté : ${validation.rejet.raison}` });
+    }
+    if (validation.censure?.adoptee) defaite = { cause: 'censure', texte: 'Le gouvernement a été renversé par une motion de censure après un 49.3.' };
+    for (const r of validation.acceptees) {
+      // Contrôle de constitutionnalité des lois (pas des décrets) avant promulgation
+      const def = trouverReforme(r.id, e.pays);
+      const controle = !options.sansPolitique && exigeVote(e, def)
+        ? controleConstitutionnel(e, r.id, r.option, def.nom, alea)
+        : { decision: 'conforme', facteur: 1 };
+      if (controle.texte) (e.resultatsTour.constitution ??= []).push({ id: r.id, nom: def.nom, decision: controle.decision, texte: controle.texte });
+      if (controle.decision === 'totale') {
+        e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: `Censurée par ${controle.juridiction ?? 'le juge constitutionnel'}` });
+        continue;
+      }
+      // Allemagne : compromis avec les Länder, qui n'ont laissé passer qu'une partie de la mesure
+      const compromis = !!validation.compromis?.includes(r.id);
+      const res = adopterReforme(e, r.id, r.option, alea, controle.facteur * (compromis ? PART_CONCILIATION : 1));
+      e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: res.erreur ?? null, censurePartielle: controle.decision === 'partielle' || undefined, ...(compromis ? { compromis } : {}) });
+    }
+    for (const r of reformesProposees.filter((x) => !validation.acceptees.includes(x))) {
+      e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: validation.rejet?.raison ?? 'Rejetée' });
+    }
+    // Promesse « lois votées » : une vraie majorité, ni décret ni 49.3 (dans un aperçu, le texte est supposé voté)
+    const majorite = validation.vote ? validation.vote.adopte : options.forcerReformes && decisions.procedureReformes !== '49.3';
+    compterLoi(e, { adoptee: majorite && (e.resultatsTour.reformes.some((r) => !r.erreur && exigeVote(e, trouverReforme(r.id, e.pays))) || !!e.resultatsTour.impots?.some((x) => x.adopte)) });
+    if (validation.navette) e.resultatsTour.navette = { issue: validation.navette.issue, texte: validation.navette.texte, pour: validation.navette.senat.pour, contre: validation.navette.senat.contre };
+    // L'Élysée (ou Matignon) réagit aux réformes adoptées
+    if (!options.sansPolitique) reactionAuxReformes(e, e.resultatsTour.reformes.filter((x) => !x.erreur));
+  }
   // Droits de douane : hausse des prix (environ 60 % répercutés sur 15 % de la consommation importée),
-  // représailles des partenaires et pertes d'exportations
+  // représailles des partenaires et pertes d'exportations. Après les votes : le Congrès peut avoir repris la main
   if (e.impots.droitsDouane && e.impots.droitsDouane.taux !== etat.impots.droitsDouane.taux) {
     const delta = e.impots.droitsDouane.taux - etat.impots.droitsDouane.taux;
     const choc = 0.6 * 0.15 * delta;
@@ -405,50 +472,9 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
       e.social.groupes.entrepreneurs.chocs -= 0.3 * delta;
     }
   }
-  // Président : nomination d'un nouveau Premier ministre (avant les votes du trimestre)
-  if (decisions.nominationPM && e.role === 'president' && !options.sansPolitique) {
-    const n = nommerPremierMinistre(e, decisions.nominationPM);
-    e.resultatsTour.nomination = n.erreur ? { erreur: n.erreur } : { profil: decisions.nominationPM };
-  }
-  // Réformes : passage devant le Parlement (sauf mesures réglementaires), puis adoption
-  let defaite = null;
-  if ((decisions.reformes ?? []).length) {
-    const validation = options.forcerReformes
-      ? { acceptees: decisions.reformes, rejet: null }
-      : validerReformes(e, decisions.reformes, decisions.procedureReformes ?? 'vote');
-    e.resultatsTour.vote = validation.vote ? { pour: validation.vote.pour, contre: validation.vote.contre, abstention: validation.vote.abstention } : null;
-    if (validation.rejet) {
-      e.resultatsTour.alertes.push({ type: 'rejet', texte: validation.rejet.raison });
-      e.journal.push({ tour: e.tour, trimestre: lib, type: 'politique', texte: `Texte rejeté : ${validation.rejet.raison}` });
-    }
-    if (validation.censure?.adoptee) defaite = { cause: 'censure', texte: 'Le gouvernement a été renversé par une motion de censure après un 49.3.' };
-    for (const r of validation.acceptees) {
-      // Contrôle de constitutionnalité des lois (pas des décrets) avant promulgation
-      const def = trouverReforme(r.id);
-      const controle = !options.sansPolitique && exigeVote(e, def)
-        ? controleConstitutionnel(e, r.id, r.option, def.nom, alea)
-        : { decision: 'conforme', facteur: 1 };
-      if (controle.texte) (e.resultatsTour.constitution ??= []).push({ id: r.id, nom: def.nom, decision: controle.decision, texte: controle.texte });
-      if (controle.decision === 'totale') {
-        e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: `Censurée par ${controle.juridiction ?? 'le juge constitutionnel'}` });
-        continue;
-      }
-      const res = adopterReforme(e, r.id, r.option, alea, controle.facteur);
-      e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: res.erreur ?? null, censurePartielle: controle.decision === 'partielle' || undefined });
-    }
-    for (const r of decisions.reformes.filter((x) => !validation.acceptees.includes(x))) {
-      e.resultatsTour.reformes.push({ id: r.id, option: r.option, erreur: validation.rejet?.raison ?? 'Rejetée' });
-    }
-    // Promesse « lois votées » : une vraie majorité, ni décret ni 49.3 (dans un aperçu, le texte est supposé voté)
-    const majorite = validation.vote ? validation.vote.adopte : options.forcerReformes && decisions.procedureReformes !== '49.3';
-    compterLoi(e, { adoptee: majorite && e.resultatsTour.reformes.some((r) => !r.erreur && exigeVote(e, trouverReforme(r.id))) });
-    if (validation.navette) e.resultatsTour.navette = { issue: validation.navette.issue, texte: validation.navette.texte, pour: validation.navette.senat.pour, contre: validation.navette.senat.contre };
-    // L'Élysée (ou Matignon) réagit aux réformes adoptées
-    if (!options.sansPolitique) reactionAuxReformes(e, e.resultatsTour.reformes.filter((x) => !x.erreur));
-  }
   // Référendum (France, article 11) : la réforme est soumise directement aux électeurs
   if (decisions.referendum && e.pays === 'france' && !options.sansPolitique) {
-    const def = trouverReforme(decisions.referendum.id);
+    const def = trouverReforme(decisions.referendum.id, e.pays);
     const dernier = e.politique.dernierReferendum;
     // Article 11 : sur proposition du Gouvernement ; le président décide
     const accord = e.role === 'president' ? propositionGouvernement(e) : accordPresident(e, 'referendum');
@@ -545,6 +571,7 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
     macroPays: e.statique.banqueCentrale === 'fed' ? e.macro : null,
     pressionSurLaFed: e.politiqueMonetaire?.pression ?? 0,
     frequenceEvenements: options.evenementsActifs === false ? 0.0001 : mode.frequenceEvenements,
+    ...pressionsSurLeConflit(e),
     contributionEcartPays: e.statique.poidsZoneEuro * (e.macro.ecartProduction - (etat.historique.at(-2)?.ecart ?? e.macro.ecartProduction)) * 0.5,
   });
   e.graineMonde = aleaMonde.etat();
@@ -674,9 +701,8 @@ function jouerTrimestre(etat, decisions = {}, options = {}) {
   if (!options.sansPolitique) majOpinion(e);
 
   // --- 10. Vie politique : vote du budget, coalition, censure, élections -------
-  // France et Allemagne : budget voté au T4. États-Unis : exercice qui commence le 1er octobre,
-  // donc crédits votés au T3, et au premier tour (fin du financement provisoire le 11 décembre 2026).
-  const trimestreBudget = e.pays === 'etatsUnis' ? (e.trimestre.t === 3 || e.tour === 1) : e.trimestre.t === 4;
+  // France et Allemagne : budget voté au T4. États-Unis : avant le 1er octobre, et à la fin d'un financement provisoire.
+  const trimestreBudget = e.pays === 'etatsUnis' ? creditsAuCongres(e) : e.trimestre.t === 4;
   // Feuille de route : le verdict des caps, puis les lignes rouges, avant les élections du trimestre
   // (ou après le vote du budget, qui peut encore en faire franchir une)
   jugerPromesses(e, 'cap');

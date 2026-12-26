@@ -8,23 +8,25 @@
  * hypothèses de jeu, signalées comme telles à l'écran.
  */
 
-/** Sources (consultées en décembre 2026). */
+/** Sources (consultées en décembre 2026). `pays` : à qui elles sont montrées (tous, si absent). */
+const FR = ['france'];
+const UE = ['france', 'allemagne'];
 export const SOURCES_MATIERES = {
-  sdes_petrole: { titre: 'SDES, Chiffres clés de l\'énergie 2026 : pétrole (46,9 Mtep de brut importées en 2025)', url: 'https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/chiffres-cles-energie/12-petrole.php' },
-  insee_brut: { titre: 'Insee, provenance du pétrole brut importé en France (2011-2025)', url: 'https://www.insee.fr/fr/statistiques/2119697' },
-  sdes_gaz: { titre: 'SDES, Chiffres clés de l\'énergie 2026 : gaz naturel (518 TWh importés en 2025)', url: 'https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/chiffres-cles-energie/13-gaz-naturel.php' },
-  ue_gaz_russe: { titre: 'Conseil de l\'UE : feu vert final à l\'interdiction progressive du gaz russe (26 janvier 2026)', url: 'https://www.eeas.europa.eu/delegations/ukraine/russian-gas-imports-council-gives-final-greenlight-stepwise-ban_en' },
-  sp_gaz_russe: { titre: 'S&P Global : l\'UE interdit le GNL russe d\'ici 2027', url: 'https://www.spglobal.com/energy/en/news-research/latest-news/lng/012626-eu-finalizes-ban-on-russian-gas-lng-by-2027' },
+  sdes_petrole: { pays: FR, titre: 'SDES, Chiffres clés de l\'énergie 2026 : pétrole (46,9 Mtep de brut importées en 2025)', url: 'https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/chiffres-cles-energie/12-petrole.php' },
+  insee_brut: { pays: FR, titre: 'Insee, provenance du pétrole brut importé en France (2011-2025)', url: 'https://www.insee.fr/fr/statistiques/2119697' },
+  sdes_gaz: { pays: FR, titre: 'SDES, Chiffres clés de l\'énergie 2026 : gaz naturel (518 TWh importés en 2025)', url: 'https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/chiffres-cles-energie/13-gaz-naturel.php' },
+  ue_gaz_russe: { pays: UE, titre: 'Conseil de l\'UE : feu vert final à l\'interdiction progressive du gaz russe (26 janvier 2026)', url: 'https://www.eeas.europa.eu/delegations/ukraine/russian-gas-imports-council-gives-final-greenlight-stepwise-ban_en' },
+  sp_gaz_russe: { pays: UE, titre: 'S&P Global : l\'UE interdit le GNL russe d\'ici 2027', url: 'https://www.spglobal.com/energy/en/news-research/latest-news/lng/012626-eu-finalizes-ban-on-russian-gas-lng-by-2027' },
   ttf_decembre: { titre: 'GMK Center : le gaz européen sous 75 €/MWh en décembre 2026, stockages à 61 %', url: 'https://gmk.center/en/news/european-gas-prices-fall-below-e75-mwh-in-december/' },
   ttf_octobre: { titre: 'S&P Global : le TTF dépasse 100 €/MWh le 28 octobre 2026', url: 'https://www.spglobal.com/energy/en/news-research/latest-news/natural-gas/102826-european-gas-price-tops-100mwh-intraday-ice' },
   brent_2027: { titre: 'ING (FXStreet) : un large surplus pèsera sur le Brent en 2027', url: 'https://www.fxstreet.com/news/brent-large-surplus-to-weigh-on-prices-in-2027-ing-202612141414' },
-  stocks_petrole: { titre: 'Selectra : les stocks stratégiques de pétrole, la SAGESS et les 90 jours', url: 'https://selectra.info/energie/actualites/marche/stocks-strategiques-petrole-sagess-90-jours' },
-  stocks_jours: { titre: 'Eco3min : quelles réserves stratégiques de pétrole la France détient-elle ?', url: 'https://eco3min.fr/qr/stocks-strategiques-petrole-france/' },
-  gazole_2026: { titre: 'Connaissance des énergies (AFP) : libération de gazole des stocks stratégiques, octobre 2026', url: 'https://www.connaissancedesenergies.org/afp/liberation-de-gazole-ce-quil-faut-savoir-261008' },
-  uranium_origine: { titre: 'Connaissance des énergies : d\'où vient l\'uranium naturel importé en France ?', url: 'https://www.connaissancedesenergies.org/questions-et-reponses-energies/dou-vient-luranium-naturel-importe-en-france' },
-  uranium_debat: { titre: 'Débat public : uranium et souveraineté énergétique (Kazakhstan et Ouzbékistan : 41 % en 2023)', url: 'https://debatpublic.fr/sites/default/files/2024-10/Synthese-Uranium-et-souverainete-energetique.pdf' },
-  uranium_besoins: { titre: 'Sénat, question écrite de 2022 : environ 9 000 tonnes d\'uranium par an', url: 'https://www.senat.fr/questions/base/2022/qSEQ220126257.html' },
-  uranium_niger: { titre: 'Connaissance des énergies (AFP) : retrait du permis d\'Orano au Niger (2024)', url: 'https://www.connaissancedesenergies.org/afp/permis-dexploiter-dorano-au-niger-des-consequences-limitees-pour-la-filiere-nucleaire-francaise-240621' },
+  stocks_petrole: { pays: FR, titre: 'Selectra : les stocks stratégiques de pétrole, la SAGESS et les 90 jours', url: 'https://selectra.info/energie/actualites/marche/stocks-strategiques-petrole-sagess-90-jours' },
+  stocks_jours: { pays: FR, titre: 'Eco3min : quelles réserves stratégiques de pétrole la France détient-elle ?', url: 'https://eco3min.fr/qr/stocks-strategiques-petrole-france/' },
+  gazole_2026: { pays: FR, titre: 'Connaissance des énergies (AFP) : libération de gazole des stocks stratégiques, octobre 2026', url: 'https://www.connaissancedesenergies.org/afp/liberation-de-gazole-ce-quil-faut-savoir-261008' },
+  uranium_origine: { pays: FR, titre: 'Connaissance des énergies : d\'où vient l\'uranium naturel importé en France ?', url: 'https://www.connaissancedesenergies.org/questions-et-reponses-energies/dou-vient-luranium-naturel-importe-en-france' },
+  uranium_debat: { pays: FR, titre: 'Débat public : uranium et souveraineté énergétique (Kazakhstan et Ouzbékistan : 41 % en 2023)', url: 'https://debatpublic.fr/sites/default/files/2024-10/Synthese-Uranium-et-souverainete-energetique.pdf' },
+  uranium_besoins: { pays: FR, titre: 'Sénat, question écrite de 2022 : environ 9 000 tonnes d\'uranium par an', url: 'https://www.senat.fr/questions/base/2022/qSEQ220126257.html' },
+  uranium_niger: { pays: FR, titre: 'Connaissance des énergies (AFP) : retrait du permis d\'Orano au Niger (2024)', url: 'https://www.connaissancedesenergies.org/afp/permis-dexploiter-dorano-au-niger-des-consequences-limitees-pour-la-filiere-nucleaire-francaise-240621' },
   uranium_prix: { titre: 'MeltValue : prix de l\'uranium (environ 90 $ la livre en décembre 2026)', url: 'https://meltvalue.com/uranium-price.md' },
   lithium_prix: { titre: 'MeltValue : carbonate de lithium en Chine le 17 décembre 2026', url: 'https://meltvalue.com/lithium-price-on/2026-12-17' },
   lme_prix: { titre: 'MeltValue : cours du LME le 17 décembre 2026 (cuivre 11 892 $, nickel 14 925 $ la tonne)', url: 'https://meltvalue.com/lme-prices-on/2026-12-17' },
@@ -34,6 +36,13 @@ export const SOURCES_MATIERES = {
   cobalt_reduction: { titre: 'Fastmarkets : la RDC pourrait réduire encore ses quotas de cobalt (août 2026)', url: 'https://www.fastmarkets.com/insights/drc-may-reduce-cobalt-quota-if-market-needs-rebalancing-arecoms-says-exclusive/' },
   nickel_quotas: { titre: 'The Star : l\'Indonésie veut ramener son quota de minerai de nickel à 250 Mt en 2027', url: 'https://www.thestar.com.my/aseanplus/aseanplus-news/2026/12/02/indonesia-to-slash-nickel-ore-quota-to-250-million-tonnes-next-year' },
   nickel_2026: { titre: 'Argus : l\'Indonésie réduit son quota de nickel en 2026 (un tiers sous les 379 Mt de 2025)', url: 'https://www.argusmedia.com/en/news-and-insights/latest-market-news/2787275-indonesia-to-cut-nickel-mining-quota-in-2026' },
+  bmwe_importations: { pays: ['allemagne'], titre: 'Ministère fédéral de l\'Économie : 98 % du pétrole et 95 % du gaz importés (2024)', url: 'https://www.bundeswirtschaftsministerium.de/Redaktion/DE/Dossier/energieversorgungssicherheit.html' },
+  ageb_2025: { pays: ['allemagne'], titre: 'AG Energiebilanzen : dépendance de l\'Allemagne aux importations d\'énergie en 2025', url: 'https://ag-energiebilanzen.de/wp-content/uploads/AGEB_Infografik_04_2026_Importabhaengigkeit_2025.pdf' },
+  eia_echanges: { pays: ['etatsUnis'], titre: 'EIA : importations et exportations d\'énergie des États-Unis', url: 'https://www.eia.gov/energyexplained/us-energy-facts/imports-and-exports.php' },
+  eia_uranium: { pays: ['etatsUnis'], titre: 'EIA : origine de l\'uranium acheté par les centrales américaines en 2025', url: 'https://www.eia.gov/uranium/marketing/pdf/umar.pdf' },
+  usgs_terres_rares: { pays: ['etatsUnis'], titre: 'USGS : terres rares, environ deux tiers importés en 2025', url: 'https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-rare-earths.pdf' },
+  usgs_minerais: { pays: ['etatsUnis'], titre: 'USGS : bilan des matières premières minérales en 2026 (lithium : plus de la moitié importée)', url: 'https://pubs.usgs.gov/periodicals/mcs2026/mcs2026.pdf' },
+  reserve_petrole: { pays: ['etatsUnis'], titre: 'Middle East Monitor : la réserve stratégique de pétrole au plus bas depuis 1982 (22 décembre 2026)', url: 'https://middleeastmonitor.com/20261222-us-strategic-oil-reserves-fall-to-lowest-level-in-44-years' },
 };
 
 /**
@@ -46,18 +55,23 @@ export const SOURCES_MATIERES = {
 export const RESSOURCES = {
   petrole: {
     nom: 'Pétrole brut (Brent)', court: 'Pétrole', icone: '🛢️', unite: '$/baril', depart: 95, avantGuerre: 73, decimales: 0, famille: 'energie',
-    texte: 'Environ 95 $ fin novembre 2026 (117 $ fin octobre), contre 73 $ avant la guerre en Iran ; les banques anticipent un surplus mondial en 2027.',
+    texte: 'Environ 95 $ fin novembre 2026, le point de départ du jeu (117 $ fin octobre, 91 $ la veille de Noël), contre 73 $ avant la guerre en Iran ; les banques anticipent un surplus mondial en 2027.',
     sources: ['brent_2027', 'sdes_petrole'],
   },
   gaz: {
     nom: 'Gaz naturel (TTF, Pays-Bas)', court: 'Gaz', icone: '🔥', unite: '€/MWh', depart: 96, avantGuerre: 32, decimales: 0, famille: 'energie',
-    texte: 'Plus de 100 €/MWh fin octobre 2026, autour de 69 €/MWh mi-décembre ; environ 32 €/MWh avant la guerre. Les stockages européens n\'étaient remplis qu\'à 61 % début décembre.',
+    texte: 'Plus de 100 €/MWh fin octobre 2026, 96 €/MWh fin novembre (le point de départ du jeu), environ 69 €/MWh avant Noël ; environ 32 €/MWh avant la guerre. Les stockages européens n\'étaient remplis qu\'à 61 % début décembre.',
+    texteParPays: { etatsUnis: 'Prix européen, celui que paient vos alliés : 96 €/MWh fin novembre 2026 (le point de départ du jeu), environ 69 €/MWh avant Noël. Aux États-Unis, le gaz coûte alors six à sept fois moins cher : il est produit sur place, et les terminaux d\'exportation tournent déjà à plein.' },
     sources: ['ttf_octobre', 'ttf_decembre'],
   },
   uranium: {
     nom: 'Uranium (U₃O₈, marché spot)', court: 'Uranium', icone: '☢️', unite: '$/lb', depart: 90, decimales: 0, famille: 'energie',
     equilibre: 90, tendance: 0.015, retour: 0.10, volatilite: 0.06,
     texte: 'Environ 90 $ la livre en décembre 2026. La relance du nucléaire dans le monde soutient les prix ; EDF achète surtout par contrats de long terme, ce qui lisse les variations.',
+    texteParPays: {
+      etatsUnis: 'Environ 90 $ la livre en décembre 2026. En 2025, 7 % seulement de l\'uranium acheté par les centrales américaines venait des États-Unis : le Canada en fournissait 32 %, le Kazakhstan 28 %, l\'Australie 15 %.',
+      allemagne: 'Environ 90 $ la livre en décembre 2026. L\'Allemagne n\'en achète plus pour produire son électricité : ses trois dernières centrales nucléaires ont fermé le 15 avril 2023.',
+    },
     sources: ['uranium_prix', 'uranium_origine'],
   },
   lithium: {

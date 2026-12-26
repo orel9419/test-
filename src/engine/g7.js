@@ -17,7 +17,7 @@
  * président de la République négocie ; un Premier ministre voit le sommet se
  * dérouler avec les priorités par défaut de l'Élysée.
  */
-import { MEMBRES_G7, ROTATION_G7, ANNEE_REFERENCE_G7, AGENDA_HOTE, DOSSIERS_G7, CONCESSIONS_G7 } from '../data/g7.js';
+import { MEMBRES_G7, ROTATION_G7, ANNEE_REFERENCE_G7, AGENDA_HOTE, DOSSIERS_G7, CONCESSIONS_G7, dossierG7 } from '../data/g7.js';
 import { creerAleatoire } from './aleatoire.js';
 import { borner } from '../model/outils.js';
 import { libelleTrimestre, trimestresDuTourPartie } from './calendrier.js';
@@ -85,7 +85,7 @@ function bonus(e, decision, membre) {
 
 /** Acceptation d'un membre sur un dossier (sans aléa). */
 export function acceptation(e, dossier, membre, decision = {}, priorite = true) {
-  const d = DOSSIERS_G7[dossier];
+  const d = dossierG7(dossier, e.pays);
   const ambition = priorite && decision.ambition?.[dossier] === 'ambitieux' ? 0.3 : 0;
   const hote = prochainSommet(e).presidence ? 0.2 : 0;
   const pousse = priorite ? 0.06 * (e.g7?.preparation ?? 0) + (e.international.influence - 60) / 250 + hote + bonus(e, decision, membre) : 0;
@@ -181,7 +181,7 @@ export function tenirSommet(e, decisionBrute, alea) {
   const resultats = agenda.map((dossier) => {
     const priorite = decision.priorites.includes(dossier);
     const niveau = issue(e, dossier, decision, priorite, alea);
-    const eff = DOSSIERS_G7[dossier].effets(niveau, priorite ? decision.ambition[dossier] : 'compromis');
+    const eff = dossierG7(dossier, e.pays).effets(niveau, priorite ? decision.ambition[dossier] : 'compromis');
     // Hors priorités : seuls les accords profitent (à moitié) ; un échec ne vous est pas imputé
     if (priorite || niveau !== 'echec') appliquer(e, eff, priorite ? 1 : 0.5, `G7 ${s.annee} : ${DOSSIERS_G7[dossier].nom}`);
     return { id: dossier, nom: DOSSIERS_G7[dossier].nom, priorite, niveau, texte: eff.texte };

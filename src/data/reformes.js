@@ -302,7 +302,7 @@ const REFORMES_COMMUNES = [
     nom: 'Geler la rémunération des fonctionnaires',
     categorie: 'fonction_publique',
     pays: 'tous',
-    resume: 'Point d\'indice gelé en France, ou augmentation nulle (« Nullrunde ») pour les fonctionnaires allemands.',
+    resume: 'Le point d\'indice, qui sert à calculer leur traitement, ne bouge pas pendant deux ans.',
     pedagogie: 'Geler la rémunération pendant que les prix montent fait baisser la dépense en termes réels. Le pouvoir d\'achat des fonctionnaires recule, et l\'attractivité de métiers déjà en tension (enseignants, soignants) aussi.',
     options: [{ id: 'deux_ans', nom: 'Gel pendant deux ans' }],
     delai: 1,
@@ -348,14 +348,18 @@ const REFORMES_COMMUNES = [
     categorie: 'fiscalite',
     pays: 'tous',
     resume: 'Un impôt « invisible » : avec l\'inflation, davantage de revenus passent dans les tranches supérieures.',
+    pedagogie: 'Chaque année, la loi de finances relève en général les tranches au rythme des prix. Si elle ne le fait pas, un salarié dont la paie suit seulement les prix paie davantage d\'impôt sans être plus riche, et des ménages modestes en paient pour la première fois. L\'économie est rapide et peu visible, et rien ne la rattrape ensuite.',
+    sources: [{ texte: 'OFCE : ce que rapporte un gel du barème', url: 'https://ofce.sciences-po.fr/blog2024/en/2024/20240930_PIM/index.html' }],
     options: [{ id: 'un_an', nom: 'Barème gelé pendant un an' }],
     delai: 1,
-    // Avec un barème gelé, l'impôt augmente d'environ 1,5 fois l'inflation (progressivité), sans rattrapage ensuite
-    appliquer(e) { e.politiqueSociale.surplusBaremeGele += Math.max(0, e.macro.inflation) / 100 * 1.5; },
+    // Hausse durable de l'impôt, en multiple de l'inflation : 1,5 en France (environ 3 Md€ pour 2 %, OFCE) ; 1,15 en
+    // Allemagne (12,4 Md€ pour 3,0 %, rapport officiel de décembre 2026) ; 0,5 aux États-Unis, où l'impôt est moins
+    // progressif et porte en partie sur des plus-values (32 Md$ par an pour 2,5 % d'écart cumulé, CBO 2016)
+    appliquer(e) { e.politiqueSociale.surplusBaremeGele += Math.max(0, e.macro.inflation) / 100 * parPays(e, { allemagne: 1.15, etatsUnis: 0.5, defaut: 1.5 }); },
     effets: (e) => ({ recettes: { impotRevenu: e.politiqueSociale.surplusBaremeGele * e.impots.impotRevenu.R0 * indicePrix(e) } }),
     reaction: () => ({ chocs: { salaries: -3, retraites: -2, fonctionnaires: -2 }, credibilite: 0.03 }),
     axes: { fiscal: 0.5 },
-    chiffrage: 'Environ 1,5 × l\'inflation × le rendement de l\'impôt sur le revenu (France : environ 3 Md€ avec 2 % d\'inflation).',
+    chiffrage: 'Environ 1,5 × l\'inflation × le rendement de l\'impôt sur le revenu : environ 3 Md€ par an avec 2 % d\'inflation.',
   },
   {
     id: 'non_remplacement',
@@ -414,10 +418,11 @@ const REFORMES_COMMUNES = [
     pedagogie: 'Le coût du travail baisse, ce qui favorise l\'emploi et la compétitivité. Les prix montent : les retraités et les ménages modestes, qui ne profitent pas de la baisse des cotisations, y perdent.',
     options: [{ id: 'oui', nom: '+2 points de TVA, cotisations patronales réduites d\'autant' }],
     delai: 2,
-    appliquer(e) {
+    appliquer(e, o, alea, part = 1) {
       const tva = e.impots.tva, cot = e.impots.cotisations;
-      const gain = tva.R0 * 0.8 * (2 / tva.tauxRef);
-      tva.taux = Math.min(tva.bornes[1], tva.taux + 2);
+      const points = 2 * part; // un seul point après un compromis avec les Länder (Allemagne)
+      const gain = tva.R0 * 0.8 * (points / tva.tauxRef);
+      tva.taux = Math.min(tva.bornes[1], tva.taux + points);
       cot.taux = Math.max(cot.bornes[0], cot.taux - gain / cot.R0 * 100);
     },
     effets: (e, o, age) => ({ chomageStructurel: -0.25 * rampe(age, 6) }),
@@ -445,7 +450,7 @@ const REFORMES_COMMUNES = [
     },
     reaction: () => ({ chocs: { entrepreneurs: -8, jeunes: 3, salaries: 3, fonctionnaires: 2 }, opinion: { jeunes: 2, salaries: 2 }, credibilite: -0.05 }),
     axes: { fiscal: 0.8, social: 0.6, marche: -0.6 },
-    chiffrage: 'Fourchette d\'hypothèses du jeu : 4 à 16 Md€ par an (France), 16 à 64 Md$ aux États-Unis, en érosion de 3 % par trimestre (départs, optimisation).',
+    chiffrage: 'Fourchette d\'hypothèses du jeu, tirée au sort à l\'adoption : 4 à 16 Md€ par an, en érosion de 3 % par trimestre (départs, optimisation).',
   },
   {
     id: 'rabot_niches',
@@ -458,7 +463,7 @@ const REFORMES_COMMUNES = [
     effets: (e, o, age) => ({ recettes: { fixe: parPays(e, { france: 8, allemagne: 6, etatsUnis: 60 }) * rampe(age, 4) * indicePrix(e) }, potentielBonus: -0.01 }),
     reaction: () => ({ chocs: { entrepreneurs: -4, salaries: -2, retraites: -1 }, credibilite: 0.08 }),
     axes: { fiscal: 0.5 },
-    chiffrage: 'Hypothèse de jeu : 8 Md€ par an en France, 6 Md€ en Allemagne, 60 Md$ aux États-Unis.',
+    chiffrage: 'Hypothèse de jeu : 8 Md€ par an.',
   },
   {
     id: 'allegements_charges',
@@ -578,9 +583,10 @@ const REFORMES_COMMUNES = [
     nom: 'Âge de la retraite (Regelaltersgrenze)',
     categorie: 'retraites',
     pays: ['allemagne'],
-    resume: 'L\'âge légal atteint 67 ans en 2031. La commission des retraites de 2026 propose de l\'indexer sur l\'espérance de vie.',
-    pedagogie: 'La commission propose 67,5 ans d\'ici 2041 et la fin du départ sans décote après 45 ans de cotisation (« Rente mit 63 »). Le taux de cotisation passerait de 18,6 % à 19,8 % en 2028 selon les projections : chaque point de cotisation représente 21,1 Md€.',
+    resume: 'L\'âge légal atteint 67 ans en 2031. Faut-il ensuite l\'indexer sur l\'espérance de vie ? Un projet de loi le prévoit ; le Bundestag ne l\'avait pas voté à la fin de 2026.',
+    pedagogie: 'Avec l\'indexation, une année d\'espérance de vie gagnée se partagerait en deux tiers de travail et un tiers de retraite : l\'âge légal atteindrait 67,5 ans en 2041. Le point qui divise la coalition est le départ sans décote après 45 ans de cotisation (« Rente mit 63 ») : possible deux ans avant l\'âge légal aujourd\'hui, un an seulement d\'après le compromis de décembre 2026. L\'enjeu : le taux de cotisation passerait de 18,6 % à 19,8 % en 2028 selon les projections, et chaque point représente 21,1 Md€.',
     sources: [
+      { texte: 'Gouvernement fédéral : questions et réponses sur la réforme', url: 'https://www.bundesregierung.de/breg-de/aktuelles/faq-rentenreform-2444534' },
       { texte: 'Propositions de la commission des retraites (ZDF)', url: 'https://www.zdfheute.de/politik/deutschland/rente-reform-kommission-vorschlaege-100.html' },
       { texte: 'DRV, chiffres de référence (Bundestag)', url: 'https://dserver.bundestag.de/btd/21/030/2103080.pdf' },
     ],
@@ -607,6 +613,8 @@ const REFORMES_COMMUNES = [
       fin_rente_63: { chocs: { salaries: -7, retraites: -1 }, grief: { salaries: 9 }, credibilite: 0.08 },
     }[o]),
     axes: { retraites: 1 },
+    // Le SPD a accepté l'indexation dans le compromis de décembre 2026, pas davantage
+    axesParOption: { esperance_vie: { retraites: 0.4 }, fin_rente_63: { retraites: 0.7 } },
     chiffrage: 'Fin du départ sans décote après 45 ans : hypothèse de jeu de 4 Md€ par an à terme.',
   },
   {
@@ -628,23 +636,32 @@ const REFORMES_COMMUNES = [
     nom: 'Exonérer d\'impôt les majorations pour heures supplémentaires',
     categorie: 'travail',
     pays: ['allemagne'],
-    resume: 'Mesure inscrite dans l\'accord de coalition CDU/CSU-SPD.',
+    resume: 'Rendre les heures supplémentaires plus avantageuses. La mesure figure dans l\'accord de coalition de 2025, mais aucune loi n\'était votée à la fin de 2026.',
+    pedagogie: 'Seule la majoration échapperait à l\'impôt, dans la limite de 25 % du salaire de base ; l\'heure elle-même resterait imposée. C\'est déjà le cas des majorations pour le travail de nuit, du dimanche et des jours fériés. L\'avantage va aux salariés dont les heures supplémentaires sont payées avec une majoration : ceux qui les récupèrent en repos n\'y gagnent rien.',
+    sources: [
+      { texte: 'Où en est le projet (décembre 2026)', url: 'https://www.taxmaro.com/post/uberstunden-steuerfrei-2026' },
+      { texte: 'Lohndirekt : les majorations bientôt exonérées ?', url: 'https://www.lohndirekt.de/ratgeber/kommen-die-steuerfreien-zuschlaege-fuer-ueberstunden/' },
+    ],
     options: [{ id: 'oui', nom: 'Majorations d\'heures supplémentaires exonérées' }],
     delai: 2,
-    appliquer(e) { e.travail.heuresSupLibres = true; e.travail.trimestreDebut = e.tour; },
-    annuler(e) { e.travail.heuresSupLibres = false; },
+    appliquer(e, o, alea, part = 1) { Object.assign(e.travail, { heuresSupLibres: true, partHeuresSup: part, trimestreDebut: e.tour }); },
+    annuler(e) { Object.assign(e.travail, { heuresSupLibres: false, partHeuresSup: 1 }); },
     effets: () => ({}),
     reaction: () => ({ chocs: { salaries: 2, entrepreneurs: 2 } }),
     axes: { travail: 0.4, fiscal: -0.3 },
+    positionsGroupes: { SPD: 0.35 }, // promise par l'accord de coalition
+    bundesrat: true,
     chiffrage: 'Hypothèse de jeu : environ 1,5 Md€ par an.',
   },
   {
     id: 'grundsicherung',
-    nom: 'Remplacer le revenu citoyen (Bürgergeld) par une nouvelle aide minimale',
+    nom: 'Durcir encore l\'aide minimale (Grundsicherungsgeld)',
     categorie: 'protection_sociale',
     pays: ['allemagne'],
-    resume: 'Durcir les obligations et les sanctions pour les demandeurs d\'emploi aptes au travail.',
-    options: [{ id: 'oui', nom: 'Nouvelle aide minimale plus exigeante' }],
+    resume: 'Depuis juillet 2026, une aide plus exigeante remplace le revenu citoyen (Bürgergeld). Faut-il aller plus loin pour les personnes aptes au travail ?',
+    pedagogie: 'La loi votée le 5 mars 2026, par 321 voix contre 268, a renforcé les obligations et les sanctions : refuser une formation, par exemple, fait perdre 30 % de l\'aide pendant trois mois. Le pari d\'un nouveau tour de vis : ramener davantage de personnes vers l\'emploi. Le risque : priver de revenu des familles déjà fragiles.',
+    sources: [{ texte: 'ZDF : ce que change la réforme de 2026', url: 'https://www.zdfheute.de/politik/deutschland/buergergeld-reform-grundsicherung-bundestag-100.html' }],
+    options: [{ id: 'oui', nom: 'Obligations et sanctions renforcées' }],
     delai: 2,
     effets: (e, o, age) => ({ depenses: { travailEmploi: -3 * rampe(age, 6) * indicePrix(e) }, chomageStructurel: -0.15 * rampe(age, 8) }),
     reaction: () => ({ chocs: { jeunes: -3, salaries: 2, retraites: 2 }, grief: { jeunes: 3 }, credibilite: 0.05 }),
@@ -657,13 +674,19 @@ const REFORMES_COMMUNES = [
     categorie: 'regles',
     pays: ['allemagne'],
     resume: 'Une « règle d\'or » qui autorise l\'emprunt pour l\'investissement net. Il faut une majorité des deux tiers au Bundestag et au Bundesrat.',
-    pedagogie: 'Avec 328 sièges, la coalition et les Verts (85) ne réunissent que 413 voix, sous les 420 nécessaires : il faut aussi Die Linke ou l\'AfD. La réforme de mars 2025 avait été votée par l\'ancien Bundestag pour cette raison.',
+    pedagogie: 'Avec 328 sièges, la coalition et les Verts (85) ne réunissent que 413 voix, sous les 420 nécessaires : il faut aussi Die Linke ou l\'AfD. La réforme de mars 2025 avait été votée par l\'ancien Bundestag pour cette raison. En 2026, la commission d\'experts chargée de préparer la suite ne s\'est pas entendue sur un modèle : les uns veulent garder la limite actuelle tant que la dette dépasse 60 % du PIB, les autres faire une place à l\'investissement.',
+    sources: [
+      { texte: 'La commission d\'experts et ses modèles concurrents', url: 'https://de.finance.yahoo.com/nachrichten/reform-schuldenbremse-expertenkommission-hat-laut-065540856.html' },
+      { texte: 'Bundestag : le vote de mars 2025', url: 'https://www.bundestag.de/dokumente/textarchiv/2025/kw12-de-sondersitzung-1056916' },
+    ],
     options: [{ id: 'regle_or', nom: 'Exclure l\'investissement net (environ 1 % du PIB) du frein' }],
     delai: 2,
     appliquer(e) { const n = e.statique.regles.nationale; if (n) n.plafondStructurelBund += 1.0; },
     effets: () => ({}),
     reaction: () => ({ chocs: { jeunes: 3, salaries: 1, retraites: -2, entrepreneurs: 1 }, credibilite: -0.05 }),
-    axes: { fiscal: -0.2, social: 0.3, europe: 0.2 },
+    axes: { fiscal: -0.2, social: 0.3, europe: 0.2, rigueur: -0.6 },
+    // Les Verts et Die Linke la réclament ; une partie de la CDU/CSU s'y oppose
+    positionsGroupes: { CDUCSU: -0.5, GRUENE: 0.4, LINKE: 0.3 },
     majoriteRenforcee: true,
     chiffrage: 'Environ 45 Md€ par an de capacité d\'emprunt supplémentaire.',
   },
@@ -672,12 +695,19 @@ const REFORMES_COMMUNES = [
     nom: 'Rétablir un service militaire obligatoire',
     categorie: 'defense',
     pays: ['allemagne'],
-    resume: 'Pour atteindre les effectifs visés par l\'OTAN.',
+    resume: 'Depuis janvier 2026, les jeunes hommes doivent remplir un questionnaire et passer une visite médicale, mais le service reste volontaire. Faut-il l\'imposer pour atteindre les effectifs promis à l\'OTAN ?',
+    pedagogie: 'L\'objectif était d\'environ 20 000 volontaires en 2026 et de 40 000 en 2031 ; à la fin de juin 2026, 1 073 avaient commencé leur service. Rendre le service obligatoire demanderait une nouvelle loi. L\'armée serait plus sûre d\'atteindre ses effectifs, mais il faudrait encadrer, loger et équiper bien plus de jeunes, qui entreraient plus tard dans la vie active.',
+    sources: [
+      { texte: 'Bundeswehr : le nouveau service', url: 'https://www.bundeswehr.de/de/menschen-karrieren/neuer-wehrdienst' },
+      { texte: 'Gouvernement fédéral : premiers chiffres (Bundestag, septembre 2026)', url: 'https://dserver.bundestag.de/btd/21/078/2107894.pdf' },
+      { texte: 'Weser-Kurier : les objectifs fixés', url: 'https://www.weser-kurier.de/politik/inland/wehrdienst-kompromiss-musterung-und-zielmarken-fuer-bundeswehr-doc838ultx1546c1c3r8mg' },
+    ],
     options: [{ id: 'oui', nom: 'Service militaire obligatoire de 6 mois' }],
     delai: 3,
     effets: (e, o, age) => ({ depenses: { defense: 3 * rampe(age, 4) * indicePrix(e) }, offreTravail: -0.1 * rampe(age, 4) }),
     reaction: () => ({ chocs: { jeunes: -7, retraites: 3 }, grief: { jeunes: 5 } }),
     axes: { securite: 0.8 },
+    positionsGroupes: { SPD: -0.8, GRUENE: -0.5, LINKE: -0.8 }, // le SPD a imposé le volontariat dans la loi de décembre 2025
     chiffrage: 'Hypothèse de jeu : 3 Md€ par an.',
   },
 
@@ -708,7 +738,7 @@ const REFORMES_COMMUNES = [
     },
     reaction: () => ({ chocs: { entrepreneurs: -5, salaries: 2, jeunes: 1 }, credibilite: 0.03 }),
     axes: { fiscal: 0.7, marche: -0.5, rigueur: 0.4 },
-    chiffrage: 'France : 7,3 Md€ en 2026 ; version réduite estimée à 4,5 Md€ (hypothèse de jeu). Allemagne : 6 Md€ et États-Unis : 50 Md$ (hypothèses de jeu).',
+    chiffrage: '7,3 Md€ en 2026 ; version réduite estimée à 4,5 Md€ (hypothèse de jeu).',
   },
   {
     id: 'aides_entreprises',
@@ -740,7 +770,7 @@ const REFORMES_COMMUNES = [
       : { chocs: { salaries: 3, jeunes: 2, entrepreneurs: -3 } }),
     axes: { marche: -0.4, fiscal: 0.3 },
     axesParOption: { reduire: { marche: -0.6, rigueur: 0.6, fiscal: 0.4 }, conditionner: { social: 0.3, marche: -0.3 } },
-    chiffrage: 'Réduire de 10 % : environ 11 Md€ en France (10 % du périmètre du Haut-Commissariat au Plan), 5 Md€ en Allemagne, 15 Md$ aux États-Unis (hypothèses de jeu).',
+    chiffrage: 'Réduire de 10 % : environ 11 Md€ par an (10 % du périmètre du Haut-Commissariat au Plan). Conditionner : environ 0,5 Md€ par an à terme (hypothèses de jeu).',
   },
   {
     id: 'rachats_actions',
@@ -748,15 +778,16 @@ const REFORMES_COMMUNES = [
     categorie: 'fiscalite',
     pays: 'tous',
     resume: 'Les grands groupes rachètent leurs propres actions pour soutenir leur cours : faut-il taxer cette pratique plutôt que l\'investissement ?',
-    pedagogie: 'Les États-Unis taxent les rachats d\'actions à 1 % depuis 2023 (Inflation Reduction Act) ; quadrupler ce taux a été proposé en 2024. L\'effet sur l\'investissement est débattu : les rachats rendent aux actionnaires des liquidités qui peuvent être réinvesties ailleurs.',
+    pedagogie: 'Quand une entreprise rachète ses actions, il en reste moins et chacune vaut davantage. Depuis 2025, la France taxe à 8 % les réductions de capital qui suivent ces rachats dans les très grands groupes, mais sur la valeur comptable des titres annulés, souvent bien inférieure au prix payé. Cette réforme taxerait le prix payé, comme les États-Unis depuis 2023 (au taux de 1 %). L\'effet sur l\'investissement est débattu : l\'argent rendu aux actionnaires peut financer d\'autres entreprises.',
+    sources: [{ texte: 'DLA Piper : la taxe de 2025 sur les réductions de capital', url: 'https://www.dlapiper.com/fr-fr/insights/publications/2025/02/loi-de-finances-pour-2025' }],
     options: [{ id: 'oui', nom: 'Taxe de 4 % sur les rachats d\'actions' }],
     delai: 2,
     appliquer(e) { e.entreprises.rachats = true; },
     annuler(e) { e.entreprises.rachats = false; },
-    effets: (e, o, age) => ({ recettes: { impotSocietes: parPays(e, { france: 1, allemagne: 0.6, etatsUnis: 15 }) * rampe(age, 4) * indicePrix(e) } }),
+    effets: (e, o, age) => ({ recettes: { impotSocietes: parPays(e, { france: 1, allemagne: 0.6, etatsUnis: 24 }) * rampe(age, 4) * indicePrix(e) } }), // États-Unis : Penn Wharton, 246 Md$ sur 2026-2035
     reaction: () => ({ chocs: { entrepreneurs: -3, salaries: 1 } }),
     axes: { fiscal: 0.5, marche: -0.3 },
-    chiffrage: 'Hypothèses de jeu : environ 1 Md€ en France, 0,6 Md€ en Allemagne, 15 Md$ aux États-Unis par an.',
+    chiffrage: 'Hypothèse de jeu : environ 1 Md€ par an.',
   },
 
   // ======================================================================
@@ -767,12 +798,15 @@ const REFORMES_COMMUNES = [
     nom: 'Sauver la Social Security',
     categorie: 'retraites',
     horsReconciliation: true, // la règle Byrd interdit de toucher la Social Security par réconciliation
+    // En 1983, le Congrès n'a voté la réforme que quelques semaines ou quelques mois avant que le fonds ne puisse plus tout payer (CRS)
+    urgence: (e) => 0.7 * Math.min(1, Math.max(0, 1 - ((e.retraites.fondsSS?.epuisementProjete ?? 2100) - e.trimestre.annee) / 5)),
     pays: ['etatsUnis'],
     resume: 'Le fonds de retraite (OASI) sera épuisé fin 2032 : sans réforme, les pensions baisseront alors automatiquement d\'environ 20 %.',
-    pedagogie: 'Selon le rapport des administrateurs de juin 2026, les réserves combinées de la Social Security sont tombées à 2 560 Md$ fin 2025 (−160 Md$ en un an) ; le fonds retraite serait épuisé au T4 2032 et le fonds combiné au T3 2034. Ensuite, les cotisations ne financent plus qu\'environ 78 à 81 % des pensions promises. Aucune réforme ne peut passer par la réconciliation : il faut 60 sénateurs, donc des voix démocrates. Les ordres de grandeur publiés : supprimer le plafond des cotisations comblerait de la moitié (CBO) aux deux tiers (actuaire en chef) du déficit à 75 ans ; passer à l\'indice des prix « chaîné » environ 17 % ; relever l\'âge du taux plein de 67 à 68 ans environ 12 %.',
+    pedagogie: 'Selon le rapport des administrateurs de juin 2026, les réserves combinées de la Social Security sont tombées à 2 560 Md$ fin 2025 (−160 Md$ en un an) ; le fonds retraite serait épuisé au T4 2032 et le fonds combiné au T3 2034. Ensuite, les cotisations ne financent plus qu\'environ 78 à 81 % des pensions promises. Aucune réforme ne peut passer par la réconciliation : il faut 60 sénateurs, donc l\'accord des deux partis. Les ordres de grandeur publiés : supprimer le plafond des cotisations comblerait de la moitié (CBO) aux deux tiers (actuaire en chef) du déficit à 75 ans ; passer à l\'indice des prix « chaîné » environ 17 % ; relever l\'âge du taux plein de 67 à 68 ans environ 12 %.',
     sources: [
       { texte: 'Rapport 2026 des administrateurs (communiqué SSA)', url: 'https://www.ssa.gov/news/en/press/releases/2026-06-09.html' },
       { texte: 'CRS : principaux résultats du rapport 2026', url: 'https://www.everycrsreport.com/reports/IF13256.html' },
+      { texte: 'CRS : la réforme de 1983, votée au bord de l\'épuisement', url: 'https://sgp.fas.org/crs/misc/R47040.pdf' },
       { texte: 'CRFB : supprimer le plafond suffit-il ?', url: 'https://www.crfb.org/blogs/can-social-securitys-shortfall-be-closed-simply-raising-taxes-or-means-testing-benefits' },
     ],
     options: [
@@ -804,7 +838,7 @@ const REFORMES_COMMUNES = [
       paquet: { chocs: { salaries: -3, retraites: -3, entrepreneurs: -3 }, grief: { salaries: 2, retraites: 2 }, credibilite: 0.15 },
     }[o]),
     axes: { retraites: 0.5, rigueur: 0.5 },
-    axesParOption: { plafond: { retraites: -0.3, fiscal: 0.8, social: 0.4, rigueur: 0.3 }, age_69: { retraites: 1, social: -0.4 }, indexation_chainee: { social: -0.3 } },
+    axesParOption: { plafond: { retraites: -0.3, fiscal: 0.8, social: 0.4, rigueur: 0.3 }, age_69: { retraites: 1, social: -0.4 }, indexation_chainee: { social: -0.3 }, paquet: { retraites: 0.2, fiscal: 0.4, rigueur: 0.5, social: 0.2 } },
     chiffrage: 'Plafond porté au-delà de 250 000 $ : environ 140 Md$ par an (hypothèse de jeu : 12,4 % d\'un montant estimé de salaires au-delà du seuil, moins l\'optimisation). Indice chaîné : environ 0,25 point de revalorisation en moins par an, cumulatif.',
   },
   {
@@ -812,7 +846,7 @@ const REFORMES_COMMUNES = [
     nom: 'Rétablir les aides renforcées à l\'assurance santé (Obamacare)',
     categorie: 'sante',
     pays: ['etatsUnis'],
-    resume: 'Les crédits d\'impôt renforcés de l\'ACA ont expiré le 1er janvier 2026, après l\'échec de deux votes au Sénat ; la Chambre a voté en janvier 2026 une prolongation de trois ans (230 voix contre 196), sans adoption connue au Sénat (à vérifier). C\'était l\'enjeu du shutdown d\'octobre-novembre 2025.',
+    resume: 'Les crédits d\'impôt renforcés de l\'ACA ont expiré le 1er janvier 2026, après l\'échec de deux votes au Sénat ; la Chambre a voté en janvier 2026 une prolongation de trois ans (230 voix contre 196), mais le Sénat ne l\'a pas suivie, et rien n\'était rétabli au début de décembre 2026. C\'était l\'enjeu du shutdown d\'octobre-novembre 2025.',
     pedagogie: 'La CBO a estimé en septembre 2025 que prolonger durablement ces aides coûterait environ 350 Md$ sur 10 ans, couvrirait 3,8 millions de personnes de plus et ferait baisser de 7,6 % les primes de référence. C\'est la première demande des démocrates dans toute négociation budgétaire.',
     sources: [
       { texte: 'CBO, septembre 2025 (via States Newsroom)', url: 'https://floridaphoenix.com/2025/09/18/repub/permanent-extension-of-federal-health-care-subsidies-estimated-to-cost-350-billion/' },
@@ -835,8 +869,11 @@ const REFORMES_COMMUNES = [
     categorie: 'travail',
     pays: ['etatsUnis'],
     resume: 'Inchangé depuis 2009 ; 30 États appliquent déjà un minimum plus élevé.',
-    pedagogie: 'En 2021, la CBO estimait qu\'un minimum à 15 $ en 2025 sortirait 0,9 million de personnes de la pauvreté et augmenterait les revenus de 17 millions de salariés, mais pourrait supprimer environ 1,4 million d\'emplois (fourchette de 0 à 3,7 millions). L\'effet dépend du niveau des salaires locaux : il est faible là où les salaires dépassent déjà 15 $.',
-    sources: [{ texte: 'CBO, The Budgetary Effects of the Raise the Wage Act of 2021', url: 'https://www.cbo.gov/publication/56975' }],
+    pedagogie: 'En 2021, la CBO estimait qu\'un minimum à 15 $ en 2025 sortirait 0,9 million de personnes de la pauvreté et augmenterait les revenus de 17 millions de salariés, mais pourrait supprimer environ 1,4 million d\'emplois (fourchette de 0 à 3,7 millions). L\'effet dépend du niveau des salaires locaux : il est faible là où les salaires dépassent déjà 15 $. La nouvelle majorité démocrate de la Chambre l\'a inscrit au programme de ses cent premières heures, en janvier 2027, sans arrêter le montant : certains élus demandent 25 $.',
+    sources: [
+      { texte: 'CBO, The Budgetary Effects of the Raise the Wage Act of 2021', url: 'https://www.cbo.gov/publication/56975' },
+      { texte: 'Le programme des cent premières heures (décembre 2026)', url: 'https://www.kcra.com/article/democrats-new-congress-agenda-first-100-hours/74746513' },
+    ],
     options: [
       { id: 'quinze', nom: '15 $ de l\'heure en quatre ans' },
       { id: 'douze', nom: '12 $ de l\'heure, puis indexé sur les salaires' },
@@ -848,6 +885,8 @@ const REFORMES_COMMUNES = [
     },
     reaction: (e, o) => ({ chocs: { jeunes: o === 'quinze' ? 6 : 3, salaries: 3, entrepreneurs: o === 'quinze' ? -7 : -3, agriculteurs: -3 }, opinion: { jeunes: 2 } }),
     axes: { social: 0.6, marche: -0.6, travail: -0.2 },
+    // 12 $ : la hausse de 2007 (de 5,15 à 7,25 $) avait réuni 315 voix à la Chambre, dont 82 républicains
+    axesParOption: { douze: { social: 0.6, marche: -0.15, travail: -0.05 } },
     chiffrage: 'Ordres de grandeur CBO (2021) pour 15 $ : 0,9 M de personnes sorties de la pauvreté, environ 1,4 M d\'emplois en moins (médiane). Le jeu traduit ce dernier effet par +0,4 point de chômage structurel (hypothèse).',
   },
 ];

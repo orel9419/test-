@@ -22,6 +22,22 @@ export const PLANCHER_POSTE = 0.3;
  */
 export const variationPourEnveloppe = (reference, enveloppe) => (Math.max(PLANCHER_POSTE * reference, enveloppe) / reference - 1) * 100;
 
+/**
+ * Dépense déjà programmée par un plan voté (défense allemande) : volume de l'année rapporté au départ, interpolé d'un
+ * trimestre à l'autre. Le jeu part de la dépense de la première année, au T4 ; le montant de chaque année suivante est
+ * atteint en son milieu. Après la dernière année du plan, le volume ne change plus.
+ */
+export function volumeProgramme(volumes, trimestre) {
+  const annees = Object.keys(volumes).map(Number).sort((a, b) => a - b);
+  const moment = (a) => (a === annees[0] ? a + 0.375 : a); // milieu de l'année a, sauf la première : son T4
+  const x = trimestre.annee + (trimestre.t - 2.5) / 4;
+  if (x <= moment(annees[0])) return volumes[annees[0]];
+  const suivante = annees.findIndex((a) => moment(a) >= x);
+  if (suivante < 0) return volumes[annees[annees.length - 1]];
+  const a = annees[suivante - 1], b = annees[suivante];
+  return volumes[a] + (x - moment(a)) / (moment(b) - moment(a)) * (volumes[b] - volumes[a]);
+}
+
 /** Inertie trimestrielle maximale (part du montant) d'un poste. */
 export function inertiePoste(id, mode) {
   const comp = MINISTERES[id].composition;
@@ -57,6 +73,16 @@ export function majDepenses(e, effets) {
   // Santé : à politique inchangée, la dépense suit les besoins liés au vieillissement
   const besoins = e.statique.vieillissement?.besoinsSanteParAn ?? 0;
   if (e.budget.sante) e.budget.sante.facteurBesoins = Math.pow(1 + besoins / 100, Math.max(0, e.tour - 1) / 4);
+  // Hausses déjà engagées (plan voté, droits en vigueur) : la dépense de référence les suit, et la dépense
+  // réelle aussi, sans l'inertie qui freine les décisions nouvelles
+  for (const [id, plan] of Object.entries(e.statique.programmation ?? {})) {
+    const l = e.budget[id];
+    if (!l) continue;
+    const volume = volumeProgramme(plan.volumes, e.trimestre);
+    l.base *= volume / (l.volumeProgramme ?? 1);
+    l.volumeProgramme = volume;
+    l.facteurBesoins = (id === 'sante' ? l.facteurBesoins : 1) * volume;
+  }
   for (const [id, ligne] of Object.entries(e.budget)) {
     const def = MINISTERES[id];
     if (def.pilotage === 'regles') continue; // retraites : sous-modèle dédié
@@ -84,7 +110,8 @@ export function majDepenses(e, effets) {
 /**
  * Montant de référence d'un poste « à politique inchangée » : niveau de
  * départ, en prix courants, augmenté des besoins liés au vieillissement
- * (santé). Les variations « en volume » se mesurent par rapport à lui.
+ * (santé) ou d'un plan déjà voté (défense allemande). Les variations « en
+ * volume » se mesurent par rapport à lui.
  */
 export function referencePoste(e, id) {
   const l = e.budget[id];

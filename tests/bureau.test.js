@@ -40,6 +40,26 @@ describe('Le bureau : décor', () => {
     }
   });
 
+  it('inscrit sur la mallette l\'exercice du budget qui se vote', () => {
+    // France et Allemagne : le budget de l'année suivante, voté à l'automne
+    for (const pays of ['france', 'allemagne']) {
+      let p = partieDe(pays);
+      expect(etatBureau(p).budget).toMatchObject({ vote: true, annee: 2027 });
+      p = jouerTour(p, { evenements: trancher(p) });
+      expect(etatBureau(p).budget).toMatchObject({ vote: false, annee: 2027 });
+      p = jouerTour(p, { evenements: trancher(p) });
+      expect(etatBureau(p).budget).toMatchObject({ vote: true, annee: 2028 });
+    }
+    // États-Unis : l'exercice 2027 court jusqu'en septembre 2027, et ses crédits se votent en mars
+    let p = partieDe('etatsUnis');
+    expect(etatBureau(p).budget.annee).toBe(2027);
+    p = jouerTour(p, { evenements: trancher(p) });
+    expect(p.trimestre).toEqual({ annee: 2027, t: 1 });
+    expect(etatBureau(p).budget).toMatchObject({ vote: true, annee: 2027 });
+    p = jouerTour(p, { evenements: trancher(p) });
+    expect(etatBureau(p).budget).toMatchObject({ vote: true, annee: 2028 });
+  });
+
   it('ne modifie jamais la partie', () => {
     const p = partieDe('france');
     const avant = JSON.stringify(p);

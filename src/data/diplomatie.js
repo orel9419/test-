@@ -1,6 +1,10 @@
 /**
  * Catalogue des actions diplomatiques et de coopération internationale.
  *
+ * Les actions de ce fichier sont celles d'un pays de l'Union européenne ; celles
+ * d'un président américain sont dans diplomatieUS.js. Le champ `pays` dit qui peut
+ * les engager.
+ *
  * Chaque action coûte des points de « capital diplomatique » (2 par
  * trimestre, 3 si l'influence dépasse 70). Sa réussite dépend des relations
  * avec les partenaires concernés et de leur propre situation (par exemple,
@@ -21,6 +25,8 @@
  *   effortsPartenaires { ampleur, pays } : solde visé des pays de la zone euro relevé (points de PIB).
  *   description : texte, ou fonction de l'état (chances estimées, pays concernés).
  */
+
+import { ACTIONS_AMERICAINES } from './diplomatieUS.js';
 
 const nomPartenaireAllie = (e) => (e.pays === 'france' ? 'allemagne' : 'france');
 /** Baisse de contribution déjà obtenue par la réforme « budget européen réduit » (Md€ par an), pour ne pas la compter deux fois. */
@@ -50,6 +56,9 @@ export const PARTENAIRES = {
   mexique: 'Mexique',
   japon: 'Japon',
 };
+
+/** Nom d'un partenaire vu du pays joué : Washington traite avec l'Union européenne, Paris et Berlin avec sa Commission. */
+export const nomPartenaire = (id, pays) => (id === 'ue' && pays === 'etatsUnis' ? 'Union européenne' : PARTENAIRES[id] ?? id);
 
 // ----------------------------------------------------------------------
 // Déficits des partenaires de la zone euro
@@ -125,12 +134,14 @@ export function probabiliteDeficitsPartenaires(e, o) {
   return p;
 }
 
-export const ACTIONS_DIPLOMATIQUES = [
+const ACTIONS_EUROPEENNES = [
   {
     id: 'contrat_gnl',
     nom: 'Signer un contrat de gaz naturel liquéfié à long terme',
     cout: 1,
-    description: 'Sécuriser des livraisons de GNL pour l\'hiver alors que les flux du Golfe ont chuté d\'environ 80 % et que les stocks européens sont au plus bas depuis 2011.',
+    description: (e) => (e.trimestre.annee <= 2027
+      ? 'Sécuriser des livraisons de GNL alors que les flux du Golfe ont chuté d\'environ 80 % et que les stocks européens abordent l\'hiver 2026-2027 au plus bas depuis 2011.'
+      : 'Sécuriser des livraisons de GNL pour plusieurs années, à un prix négocié plutôt qu\'au cours du jour.'),
     options: [
       { id: 'etatsUnis', nom: 'avec les États-Unis' },
       { id: 'norvege', nom: 'avec la Norvège' },
@@ -184,7 +195,7 @@ export const ACTIONS_DIPLOMATIQUES = [
     nom: 'Proposer un grand emprunt européen pour la défense et l\'énergie',
     cout: 2,
     unique: true,
-    description: 'Un emprunt commun (comme le plan de relance de 2020) financerait des dépenses européennes de défense et d\'énergie. Les pays du Sud y sont favorables ; l\'Allemagne et les « frugaux » y sont réticents.',
+    description: (e) => `Un emprunt commun (comme le plan de relance de 2020) financerait des dépenses européennes de défense et d'énergie. Les pays du Sud y sont favorables ; ${e.pays === 'allemagne' ? 'les « frugaux » y sont réticents, comme une partie de vos propres électeurs. Une proposition venue de Berlin changerait la donne' : 'l\'Allemagne et les « frugaux » y sont réticents'}.`,
     probabilite: (e) => {
       const allie = nomPartenaireAllie(e);
       let p = 0.12 + 0.003 * (e.international.relations[allie] ?? 0) + 0.002 * (e.international.relations.frugaux ?? 0);
@@ -204,7 +215,7 @@ export const ACTIONS_DIPLOMATIQUES = [
         texte: `Accord européen : ${montant.toFixed(1).replace('.', ',')} Md€ par an de dépenses de défense et d'énergie financés par l'UE pendant 4 ans, à rembourser ensuite en partie par des contributions accrues.`,
       };
     },
-    echec: (e) => ({ relations: { frugaux: -5, [nomPartenaireAllie(e)]: -4 }, influence: -2, texte: 'Berlin et La Haye bloquent la proposition : pas de nouvelle dette commune.' }),
+    echec: (e) => ({ relations: { frugaux: -5, [nomPartenaireAllie(e)]: -4 }, influence: -2, texte: `${e.pays === 'allemagne' ? 'La Haye et Vienne' : 'Berlin et La Haye'} bloquent la proposition : pas de nouvelle dette commune.` }),
   },
   {
     id: 'deficits_partenaires',
@@ -257,7 +268,10 @@ export const ACTIONS_DIPLOMATIQUES = [
     cout: 1,
     unique: true,
     condition: (e) => e.trimestre.annee >= 2027,
-    description: 'La Commission propose environ 2 000 Md€ sur sept ans. La France est contributrice nette (environ 9,5 Md€ par an selon l\'IRIS) mais première bénéficiaire de la PAC en volume. L\'Allemagne et cinq autres pays demandent des coupes.',
+    // Sources : IW (contribution nette allemande en 2025), aktiencheck.de et 20 Minuten (sommets de novembre et décembre 2026)
+    description: (e) => `La Commission propose environ 2 000 Md€ sur sept ans. ${e.trimestre.annee === 2027 ? 'En novembre 2026, le sommet extraordinaire a échoué sur une base de 1 781 Md€ ; la discussion reprend en janvier. ' : ''}${e.pays === 'allemagne'
+      ? 'Votre pays est le premier contributeur net (14,9 Md€ en 2025, soit 178 € par habitant). Avec les Pays-Bas, la Suède, l\'Autriche, le Danemark, la Finlande et la Belgique, il demande un budget plus petit.'
+      : 'La France est contributrice nette (environ 9,5 Md€ par an selon l\'IRIS) mais première bénéficiaire de la PAC en volume. L\'Allemagne et six autres pays demandent des coupes.'}`,
     options: [
       { id: 'defendre_pac', nom: 'Défendre la politique agricole commune' },
       { id: 'accepter_coupes', nom: 'Accepter des coupes pour réduire sa contribution' },
@@ -265,14 +279,16 @@ export const ACTIONS_DIPLOMATIQUES = [
     ],
     probabilite: () => 0.75,
     succes: (e, o) => {
-      if (o === 'defendre_pac') return { relations: { frugaux: -6, ue: 2 }, modificateurs: [{ type: 'recettes', valeur: -2, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: 0.05, duree: 99, delai: 5 }], opinion: { agriculteurs: 8 }, texte: 'La PAC est préservée, mais la contribution nationale augmente d\'environ 2 Md€ par an à partir de 2028.' };
+      // L'Allemagne finance près d'un quart du budget, la France un peu moins d'un cinquième : les mêmes décisions y pèsent plus lourd
+      const k = e.pays === 'allemagne' ? 1.4 : 1;
+      if (o === 'defendre_pac') return { relations: { frugaux: -6, ue: 2 }, modificateurs: [{ type: 'recettes', valeur: -2 * k, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: 0.05, duree: 99, delai: 5 }], opinion: { agriculteurs: 8 }, texte: `La PAC est préservée, mais la contribution nationale augmente d'environ ${virgule(2 * k, k === 1 ? 0 : 1)} Md€ par an à partir de 2028.` };
       if (o === 'accepter_coupes') {
         // Un budget européen déjà réduit grâce à la réforme « contribution au budget européen » n'est pas compté deux fois
         const deja = coupesDejaObtenues(e);
-        const valeur = Math.max(0, 3 - deja);
-        return { relations: { frugaux: 8, ue: -3 }, modificateurs: [{ type: 'recettes', valeur, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: -0.08 * valeur / 3, duree: 99, delai: 5 }], opinion: { agriculteurs: -8 * Math.max(0.25, valeur / 3) }, texte: deja ? `Les coupes rejoignent celles déjà obtenues avec les pays frugaux : environ ${virgule(valeur)} Md€ par an de contribution en moins en plus des ${virgule(deja)} Md€ acquis.` : 'La contribution baisse d\'environ 3 Md€ par an, au prix d\'une PAC réduite.' };
+        const valeur = Math.max(0, 3 * k - deja);
+        return { relations: { frugaux: 8, ue: -3 }, modificateurs: [{ type: 'recettes', valeur, duree: 99, delai: 5 }, { type: 'effetPAC', valeur: -0.08 * valeur / (3 * k), duree: 99, delai: 5 }], opinion: { agriculteurs: -8 * Math.max(0.25, valeur / (3 * k)) }, texte: deja ? `Les coupes rejoignent celles déjà obtenues avec les pays frugaux : environ ${virgule(valeur)} Md€ par an de contribution en moins en plus des ${virgule(deja)} Md€ acquis.` : `La contribution baisse d'environ ${virgule(3 * k, k === 1 ? 0 : 1)} Md€ par an, au prix d'une PAC réduite.` };
       }
-      return { relations: { ue: 6, etatsUnis: -5, chine: -3 }, influence: 2, modificateurs: [{ type: 'recettes', valeur: 1.5, duree: 99, delai: 5 }], texte: 'De nouvelles ressources propres allègent les contributions nationales. Washington dénonce la taxe numérique.' };
+      return { relations: { ue: 6, etatsUnis: -5, chine: -3 }, influence: 2, modificateurs: [{ type: 'recettes', valeur: 1.5 * k, duree: 99, delai: 5 }], texte: 'De nouvelles ressources propres allègent les contributions nationales. Washington dénonce la taxe numérique.' };
     },
     echec: () => ({ texte: 'Les négociations sont repoussées : le cadre actuel est prolongé.' }),
   },
@@ -281,7 +297,8 @@ export const ACTIONS_DIPLOMATIQUES = [
     nom: 'Prendre position sur l\'accord commercial UE-Mercosur',
     cout: 1,
     unique: true,
-    description: 'Approuvé à la majorité qualifiée en janvier 2026 malgré l\'opposition française. Il ouvre des débouchés à l\'industrie (automobile, machines) mais inquiète les éleveurs.',
+    // Sources : Parlement européen (21 janvier 2026, saisine de la Cour de justice), The Rio Times (application provisoire)
+    description: (e) => `Approuvé à la majorité qualifiée en janvier 2026 malgré ${e.pays === 'france' ? 'l\'opposition française' : 'l\'opposition de Paris'}, son volet commercial s'applique à titre provisoire depuis le 1er mai${e.trimestre.annee <= 2027 ? ', en attendant l\'avis de la Cour de justice demandé par le Parlement européen' : ' 2026'}. Il ouvre des débouchés à l'industrie (automobile, machines) mais inquiète les éleveurs.`,
     options: [
       { id: 'soutenir', nom: 'Soutenir l\'application de l\'accord' },
       { id: 'bloquer', nom: 'Tenter de bloquer (Cour de justice, Parlement européen)' },
@@ -300,7 +317,9 @@ export const ACTIONS_DIPLOMATIQUES = [
     id: 'aide_ukraine',
     nom: 'Augmenter l\'aide militaire à l\'Ukraine (+3 Md€ par an pendant 2 ans)',
     cout: 1,
-    description: 'Les Européens et le Canada se sont engagés à 70 Md€ d\'aide militaire pour 2026-2027. L\'Allemagne prévoit 11,5 Md€ en 2026 et 11,6 Md€ en 2027.',
+    description: (e) => (e.trimestre.annee <= 2027
+      ? `Les Européens et le Canada se sont engagés à 70 Md€ d'aide militaire pour 2026-2027. ${e.pays === 'allemagne' ? 'Votre pays' : 'L\'Allemagne'} prévoit 11,5 Md€ en 2026 et 11,6 Md€ en 2027.`
+      : 'Les États-Unis ne donnent plus d\'armes depuis 2025 : l\'essentiel de l\'aide militaire vient d\'Europe.'),
     probabilite: () => 1,
     succes: () => ({ relations: { ukraine: 15, pologne: 8, etatsUnis: 4, royaumeUni: 5 }, influence: 4, modificateurs: [{ type: 'depense', poste: 'defense', valeur: 3, duree: 8 }], opinion: { retraites: -1, jeunes: 1 }, texte: 'L\'aide supplémentaire renforce la position du pays dans la coalition de soutien.' }),
     echec: () => ({}),
@@ -309,7 +328,10 @@ export const ACTIONS_DIPLOMATIQUES = [
     id: 'tarifs_usa',
     nom: 'Négocier sur les droits de douane avec les États-Unis',
     cout: 1,
-    description: 'Les droits de douane américains pèsent sur les exportations européennes (excédent allemand avec les États-Unis : 51,9 Md€ en 2025).',
+    // Sources : The Next Web (vote du Parlement européen), Wiley et KPMG (procédure « Section 301 » du 25 novembre 2026)
+    description: (e) => `${e.trimestre.annee <= 2029
+      ? 'L\'accord de Turnberry, appliqué depuis le 1er juillet 2026, plafonne à 15 % les droits américains sur la plupart des produits européens ; ceux en acier et en aluminium peuvent payer jusqu\'à 50 %.'
+      : 'L\'accord de Turnberry, qui plafonnait à 15 % les droits américains, était prévu jusqu\'à la fin de 2029 : tout est à renégocier.'}${e.trimestre.annee <= 2027 ? ' Washington prépare de nouvelles surtaxes contre les « surcapacités ».' : ''} ${e.pays === 'allemagne' ? 'Votre excédent avec les États-Unis atteignait 51,9 Md€ en 2025.' : 'L\'Allemagne, dont l\'excédent avec les États-Unis atteignait 51,9 Md€ en 2025, est la plus exposée.'}`,
     options: [
       { id: 'concessions', nom: 'Faire des concessions (achats de GNL et d\'armement américains)' },
       { id: 'riposte', nom: 'Riposter avec des contre-mesures européennes' },
@@ -370,4 +392,10 @@ export const ACTIONS_DIPLOMATIQUES = [
     succes: () => ({ relations: { chine: 10, etatsUnis: -8, ue: -2 }, influence: -1, modificateurs: [{ type: 'export', valeur: 0.05 }, { type: 'potentiel', valeur: 0.02, duree: 99, delai: 6 }], opinion: { salaries: 1 }, texte: 'L\'usine créera environ 3 000 emplois. Washington s\'inquiète.' }),
     echec: () => ({ relations: { chine: -3 }, texte: 'Le groupe chinois choisit finalement un autre pays européen.' }),
   },
+];
+
+/** Toutes les actions ; `pays` : qui peut les engager. */
+export const ACTIONS_DIPLOMATIQUES = [
+  ...ACTIONS_EUROPEENNES.map((a) => ({ pays: ['france', 'allemagne'], ...a })),
+  ...ACTIONS_AMERICAINES,
 ];

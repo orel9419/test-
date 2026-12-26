@@ -55,10 +55,11 @@ export function majMonde(e, alea, options = {}) {
   // --- Scénario géopolitique de l'énergie -------------------------------
   if (m.conflit === 'actif' || m.conflit === 'escalade') {
     // Probabilité de désescalade d'environ 18 % par trimestre ; 5 % d'escalade (modulée par le mode).
-    if (alea.tirage(0.18 / Math.sqrt(freq))) {
+    // Un président américain, partie au conflit, peut peser sur les deux (diplomatieUS.js).
+    if (alea.tirage(0.18 * (options.chancesTreve ?? 1) / Math.sqrt(freq))) {
       m.conflit = 'desescalade';
       m.trimestresDepuisChangement = 0;
-    } else if (alea.tirage(0.05 * freq)) {
+    } else if (alea.tirage(0.05 * (options.risqueEscalade ?? 1) * freq)) {
       m.conflit = 'escalade';
       m.trimestresDepuisChangement = 0;
     }
@@ -97,13 +98,15 @@ export function majMonde(e, alea, options = {}) {
   const brut = m.tauxBCE + b.lissage * (cibleTaux - m.tauxBCE);
   m.tauxBCE = borner(Math.round(brut / b.pas) * b.pas, 0, 6);
 
-  // Réserve fédérale (si le pays joué est les États-Unis) : règle de Taylor sur l'inflation
-  // sous-jacente américaine, l'inflation totale et l'écart de production, lissée, par pas de 0,25.
-  if (options.macroPays && m.tauxFed !== undefined) {
+  // Réserve fédérale (si le pays joué est les États-Unis) : règle de Taylor sur l'inflation sous-jacente
+  // américaine, l'inflation totale et l'écart de production, lissée, par pas de 0,25 (milieu de la fourchette).
+  // Le taux neutre vient de ses propres projections. Rien ne bouge au premier tour : la dernière réunion de 2026 est passée.
+  if (options.macroPays && m.tauxFed !== undefined && !(e.tour === 1 && e.statique.tauxNeutre)) {
     const mp = options.macroPays;
-    const cible = 0.75 + mp.inflationSousJacente + 0.5 * (mp.inflationSousJacente - 2) + 0.25 * (mp.inflation - 2) + 0.5 * mp.ecartProduction - (options.pressionSurLaFed ?? 0);
-    const brutFed = m.tauxFed + b.lissage * (cible - m.tauxFed);
-    m.tauxFed = borner(Math.round(brutFed / b.pas) * b.pas, 0, 8);
+    const cible = (e.statique.tauxNeutre ?? 2.75) - 2 + mp.inflationSousJacente + 0.5 * (mp.inflationSousJacente - 2) + 0.25 * (mp.inflation - 2) + 0.5 * mp.ecartProduction - (options.pressionSurLaFed ?? 0);
+    // Elle bouge par petits pas : le taux avance chaque trimestre d'un quart du chemin (avant arrondi), pour ne pas rester bloqué entre deux paliers
+    m.tauxFedLisse = borner((m.tauxFedLisse ?? m.tauxFed) + 0.25 * (cible - (m.tauxFedLisse ?? m.tauxFed)), 0, 8);
+    m.tauxFed = Math.round((m.tauxFedLisse - 0.125) / b.pas) * b.pas + 0.125;
   }
 }
 

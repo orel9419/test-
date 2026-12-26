@@ -28,7 +28,7 @@ import { intentions as intentionsCourantes, FAMILLES, THEMES } from './opinion.j
 import { projectionPresidentielle, projectionPresidentielleEtatsUnis } from './objectifs.js';
 import { borner } from '../model/outils.js';
 import { variationsParlantes } from './concret.js';
-import { libellePeriodePartie, dureeTrimestres } from './calendrier.js';
+import { congresElu, dateEnLettres, libellePeriodePartie, dureeTrimestres } from './calendrier.js';
 import { decalagePresse, adversairePresidentielle, campDe, CAMP_DEFAUT, partiPresident, partiAdverse } from './camps.js';
 import { DOSSIERS_G7 } from '../data/g7.js';
 
@@ -230,7 +230,7 @@ function reactionReforme(e, def, option) {
  * agriculteurs et des retraités.
  */
 export function positionMedia(e, media, id, option) {
-  const def = trouverReforme(id);
+  const def = trouverReforme(id, e.pays);
   if (!def) return 0;
   const a = ARCHETYPES[media.archetype];
   const axes = { ...(def.axes ?? {}), ...(def.axesParOption?.[option] ?? {}) };
@@ -358,6 +358,8 @@ const TITRES_POSTURE = {
   budget_adopte: { ami: [['Un budget responsable', 'favorable'], ['Le pays tient son cap', 'favorable']], neutre: [['Un compromis qui tient', 'mitige'], ['Un budget de compromis', 'mitige']], hostile: [['Un budget sans souffle', 'critique'], ['Rien pour le pouvoir d\'achat', 'critique', GAUCHE_POP], ['Toujours pas d\'économies sérieuses', 'critique', ORTHODOXES], ['Un budget de renoncements', 'critique']] },
   budget_rejete: { ami: [['Une crise dont le pays se serait passé', 'mitige'], ['L\'irresponsabilité des oppositions', 'mitige']], neutre: [['Le pays sans budget', 'critique'], ['L\'impasse', 'critique']], hostile: [['Le désaveu', 'charge'], ['Une majorité introuvable', 'critique']] },
   budget_censure: { ami: [['Un gâchis politique', 'mitige'], ['Le saut dans l\'inconnu', 'mitige']], neutre: [['Le gouvernement tombe', 'critique'], ['La crise politique', 'critique']], hostile: [['La sanction', 'charge'], ['La fin d\'un gouvernement', 'charge']] },
+  loi_fiscale_votee: { ami: [['Promesse tenue', 'favorable'], ['Un compromis utile au pays', 'favorable']], neutre: [['Qui gagne, qui paie', 'mitige'], ['Une loi fiscale, et après ?', 'mitige']], hostile: [['L\'addition viendra plus tard', 'critique'], ['Une loi pour quelques-uns', 'critique']] },
+  loi_fiscale_rejetee: { ami: [['Une occasion manquée', 'mitige'], ['Le Congrès dit non, le problème reste', 'mitige']], neutre: [['Une loi sans majorité', 'critique'], ['Le mur du Congrès', 'critique']], hostile: [['Le Congrès a fait son travail', 'critique'], ['Un camouflet', 'charge']] },
   sondage_hausse: { ami: [['{Executif} reprend des couleurs', 'favorable'], ['Les efforts commencent à payer', 'favorable'], ['L\'opinion se remet à écouter', 'favorable']], neutre: [['Une embellie dans les sondages', 'favorable'], ['Un frémissement dans l\'opinion', 'favorable'], ['Une éclaircie à confirmer', 'favorable']], hostile: [['Une embellie sans lendemain', 'critique'], ['Un sursaut en trompe-l\'œil', 'critique'], ['Un rebond qui ne trompe personne', 'critique']] },
   sondage_baisse: { ami: [['Un trou d\'air passager ?', 'mitige'], ['Le prix des réformes', 'mitige'], ['Le temps des réformes n\'est pas celui des sondages', 'mitige']], neutre: [['La popularité s\'effrite', 'critique'], ['L\'opinion décroche', 'critique'], ['La défiance gagne du terrain', 'critique']], hostile: [['La chute', 'charge'], ['Le désamour', 'charge'], ['Le divorce', 'charge']] },
   sondage_stable: { ami: [['La confiance tient', 'favorable'], ['Un socle solide', 'favorable'], ['Le socle résiste', 'favorable'], ['Pas de décrochage', 'favorable']], neutre: [['L\'opinion attend des résultats', 'mitige'], ['L\'opinion reste sur sa réserve', 'mitige'], ['Une opinion figée', 'mitige'], ['Le statu quo dans l\'opinion', 'mitige']], hostile: [['L\'impopularité s\'installe', 'critique'], ['Le pays ne suit pas', 'critique'], ['Le plafond de verre', 'critique'], ['Toujours pas d\'état de grâce', 'critique'], ['Un pouvoir qui ne convainc pas', 'critique']] },
@@ -529,7 +531,7 @@ function sujetsReformes(red, decisions) {
   const { e, ctx } = red;
   const r = e.resultatsTour ?? {};
   for (const res of r.reformes ?? []) {
-    const def = trouverReforme(res.id);
+    const def = trouverReforme(res.id, e.pays);
     if (!def) continue;
     const option = def.options.some((o) => o.id === res.option) ? res.option : def.options[0].id;
     const libelleOption = def.options.find((o) => o.id === option)?.nom;
@@ -544,7 +546,7 @@ function sujetsReformes(red, decisions) {
       const voie = res.referendum
         ? `Adoptée par référendum (${nombrePresse(r.referendum?.oui ?? 50, 1)} % de oui)`
         : !exigeVote(e, def)
-          ? `Par ${e.pays === 'etatsUnis' ? 'décret présidentiel' : def.vehicule ?? 'décret'}, sans vote ${ctx.duParlement}`
+          ? `${{ france: `Par ${def.vehicule ?? 'décret'}`, allemagne: 'Par décision du gouvernement fédéral', etatsUnis: 'Par décret présidentiel' }[e.pays]}, sans vote ${ctx.duParlement}`
           : decisions?.procedureReformes === '49.3' ? 'Adoptée sans vote grâce à l\'article 49.3'
             : decisions?.procedureReformes === 'reconciliation' ? 'Adoptée par la procédure de réconciliation budgétaire'
               : r.vote ? `Votée par ${ctx.leParlement} (${r.vote.pour} pour, ${r.vote.contre} contre)` : `Adoptée par ${ctx.leParlement}`;
@@ -556,7 +558,7 @@ function sujetsReformes(red, decisions) {
       ajouter(red, {
         id: `reforme-${res.id}`, rubrique: 'politique', importance: 6 + Math.min(3, impact / 2) + (res.referendum ? 1 : 0), notion: 'cadrage',
         titre: res.referendum ? `Référendum : le oui l'emporte, « ${def.nom} » adoptée` : `Réforme adoptée : « ${def.nom} »`,
-        chapo: `Option retenue : ${libelleOption}. ${voie}. Entrée en vigueur ${delai}.${res.censurePartielle ? ' Le juge constitutionnel en a censuré une partie.' : ''} Accueil de la presse : ${fav} titre${fav > 1 ? 's' : ''} favorable${fav > 1 ? 's' : ''}, ${crit} critique${crit > 1 ? 's' : ''}.`,
+        chapo: `Option retenue : ${libelleOption}. ${voie}. Entrée en vigueur ${delai}.${res.censurePartielle ? ' Le juge constitutionnel en a censuré une partie.' : ''}${res.compromis ? ' Un compromis avec les Länder en a réduit la portée de moitié.' : ''} Accueil de la presse : ${fav} titre${fav > 1 ? 's' : ''} favorable${fav > 1 ? 's' : ''}, ${crit} critique${crit > 1 ? 's' : ''}.`,
         regards, reforme: { id: res.id, option, accueil: positions.reduce((t, x) => t + x.s, 0) / positions.length },
       });
       continue;
@@ -619,6 +621,16 @@ function sujetsParlement(red) {
       chapo: `${votes}${censure}`, regards: regardsPosture(red, troisContrastes(red), cle),
     });
   }
+  // États-Unis : la loi fiscale du tour, votée ou rejetée par le Congrès
+  if (r.impots?.length) {
+    const votes = r.impots.filter((x) => x.adopte);
+    ajouter(red, {
+      id: 'loi-fiscale', rubrique: 'politique', importance: 7, notion: 'parlement',
+      titre: votes.length ? `Impôts : le Congrès dit oui à {executif}` : 'Impôts : le Congrès dit non à {executif}',
+      chapo: `${(votes.length ? votes : r.impots).map((x) => x.texte).join('. ')}.${r.vote ? ` Vote de la Chambre : ${r.vote.pour} voix pour, ${r.vote.contre} contre.` : ''}`,
+      regards: regardsPosture(red, troisContrastes(red), votes.length ? 'loi_fiscale_votee' : 'loi_fiscale_rejetee'),
+    });
+  }
   // Question de confiance, cohabitation, remaniement : faits sans commentaire
   if (r.institutions?.confiance && !r.institutions.confiance.erreur) {
     const c = r.institutions.confiance;
@@ -642,7 +654,7 @@ function sujetsParlement(red) {
       });
     } else if (com.sujet) {
       // Allocution sur un sujet choisi : le titre de l'intervention, le rang du sujet parmi les préoccupations, le bilan
-      const phrases = [`Allocution au 20 h consacrée ${com.consacree}.`];
+      const phrases = [`${com.court ?? com.nom} consacrée ${com.consacree}.`];
       if (com.rang === 1) phrases.push('C\'est la première préoccupation des {habitants}.');
       else if (com.rang === 2) phrases.push('L\'une des toutes premières préoccupations des {habitants}.');
       else if (com.rang >= 8) phrases.push('Un choix qui surprend : ce n\'est pas la préoccupation du moment.');
@@ -904,6 +916,11 @@ function sujetsElections(red, etat) {
   const tenues = (e.elections?.historique ?? []).filter((x) => duTour(x.tour, tour, e) && x.type !== 'referendum');
   const textes = new Set(tenues.map((x) => `${x.nom} : ${x.resume}`));
   for (const x of tenues) {
+    // États-Unis : le Congrès élu avant l'arrivée du joueur prend ses fonctions. Ce n'est pas une défaite de plus
+    if (x.reel) {
+      ajouter(red, { id: `election-congres-${tour}`, rubrique: 'elections', importance: 8, notion: 'election', titre: `Le Congrès change de camp : place aux ${partiAdverse(e).pluriel}`, chapo: couper(majuscule(x.resume.replace(/^Résultat réel[^.]*\. /, '')), 300), regards: regardsPosture(red, troisContrastes(red), 'election_neutre') });
+      continue;
+    }
     const issue = x.victoireCamp === true ? 'victoire' : x.victoireCamp === false ? 'defaite' : 'neutre';
     const nationale = ['legislatives', 'presidentielle', 'mi_mandat', 'bundestag', 'federales'].includes(x.type);
     ajouter(red, {
@@ -944,7 +961,7 @@ export function prochaineElection(e) {
   const tr = e.trimestre;
   if (!tr) return null;
   const x = (e.statique?.calendrier?.echeances ?? [])
-    .filter((c) => TYPES_ELECTIONS.includes(c.type) && (c.annee > tr.annee || (c.annee === tr.annee && c.t >= tr.t)))
+    .filter((c) => TYPES_ELECTIONS.includes(c.type) && !c.resultat && (c.annee > tr.annee || (c.annee === tr.annee && c.t >= tr.t)))
     .sort((a, b) => a.annee - b.annee || a.t - b.t)[0];
   return x ? { ...x, dans: (x.annee - tr.annee) * 4 + (x.t - tr.t) } : null;
 }
@@ -1211,6 +1228,14 @@ export function initialiserPresse(e) {
     titre: 'Énergie : le conflit dans le Golfe pèse toujours',
     chapo: `L'indice des prix de l'énergie est à ${nombrePresse(e.monde?.energie, 0)} (100 = avant la guerre en Iran) ; l'inflation atteint ${nombrePresse(m.inflation, 1)} %.`,
   });
+  const elu = e.pays === 'etatsUnis' ? congresElu(e)?.resultat : null;
+  if (elu) {
+    ajouter(red, {
+      id: 'depart-congres', rubrique: 'elections', importance: 7, notion: 'parlement',
+      titre: 'Les démocrates ont gagné le Congrès : que peut encore faire {executif} ?',
+      chapo: `Élu le 3 novembre 2026, le nouveau Congrès siège à partir du ${dateEnLettres(elu.entree)} : ${elu.chambre.DEM} démocrates sur 435 à la Chambre, ${elu.senat.DEM} sur 100 au Sénat. Ils ont obtenu ${nombrePresse(elu.voix.DEM, 1)} % des voix, contre ${nombrePresse(elu.voix.REP, 1)} % aux républicains.`,
+    });
+  }
   const prochain = prochaineElection(e);
   if (prochain) {
     const proj = projectionSecondTour(e);

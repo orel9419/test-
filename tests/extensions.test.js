@@ -28,7 +28,7 @@ describe('États-Unis', () => {
     expect(e.finances.dette).toBeCloseTo(32400, 0);
     expect(e.finances.deficit).toBeCloseTo(2000, -1);
     expect(e.politique.senat).toEqual({ REP: 53, DEM: 47, obstruction: 60 });
-    expect(e.finances.taux10).toBeCloseTo(5.25, 1);
+    expect(e.finances.taux10).toBeCloseTo(5.02, 2); // Trésor à 10 ans, 23 décembre 2026
   });
   it('organise les élections de mi-mandat au premier trimestre', () => {
     const e = jouer(nouvelle('etatsUnis'), 1);
@@ -142,10 +142,11 @@ describe('Grands rendez-vous', () => {
     const fr = nouvelle('france');
     const idsFr = fr.evenements.enAttente.map((x) => x.id);
     expect(idsFr).toContain('g20_participation');
-    // Données de la France au 2 décembre 2026 : la COP31 (9-20 novembre) est déjà passée
+    // Données de décembre 2026 : la COP31 (9-20 novembre) est déjà passée
     expect(idsFr).not.toContain('cop31');
-    // Données de l'Allemagne au 1er novembre 2026 : la COP31 reste à venir
-    expect(nouvelle('allemagne').evenements.enAttente.map((x) => x.id)).toContain('cop31');
+    const idsDe = nouvelle('allemagne').evenements.enAttente.map((x) => x.id);
+    expect(idsDe).toContain('g20_participation');
+    expect(idsDe).not.toContain('cop31');
     const us = nouvelle('etatsUnis');
     expect(us.evenements.enAttente.map((x) => x.id)).toContain('g20_miami');
   });
