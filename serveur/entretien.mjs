@@ -4,7 +4,7 @@
  * conservation et relève les revenus. Les durées sont celles de la page Confidentialité.
  */
 import { JOUR, decalerJour, jourParis } from './outils.mjs';
-import { alerter, noter } from './alertes.mjs';
+import { alerter, DUREE_SIGNALEMENT, noter } from './alertes.mjs';
 import { CAPACITE_MO, CONSERVATION } from './sauvegardes.mjs';
 import { ECRITURES_PAR_JOUR } from './mesure.mjs';
 import { releverAdsense } from './revenus.mjs';
@@ -62,7 +62,7 @@ export async function sante(env, maintenant = Date.now()) {
   try {
     const r = await env.BASE.batch([
       env.BASE.prepare('SELECT modifie_le FROM etat WHERE cle = \'entretien\''),
-      env.BASE.prepare('SELECT cle FROM etat WHERE cle LIKE \'alerte:%\' AND cle <> \'alerte:essai\' AND modifie_le > ?').bind(maintenant - 2 * 3_600_000),
+      env.BASE.prepare('SELECT cle FROM etat WHERE cle LIKE \'alerte:%\' AND cle <> \'alerte:essai\' AND modifie_le > ?').bind(maintenant - DUREE_SIGNALEMENT),
     ]);
     const dernier = r[0].results[0]?.modifie_le;
     if (dernier && maintenant - dernier > 2 * JOUR) avertissements.push('entretien-en-retard');

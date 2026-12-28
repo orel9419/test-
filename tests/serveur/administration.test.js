@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serveurDEssai } from '../aides/serveur.js';
 import { definirPlateforme } from '../../src/plateforme/configuration.js';
 import { fichierManquant, nettoyer, oublierErreurs, preparerErreur, signalerErreur } from '../../src/plateforme/erreurs.js';
-import { CONSERVATION_ERREURS, entretenir } from '../../serveur/entretien.mjs';
+import { CONSERVATION_ERREURS, entretenir, sante } from '../../serveur/entretien.mjs';
 import { ERREURS_CONSERVEES } from '../../serveur/erreurs.mjs';
 import { preparerEnvoi } from '../../serveur/alertes.mjs';
 import { lireRapport } from '../../serveur/revenus.mjs';
@@ -11,6 +11,7 @@ import { decalerJour, jourParis } from '../../serveur/outils.mjs';
 
 const CLE = 'une-cle-longue-et-aleatoire-pour-les-essais';
 const JOUR = 86_400_000;
+const HEURE = 3_600_000;
 afterEach(() => { vi.unstubAllGlobals(); definirPlateforme(null); oublierErreurs(); });
 
 async function connecter(s, cle = CLE) {
@@ -170,6 +171,22 @@ describe('entretien et alertes', () => {
     await entretenir(s.env, maintenant - 3 * JOUR);
     expect(s.base.lignes('SELECT valeur FROM etat WHERE cle = \'alerte:stockage\'')[0].valeur).toContain('83 %');
     expect((await (await s.demander('GET', '/api/sante')).json()).avertissements).toEqual(['entretien-en-retard']);
+  });
+
+  it('garde une alerte signalée plus longtemps que l\'écart entre deux passages de la surveillance, sans clignoter', async () => {
+    const s = serveurDEssai();
+    const debut = Date.now();
+    const signalee = async (h) => (await sante(s.env, debut + h * HEURE)).avertissements.includes('alerte-stockage');
+    // Un souci de trois jours, vu par une surveillance qui ne passe que toutes les neuf heures : un seul ticket, jamais refermé
+    s.base.tailleForcee = 350_000_000;
+    for (let h = 0; h <= 72; h++) {
+      await entretenir(s.env, debut + h * HEURE);
+      if (h % 9 === 8) expect(await signalee(h), `heure ${h}`).toBe(true);
+    }
+    // Réglé : l'alerte s'éteint d'elle-même, dans la journée qui suit
+    s.base.tailleForcee = 1_000_000;
+    for (let h = 73; h <= 90; h++) await entretenir(s.env, debut + h * HEURE);
+    expect(await signalee(90)).toBe(false);
   });
 
   it('parle à ntfy, Discord et Slack, et refuse une adresse douteuse', () => {

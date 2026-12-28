@@ -1,4 +1,4 @@
-# Chaque nuit, une copie chiffrée de la base (statistiques, revenus, versions vendues) ; le
+# Chaque jour, une copie chiffrée de la base (statistiques, revenus, versions vendues) ; le
 # dimanche, une copie complète, parties sauvegardées comprises. Gardées trois semaines.
 # Illisibles sans le secret CLE_COPIES (à défaut, CLE_ADMIN). Pour en remettre une en place :
 # docs/exploitation.md, « Restaurer ».
@@ -34,7 +34,7 @@ jobs:
       - name: Copie chiffrée, relue aussitôt
         if: steps.hebergeur.outputs.regle == 'oui'
         run: |
-          # Lancée à la main ou le dimanche : complète ; les autres nuits : légère
+          # Lancée à la main ou le dimanche : complète ; les autres jours : légère
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "7" ]; then node scripts/copier-base.mjs
           else node scripts/copier-base.mjs --legere; fi
         env:

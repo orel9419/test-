@@ -32,7 +32,7 @@ Hypothèse : six appels au serveur par visite (statistiques, sauvegarde en ligne
 
 | Service | Coût | Remarque |
 | --- | --- | --- |
-| GitHub (code, tests, mise en ligne, surveillance, copies) | 0 € | [12 $ de calcul par mois compris](https://docs.github.com/en/billing/reference/product-usage-included) pour un dépôt privé ; la surveillance horaire en utilise environ 5. Sans moyen de paiement enregistré, rien n'est facturé : au-delà, les automatismes s'arrêtent jusqu'au mois suivant |
+| GitHub (code, tests, mise en ligne, surveillance, copies) | 0 € | [12 $ de calcul par mois compris](https://docs.github.com/en/billing/reference/product-usage-included) pour un dépôt privé ; la surveillance en utilise 5 au plus. Sans moyen de paiement enregistré, rien n'est facturé : au-delà, les automatismes s'arrêtent jusqu'au mois suivant |
 | Adresse e-mail dédiée | 0 € | offre gratuite de Proton |
 | Search Console, Bing Webmaster, alertes ntfy | 0 € | |
 | AdSense | 0 € | Google garde environ un tiers des recettes |

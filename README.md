@@ -127,7 +127,7 @@ Le jeu n'est construit qu'une fois ; ses services se décident à la mise en lig
 | [Marque et anonymat](docs/marque-et-anonymat.md) | noms possibles, ce que le public peut voir |
 | [Registre RGPD](docs/registre-rgpd.md) | chaque traitement de données, sa durée, son lieu |
 
-Chaque modification de la branche principale est testée, construite, envoyée puis vérifiée en ligne, avec retour automatique à la version précédente si elle répond mal. Le site est surveillé toutes les heures et sa base copiée chaque nuit, chiffrée. **La toute première ouverture demande un geste volontaire** : aucune modification ne peut rendre le site public à elle seule.
+Chaque modification de la branche principale est testée, construite, envoyée puis vérifiée en ligne, avec retour automatique à la version précédente si elle répond mal. Le site est surveillé plusieurs fois par jour et sa base copiée chaque jour, chiffrée. **La toute première ouverture demande un geste volontaire** : aucune modification ne peut rendre le site public à elle seule.
 
 Rien de personnel n'est écrit dans le dépôt : l'adresse de contact et l'identité légale de l'éditeur sont données à la mise en ligne. La construction s'arrête si une page légale serait incomplète, et refuse la publicité ou la vente sans éditeur professionnel identifié.
 

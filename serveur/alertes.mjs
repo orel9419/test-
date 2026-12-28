@@ -6,6 +6,13 @@
  * l'adresse /api/sante.
  */
 const HEURE = 3_600_000;
+/**
+ * Temps pendant lequel une alerte reste signalée à la surveillance extérieure. GitHub, prié
+ * de passer toutes les heures, passe en pratique toutes les 4 à 9 heures : plus court, des
+ * alertes se perdraient. Plus long que le repos (20 heures), pour qu'un souci qui dure garde
+ * un seul ticket ouvert au lieu de le fermer et de le rouvrir.
+ */
+export const DUREE_SIGNALEMENT = 26 * HEURE;
 
 /** Met le message au format attendu par le canal. */
 export function preparerEnvoi(adresse, titre, texte) {

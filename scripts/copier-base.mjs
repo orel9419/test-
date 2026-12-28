@@ -43,7 +43,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [action, chemin] = process.argv.slice(2);
   const secret = process.env.CLE_COPIES || process.env.CLE_ADMIN;
   try {
-    if (!secret) throw new Error('CLE_COPIES (ou CLE_ADMIN) est absent : une copie ne se fait que chiffrée.');
+    const exigerSecret = () => { if (!secret) throw new Error('CLE_COPIES (ou CLE_ADMIN) est absent : une copie ne se fait que chiffrée.'); };
+    if (action) exigerSecret();
     if (action === '--lire') {
       const { entete, lignes } = lireCopie(dechiffrer(readFileSync(chemin), secret));
       const n = {};
@@ -55,11 +56,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const base = await client.trouverBase(nom);
       if (!base) {
         if (action === '--restaurer') throw new Error(`Aucune base « ${nom} » : lancez d'abord « npm run deployer », qui la crée.`);
+        // Site pas encore ouvert : rien à copier, donc rien à reprocher, même sans secret
         console.log('Aucune base à copier pour l\'instant.');
       } else if (action === '--restaurer') {
         const n = await restaurer((requetes) => client.lot(base, requetes), lireCopie(dechiffrer(readFileSync(chemin), secret)));
         console.log(`Remis en place (ce qui existait déjà n'a pas été touché) : ${resumer(n)}.`);
       } else {
+        exigerSecret();
         const c = await copierBase(client, base, secret, { complete: action !== '--legere' });
         mkdirSync(DOSSIER, { recursive: true });
         writeFileSync(join(DOSSIER, c.nom), c.fichier, { mode: 0o600 });

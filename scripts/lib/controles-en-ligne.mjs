@@ -1,6 +1,6 @@
 /**
  * Le site en ligne répond-il comme prévu ? Mêmes contrôles après un déploiement
- * (scripts/deployer.mjs) et toutes les heures (scripts/surveiller.mjs).
+ * (scripts/deployer.mjs) et à chaque passage de la surveillance (scripts/surveiller.mjs).
  */
 const DELAI = 15_000;
 

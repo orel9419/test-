@@ -1,5 +1,6 @@
 /**
- * Surveillance du site, lancée toutes les heures par .github/workflows/surveillance.yml.
+ * Surveillance du site, lancée par .github/workflows/surveillance.yml : demandée toutes les
+ * heures, elle passe quand GitHub a de la place, en pratique toutes les 4 à 9 heures.
  *
  * Trois essais espacés écartent les incidents d'une seconde. Un vrai problème ouvre un
  * ticket dans le dépôt, attribué à son propriétaire : GitHub lui écrit alors un e-mail. Le

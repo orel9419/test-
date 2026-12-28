@@ -1,4 +1,5 @@
-# Toutes les heures : le site, le jeu et le serveur répondent-ils ?
+# Le site, le jeu et le serveur répondent-ils ? Demandé toutes les heures ; GitHub ne garantit
+# pas ses horaires et passe en pratique toutes les 4 à 9 heures (docs/exploitation.md).
 # En cas de panne, un ticket s'ouvre dans ce dépôt et GitHub écrit à son propriétaire ; il se
 # ferme seul au rétablissement (scripts/surveiller.mjs). Sans site en ligne, ne fait rien.
 name: Surveiller le site
